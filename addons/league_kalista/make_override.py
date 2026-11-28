@@ -11,8 +11,10 @@ writes addons/league_kalista/override/league_kalista.data_champion and .../text/
   * R cast on an ally (the add-on's AI hook picks the Oathsworn), the flight left to the add-on (r_launch / r_landed);
     a rescue (0.2.7: r_rescue on her) only pulls him in and covers him;
   * passive = the add-on's league_kalista:oath with the numbers of P;
-  * the attack's and the ult's tooltips point to description.league_kalista.attack / .ult with the add-on's wording
-    (keys of the add-on's own id), so the tooltip in game shows whether the override took.
+  * the attack's, Rend's and the ult's tooltips point to description.league_kalista.attack / .skill2 / .ult with the
+    add-on's wording (keys of the add-on's own id), so the tooltip in game shows whether the override took; Rend's is the
+    main pack's plus the cooldowns that shrink with level (0.2.10: e_cd -> e_cd12 over levels 1-12, the ult r_cd2 from
+    r_lv2 and r_cd3 from r_lv3 - the passive gets e_cd, e_cd12, r_cd, r_lv2, r_lv3, r_cd2, r_cd3 too).
 Every other champion stays untouched. Run it again whenever the main pack's Kalista changes.
 """
 import json
@@ -71,6 +73,22 @@ NATIVE = {
                "着地で周囲の敵を" + A + "{r_up}秒" + E + "打ち上げ、" + phy("r_dmg", "r_ratio") + "の" + O + "物理ダメージ" + E + "。",
     },
 }
+# 0.2.10：撕裂的说明换成本包的，后面接一句冷却随等级缩短（大招那条已经快到说明框的上限，大招的也写在这里）
+LEADS = {"zh-hans": "【附加包】", "zh-hant": "【附加包】", "en": "[Add-on] ", "ko": "[확장] ", "ja": "【拡張】"}
+HASTE = {
+    "zh-hans": "冷却随等级缩短：撕裂" + A + "{e_cd}→{e_cd12}秒" + E + "（1→12级），" + setup.TEXT["zh-hans"]["names"][2] + "{r_lv2}级起" +
+               A + "{r_cd2}秒" + E + "、{r_lv3}级起" + A + "{r_cd3}秒" + E + "。",
+    "zh-hant": "冷卻隨等級縮短：撕裂" + A + "{e_cd}→{e_cd12}秒" + E + "（1→12級），" + setup.TEXT["zh-hant"]["names"][2] + "{r_lv2}級起" +
+               A + "{r_cd2}秒" + E + "、{r_lv3}級起" + A + "{r_cd3}秒" + E + "。",
+    "en": " Cooldowns shrink with level: Rend " + A + "{e_cd}s to {e_cd12}s" + E + " (levels 1-12), " +
+          setup.TEXT["en"]["names"][2] + " " + A + "{r_cd2}s" + E + " from level {r_lv2} and " + A + "{r_cd3}s" + E + " from {r_lv3}.",
+    "ko": " 레벨이 오르면 재사용 대기시간 감소: " + setup.TEXT["ko"]["names"][1] + " " + A + "{e_cd}초→{e_cd12}초" + E + "(1~12레벨), " +
+          setup.TEXT["ko"]["names"][2] + " {r_lv2}레벨부터 " + A + "{r_cd2}초" + E + ", {r_lv3}레벨부터 " + A + "{r_cd3}초" + E + ".",
+    "ja": "レベルでCD短縮：" + setup.TEXT["ja"]["names"][1] + A + "{e_cd}→{e_cd12}秒" + E + "（1→12）、" + setup.TEXT["ja"]["names"][2] +
+          "は{r_lv2}から" + A + "{r_cd2}秒" + E + "・{r_lv3}から" + A + "{r_cd3}秒" + E + "。",
+}
+for _lang, _d in NATIVE.items():
+    _d["skill2"] = LEADS[_lang] + setup.TEXT[_lang]["skill2"] + HASTE[_lang]
 
 
 def lp(path):
@@ -94,10 +112,13 @@ def main():
         sys.exit("the copy has no league_kalista:oath passive: update this script")
     if '"league_kalista_hop_go"' not in json.dumps(champion):
         sys.exit("the copy does not hand the hop to the add-on: update this script")
-    for slot in ("attack", "ult"):
+    for slot in ("attack", "skill2", "ult"):
         champion[slot]["description"] = "#asset/base/text/champion?description." + MOD_ID + "." + slot
 
     values = setup.values(p)
+    # 冷却按秒、取整显示（大招 4000 tick 写 67 秒）
+    values.update({k: str(round(p[k] / 60)) for k in ("e_cd", "e_cd12", "r_cd2", "r_cd3")})
+    values.update({k: str(p[k]) for k in ("r_lv2", "r_lv3")})
     texts = {lang: {k: t.format(**values) for k, t in d.items()} for lang, d in NATIVE.items()}
     long = {f"{lang}.{k}": setup.shown_length(t) for lang, d in NATIVE.items() for k, t in d.items()
             if setup.shown_length(t) > setup.TOOLTIP_MAX.get(lang, 10 ** 6)}

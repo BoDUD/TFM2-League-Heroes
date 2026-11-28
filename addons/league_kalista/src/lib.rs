@@ -38,9 +38,16 @@
 //!   下一步站不住就跳 / 飞到这里为止，停在上一个能站的地方（飞的队友就在那里落地击飞），从不挪进墙里——以前一步步挪进墙边、
 //!   墙里，人就卡在那里（用户 2026-11-10：「有的地方会走路卡住」）。没有墙体文件时只有地图边；游戏自己的地图上照旧。
 //!
+//! - **冷却随等级缩短**（0.2.10，工坊玩家问冷却能不能随等级变短，用户：「可以」）：撕裂拔完数据挂满 `e_cd` 的锁定（`E_CD`），
+//!   本包锁够 [`rend_lock`]（1 级 `e_cd`、12 级 `e_cd12`，中间每级一样多）就提前去掉；大招挂永久的 `R_HASTE`，只有
+//!   `ult_cooldown_mult`（[`ult_haste`]：`r_lv2`（8）级起压到 `r_cd2`、`r_lv3`（11）级起 `r_cd3`），等级变了换一份。
+//!   等级照本游戏的 12 级换算：英雄联盟的大招 6/11/16 级三档，按 1–18 级线性换到 1–12 级是 4 / 7.5 / 10.7，本游戏 5 级才有大招，
+//!   取 8、11 级（league_aurora 的大招也是 8、11 级，league_eggs 的换算）；峡谷把等级上限改到 18 时，12 级以后不再缩短。
+//!   Q 不变（英雄联盟的 Q 也不随等级变）。说明写在撕裂那一条里（大招那条快到说明框的上限了）。
+//!
 //! 只有单元测试（经典 SDK 跑不了原生代码），要在游戏里看日志：
 //! `%APPDATA%\TeamSamoyed\TeamfightManager2\data\league_kalista.log`，每次启动游戏重写，上一次的留在 .prev.log：
-//! `OATH`（绑了谁）、`HOP`（往哪跳、为什么）、`FATE`（拉谁、飞到谁身边、几 tick）、`REND`（斩杀判定），都限了条数。
+//! `OATH`（绑了谁）、`HOP`（往哪跳、为什么）、`FATE`（拉谁、飞到谁身边、几 tick）、`REND`（斩杀判定）、`LOCK`（撕裂提前解锁）、`HASTE`（大招冷却换档），都限了条数。
 
 use std::collections::{BTreeMap, HashMap};
 use std::fs::OpenOptions;
@@ -182,13 +189,23 @@ pub struct Params {
     pub r_go_hp: usize,
     pub r_fight: usize,
     pub r_low: usize,
+    /// 0.2.10 冷却随等级缩短：撕裂拔完锁定 1 级 `e_cd`（数据挂的 `e_cd` 记号的时长）、12 级 `e_cd12`；大招冷却 `r_cd`，`r_lv2`
+    /// 级起 `r_cd2`、`r_lv3` 级起 `r_cd3`（tick）。
+    pub e_cd: usize,
+    pub e_cd12: usize,
+    pub r_cd: usize,
+    pub r_lv2: usize,
+    pub r_lv3: usize,
+    pub r_cd2: usize,
+    pub r_cd3: usize,
 }
 
 impl Default for Params {
     fn default() -> Self {
         Self { hop_thr: 40000, hop_v: 2000, hop_t: 12, atk_range: 52500, r_bind: 70000, r_range: 90000, r_fly_v: 4500,
                r_catch: 14000, sp_t: 240, e_dmg: 20, e_ratio: 50, r_save_hp: 30, r_save_near: 30000, r_go_hp: 50,
-               r_fight: 60000, r_low: 40 }
+               r_fight: 60000, r_low: 40, e_cd: 600, e_cd12: 360, r_cd: 4800, r_lv2: 8, r_lv3: 11,
+               r_cd2: 4000, r_cd3: 3200 }
     }
 }
 
@@ -216,6 +233,13 @@ pub fn parse_params(json: &str) -> Params {
             "r_go_hp" => p.r_go_hp = v,
             "r_fight" => p.r_fight = v,
             "r_low" => p.r_low = v,
+            "e_cd" => p.e_cd = v,
+            "e_cd12" => p.e_cd12 = v,
+            "r_cd" => p.r_cd = v,
+            "r_lv2" => p.r_lv2 = v,
+            "r_lv3" => p.r_lv3 = v,
+            "r_cd2" => p.r_cd2 = v,
+            "r_cd3" => p.r_cd3 = v,
             _ => {}
         }
     }
@@ -625,10 +649,49 @@ struct Oath {
     rend_until: usize,
     /// 0.2.7：上一次判定「该救人」的 tick（`FATE RESCUE due` 一串只记一行）。
     rescue_last: Option<usize>,
+    /// 0.2.10：挂在她身上的大招冷却 buff 现在是多少（0：没挂）。
+    haste: i32,
 }
 
 /// 「拔了能杀」时她身上的 `E_OK`、那个敌人身上的 `E_AIM` 挂多少 tick；本包的斩杀判定也歇这么久（`rend_until`）。
 pub const REND_FLAG: usize = 6;
+
+/// 0.2.10 大招冷却随等级缩短挂的 buff（永久，只有 `ult_cooldown_mult`）。
+pub const R_HASTE: &str = "league_kalista_r_haste";
+
+/// 本游戏最高 12 级（league_hextech、league_eggs 也按这个换算英雄联盟的 18 级）。
+pub const TOP_LEVEL: usize = 12;
+
+/// 0.2.10（工坊玩家问冷却能不能随等级变短，用户：「可以」）：撕裂拔完锁定多少 tick——1 级 `e_cd`，12 级 `e_cd12`，中间每级一样多
+/// 地缩短（英雄联盟的撕裂 1 到 18 级从 14 秒左右缩到 8 秒左右）。数据只会挂满 `e_cd` 的记号，本包到点了把它提前去掉。
+pub fn rend_lock(level: usize, p: &Params) -> usize {
+    let l = level.clamp(1, TOP_LEVEL);
+    p.e_cd - p.e_cd.saturating_sub(p.e_cd12) * (l - 1) / (TOP_LEVEL - 1)
+}
+
+/// 0.2.10：数据挂的锁定还剩 `left` tick 时，这个等级该不该提前去掉。看剩下的时间、不自己记哪个 tick 挂上的：数据每次都挂满
+/// `e_cd`，已经锁了 `e_cd - left` tick；退款去掉又马上重挂、死了复活，都不会留着上一次的起点。
+pub fn rend_unlocks(left: usize, level: usize, p: &Params) -> bool {
+    let lock = rend_lock(level, p);
+    lock < p.e_cd && left + lock <= p.e_cd
+}
+
+/// 0.2.10：大招冷却随等级缩短挂的 `ult_cooldown_mult`（`r_lv2` 级起压到 `r_cd2`、`r_lv3` 级起 `r_cd3`；英雄联盟 6/11/16 级三档，
+/// 按 12 级换算是 8、11 级）。游戏每 tick 把剩下的冷却压在 冷却 x 100 / (100 + mult) 以内（champion-data 第 5 节），所以
+/// mult = `r_cd` x 100 / 目标 - 100。0：不挂。
+pub fn ult_haste(level: usize, p: &Params) -> i32 {
+    let want = if level >= p.r_lv3 {
+        p.r_cd3
+    } else if level >= p.r_lv2 {
+        p.r_cd2
+    } else {
+        return 0;
+    };
+    if want == 0 || want >= p.r_cd {
+        return 0;
+    }
+    (p.r_cd * 100 / want) as i32 - 100
+}
 
 /// 0.2.5: the lethal check rests while E is cooling (`e_cd`) or the add-on's own last call still stands (`own_until`) -
 /// not on `E_OK`, which the data's ladder also hangs (three spears on a champion: 240 ticks, build_kalista.py `step_to`).
@@ -967,6 +1030,47 @@ impl Oath {
             }
         }
     }
+
+    /// 0.2.10 冷却随等级缩短：撕裂的锁定（数据挂满 `e_cd` 的 `E_CD`）锁够 [`rend_lock`] 就提前去掉（[`rend_unlocks`]）；
+    /// 大招挂 [`ult_haste`] 的 `ult_cooldown_mult`（等级变了换一份，复活后是新的实体，重新挂）。
+    fn update_haste(&mut self, sim: &mut StableSim<'_>, me: usize, p: &Params) {
+        let Some(e) = sim.get_entity(me) else { return };
+        let level = e.level() as usize;
+        let (mut left, mut hasted) = (None, false);
+        for b in (0..e.buff_count()).filter_map(|i| e.buff_at(i)) {
+            let name = &b.name_buf[..b.name_len.min(BUFF_NAME_CAP)];
+            if name == E_CD.as_bytes() {
+                // 只认按时间的：数据挂的是 refresh(e_cd, 600)，duration_tick 是剩下的 tick
+                if BuffDurationV1::from_code(b.duration_kind) == Some(BuffDurationV1::Time) {
+                    left = Some(b.duration_tick);
+                }
+            } else if name == R_HASTE.as_bytes() {
+                hasted = true;
+            }
+        }
+        drop(e);
+        if let Some(left) = left.filter(|&left| rend_unlocks(left, level, p)) {
+            sim.entity_remove_buff(me, E_CD);
+            if let Some(k) = counted("lock") {
+                wlog(format!("{} LOCK level {level}: Rend back after {} ticks instead of {} #{k}", head(sim, me),
+                             p.e_cd - left, p.e_cd));
+            }
+        }
+        let want = ult_haste(level, p);
+        if want != self.haste || (want > 0 && !hasted) {
+            sim.entity_remove_buff(me, R_HASTE);
+            if want > 0 {
+                let mut b = BuffV1::named(R_HASTE);
+                b.ult_cooldown_mult = want;
+                sim.add_buff(me, &b);
+            }
+            self.haste = want;
+            if let Some(k) = counted("haste") {
+                wlog(format!("{} HASTE level {level}: ult_cooldown_mult {want} (Fate's Call at most {} ticks) #{k}",
+                             head(sim, me), p.r_cd * 100 / (100 + want.max(0) as usize)));
+            }
+        }
+    }
 }
 
 impl StablePassive for Oath {
@@ -993,6 +1097,7 @@ impl StablePassive for Oath {
         self.rend_until = 0;
         self.rescue_last = None;
         self.oath = None;
+        self.haste = 0;
         if let Some(k) = counted("spawn") {
             wlog(format!("{} SPAWN {} (the add-on's Kalista) #{k}", head(sim, entity), who(sim, entity)));
         }
@@ -1016,6 +1121,7 @@ impl StablePassive for Oath {
         self.update_fate(sim, me, &p);
         self.update_rescue(sim, me, &p);
         self.update_rend(sim, me, &p);
+        self.update_haste(sim, me, &p);
     }
 }
 
@@ -1570,6 +1676,35 @@ mod tests {
         assert_eq!(parse_params("{}"), Params::default());
         let p = parse_params(r#"{"hop_v":2000,"junk":3,"r_fly_v":5000}"#);
         assert_eq!((p.hop_v, p.r_fly_v, p.hop_t), (2000, 5000, 12));
+        let p = parse_params(r#"{"e_cd":600,"e_cd12":300,"r_cd":4800,"r_lv2":7,"r_lv3":10,"r_cd2":4200,"r_cd3":3600}"#);
+        assert_eq!((p.e_cd, p.e_cd12, p.r_cd, p.r_lv2, p.r_lv3, p.r_cd2, p.r_cd3), (600, 300, 4800, 7, 10, 4200, 3600));
+    }
+
+    /// 0.2.10：撕裂拔完的锁定 1 级 10 秒、12 级 6 秒，中间每级一样多地缩短，再往上（峡谷的 18 级）不再短；大招 8 级起 4000 tick
+    /// （约 67 秒）、11 级起 3200（约 53 秒），7 级以下不挂。
+    #[test]
+    fn cooldowns_shrink_with_her_level() {
+        let p = Params::default();
+        assert_eq!(rend_lock(1, &p), 600);
+        assert_eq!(rend_lock(0, &p), 600);
+        assert_eq!(rend_lock(7, &p), 600 - 240 * 6 / 11);
+        assert_eq!(rend_lock(12, &p), 360);
+        assert_eq!(rend_lock(18, &p), 360);
+        assert!((1..12).all(|l| rend_lock(l + 1, &p) < rend_lock(l, &p)), "every level takes some off");
+        // 剩下的 tick：1 级从不提前；12 级锁满 360 tick（还剩 240）才去掉
+        assert!(!(0..=600).any(|left| rend_unlocks(left, 1, &p)), "level 1 keeps the data's full lock");
+        assert!(!rend_unlocks(241, 12, &p) && rend_unlocks(240, 12, &p) && rend_unlocks(0, 12, &p));
+        let l7 = rend_lock(7, &p);
+        assert!(!rend_unlocks(600 - l7 + 1, 7, &p) && rend_unlocks(600 - l7, 7, &p));
+        for (level, mult) in [(1, 0), (5, 0), (7, 0), (8, 20), (10, 20), (11, 50), (12, 50), (18, 50)] {
+            assert_eq!(ult_haste(level, &p), mult, "level {level}");
+        }
+        // the game caps the ult's cooldown at r_cd x 100 / (100 + mult)
+        let cap = |m: i32| p.r_cd * 100 / (100 + m as usize);
+        assert_eq!((cap(ult_haste(8, &p)), cap(ult_haste(11, &p))), (4000, 3200));
+        // nothing to shorten: no buff
+        let flat = Params { r_cd2: 4800, r_cd3: 0, e_cd12: 600, ..Params::default() };
+        assert_eq!((ult_haste(8, &flat), ult_haste(11, &flat), rend_lock(12, &flat)), (0, 0, 600));
     }
 
     #[test]
@@ -1580,7 +1715,9 @@ mod tests {
         let d = Params::default();
         for (k, v) in [("hop_v", d.hop_v), ("hop_t", d.hop_t), ("r_fly_v", d.r_fly_v), ("r_catch", d.r_catch),
                        ("e_dmg", d.e_dmg), ("e_ratio", d.e_ratio), ("sp_t", d.sp_t), ("r_save_hp", d.r_save_hp),
-                       ("r_save_near", d.r_save_near), ("r_go_hp", d.r_go_hp), ("r_fight", d.r_fight), ("r_low", d.r_low)] {
+                       ("r_save_near", d.r_save_near), ("r_go_hp", d.r_go_hp), ("r_fight", d.r_fight), ("r_low", d.r_low),
+                       ("e_cd", d.e_cd), ("e_cd12", d.e_cd12), ("r_cd", d.r_cd), ("r_lv2", d.r_lv2), ("r_lv3", d.r_lv3),
+                       ("r_cd2", d.r_cd2), ("r_cd3", d.r_cd3)] {
             assert!(params.contains(&format!("\"{k}\": {v}")), "{k} is not {v} in the copy's passive params");
         }
         for name in [HOP_F, HOP_B, HOP_GO, R_LAUNCH, R_LANDED, R_SAFE, R_RESCUE, E_OK, E_CD, E_POP] {

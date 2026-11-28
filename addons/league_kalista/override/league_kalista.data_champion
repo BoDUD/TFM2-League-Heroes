@@ -23,7 +23,14 @@
       "r_save_near": 30000,
       "r_go_hp": 50,
       "r_fight": 60000,
-      "r_low": 40
+      "r_low": 40,
+      "e_cd": 600,
+      "e_cd12": 360,
+      "r_cd": 4800,
+      "r_lv2": 8,
+      "r_lv3": 11,
+      "r_cd2": 4000,
+      "r_cd3": 3200
     }
   },
   "sprite": "asset/league/champions/league_kalista",
