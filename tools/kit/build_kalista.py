@@ -94,6 +94,10 @@ P = {
     "vo_gap": 600,
     # the add-on's copy (addons/league_kalista/make_override.py): 1 = the hop and R's flight left to league_kalista:oath
     "native": 0, "r_fly_v": 4500, "r_poll": 44,
+    # 附加包按等级缩短冷却（0.2.10，工坊玩家问冷却能不能随等级变短，用户：「可以」）：撕裂拔完的锁定 1 级 e_cd、12 级（本游戏
+    # 最高）e_cd12，中间按等级一样多地缩短（英雄联盟 14 秒到 8 秒左右）；大招 r_lv2 级起 r_cd2、r_lv3 级起 r_cd3（英雄联盟
+    # 6/11/16 级三档、一档少六分之一左右，按 12 级换算是 8、11 级，和 league_aurora 的大招一样）。主包没有附加包读等级，照旧固定
+    "e_cd12": 360, "r_lv2": 8, "r_lv3": 11, "r_cd2": 4000, "r_cd3": 3200,
     # the add-on's R (0.2.7, the user 11-20: 「可以救队友 也可以用来开团」): a rescue for an Oathsworn at r_save_hp% or less
     # with an enemy champion within r_save_near of him (twice that while he is held) and fewer round her; the engage
     # only with him at r_go_hp% or more and, within r_fight of the landing, no fewer of hers than of theirs (or the
@@ -417,7 +421,8 @@ def build(p):
         extra["passive"] = {"passive_ref": f"{ID}:oath",
                             "params": {k: p[k] for k in ("hop_thr", "hop_v", "hop_t", "atk_range", "r_bind", "r_range",
                                                          "r_fly_v", "r_catch", "sp_t", "e_dmg", "e_ratio", "r_save_hp",
-                                                         "r_save_near", "r_go_hp", "r_fight", "r_low")}}
+                                                         "r_save_near", "r_go_hp", "r_fight", "r_low", "e_cd", "e_cd12",
+                                                         "r_cd", "r_lv2", "r_lv3", "r_cd2", "r_cd3")}}
     return {
         "id": ID, "category": "Range", "tags": ["AD", "Range"], **extra,
         "sprite": f"asset/league/champions/{ID}", "anim_prefix": "",
