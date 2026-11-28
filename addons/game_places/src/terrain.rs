@@ -5,9 +5,11 @@
 //! for it (league_camille_wall/src/maps.rs) and behave on it exactly as before.
 //!
 //! **Rin 的召唤师峡谷**（第三方 mod `tfm2_lol_map_test`）在它自己的 DLL 里建 5v5 地图：地形、寻路、视野、三路的高地塔和
-//! 兵营、野区。这些都不走我们的地图钩子读的地图文档，游戏不会告诉附加包峡谷的墙在哪；作者把地图资料跟 mod 一起发在
-//! `地图资料/` 里，本模块从 mod 文件夹（`mods/tfm2_lol_map_test/地图资料/`）或 `LEAGUE_RIFT_WALLS` 指的地方读一次，
-//! 从不随我们的包发（那是作者的数据）。
+//! 兵营、野区。这些都不走我们的地图钩子读的地图文档，游戏不会告诉附加包峡谷的墙在哪。作者压缩包版的地图把资料放在 mod 文件夹
+//! 的 `地图资料/` 里；创意工坊版（3846260610）没有这个文件夹，资料编进了它的 DLL，工坊玩家的附加包以前在峡谷上一处墙都不认得。
+//! 所以 2026-11-28 起附加包自己带一份（仓库里 `addons/game_places/地图资料/`，assemble.py 放到 league_addons.dll 旁边）。
+//! 按顺序找，读第一处有的，只读一次：`LEAGUE_RIFT_WALLS` 指的地方、`mods/tfm2_lol_map_test/地图资料/`（或者 mod 文件夹本身）、
+//! 本 DLL 旁边的 `地图资料/`（`candidates_in`）。
 //!
 //! 2026-11-26 起按 0.1.65（`0.1.65-game073+scale120.1.integrated.1`，游戏 0.7.3，用户：「大地图已经更新了」）：
 //! 整张图比 0.1.28 放大 1.2 倍，边长 1937454，原版地图上的坐标 × 2.018。读三样：
@@ -569,18 +571,55 @@ fn data_dir_of(p: &Path) -> PathBuf {
     }
 }
 
-/// 资料可能在的地方：`LEAGUE_RIFT_WALLS`，再是游戏 EXE 旁边 mods/tfm2_lol_map_test/地图资料/（或者直接放在 mod 文件夹里）。
 fn candidates() -> Vec<PathBuf> {
-    let mut out = Vec::new();
-    if let Some(p) = std::env::var_os(RIFT_WALLS_ENV) {
-        out.push(PathBuf::from(p));
-    }
-    if let Some(game) = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf)) {
+    let game = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf));
+    candidates_in(std::env::var_os(RIFT_WALLS_ENV).map(PathBuf::from), game, dll_dir())
+}
+
+/// 资料可能在的地方，按先后：`LEAGUE_RIFT_WALLS`；游戏 EXE 旁边 mods/tfm2_lol_map_test/地图资料/（或者直接放在 mod 文件夹里），
+/// 装着作者压缩包版地图的人用自己那份；最后是本 DLL 旁边的 地图资料/，附加包自己带的那份，工坊版地图的玩家靠它。
+fn candidates_in(env: Option<PathBuf>, game: Option<PathBuf>, dll: Option<PathBuf>) -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = env.into_iter().collect();
+    if let Some(game) = game {
         let m = game.join("mods").join(RIFT_MOD);
         out.push(m.join(RIFT_DATA_DIR));
         out.push(m);
     }
+    if let Some(dll) = dll {
+        out.push(dll.join(RIFT_DATA_DIR));
+    }
     out
+}
+
+/// 本模块编进的那个 DLL 所在的文件夹：mods/league_addons，或者创意工坊的条目文件夹（测试里是测试程序所在的文件夹）。
+#[cfg(windows)]
+fn dll_dir() -> Option<PathBuf> {
+    use std::ffi::OsString;
+    use std::os::windows::ffi::OsStringExt;
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetModuleHandleExW(flags: u32, name: *const u16, module: *mut usize) -> i32;
+        fn GetModuleFileNameW(module: usize, buf: *mut u16, len: u32) -> u32;
+    }
+    const FROM_ADDRESS: u32 = 0x4;
+    const UNCHANGED_REFCOUNT: u32 = 0x2;
+    let mut module = 0usize;
+    let mut buf = vec![0u16; 32_768];
+    unsafe {
+        if GetModuleHandleExW(FROM_ADDRESS | UNCHANGED_REFCOUNT, dll_dir as *const () as *const u16, &mut module) == 0 {
+            return None;
+        }
+        let n = GetModuleFileNameW(module, buf.as_mut_ptr(), buf.len() as u32) as usize;
+        if n == 0 || n >= buf.len() {
+            return None;
+        }
+        PathBuf::from(OsString::from_wide(&buf[..n])).parent().map(Path::to_path_buf)
+    }
+}
+
+#[cfg(not(windows))]
+fn dll_dir() -> Option<PathBuf> {
+    None
 }
 
 /// 第一处读得到墙体坐标.json 的地方的墙（路径可以是文件，也可以是放着它的文件夹）。
@@ -594,8 +633,9 @@ pub fn load_rift_walls(paths: &[PathBuf]) -> Result<Walls, String> {
         }
     }
     let tried: Vec<String> = paths.iter().map(|p| p.display().to_string()).collect();
-    Err(format!("Rift walls not found (looked in {}): copy the map zip's whole tfm2_lol_map_test folder (with its {RIFT_DATA_DIR}) \
-                 into mods/ - until then no wall is known on the Rift", tried.join(", ")))
+    Err(format!("Rift walls not found (looked in {}): the add-ons' own {RIFT_DATA_DIR} folder next to their DLL is missing \
+                 (reinstall them), or copy the map zip's whole tfm2_lol_map_test folder (with its {RIFT_DATA_DIR}) into mods/ - \
+                 until then no wall is known on the Rift", tried.join(", ")))
 }
 
 /// 墙所在的文件夹里的寻路网格和草丛（同一套细格）。
@@ -627,11 +667,20 @@ fn fine_data() -> &'static (Result<Walls, String>, Result<Brush, String>) {
     })
 }
 
-/// The installed map mod's version (its mod.mod_info next to the game's EXE), if any.
+/// 游戏在 Steam 上的编号和 Rin 的地图在创意工坊的条目（日志里写装着的地图是哪一版用）。
+pub const GAME_APP_ID: &str = "3009300";
+pub const RIFT_WORKSHOP_ITEM: &str = "3846260610";
+
+/// 装着的地图是哪一版：游戏 EXE 旁边 mods/tfm2_lol_map_test 的 mod.mod_info，没有就看创意工坊那份（跟游戏在同一个 Steam 库里，
+/// steamapps/common/<游戏> 往上两层就是 steamapps）。
 fn installed_rift_version() -> Option<String> {
     let game = std::env::current_exe().ok()?.parent()?.to_path_buf();
-    let info = std::fs::read_to_string(game.join("mods").join(RIFT_MOD).join("mod.mod_info")).ok()?;
-    value_after(info.trim_start_matches('\u{feff}'), "version").and_then(string_value)
+    let local = game.join("mods").join(RIFT_MOD).join("mod.mod_info");
+    let workshop = game.join("../../workshop/content").join(GAME_APP_ID).join(RIFT_WORKSHOP_ITEM).join("mod.mod_info");
+    [local, workshop].iter().find_map(|p| {
+        let info = std::fs::read_to_string(p).ok()?;
+        value_after(info.trim_start_matches('\u{feff}'), "version").and_then(string_value)
+    })
 }
 
 /// 墙体文件的边长和本模块按的边长不一样：作者又放大缩小过地图，我们的地图边界会不对。
@@ -836,13 +885,11 @@ mod tests {
         assert!(parse_brush(&bytes[..15], &f).is_err());
     }
 
-    /// 真的资料（开发机设了 `LEAGUE_RIFT_WALLS` 才跑，CI 上没有）：墙、寻路网格、草丛都读得到，寻路网格是墙外 5000。
-    /// 数字是 2026-11-28 起装着的那份：walk.bin / brush-fine.bin 取自 0.1.86 源码，墙体坐标在寻路网格改过的那片按它重算
+    /// 真的资料：墙、寻路网格、草丛都读得到，寻路网格是墙外 5000。数字是 2026-11-28 起装着的那份：walk.bin / brush-fine.bin
+    /// 取自 0.1.86 源码（0.1.92 的 DLL 里编的也是这两份，一个字节不差），墙体坐标在寻路网格改过的那片按它重算
     /// （D:/TFM2-Workshop/rift_skill/rift_data_0186.py）；0.1.40 那份是 32393 墙、761604 可走、草丛 23016 格、长一格后 46969。
-    #[test]
-    fn the_real_files_read_when_given() {
-        let Some(p) = std::env::var_os(RIFT_WALLS_ENV) else { return };
-        let w = load_rift_walls(&[PathBuf::from(p)]).unwrap();
+    fn check_real(at: PathBuf) {
+        let w = load_rift_walls(&[at]).unwrap();
         assert_eq!((w.cols(), w.rows(), w.count()), (295, 296, 32_352));
         assert!((w.extent.0 - RIFT_EXTENT).abs() < 1.0);
         let (walk, brush) = load_fine_in(&data_dir_of(Path::new(&w.source)), w.extent.0);
@@ -867,6 +914,48 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// 开发机设了 `LEAGUE_RIFT_WALLS`（指着游戏里装着的那份）才跑。
+    #[test]
+    fn the_real_files_read_when_given() {
+        let Some(p) = std::env::var_os(RIFT_WALLS_ENV) else { return };
+        check_real(PathBuf::from(p));
+    }
+
+    /// 附加包自己带的那份（仓库里的 地图资料/，assemble.py 放到 DLL 旁边），CI 上也跑。
+    #[test]
+    fn the_copy_the_add_ons_ship_reads() {
+        check_real(Path::new(env!("CARGO_MANIFEST_DIR")).join(RIFT_DATA_DIR));
+    }
+
+    #[test]
+    fn the_copy_next_to_the_dll_is_looked_at_last() {
+        let (env, game, dll) = (PathBuf::from("E:/w/墙体坐标.json"), PathBuf::from("G:/game"), PathBuf::from("W:/content/3813786493"));
+        let m = game.join("mods").join(RIFT_MOD);
+        assert_eq!(candidates_in(Some(env.clone()), Some(game.clone()), Some(dll.clone())),
+                   vec![env, m.join(RIFT_DATA_DIR), m.clone(), dll.join(RIFT_DATA_DIR)]);
+        assert_eq!(candidates_in(None, Some(game), None), vec![m.join(RIFT_DATA_DIR), m]);
+        assert_eq!(candidates_in(None, None, Some(dll.clone())), vec![dll.join(RIFT_DATA_DIR)]);
+    }
+
+    /// 工坊玩家：没设环境变量、没有 mods/tfm2_lol_map_test，只有 DLL 旁边那份，墙、寻路网格、草丛都从那里读。
+    #[test]
+    fn with_only_the_copy_next_to_the_dll_the_walls_still_read() {
+        let dll = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+        let game = std::env::temp_dir().join("game_places_no_game_here");
+        let w = load_rift_walls(&candidates_in(None, Some(game), Some(dll.clone()))).unwrap();
+        assert_eq!(Path::new(&w.source), dll.join(RIFT_DATA_DIR).join(RIFT_WALLS_FILE));
+        let (walk, brush) = load_fine_in(&data_dir_of(Path::new(&w.source)), w.extent.0);
+        assert_eq!((walk.unwrap().cols(), brush.unwrap().zone_count()), (1180, 24));
+    }
+
+    /// 测试时本模块编在测试程序里：「DLL 的文件夹」就是测试程序所在的文件夹。
+    #[cfg(windows)]
+    #[test]
+    fn the_dll_folder_is_where_this_code_was_loaded_from() {
+        let exe = std::env::current_exe().unwrap();
+        assert_eq!(dll_dir().as_deref(), exe.parent());
     }
 
     #[test]

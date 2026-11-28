@@ -16,6 +16,9 @@ merge remap. mod.mod_info: mod_id league_addons,
 native code, and the highest `league` version any of them needs. --src can be the Workshop release folders (texts
 already prefixed), not only the repo's.
 
+峡谷的地图资料（addons/game_places/地图资料：Rin 的召唤师峡谷的墙、寻路网格、草丛）放到 DLL 旁边的 地图资料/ 里：创意工坊版的
+地图不带这个文件夹，game_places::terrain 在 mods/tfm2_lol_map_test 里找不到时读这一份。
+
 The STANDALONE add-ons are mods of their own - their own DLL (the add-on crate's cdylib) and their own line in the
 game's mod list, to switch on and off alone - and never go into the bundle: league_dragons (0.3.0, the user
 2026-11-10: 「把我们的龙魂也单独做成mod开关啊」). --standalone writes one of them as its mod folder: its mod.mod_info,
@@ -59,6 +62,9 @@ def merge(into, more, path=""):
 
 # add-ons that are mods of their own (see the docstring): never in the bundle
 STANDALONE = ("league_dragons", "league_hextech", "league_esports")
+# 跟着合集发的峡谷地图资料：game_places::terrain 读的就这四个（少一个就停下，不发缺资料的包）
+RIFT_DATA = os.path.join(ADDONS, "game_places", "地图资料")
+RIFT_FILES = ("墙体坐标.json", "数据说明.json", "walk.bin", "brush-fine.bin")
 
 
 def standalone(a):
@@ -161,6 +167,10 @@ def main():
             if not p.endswith((".png", ".dll")) and any(f"asset/{n}/" in open(p, encoding="utf-8").read() for n in names)]
     if left:
         sys.exit(f"paths of the add-ons' own folders left in {left}")
+    # 地图资料放在上面那遍检查之后：它是几 MB 的二进制和数字，里面没有路径
+    os.makedirs(os.path.join(a.out, "地图资料"))
+    for fn in RIFT_FILES:
+        shutil.copyfile(os.path.join(RIFT_DATA, fn), os.path.join(a.out, "地图资料", fn))
     print(f"{a.out}: {len(names)} add-ons ({', '.join(names)}), league {need}, "
           f"{len(override) - len(texts)} remaps, texts {', '.join(sorted(texts))}, "
           f"{sum(len(fs) for _, _, fs in os.walk(a.out))} files")
