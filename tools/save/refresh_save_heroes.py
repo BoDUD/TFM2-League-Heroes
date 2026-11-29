@@ -16,7 +16,9 @@ basic attack in three of the seven lists.
 
 What. The installed definition of a champion is its mod's champion/<id>.data_champion, or the file an "override"
 entry of any mod's mod.override_info remaps it to (the add-ons' copies); the local mods folder only (the Workshop
-copies of our mods are older and lose to it). For every champion whose id starts with a prefix, a copy that differs
+copies of our mods are older and lose to it), and of it only the mods the game loads (config/game/mods.json's
+enabled_mods and what they depend on, 2026-11-29); two mods overriding one champion: the one that depends on the other
+(the big-map mod league_bigmap, tools/kit/bigmap.py, over the add-ons). For every champion whose id starts with a prefix, a copy that differs
 from it (a value of the installed JSON the copy lacks or has otherwise, or a non-default value the copy has that the
 installed JSON leaves out) becomes the installed JSON without view_projectiles / view_effects / view_buffs, with the
 career's balance patches kept. Some rulesets are the career's unpatched start (checked on 11-01: their stat and growth
@@ -106,13 +108,68 @@ def lists(body):
     return runs
 
 
+def mod_infos(mods):
+    """{mod 文件夹名: (mod_id, 它依赖的 mod_id)}：本地 mods 里每个有 mod.mod_info 的文件夹"""
+    out = {}
+    for p in glob.glob(f"{mods}/*/mod.mod_info"):
+        try:
+            d = json.loads(open(p, encoding="utf-8-sig").read())
+        except ValueError:
+            continue
+        out[os.path.basename(os.path.dirname(p))] = (d.get("mod_id"), [x.get("mod_id") for x in d.get("dependencies", [])])
+    return out
+
+
+def loaded_folders(mods, infos):
+    """游戏真会加载的本地 mod 文件夹：mods 旁边 config/game/mods.json 的 enabled_mods，加上它们（一层层）依赖的（主包 league
+    自己不在列表里，是附加包把它带进来的）。没有那个文件（拿副本测试的时候）就是 None：每个文件夹都算。"""
+    cfg = os.path.join(os.path.dirname(os.path.abspath(mods)), "config", "game", "mods.json")
+    try:
+        todo = list(json.loads(open(cfg, encoding="utf-8-sig").read())["enabled_mods"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    folder_of = {mid: f for f, (mid, _) in infos.items()}
+    seen = set()
+    while todo:
+        m = todo.pop()
+        if m not in seen:
+            seen.add(m)
+            todo += infos.get(folder_of.get(m), (None, []))[1]
+    return {folder_of[m] for m in seen if m in folder_of}
+
+
+def depends_on(infos, a, b):
+    """文件夹 a 的 mod 是不是（一层层地）依赖文件夹 b 的 mod"""
+    folder_of = {mid: f for f, (mid, _) in infos.items()}
+    want, seen, todo = infos.get(b, (None, []))[0], set(), list(infos.get(a, (None, []))[1])
+    while todo:
+        m = todo.pop()
+        if m == want:
+            return True
+        if m not in seen:
+            seen.add(m)
+            todo += infos.get(folder_of.get(m), (None, []))[1]
+    return False
+
+
 def installed(mods):
-    """{id: (file, JSON)}: each mod's champion files, an override remapping of one replacing it"""
+    """{id: (file, JSON)}: each loaded mod's champion files, an override remapping of one replacing it. Only the mods
+    the game loads count (loaded_folders: a disabled mod's files are not in the game). Two mods overriding one
+    champion: the one depending on the other wins - the big-map mod league_bigmap over the add-ons' copies."""
+    infos = mod_infos(mods)
+    loaded = loaded_folders(mods, infos)
+
+    def on(path):
+        return loaded is None or os.path.relpath(path, mods).replace("\\", "/").split("/")[0] in loaded
+
     files = {}
     for p in glob.glob(f"{mods}/*/champion/*.data_champion"):
-        files.setdefault(os.path.basename(p).split(".")[0], []).append(p)
+        if on(p):
+            files.setdefault(os.path.basename(p).split(".")[0], []).append(p)
     over = collections.defaultdict(list)
     for info in glob.glob(f"{mods}/*/mod.override_info"):
+        if not on(info):
+            continue
         for asset, v in json.loads(open(info, encoding="utf-8-sig").read()).items():
             if v.get("type") != "override" or "/champion/" not in asset:
                 continue
@@ -123,6 +180,10 @@ def installed(mods):
     out = {}
     for cid in set(files) | set(over):
         pick = over.get(cid) or files.get(cid)
+        if len(pick) > 1 and cid in over:
+            owner = {p: os.path.relpath(p, mods).replace("\\", "/").split("/")[0] for p in pick}
+            top = [p for p in pick if all(q == p or depends_on(infos, owner[p], owner[q]) for q in pick)]
+            pick = top if len(top) == 1 else pick
         if len(pick) != 1:
             sys.exit(f"{cid}: {len(pick)} candidate definitions: {pick}")
         out[cid] = (pick[0], json.loads(open(pick[0], "rb").read().decode("utf-8-sig")))

@@ -1,0 +1,2578 @@
+{
+ "_about": "大地图技能 1.3 倍（tools/kit/bigmap.py）：每个附加包从被动参数（passive.params）读的键分成两类。scale = 技能的距离 / 速度，跟技能一起乘 1.3；keep = 其余（伤害、时间、百分比、次数、AI 的判断阈值等），不动。2026-11-27 三个子代理逐个对着附加包代码分的（D:/TFM2-Workshop/rift_skill/param_classes.json 有每个键的理由，merge_classes.py 有人工改判），11-29 搬进仓库。新英雄 / 新参数：把每个新键放进它的附加包的 scale 或 keep，CI（bigmap.py check）缺一个都会报。",
+ "abysspact_anchor": {
+  "scale": [
+   "danger",
+   "safe"
+  ],
+  "keep": [
+   "a_splash",
+   "a_splash_r",
+   "engage",
+   "no_target",
+   "toggle_cd",
+   "w_keep",
+   "w_plant",
+   "w_raise"
+  ]
+ },
+ "abysspact_debtor": {
+  "scale": [
+   "r_range"
+  ],
+  "keep": [
+   "keep",
+   "q_exec",
+   "q_exec_bonus",
+   "r_arm",
+   "r_dur",
+   "r_foe_min",
+   "r_go",
+   "r_hp_max",
+   "swap_t"
+  ]
+ },
+ "abysspact_hourglass": {
+  "scale": [
+   "q_range",
+   "r_range"
+  ],
+  "keep": [
+   "keep",
+   "q_arm",
+   "q_dur",
+   "q_go",
+   "q_trig",
+   "r_arm",
+   "r_dur",
+   "r_go",
+   "r_trig",
+   "rewind_t"
+  ]
+ },
+ "abysspact_knell": {
+  "scale": [
+   "r_r",
+   "r_range"
+  ],
+  "keep": [
+   "keep",
+   "r_air",
+   "r_arm",
+   "r_dur",
+   "r_go",
+   "r_leap",
+   "r_min_foes",
+   "r_min_hp",
+   "r_p",
+   "r_t",
+   "r_tick_dmg",
+   "r_tick_hp",
+   "shell_dr"
+  ]
+ },
+ "abysspact_noctua": {
+  "scale": [
+   "p_dist",
+   "r_r",
+   "r_seek",
+   "r_shock"
+  ],
+  "keep": [
+   "p_cd",
+   "p_pct",
+   "p_reform",
+   "p_t",
+   "r_p",
+   "r_sil",
+   "r_t",
+   "r_tick_ap",
+   "r_tick_dmg",
+   "scale_slow",
+   "scale_t"
+  ]
+ },
+ "abysspact_starfall": {
+  "scale": [
+   "q_r",
+   "q_step",
+   "r_r",
+   "r_star_r",
+   "step_dist"
+  ],
+  "keep": [
+   "a_ap",
+   "a_delay",
+   "a_main_ad",
+   "a_min",
+   "a_r",
+   "a_splash",
+   "q_ap",
+   "q_dmg",
+   "q_fall",
+   "q_gap",
+   "q_n",
+   "q_slow",
+   "q_slow_t",
+   "r_ap",
+   "r_cap",
+   "r_dmg",
+   "r_every",
+   "r_fall",
+   "r_t",
+   "step_cd",
+   "step_t"
+  ]
+ },
+ "abysspact_traceless": {
+  "scale": [
+   "r_behind",
+   "r_range"
+  ],
+  "keep": [
+   "ambush",
+   "edge_cap",
+   "edge_pct",
+   "keep",
+   "ooc",
+   "r_ad",
+   "r_dmg",
+   "r_first",
+   "r_vanish",
+   "w_arm",
+   "w_banish",
+   "w_edge",
+   "w_inv",
+   "w_low",
+   "w_ms"
+  ]
+ },
+ "abysspact_vesper": {
+  "scale": [],
+  "keep": [
+   "q_heal",
+   "q_heal_ap",
+   "q_sh",
+   "q_sh_ap",
+   "q_sh_t"
+  ]
+ },
+ "league_ahri": {
+  "scale": [],
+  "keep": [
+   "go",
+   "k_need",
+   "k_show"
+  ]
+ },
+ "league_akshan": {
+  "scale": [],
+  "keep": [
+   "p_t",
+   "r_dmg",
+   "r_full",
+   "r_max",
+   "r_ratio"
+  ]
+ },
+ "league_ambessa": {
+  "scale": [
+   "q_r",
+   "r_range",
+   "r_w"
+  ],
+  "keep": [
+   "ctl_p",
+   "pw_as",
+   "pw_t",
+   "q2_pct",
+   "q_pct",
+   "q_tip",
+   "r_dmg",
+   "r_pct",
+   "r_ratio",
+   "r_slam",
+   "r_stun",
+   "r_sup"
+  ]
+ },
+ "league_anivia": {
+  "scale": [
+   "w_h",
+   "w_w"
+  ],
+  "keep": [
+   "egg_cd",
+   "egg_def",
+   "egg_t",
+   "ice_t",
+   "w_t"
+  ]
+ },
+ "league_aphelios": {
+  "scale": [
+   "near"
+  ],
+  "keep": [
+   "c_range",
+   "low_cd",
+   "low_hp",
+   "sev_as",
+   "sev_vamp"
+  ]
+ },
+ "league_aurelionsol": {
+  "scale": [
+   "q_range",
+   "w_len",
+   "w_len_d",
+   "w_v"
+  ],
+  "keep": [
+   "d_max",
+   "e_low",
+   "e_low_d",
+   "e_low_n",
+   "q_cd",
+   "q_t",
+   "w_cd1",
+   "w_cd12",
+   "w_refund",
+   "w_start"
+  ]
+ },
+ "league_aurora": {
+  "scale": [],
+  "keep": [
+   "p_hp_ap_pm",
+   "p_hp_pm",
+   "p_t",
+   "q2_again",
+   "q2_again_t",
+   "q2_dmg",
+   "q2_minion",
+   "q2_miss",
+   "q2_monster",
+   "q2_ratio",
+   "r_edge",
+   "r_edge_t1",
+   "r_edge_t2",
+   "r_edge_t3",
+   "r_grow",
+   "r_leap_t",
+   "r_lv2",
+   "r_lv3",
+   "r_ms",
+   "r_ms_t1",
+   "r_ms_t2",
+   "r_ms_t3",
+   "r_recast",
+   "r_t1",
+   "r_t2",
+   "r_t3",
+   "r_wrap_t",
+   "sp0",
+   "sp1",
+   "sp_ap",
+   "sp_max",
+   "sp_t",
+   "w_low"
+  ]
+ },
+ "league_azir": {
+  "scale": [
+   "d_near",
+   "d_range",
+   "q_w",
+   "r_behind",
+   "r_half",
+   "r_len",
+   "r_rush",
+   "r_speed",
+   "r_w"
+  ],
+  "keep": [
+   "d_ap",
+   "d_cd",
+   "d_dmg",
+   "d_life",
+   "d_per",
+   "q_ap",
+   "q_dmg",
+   "q_slow",
+   "q_slow_t",
+   "q_travel",
+   "r_hold",
+   "r_stamps",
+   "s_ap",
+   "s_dmg",
+   "s_life",
+   "s_line",
+   "s_r",
+   "s_step",
+   "s_tie",
+   "ss_dash",
+   "ss_rise",
+   "ss_stab",
+   "ss_stand"
+  ]
+ },
+ "league_bard": {
+  "scale": [
+   "e_chase_r",
+   "e_close",
+   "e_far",
+   "e_fly",
+   "e_near",
+   "e_reach",
+   "e_ride",
+   "q_speed",
+   "r_arm_range",
+   "r_r",
+   "r_range"
+  ],
+  "keep": [
+   "e_anim",
+   "e_cd_t",
+   "e_min",
+   "e_ms",
+   "e_ms_t",
+   "e_tick",
+   "e_wind",
+   "q_win",
+   "r_lag",
+   "r_t",
+   "r_travel"
+  ]
+ },
+ "league_belveth": {
+  "scale": [],
+  "keep": [
+   "e_low",
+   "l_max"
+  ]
+ },
+ "league_braum": {
+  "scale": [
+   "e_ally_r"
+  ],
+  "keep": [
+   "ap",
+   "dmg",
+   "e_ally",
+   "e_red",
+   "extra",
+   "extra_ap",
+   "hold",
+   "lock",
+   "stun"
+  ]
+ },
+ "league_cassiopeia": {
+  "scale": [],
+  "keep": [
+   "e_bonus",
+   "e_bratio",
+   "e_heal",
+   "e_heal_m",
+   "r_slow",
+   "r_stun"
+  ]
+ },
+ "league_drmundo": {
+  "scale": [],
+  "keep": [
+   "e_bonus",
+   "e_dmg",
+   "e_hp",
+   "e_miss",
+   "hp",
+   "hp_g",
+   "p_cd",
+   "q_cost",
+   "q_dmg",
+   "q_pct",
+   "r_burst",
+   "r_low",
+   "r_miss",
+   "w_cost_n",
+   "w_store"
+  ]
+ },
+ "league_ekko_rewind": {
+  "scale": [],
+  "keep": [
+   "ap",
+   "base",
+   "max",
+   "per"
+  ]
+ },
+ "league_elise": {
+  "scale": [
+   "ce_r",
+   "e_range",
+   "e_w",
+   "r_range"
+  ],
+  "keep": []
+ },
+ "league_executes": {
+  "scale": [],
+  "keep": [
+   "ad",
+   "ap",
+   "base",
+   "below",
+   "bonus",
+   "full",
+   "max"
+  ]
+ },
+ "league_galio": {
+  "scale": [
+   "r_far",
+   "r_r",
+   "r_sur",
+   "w_r"
+  ],
+  "keep": [
+   "ps",
+   "ps_ap",
+   "ps_t",
+   "w_taunt"
+  ]
+ },
+ "league_gangplank": {
+  "scale": [
+   "e_chain",
+   "e_r",
+   "e_range"
+  ],
+  "keep": [
+   "e_champ",
+   "e_dmg",
+   "e_gap",
+   "e_link",
+   "e_pen",
+   "e_ratio",
+   "e_slow",
+   "e_slow_t",
+   "e_stock",
+   "p_ms",
+   "p_ms_t",
+   "sv_cost",
+   "sv_gold",
+   "sv_home",
+   "sv_rank_t",
+   "sv_scale",
+   "w_low"
+  ]
+ },
+ "league_gnar": {
+  "scale": [
+   "r_push",
+   "r_push_v",
+   "r_r"
+  ],
+  "keep": [
+   "r_dmg",
+   "r_ratio",
+   "r_stun",
+   "r_wall"
+  ]
+ },
+ "league_graves": {
+  "scale": [
+   "e_near",
+   "e_range",
+   "q_r",
+   "q_range",
+   "q_speed",
+   "q_w",
+   "r_cast",
+   "r_len",
+   "r_range",
+   "r_w"
+  ],
+  "keep": [
+   "a_hit",
+   "a_keep",
+   "atk_range",
+   "e_cut",
+   "e_cuts",
+   "kb_speed",
+   "kb_t",
+   "q2_dmg",
+   "q2_ratio",
+   "q_dmg",
+   "q_fuse",
+   "q_ratio",
+   "q_wall",
+   "r2_dmg",
+   "r2_ratio",
+   "r_dmg",
+   "r_dot",
+   "r_ratio"
+  ]
+ },
+ "league_heimerdinger": {
+  "scale": [
+   "b_speed",
+   "e_range",
+   "p_r",
+   "q_place",
+   "q_range",
+   "q_speed",
+   "re_r",
+   "t_r",
+   "t_speed",
+   "x_r",
+   "x_speed"
+  ],
+  "keep": [
+   "p_ms",
+   "p_per",
+   "p_t",
+   "p_tr",
+   "t_dmg",
+   "t_first",
+   "t_life",
+   "t_per",
+   "t_ratio",
+   "tb_dmg",
+   "tb_ratio",
+   "x_dmg",
+   "x_first",
+   "x_life",
+   "x_per",
+   "x_ratio",
+   "x_slow",
+   "x_slow_t",
+   "xb_dmg",
+   "xb_ratio"
+  ]
+ },
+ "league_illaoi": {
+  "scale": [
+   "e_leash",
+   "e_pull",
+   "p_reach",
+   "r_r",
+   "t_place",
+   "t_r"
+  ],
+  "keep": [
+   "e_echo",
+   "e_t",
+   "e_vt",
+   "p_cd_1",
+   "p_cd_18",
+   "p_heal",
+   "p_heal_r",
+   "q_cd",
+   "r_per",
+   "t_dmg",
+   "t_first",
+   "t_life",
+   "t_long",
+   "t_most",
+   "t_per",
+   "t_ratio",
+   "w_gap",
+   "w_mark_t"
+  ]
+ },
+ "league_irelia": {
+  "scale": [
+   "hop_reach",
+   "q_range"
+  ],
+  "keep": [
+   "hop",
+   "hop_hp",
+   "poll",
+   "q_dmg",
+   "q_dur",
+   "q_ratio"
+  ]
+ },
+ "league_ivern": {
+  "scale": [
+   "w_r"
+  ],
+  "keep": [
+   "w_atk",
+   "w_t"
+  ]
+ },
+ "league_jarvaniv": {
+  "scale": [
+   "r_r"
+  ],
+  "keep": [
+   "r_t"
+  ]
+ },
+ "league_jayce": {
+  "scale": [
+   "gate_range",
+   "kb_speed"
+  ],
+  "keep": [
+   "gate_ad",
+   "gate_dmg",
+   "kb_t"
+  ]
+ },
+ "league_kalista": {
+  "scale": [
+   "hop_v",
+   "r_bind",
+   "r_catch",
+   "r_fight",
+   "r_fly_v",
+   "r_range",
+   "r_save_near"
+  ],
+  "keep": [
+   "atk_range",
+   "e_cd",
+   "e_cd12",
+   "e_dmg",
+   "e_ratio",
+   "hop_t",
+   "hop_thr",
+   "r_cd",
+   "r_cd2",
+   "r_cd3",
+   "r_go_hp",
+   "r_low",
+   "r_lv2",
+   "r_lv3",
+   "r_save_hp",
+   "sp_t"
+  ]
+ },
+ "league_karthus": {
+  "scale": [],
+  "keep": [
+   "p_t"
+  ]
+ },
+ "league_kassadin": {
+  "scale": [
+   "reach"
+  ],
+  "keep": [
+   "cool",
+   "cut",
+   "dr",
+   "q_cool"
+  ]
+ },
+ "league_katarina": {
+  "scale": [
+   "e_range",
+   "p_r",
+   "pick_r"
+  ],
+  "keep": [
+   "d_life",
+   "e_anim",
+   "e_ap",
+   "e_cd",
+   "e_dmg",
+   "e_low",
+   "vo_gap"
+  ]
+ },
+ "league_kayn_form": {
+  "scale": [],
+  "keep": [
+   "darkin_need",
+   "shadow_need"
+  ]
+ },
+ "league_khazix": {
+  "scale": [],
+  "keep": [
+   "lv_e",
+   "lv_q",
+   "lv_r",
+   "q_evo_range"
+  ]
+ },
+ "league_kindred": {
+  "scale": [],
+  "keep": [
+   "ap",
+   "as",
+   "show"
+  ]
+ },
+ "league_kled": {
+  "scale": [
+   "q_break"
+  ],
+  "keep": [
+   "re_ad",
+   "re_hp",
+   "sk_ad",
+   "sk_hp"
+  ]
+ },
+ "league_lillia": {
+  "scale": [
+   "e_r",
+   "e_roll_len",
+   "e_roll_r",
+   "e_roll_speed"
+  ],
+  "keep": [
+   "d_ap_bp",
+   "d_dmg",
+   "d_heal",
+   "d_heal_ratio",
+   "d_hp_bp",
+   "d_period",
+   "d_ratio",
+   "d_t",
+   "e_dmg",
+   "e_ratio",
+   "e_slow",
+   "e_slow_t",
+   "r_drowsy",
+   "r_sleep",
+   "r_slow",
+   "r_wake",
+   "r_wake_ratio"
+  ]
+ },
+ "league_locke": {
+  "scale": [
+   "pick_r"
+  ],
+  "keep": [
+   "p_miss",
+   "p_win",
+   "r_cap",
+   "r_drop",
+   "r_exec",
+   "r_exec_step",
+   "r_t",
+   "w_back",
+   "w_cost",
+   "w_t"
+  ]
+ },
+ "league_malzahar": {
+  "scale": [
+   "e_jump"
+  ],
+  "keep": [
+   "e_ap",
+   "e_dmg",
+   "e_p",
+   "e_t",
+   "p_cd",
+   "p_dr",
+   "p_linger"
+  ]
+ },
+ "league_maokai": {
+  "scale": [],
+  "keep": [
+   "heal_hi",
+   "heal_lo",
+   "p_t",
+   "stand",
+   "window"
+  ]
+ },
+ "league_marks": {
+  "scale": [],
+  "keep": [
+   "ap",
+   "base",
+   "pop",
+   "pop_ad",
+   "pop_hp",
+   "step"
+  ]
+ },
+ "league_mel": {
+  "scale": [
+   "e_range",
+   "q_range",
+   "r_range",
+   "w_back",
+   "w_near"
+  ],
+  "keep": [
+   "atk_range",
+   "m_t",
+   "r_cd",
+   "r_ratio",
+   "r_st",
+   "w_back_dmg",
+   "w_back_r",
+   "w_cd",
+   "w_ms",
+   "w_red",
+   "w_ref",
+   "w_t",
+   "x_ratio",
+   "x_st"
+  ]
+ },
+ "league_milio": {
+  "scale": [],
+  "keep": [
+   "burn_hi",
+   "burn_lo",
+   "burn_p",
+   "burn_t",
+   "mon_cap"
+  ]
+ },
+ "league_mordekaiser": {
+  "scale": [],
+  "keep": [
+   "keep",
+   "kill",
+   "kill_ap",
+   "w_cap",
+   "w_dealt",
+   "w_heal",
+   "w_taken"
+  ]
+ },
+ "league_naafiri": {
+  "scale": [],
+  "keep": [
+   "q2_dmg",
+   "q2_ratio",
+   "q_exec",
+   "r_recast",
+   "r_win"
+  ]
+ },
+ "league_nasus": {
+  "scale": [
+   "r_r"
+  ],
+  "keep": [
+   "q_s",
+   "q_sc"
+  ]
+ },
+ "league_neeko": {
+  "scale": [
+   "p_r"
+  ],
+  "keep": [
+   "p_calm",
+   "p_cd",
+   "p_first",
+   "p_hp",
+   "p_pen",
+   "p_pen_t"
+  ]
+ },
+ "league_nidalee": {
+  "scale": [
+   "near"
+  ],
+  "keep": [
+   "brush_ms",
+   "brush_near_ms",
+   "brush_t"
+  ]
+ },
+ "league_nilah": {
+  "scale": [
+   "near"
+  ],
+  "keep": [
+   "amp"
+  ]
+ },
+ "league_olaf_rage": {
+  "scale": [],
+  "keep": [
+   "n_band",
+   "n_lo",
+   "p_as",
+   "p_n",
+   "p_vamp",
+   "p_vn"
+  ]
+ },
+ "league_orianna": {
+  "scale": [
+   "b_back",
+   "e_len",
+   "e_near",
+   "e_range",
+   "e_speed",
+   "e_w"
+  ],
+  "keep": [
+   "e_dap",
+   "e_def",
+   "e_dmg",
+   "q_travel",
+   "r_ap",
+   "r_dmg"
+  ]
+ },
+ "league_ornn": {
+  "scale": [
+   "e_quake_r"
+  ],
+  "keep": [
+   "br_hp",
+   "br_kb_speed",
+   "br_kb_t",
+   "br_up",
+   "e_anim",
+   "p_item",
+   "p_master",
+   "p_master_lv",
+   "p_step",
+   "q_life"
+  ]
+ },
+ "league_pantheon": {
+  "scale": [
+   "r_min",
+   "r_r",
+   "r_sur"
+  ],
+  "keep": [
+   "q_dmg",
+   "q_ratio"
+  ]
+ },
+ "league_poppy": {
+  "scale": [
+   "e_kb_speed",
+   "r_far",
+   "r_far_speed",
+   "r_kb_speed",
+   "w_r"
+  ],
+  "keep": [
+   "e_dmg",
+   "e_kb_t",
+   "e_ratio",
+   "e_stun",
+   "p_sh_max",
+   "p_sh_min",
+   "p_sh_t",
+   "r_air",
+   "r_kb_t",
+   "w_ap",
+   "w_def",
+   "w_dmg",
+   "w_ground",
+   "w_low",
+   "w_slow",
+   "w_up"
+  ]
+ },
+ "league_pyke": {
+  "scale": [
+   "p_near"
+  ],
+  "keep": [
+   "p_cap",
+   "p_crowd",
+   "p_share"
+  ]
+ },
+ "league_qiyana": {
+  "scale": [
+   "e_reach",
+   "q2_blast",
+   "q2_bw",
+   "q2_len",
+   "q2_speed",
+   "q_field_r",
+   "q_hw",
+   "q_len",
+   "r_border",
+   "r_kb_speed",
+   "r_len",
+   "r_span",
+   "r_speed",
+   "r_w",
+   "w_dash",
+   "w_fight",
+   "w_reach",
+   "w_speed"
+  ],
+  "keep": [
+   "e_dmg",
+   "e_ratio",
+   "q_dmg",
+   "q_exec",
+   "q_far",
+   "q_field_t",
+   "q_mon",
+   "q_ms",
+   "q_ratio",
+   "q_rock_far",
+   "q_rock_pct",
+   "q_root",
+   "q_slow",
+   "q_slow_t",
+   "r_det",
+   "r_dmg",
+   "r_hp",
+   "r_kb_t",
+   "r_mon_cap",
+   "r_ratio",
+   "r_stun",
+   "r_stun_max",
+   "r_stun_min",
+   "rp_dmg",
+   "rp_ratio",
+   "rp_rest",
+   "w_as",
+   "w_cd",
+   "w_oc_ms",
+   "w_on",
+   "w_on_ap",
+   "w_on_r",
+   "w_range"
+  ]
+ },
+ "league_quinn": {
+  "scale": [],
+  "keep": [
+   "r_ride_ms",
+   "r_ride_t"
+  ]
+ },
+ "league_rammus": {
+  "scale": [],
+  "keep": [
+   "p_ad_arm",
+   "p_ad_mr",
+   "q_acc0",
+   "q_acc1",
+   "q_ball_t",
+   "q_touch",
+   "w_hit",
+   "w_hit_arm",
+   "w_hit_mr",
+   "w_t"
+  ]
+ },
+ "league_reksai": {
+  "scale": [
+   "r_range"
+  ],
+  "keep": [
+   "prey_t",
+   "r_dmg",
+   "r_hp",
+   "r_ratio",
+   "w_dig",
+   "w_heal",
+   "w_heal_r"
+  ]
+ },
+ "league_rell": {
+  "scale": [
+   "r_r"
+  ],
+  "keep": [
+   "e_toward",
+   "p_shred",
+   "p_steal",
+   "p_t"
+  ]
+ },
+ "league_renata": {
+  "scale": [
+   "w_range"
+  ],
+  "keep": [
+   "fight_r",
+   "p_pop",
+   "p_pop_ap",
+   "p_pop_hp",
+   "p_t",
+   "r_per",
+   "r_t",
+   "w_anim",
+   "w_as",
+   "w_cd",
+   "w_doom",
+   "w_keep",
+   "w_ms",
+   "w_r2",
+   "w_t"
+  ]
+ },
+ "league_renekton": {
+  "scale": [],
+  "keep": [
+   "every",
+   "f_n",
+   "f_t",
+   "low"
+  ]
+ },
+ "league_rengar_bush": {
+  "scale": [],
+  "keep": [
+   "bt1",
+   "bt2",
+   "bt3",
+   "bt4",
+   "bt5",
+   "leap_range"
+  ]
+ },
+ "league_sejuani": {
+  "scale": [],
+  "keep": [
+   "e_ap",
+   "e_dmg",
+   "e_stun",
+   "f_im",
+   "f_n",
+   "fa_out",
+   "q_t",
+   "sh_ap",
+   "sh_cd",
+   "sh_dmg",
+   "sh_pct"
+  ]
+ },
+ "league_sett_grit": {
+  "scale": [],
+  "keep": [
+   "cap",
+   "true"
+  ]
+ },
+ "league_shaco_backstab": {
+  "scale": [],
+  "keep": [
+   "ad",
+   "base"
+  ]
+ },
+ "league_shen_shield": {
+  "scale": [],
+  "keep": [
+   "r_sh_base",
+   "r_sh_hp",
+   "r_sh_t"
+  ]
+ },
+ "league_shyvana": {
+  "scale": [],
+  "keep": [
+   "champion",
+   "epic",
+   "large",
+   "per10"
+  ]
+ },
+ "league_sion": {
+  "scale": [],
+  "keep": [
+   "k_c",
+   "k_u",
+   "z_as",
+   "z_t",
+   "z_vamp"
+  ]
+ },
+ "league_skarner": {
+  "scale": [
+   "e_kb_speed"
+  ],
+  "keep": [
+   "e_kb_t",
+   "e_ratio",
+   "e_stun",
+   "e_wall_dmg",
+   "e_wall_hp",
+   "p_n",
+   "p_p",
+   "p_pct",
+   "p_t",
+   "r_dmg",
+   "r_n",
+   "r_ratio",
+   "r_sup"
+  ]
+ },
+ "league_smolder": {
+  "scale": [
+   "e_chase",
+   "e_close",
+   "e_far",
+   "e_fly",
+   "e_near",
+   "e_plain",
+   "e_r",
+   "e_sspeed"
+  ],
+  "keep": [
+   "e_anim",
+   "e_cd_t",
+   "e_dmg",
+   "e_exec",
+   "e_gap",
+   "e_ms",
+   "e_ms_t",
+   "e_n",
+   "e_ratio",
+   "e_reach",
+   "e_shot0",
+   "e_stack",
+   "e_tick",
+   "e_wind",
+   "p_base",
+   "p_pend",
+   "t3",
+   "vo_gap"
+  ]
+ },
+ "league_soraka": {
+  "scale": [
+   "reach"
+  ],
+  "keep": [
+   "cone",
+   "low",
+   "ms"
+  ]
+ },
+ "league_swain": {
+  "scale": [
+   "r_r"
+  ],
+  "keep": [
+   "p_hp"
+  ]
+ },
+ "league_sylas": {
+  "scale": [
+   "e_range",
+   "q_range",
+   "r2_r",
+   "r_range"
+  ],
+  "keep": [
+   "atk_range",
+   "e_dur",
+   "r2_ad",
+   "r2_ad_t",
+   "r_cd",
+   "r_dur",
+   "r_keep",
+   "w_cd",
+   "w_heal",
+   "w_heal_r",
+   "w_miss",
+   "w_r"
+  ]
+ },
+ "league_syndra": {
+  "scale": [
+   "w_grab_r",
+   "w_lift_speed"
+  ],
+  "keep": [
+   "w_fly",
+   "w_rel"
+  ]
+ },
+ "league_tahmkench": {
+  "scale": [
+   "e_near"
+  ],
+  "keep": [
+   "e_cd",
+   "e_red",
+   "e_sh",
+   "e_sh_ap",
+   "e_t",
+   "hold",
+   "q_stun",
+   "r_ally_t",
+   "r_ap",
+   "r_dmg",
+   "r_hp",
+   "r_sh",
+   "r_sh_ap",
+   "r_sh_t",
+   "r_t",
+   "r_thp",
+   "store"
+  ]
+ },
+ "league_taliyah": {
+  "scale": [
+   "r_h",
+   "r_lay_speed",
+   "r_seg",
+   "r_w"
+  ],
+  "keep": [
+   "r_n",
+   "r_t"
+  ]
+ },
+ "league_talon_vault": {
+  "scale": [
+   "e_chase_r",
+   "e_far",
+   "e_reach",
+   "e_safe_r",
+   "e_speed"
+  ],
+  "keep": [
+   "e_anim",
+   "e_cd",
+   "e_crowd",
+   "e_haste",
+   "e_haste_t",
+   "e_low",
+   "vo_gap"
+  ]
+ },
+ "league_trundle": {
+  "scale": [
+   "e_wall",
+   "p_r",
+   "w_r"
+  ],
+  "keep": [
+   "e_t",
+   "p_pct",
+   "q_flat",
+   "q_t",
+   "r_keep",
+   "r_p",
+   "r_pct",
+   "r_pct0",
+   "r_steal",
+   "r_t",
+   "w_amp",
+   "w_as",
+   "w_ms",
+   "w_regen"
+  ]
+ },
+ "league_tryndamere_rage": {
+  "scale": [
+   "near"
+  ],
+  "keep": [
+   "burst",
+   "burst_left",
+   "burst_t",
+   "f_crit",
+   "f_n",
+   "f_step",
+   "f_top",
+   "q_ad",
+   "q_anim",
+   "q_at",
+   "q_cd",
+   "q_heal",
+   "q_heal_ratio",
+   "q_hp",
+   "q_per",
+   "q_per_ratio",
+   "r_anim",
+   "r_hp",
+   "r_q_at",
+   "r_t"
+  ]
+ },
+ "league_udyr": {
+  "scale": [],
+  "keep": [
+   "w_hp",
+   "w_icd",
+   "w_sh",
+   "w_sh_r",
+   "w_sh_t",
+   "w_t"
+  ]
+ },
+ "league_urgot": {
+  "scale": [
+   "e_behind"
+  ],
+  "keep": [
+   "e_fling",
+   "e_pull_t",
+   "leg_t",
+   "leg_t0",
+   "r_ex"
+  ]
+ },
+ "league_vayne_bolts": {
+  "scale": [],
+  "keep": [
+   "extend",
+   "window"
+  ]
+ },
+ "league_veigar_power": {
+  "scale": [
+   "cage_r"
+  ],
+  "keep": [
+   "cage_t",
+   "hit_t",
+   "stun"
+  ]
+ },
+ "league_velkoz": {
+  "scale": [
+   "e_r",
+   "e_range",
+   "q_rad",
+   "q_range",
+   "q_slen",
+   "q_soff",
+   "q_speed",
+   "r_len",
+   "r_range",
+   "r_w"
+  ],
+  "keep": [
+   "atk_range",
+   "p_dmg",
+   "p_keep",
+   "p_ratio",
+   "q_cw",
+   "q_sdmg",
+   "q_slow",
+   "q_slow_t",
+   "q_sratio",
+   "r_dmg",
+   "r_mark",
+   "r_p",
+   "r_ratio",
+   "r_t"
+  ]
+ },
+ "league_vex": {
+  "scale": [
+   "e_r",
+   "p_dash_r",
+   "p_fs_d"
+  ],
+  "keep": [
+   "e_cut",
+   "e_cut_c",
+   "e_fly",
+   "g_cut",
+   "g_cut_u",
+   "g_hi",
+   "g_lo",
+   "g_ratio",
+   "g_t",
+   "g_u_hi",
+   "g_u_lo",
+   "p_cd1",
+   "p_fear",
+   "p_fear4",
+   "p_fs_hi",
+   "p_fs_lo",
+   "r2_dmg",
+   "r2_ratio",
+   "r_crowd",
+   "r_free",
+   "r_kill",
+   "r_reset",
+   "r_wait",
+   "w_dmg",
+   "w_ratio"
+  ]
+ },
+ "league_viego_soul": {
+  "scale": [
+   "e_trig",
+   "soul_r"
+  ],
+  "keep": [
+   "e_as",
+   "e_cd",
+   "e_hide",
+   "e_ms",
+   "e_t",
+   "p_ad",
+   "p_as",
+   "p_heal",
+   "p_heal_ratio",
+   "p_inv",
+   "p_ms",
+   "p_skill",
+   "p_t",
+   "p_ult",
+   "p_win",
+   "s_range",
+   "soul_t"
+  ]
+ },
+ "league_viktor": {
+  "scale": [
+   "w_r"
+  ],
+  "keep": [
+   "hex_cost",
+   "hex_epic",
+   "hex_takedown",
+   "hex_unit",
+   "w_arm",
+   "w_stun",
+   "w_stun_at",
+   "w_t"
+  ]
+ },
+ "league_vladimir_pool": {
+  "scale": [
+   "near"
+  ],
+  "keep": [
+   "cost",
+   "hp"
+  ]
+ },
+ "league_warwick": {
+  "scale": [
+   "e_r",
+   "e_range",
+   "q_range",
+   "r_cast",
+   "r_range",
+   "r_w",
+   "w_reach"
+  ],
+  "keep": [
+   "atk_range",
+   "e_t",
+   "p_dmg",
+   "p_half",
+   "p_quarter",
+   "p_triple",
+   "r_cd",
+   "r_dur",
+   "r_sup",
+   "w_as",
+   "w_half",
+   "w_ms",
+   "w_quarter"
+  ]
+ },
+ "league_wukong": {
+  "scale": [],
+  "keep": [
+   "every",
+   "pct",
+   "w_period",
+   "w_slot",
+   "w_t"
+  ]
+ },
+ "league_xinzhao_guard": {
+  "scale": [
+   "far"
+  ],
+  "keep": []
+ },
+ "league_yorick": {
+  "scale": [
+   "w_half",
+   "w_r"
+  ],
+  "keep": [
+   "g_t",
+   "r_pct",
+   "w_delay",
+   "w_t"
+  ]
+ },
+ "league_yunara": {
+  "scale": [
+   "e_close",
+   "r_range",
+   "re_v"
+  ],
+  "keep": [
+   "atk_range",
+   "e_ms",
+   "e_ms2",
+   "re_t"
+  ]
+ },
+ "league_yuumi": {
+  "scale": [
+   "e_range",
+   "q_range",
+   "r_range"
+  ],
+  "keep": [
+   "q_dur",
+   "r_dur",
+   "w_chunk",
+   "w_dur",
+   "w_hap",
+   "w_heal",
+   "w_p",
+   "w_wait"
+  ]
+ },
+ "league_zaahen": {
+  "scale": [
+   "e_dash",
+   "e_r",
+   "e_r0",
+   "e_reach"
+  ],
+  "keep": [
+   "atk_range",
+   "det_hi",
+   "det_lo",
+   "det_lv",
+   "det_n",
+   "det_t",
+   "e_cd",
+   "e_dmg",
+   "e_hit",
+   "e_out",
+   "e_pct",
+   "e_ratio",
+   "q_hp",
+   "q_hp_step",
+   "r_pen_n",
+   "r_pen_step",
+   "rv_cd",
+   "rv_cd_step",
+   "rv_hp",
+   "rv_hp_step",
+   "rv_lv",
+   "rv_rise"
+  ]
+ },
+ "league_zac": {
+  "scale": [
+   "r_kb"
+  ],
+  "keep": [
+   "r_ap",
+   "r_dmg",
+   "r_k",
+   "r_kb_t",
+   "split_cd",
+   "split_hp",
+   "split_t"
+  ]
+ },
+ "league_zed_mark": {
+  "scale": [],
+  "keep": [
+   "cw_cd",
+   "cw_hi",
+   "cw_hp",
+   "cw_lo",
+   "cw_mid",
+   "r_low",
+   "r_pct"
+  ]
+ },
+ "league_zeri": {
+  "scale": [
+   "w_laser",
+   "w_lw",
+   "w_speed"
+  ],
+  "keep": [
+   "p_need",
+   "p_walk",
+   "steal",
+   "steal_t",
+   "w_dmg",
+   "w_ratio",
+   "w_slow",
+   "w_slow_t"
+  ]
+ },
+ "league_ziggs": {
+  "scale": [
+   "q_r",
+   "w_gap",
+   "w_hex_r",
+   "w_hop",
+   "w_push",
+   "w_r",
+   "w_range",
+   "w_self",
+   "w_speed",
+   "w_trig"
+  ],
+  "keep": [
+   "e_dur",
+   "e_rel",
+   "p_t",
+   "p_tower",
+   "q_b1",
+   "q_b2",
+   "q_dmg",
+   "q_h2",
+   "q_h3",
+   "q_ratio",
+   "q_step",
+   "q_t2",
+   "q_t3",
+   "vo_gap",
+   "w_catch_hi",
+   "w_catch_hp",
+   "w_catch_lo",
+   "w_cd",
+   "w_dmg",
+   "w_dur",
+   "w_ex",
+   "w_keep",
+   "w_push_t",
+   "w_ratio",
+   "w_rel"
+  ]
+ },
+ "league_zoe": {
+  "scale": [
+   "e_len",
+   "e_wall",
+   "q_len",
+   "q_n0",
+   "q_n1d",
+   "q_out",
+   "q_out_v",
+   "q_speed",
+   "q_w",
+   "s_r",
+   "w_r",
+   "w_speed"
+  ],
+  "keep": [
+   "e_cap",
+   "e_cap_ratio",
+   "e_drowsy",
+   "e_rel",
+   "e_sleep_n",
+   "q_dmg",
+   "q_far",
+   "q_ratio",
+   "s_t",
+   "w_dmg",
+   "w_gap",
+   "w_ms",
+   "w_ms_t",
+   "w_n",
+   "w_ratio",
+   "w_rel"
+  ]
+ },
+ "league_zyra": {
+  "scale": [
+   "e_over",
+   "r_r",
+   "s_near",
+   "s_r",
+   "s_seek",
+   "spit_speed",
+   "t_r",
+   "v_r"
+  ],
+  "keep": [
+   "e_grow",
+   "pl_hi",
+   "pl_lo",
+   "pl_ratio",
+   "q_delay",
+   "q_fast",
+   "r_rage",
+   "s_cd",
+   "s_life",
+   "s_max",
+   "s_show",
+   "t_life",
+   "t_per",
+   "v_slow",
+   "v_slow_t"
+  ]
+ },
+ "ragnarok_apollo": {
+  "scale": [
+   "p_r"
+  ],
+  "keep": [
+   "p_max",
+   "p_per"
+  ]
+ },
+ "ragnarok_beelzebub": {
+  "scale": [],
+  "keep": [
+   "r_cost"
+  ]
+ },
+ "ragnarok_heracles": {
+  "scale": [],
+  "keep": [
+   "p_atk",
+   "p_max",
+   "p_res",
+   "p_ult"
+  ]
+ },
+ "ragnarok_jack": {
+  "scale": [],
+  "keep": [
+   "p_dmg",
+   "p_hp",
+   "r_cost"
+  ]
+ },
+ "ragnarok_kintoki": {
+  "scale": [],
+  "keep": [
+   "k_back",
+   "k_catch",
+   "p_max",
+   "p_per"
+  ]
+ },
+ "ragnarok_kojiro": {
+  "scale": [],
+  "keep": [
+   "p_max",
+   "p_per"
+  ]
+ },
+ "ragnarok_lubu": {
+  "scale": [],
+  "keep": [
+   "p_break",
+   "p_pen",
+   "p_shield"
+  ]
+ },
+ "ragnarok_odin": {
+  "scale": [],
+  "keep": [
+   "e_n",
+   "e_t",
+   "p_ap",
+   "p_cd",
+   "p_heal",
+   "p_hp",
+   "p_t"
+  ]
+ },
+ "ragnarok_poseidon": {
+  "scale": [
+   "p_r"
+  ],
+  "keep": [
+   "p_atk",
+   "p_dr"
+  ]
+ },
+ "ragnarok_qin": {
+  "scale": [],
+  "keep": [
+   "r_cap",
+   "r_hit",
+   "r_store"
+  ]
+ },
+ "ragnarok_shiva": {
+  "scale": [],
+  "keep": [
+   "p_as",
+   "p_atk",
+   "p_max",
+   "p_t"
+  ]
+ },
+ "ragnarok_simo": {
+  "scale": [],
+  "keep": [
+   "p_cost"
+  ]
+ },
+ "ragnarok_susanoo": {
+  "scale": [],
+  "keep": [
+   "r_cost"
+  ]
+ },
+ "tft_alune": {
+  "scale": [
+   "q_r",
+   "q_range"
+  ],
+  "keep": [
+   "a_back_r",
+   "a_speed",
+   "q_dmg",
+   "q_fall",
+   "q_n",
+   "q_ratio",
+   "q_shred",
+   "q_shred_t",
+   "r_cap",
+   "r_dmg",
+   "r_ph",
+   "r_ratio",
+   "r_split"
+  ]
+ },
+ "tft_aoshin": {
+  "scale": [
+   "p_r",
+   "p_sense"
+  ],
+  "keep": [
+   "p_amp",
+   "p_cd",
+   "p_delay",
+   "p_hp",
+   "p_quiet",
+   "p_stun",
+   "p_t"
+  ]
+ },
+ "tft_baronnashor": {
+  "scale": [
+   "p_range"
+  ],
+  "keep": [
+   "p_ad",
+   "p_dmg",
+   "p_every",
+   "p_first",
+   "p_up"
+  ]
+ },
+ "tft_brambleback": {
+  "scale": [
+   "k_range",
+   "k_speed"
+  ],
+  "keep": [
+   "k_ad",
+   "k_cd",
+   "k_dmg",
+   "k_t",
+   "p_burn",
+   "p_burn_cap",
+   "p_burn_every",
+   "p_burn_t",
+   "p_heal"
+  ]
+ },
+ "tft_brock": {
+  "scale": [
+   "r_hex",
+   "r_r"
+  ],
+  "keep": [
+   "r_dmg",
+   "r_fall",
+   "r_hp",
+   "r_mark",
+   "r_min",
+   "r_ratio",
+   "r_up"
+  ]
+ },
+ "tft_daeja": {
+  "scale": [
+   "q_len",
+   "q_speed",
+   "q_w",
+   "r_len",
+   "r_speed",
+   "r_w"
+  ],
+  "keep": [
+   "q_dmg",
+   "q_ratio",
+   "r_dmg",
+   "r_ratio"
+  ]
+ },
+ "tft_elderdragon": {
+  "scale": [
+   "q_len",
+   "q_speed",
+   "q_w"
+  ],
+  "keep": [
+   "a_r",
+   "a_splash",
+   "ig_cap",
+   "ig_every",
+   "ig_hp",
+   "ig_t",
+   "p_exec",
+   "q_ad",
+   "q_decay",
+   "q_dmg",
+   "q_min"
+  ]
+ },
+ "tft_gromp": {
+  "scale": [
+   "p_near"
+  ],
+  "keep": [
+   "p_ap",
+   "p_every",
+   "p_max",
+   "p_t"
+  ]
+ },
+ "tft_idas": {
+  "scale": [
+   "p_r"
+  ],
+  "keep": [
+   "p_cd",
+   "p_low",
+   "p_pct",
+   "p_t"
+  ]
+ },
+ "tft_kobuko": {
+  "scale": [],
+  "keep": [
+   "p_as",
+   "p_hi",
+   "p_vamp"
+  ]
+ },
+ "tft_krug": {
+  "scale": [
+   "p_r"
+  ],
+  "keep": [
+   "p_as",
+   "p_cd",
+   "p_hp",
+   "p_t",
+   "p_taunt"
+  ]
+ },
+ "tft_loris": {
+  "scale": [
+   "e_r",
+   "e_speed"
+  ],
+  "keep": [
+   "e_sh",
+   "e_sh_ap",
+   "e_share",
+   "e_t",
+   "p_hi",
+   "p_lo",
+   "p_pct",
+   "p_t"
+  ]
+ },
+ "tft_maddie": {
+  "scale": [
+   "e_range",
+   "q_range",
+   "q_speed",
+   "q_width",
+   "r_range",
+   "r_speed",
+   "r_width"
+  ],
+  "keep": [
+   "e_amp",
+   "e_t",
+   "p_far",
+   "p_max",
+   "q_dmg",
+   "q_gap",
+   "q_lift",
+   "q_n",
+   "q_ratio",
+   "r_dmg",
+   "r_exec",
+   "r_ratio",
+   "w_as",
+   "w_max"
+  ]
+ },
+ "tft_meepsie": {
+  "scale": [
+   "e_r",
+   "e_speed",
+   "r_hex",
+   "r_leap",
+   "r_r"
+  ],
+  "keep": [
+   "e_every",
+   "e_hot",
+   "e_hot_ap",
+   "e_n",
+   "e_t",
+   "r_air",
+   "r_ap",
+   "r_dmg",
+   "r_fall",
+   "r_n",
+   "r_up"
+  ]
+ },
+ "tft_mightymech": {
+  "scale": [
+   "e_guard",
+   "e_near",
+   "e_r",
+   "p_r",
+   "p_see",
+   "q_r"
+  ],
+  "keep": [
+   "e_air",
+   "e_dmg",
+   "e_ratio",
+   "e_up",
+   "p_cd",
+   "p_n",
+   "p_self",
+   "p_sh",
+   "p_sh_hp",
+   "p_t",
+   "q_arm",
+   "q_dmg"
+  ]
+ },
+ "tft_murkwolf": {
+  "scale": [
+   "q_range"
+  ],
+  "keep": [
+   "e_amp",
+   "e_line",
+   "p_bonus",
+   "p_cdmg",
+   "q_ad",
+   "q_dmg",
+   "q_emp_ad",
+   "q_emp_dmg",
+   "q_gap",
+   "q_n",
+   "r_ad",
+   "r_dmg",
+   "r_gap",
+   "r_leap_ad",
+   "r_leap_dmg",
+   "r_n"
+  ]
+ },
+ "tft_nomsy": {
+  "scale": [
+   "q_br",
+   "q_r",
+   "q_speed"
+  ],
+  "keep": [
+   "p_every",
+   "p_low",
+   "p_pct",
+   "q_dmg",
+   "q_k",
+   "q_n",
+   "q_ratio"
+  ]
+ },
+ "tft_norra": {
+  "scale": [
+   "p_tr",
+   "q_prime_r",
+   "r_r",
+   "w_r"
+  ],
+  "keep": [
+   "p_cd",
+   "p_dmg",
+   "p_life",
+   "p_ratio",
+   "p_show",
+   "q_bonus",
+   "r_dmg",
+   "r_gap",
+   "r_last",
+   "r_ratio",
+   "r_slow",
+   "r_slow_t",
+   "t_amp",
+   "t_size",
+   "t_slow",
+   "t_slow_t",
+   "t_t",
+   "w_cd",
+   "w_dmg",
+   "w_ratio",
+   "w_slow",
+   "w_slow_t",
+   "w_t"
+  ]
+ },
+ "tft_raptor": {
+  "scale": [
+   "q_len",
+   "q_speed",
+   "q_w"
+  ],
+  "keep": [
+   "p_arm",
+   "p_max",
+   "p_t",
+   "q_dmg",
+   "q_n",
+   "q_ratio",
+   "q_spread"
+  ]
+ },
+ "tft_renni": {
+  "scale": [],
+  "keep": [
+   "p_as",
+   "p_cd",
+   "p_heal",
+   "p_line",
+   "p_t",
+   "r_heal",
+   "r_up"
+  ]
+ },
+ "tft_riftherald": {
+  "scale": [
+   "p_r"
+  ],
+  "keep": [
+   "p_dr",
+   "p_max",
+   "r_per"
+  ]
+ },
+ "tft_scar": {
+  "scale": [
+   "q_range",
+   "q_speed"
+  ],
+  "keep": [
+   "p_heal",
+   "q_ap",
+   "q_dmg",
+   "q_n",
+   "q_stun",
+   "w_hi",
+   "w_line",
+   "w_lo"
+  ]
+ },
+ "tft_scuttlecrab": {
+  "scale": [
+   "e_r",
+   "p_r"
+  ],
+  "keep": [
+   "e_dmg",
+   "e_dmg_ap",
+   "e_slow",
+   "e_slow_t",
+   "e_stun",
+   "e_t",
+   "p_cd",
+   "p_low",
+   "p_pct"
+  ]
+ },
+ "tft_sentinel": {
+  "scale": [
+   "r_len",
+   "r_speed",
+   "r_w"
+  ],
+  "keep": [
+   "r_dmg",
+   "r_hp",
+   "r_mark",
+   "r_ratio",
+   "r_reave",
+   "r_up"
+  ]
+ },
+ "tft_sentry": {
+  "scale": [
+   "q_break"
+  ],
+  "keep": [
+   "p_cut",
+   "p_every",
+   "r_cd"
+  ]
+ },
+ "tft_sevika": {
+  "scale": [
+   "e_behind",
+   "e_kb_speed",
+   "e_range",
+   "e_speed",
+   "e_w",
+   "p_rk_r",
+   "p_rk_speed",
+   "r_reset"
+  ],
+  "keep": [
+   "e_ad",
+   "e_dmg",
+   "e_dmg2",
+   "e_kb_t",
+   "e_stun",
+   "e_tri",
+   "p_as",
+   "p_as_t",
+   "p_rk_ad",
+   "p_rk_dmg",
+   "p_rk_gap",
+   "p_rk_n",
+   "p_sh",
+   "p_sh_ad",
+   "p_sh_t",
+   "p_tri",
+   "p_tri_t",
+   "r_ad",
+   "r_bl_ad",
+   "r_bleed",
+   "r_dmg",
+   "r_exec",
+   "r_exec_tri",
+   "r_fall",
+   "r_first",
+   "r_gap",
+   "r_n",
+   "r_resets",
+   "r_stun",
+   "r_tri_n"
+  ]
+ },
+ "tft_shiohyu": {
+  "scale": [],
+  "keep": [
+   "p_cd",
+   "p_low",
+   "p_red",
+   "p_t"
+  ]
+ },
+ "tft_silco": {
+  "scale": [
+   "e_r",
+   "m_reach",
+   "r_fog_r"
+  ],
+  "keep": [
+   "e_as",
+   "e_cost",
+   "e_ms",
+   "e_t",
+   "m_dmg",
+   "m_gap",
+   "m_leap",
+   "m_life",
+   "m_n",
+   "m_ratio",
+   "q_n",
+   "r_fog_dmg",
+   "r_fog_ratio",
+   "r_fog_t",
+   "r_n",
+   "r_slow",
+   "s_amt",
+   "s_ap",
+   "s_t"
+  ]
+ },
+ "tft_smeech": {
+  "scale": [
+   "q_range",
+   "r_reach"
+  ],
+  "keep": [
+   "e_ad",
+   "e_dmg",
+   "p_cdmg",
+   "q_ad",
+   "q_again",
+   "q_dmg",
+   "q_gap",
+   "q_s1",
+   "q_s2",
+   "q_s3",
+   "r_ad",
+   "r_crit",
+   "r_dmg",
+   "r_dur",
+   "r_t"
+  ]
+ },
+ "tft_sohm": {
+  "scale": [
+   "e_ar",
+   "j_r",
+   "j_speed",
+   "q_range",
+   "q_speed",
+   "q_w",
+   "r_r"
+  ],
+  "keep": [
+   "e_as",
+   "e_sh",
+   "e_sh_ap",
+   "e_sh_t",
+   "m_t",
+   "p_ap",
+   "p_as",
+   "p_max",
+   "p_t",
+   "q_dmg",
+   "q_ratio",
+   "r_dmg",
+   "r_ratio"
+  ]
+ },
+ "tft_steb": {
+  "scale": [
+   "e_kr",
+   "e_r",
+   "p_r"
+  ],
+  "keep": [
+   "e_amp",
+   "e_as",
+   "e_as_t",
+   "e_t",
+   "p_n",
+   "p_share"
+  ]
+ },
+ "tft_syfen": {
+  "scale": [
+   "r_range",
+   "r_reach",
+   "r_speed",
+   "r_w"
+  ],
+  "keep": [
+   "p_ad",
+   "p_max",
+   "p_shred",
+   "p_stack_t",
+   "p_t",
+   "r_ad",
+   "r_bite_ad",
+   "r_bite_dmg",
+   "r_dmg",
+   "r_pen",
+   "r_stun",
+   "r_t"
+  ]
+ },
+ "tft_terra": {
+  "scale": [],
+  "keep": [
+   "p_red",
+   "q_def",
+   "r_def"
+  ]
+ },
+ "tft_thex": {
+  "scale": [
+   "p_kb",
+   "p_r",
+   "r_len",
+   "r_w"
+  ],
+  "keep": [
+   "p_dmg",
+   "p_kb_t",
+   "p_ratio",
+   "p_stun",
+   "r_dmg",
+   "r_fall",
+   "r_min",
+   "r_ratio"
+  ]
+ },
+ "tft_vander": {
+  "scale": [
+   "r_r"
+  ],
+  "keep": [
+   "p_hi",
+   "p_line",
+   "p_lo",
+   "q_fam",
+   "r_cap",
+   "r_per",
+   "r_red",
+   "r_t"
+  ]
+ },
+ "tft_violet": {
+  "scale": [],
+  "keep": [
+   "p_heal",
+   "p_line",
+   "p_t",
+   "r_as",
+   "r_fam",
+   "r_t",
+   "r_vamp"
+  ]
+ },
+ "tft_zippy": {
+  "scale": [
+   "p_r",
+   "r_kb",
+   "r_range",
+   "r_speed"
+  ],
+  "keep": [
+   "p_def",
+   "p_max",
+   "r_ad",
+   "r_dmg",
+   "r_kb_t",
+   "r_stun",
+   "r_t"
+  ]
+ }
+}

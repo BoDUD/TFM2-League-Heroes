@@ -110,6 +110,10 @@ jobs:
         run: python -I tools/kit/check_arm_refund.py
       - name: Range buffs are league.dll's league:range markers (no `range` on a buff, the attack reads them, table up to date)
         run: python -I tools/kit/range_buffs.py --check
+      - name: The big-map mod (league_bigmap) - its scaling rules, and every passive param of our heroes classified as a skill distance or not (tools/kit/bigmap_params.json)
+        run: |
+          python -I tools/kit/bigmap.py selftest
+          python -I tools/kit/bigmap.py check
       - name: The effects PPU - league.dll's table lists every effect sheet with dense twins (fx_ppu.rs up to date)
         run: python -I tools/art/fx_ppu_table.py --check
       - name: The effects redrawn by our own code - every stored tag is in its sheet as stored (assets/source/*/fx_handmade)

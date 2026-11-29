@@ -550,6 +550,8 @@ unsafe extern "C" fn passive_configure(
         }
         let bytes = unsafe { std::slice::from_raw_parts(params_json, params_json_len) };
         if let Ok(json) = std::str::from_utf8(bytes) {
+            // 本仓库加的：参数里有没有大地图版的标记（crate::rift_skill），附加包代码写死的距离跟着它
+            crate::rift_skill::note(json);
             passive_mut(userdata).inner.configure(json);
         }
     });
