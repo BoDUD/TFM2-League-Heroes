@@ -109,20 +109,58 @@ pub fn next_element(order: &[Element; 3], drakes_taken: u32, soul_claimed: bool)
     }
 }
 
-// ===================== 每层亚龙 =====================
+// ===================== 每层亚龙（按地图分两套） =====================
 
-/// 各元素每层（整队、永久、叠加）：炼狱攻击力和法强 +8%，山脉护甲和魔抗 +10%，海洋每 5 秒回 3% 已损生命（[`OCEAN_EVERY`]），
-/// 云端移速 +8%，海克斯攻速 +10%、技能冷却 -8%（`skill_cooldown_mult` 9：冷却封顶在 100 / 109 = 92%），炼金科技韧性 +10%、
-/// 生命偷取 +3%。
-pub const INFERNAL_PCT: i32 = 8;
-pub const MOUNTAIN_PCT: i32 = 10;
-pub const OCEAN_PCT: usize = 3;
+/// 按地图分的数值。游戏自带的 5v5 一局十几分钟、拿不到几条龙，数值放大过（[`SHORT`]，用户 11-09：「我要明显的感受到小龙有
+/// 属性加成」）；Rin 的召唤师峡谷一局二三十分钟，和英雄联盟一样长，用英雄联盟的原数值（[`LEAGUE`]，用户 11-29：「按推荐都做」，
+/// 数字照英雄联盟维基）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Tuning {
+    /// 每层炼狱：攻击力、法强 %。
+    pub infernal: i32,
+    /// 每层山脉：护甲、魔抗 %。
+    pub mountain: i32,
+    /// 每层海洋：每 [`OCEAN_EVERY`] tick 回复已损生命的千分比。
+    pub ocean_pm: usize,
+    /// 每层云端：移速 %；`cloud_calm` 时只在脱战（[`CALM_T`] 里没打出伤害也没挨打）时有（英雄联盟的规矩），否则一直有。
+    pub cloud: i32,
+    pub cloud_calm: bool,
+    /// 每层海克斯：攻速 %、`skill_cooldown_mult`（相当于技能急速：冷却变成 100 / (100 + x)）。
+    pub hextech_as: i32,
+    pub hextech_cd: i32,
+    /// 每层炼金科技：韧性 %、生命偷取 %（英雄联盟是治疗和护盾强度，游戏没有这一项，用生命偷取代替）。
+    pub chem_tenacity: usize,
+    pub chem_vamp: i32,
+    /// 龙魂、远古龙之力、纳什男爵之手也照英雄联盟（下面「峡谷上照英雄联盟」那一节）。
+    pub league: bool,
+}
+
+/// 放大过的（游戏自带的 5v5 和别的地图）：炼狱 8%，山脉 10%，海洋 3%，云端一直 +8% 移速，海克斯攻速 10%、冷却 -8%，炼金科技
+/// 韧性 10%、生命偷取 3%。
+pub const SHORT: Tuning = Tuning {
+    infernal: 8, mountain: 10, ocean_pm: 30, cloud: 8, cloud_calm: false, hextech_as: 10, hextech_cd: 9,
+    chem_tenacity: 10, chem_vamp: 3, league: false,
+};
+
+/// 英雄联盟的原数值（Rin 的召唤师峡谷；维基 Dragon_Slayer，13.20 以来的数）：炼狱攻击力、法强 3%，山脉护甲、魔抗 5%，海洋
+/// 每 5 秒 2% 已损生命，云端脱战移速 5%（还有 5% 减速抗性，游戏没有这一项），海克斯攻速 5%、技能急速 5，炼金科技韧性 6%、
+/// 生命偷取 2%（代替治疗和护盾强度 6%）。
+pub const LEAGUE: Tuning = Tuning {
+    infernal: 3, mountain: 5, ocean_pm: 20, cloud: 5, cloud_calm: true, hextech_as: 5, hextech_cd: 5,
+    chem_tenacity: 6, chem_vamp: 2, league: true,
+};
+
+/// 这一场用哪一套：Rin 的召唤师峡谷用英雄联盟的原数值，别的地图用放大过的。
+pub fn tuning(rift: bool) -> &'static Tuning {
+    if rift { &LEAGUE } else { &SHORT }
+}
+
+/// 海洋多久回一次血。
 pub const OCEAN_EVERY: usize = 300;
-pub const CLOUD_PCT: i32 = 8;
-pub const HEXTECH_AS: i32 = 10;
-pub const HEXTECH_CD: i32 = 9;
-pub const CHEMTECH_TENACITY: usize = 10;
-pub const CHEMTECH_VAMP: i32 = 3;
+/// 脱战：这么多 tick 里没打出伤害也没挨打（英雄联盟是 5 秒）。
+pub const CALM_T: usize = 300;
+/// 多久看一次脱战没有。
+pub const CALM_CHECK: usize = 30;
 
 /// 一队拿下的某种元素亚龙的 buff：`league_dragons_dk_<元素>`，数值 = 每层 × 层数（只挂一个，层数变了换掉）。
 pub const DK: &str = "league_dragons_dk_";
@@ -131,36 +169,47 @@ pub fn drake_name(e: Element) -> String {
     format!("{DK}{}", e.key())
 }
 
-pub fn drake_buff(e: Element, n: u8) -> BuffV1 {
+pub fn drake_buff(t: &Tuning, e: Element, n: u8) -> BuffV1 {
     let k = n as i32;
     let mut b = BuffV1::named(&drake_name(e));
     match e {
         Element::Infernal => {
-            b.attack_mult = INFERNAL_PCT * k;
-            b.magic_power_mult = INFERNAL_PCT * k;
+            b.attack_mult = t.infernal * k;
+            b.magic_power_mult = t.infernal * k;
         }
         Element::Mountain => {
-            b.defence_mult = MOUNTAIN_PCT * k;
-            b.magic_resistance_mult = MOUNTAIN_PCT * k;
+            b.defence_mult = t.mountain * k;
+            b.magic_resistance_mult = t.mountain * k;
         }
         // the regen is a pulse of the hook's (ocean_heal): the buff only names the stacks
         Element::Ocean | Element::Elder => {}
-        Element::Cloud => b.move_speed_mult = CLOUD_PCT * k,
+        // 脱战才有的移速另挂 cloud_calm_buff；这个只记层数
+        Element::Cloud if t.cloud_calm => {}
+        Element::Cloud => b.move_speed_mult = t.cloud * k,
         Element::Hextech => {
-            b.attack_speed_mult = HEXTECH_AS * k;
-            b.skill_cooldown_mult = HEXTECH_CD * k;
+            b.attack_speed_mult = t.hextech_as * k;
+            b.skill_cooldown_mult = t.hextech_cd * k;
         }
         Element::Chemtech => {
-            b.toughness = CHEMTECH_TENACITY * n as usize;
-            b.vamp = CHEMTECH_VAMP * k;
+            b.toughness = t.chem_tenacity * n as usize;
+            b.vamp = t.chem_vamp * k;
         }
     }
     b
 }
 
-/// 海洋亚龙每 [`OCEAN_EVERY`] tick 回的生命：已损生命的 3% × 层数。
-pub fn ocean_heal(hp: usize, max: usize, stacks: u8) -> usize {
-    max.saturating_sub(hp) * OCEAN_PCT * stacks as usize / 100
+/// 云端脱战的移速（[`Tuning::cloud_calm`] 时）：脱战就挂上，打出伤害或挨打就拿掉。
+pub const CLOUD_CALM: &str = "league_dragons_cloud_calm";
+
+pub fn cloud_calm_buff(t: &Tuning, n: u8) -> BuffV1 {
+    let mut b = BuffV1::named(CLOUD_CALM);
+    b.move_speed_mult = t.cloud * n as i32;
+    b
+}
+
+/// 海洋亚龙每 [`OCEAN_EVERY`] tick 回的生命：已损生命的千分之 `ocean_pm` × 层数。
+pub fn ocean_heal(t: &Tuning, hp: usize, max: usize, stacks: u8) -> usize {
+    max.saturating_sub(hp) * t.ocean_pm * stacks as usize / 1000
 }
 
 // ===================== 中和游戏自带的小龙 buff =====================
@@ -411,6 +460,248 @@ pub fn minion_boost() -> BuffV1 {
     let mut b = BuffV1::timed(MINION_BOOST, BOOST_T);
     b.damaged_reduce = MINION_REDUCE;
     b.attack_mult = MINION_ATTACK;
+    b
+}
+
+// ===================== 峡谷上照英雄联盟：龙魂、远古龙之力、纳什男爵之手 =====================
+//
+// 上面的常数是游戏自带的 5v5 用的（放大过，一局十几分钟）。Rin 的召唤师峡谷（[`Tuning::league`]）用下面这些英雄联盟的原数值
+// （维基 Dragon_Slayer、Hand_of_Baron，2026-11-29 查的）。英雄联盟里「额外攻击力 / 额外生命」是装备给的那部分，游戏读不到，
+// 用「比开局多出来的」代替（等级长的也算进去，比英雄联盟多一点）。
+
+/// 按比赛时间涨的数：维基只写了「按分钟」，没写从几分钟到几分钟，这里定成 20:00 以前是 `lo`、40:00 以后是 `hi`，中间线性涨。
+pub const MINUTE_FROM: usize = 20 * 3_600;
+pub const MINUTE_TO: usize = 40 * 3_600;
+
+pub fn by_minute(lo: usize, hi: usize, tick: usize) -> usize {
+    let t = tick.clamp(MINUTE_FROM, MINUTE_TO) - MINUTE_FROM;
+    lo + (hi - lo) * t / (MINUTE_TO - MINUTE_FROM)
+}
+
+/// `x` 的万分之 `bp`。
+fn share(x: usize, bp: usize) -> usize {
+    x * bp / 10_000
+}
+
+/// 炼狱龙魂的爆炸。峡谷：100 + 22.5% 额外攻击力 + 13.5% 法强 + 2.75% 额外生命（`ad`、`hp` 传额外的）。
+pub fn infernal_soul(t: &Tuning, ad: usize, ap: usize, hp: usize) -> usize {
+    if t.league { 100 + share(ad, 2_250) + share(ap, 1_350) + share(hp, 275) } else { infernal_soul_damage(ad, ap) }
+}
+
+/// 山脉龙魂的护盾。峡谷：220 + 16% 额外攻击力 + 12% 法强 + 12% 额外生命。
+pub fn mountain_soul(t: &Tuning, ad: usize, ap: usize, hp: usize) -> usize {
+    if t.league { 220 + share(ad, 1_600) + share(ap, 1_200) + share(hp, 1_200) } else { mountain_soul_shield(ad, ap, hp) }
+}
+
+/// 海洋龙魂 4 秒里回的生命。峡谷：150 + 26% 额外攻击力 + 17% 法强 + 7% 额外生命。
+pub fn ocean_soul(t: &Tuning, ad: usize, ap: usize, hp: usize) -> usize {
+    if t.league { 150 + share(ad, 2_600) + share(ap, 1_700) + share(hp, 700) } else { ocean_soul_heal(ad, ap, hp) }
+}
+
+/// 云端龙魂放大招后的移速：峡谷 +60%、6 秒，30 秒最多一次；别的地图 +50%、6 秒，每次放大招都有。
+pub const CLOUD_HASTE_CD: usize = 1_800;
+
+pub fn cloud_haste_ms(t: &Tuning) -> i32 {
+    if t.league { 60 } else { CLOUD_HASTE_MS }
+}
+
+pub fn cloud_haste_cd(t: &Tuning) -> usize {
+    if t.league { CLOUD_HASTE_CD } else { 0 }
+}
+
+pub fn cloud_haste_for(t: &Tuning) -> BuffV1 {
+    let mut b = cloud_haste();
+    b.move_speed_mult = cloud_haste_ms(t);
+    b
+}
+
+/// 海克斯龙魂。峡谷：8 秒一次，25–52.94（按等级）真实伤害，减速 40%、2 秒里慢慢减完（英雄联盟近战 45%、远程 35%，游戏读不到
+/// 攻击距离，取中间）。别的地图：2.5 秒一次，魔法伤害，减速 90%、0.25 秒（上面的 [`hex_slow`]）。
+pub const HEX_SOUL_SLOW: i32 = 40;
+/// 慢慢减完的减速多久减完。
+pub const SLOW_DECAY_T: usize = 120;
+/// 峡谷上海克斯龙魂的减速（四个 buff：`league_dragons_hex_soul_slow_1` … `_4`）。
+pub const HEX_SOUL_SLOW_NAME: &str = "league_dragons_hex_soul_slow_";
+
+pub fn hextech_soul_cd(t: &Tuning) -> usize {
+    if t.league { 480 } else { HEXTECH_SOUL_CD }
+}
+
+/// 海克斯龙魂打多少、什么伤害（`level` 是放的人的等级）。
+pub fn hextech_soul_hit(t: &Tuning, ad: usize, ap: usize, level: usize) -> (usize, DamageTypeV1) {
+    if t.league {
+        let l = level.clamp(1, 18) - 1;
+        ((2_500 + 2_794 * l / 17 + 50) / 100, DamageTypeV1::Fixed)
+    } else {
+        (hextech_soul_damage(ad, ap), DamageTypeV1::Ap)
+    }
+}
+
+/// 慢慢减完的减速（英雄联盟的「2 秒里衰减」）：四个一起挂上的 buff，每个减四分之一，分别在 1/4、1/2、3/4、全部时长后掉。
+pub fn decaying_slow(name: &str, pct: i32, ticks: usize) -> [BuffV1; 4] {
+    std::array::from_fn(|i| {
+        let mut b = BuffV1::timed(&format!("{name}{}", i + 1), (ticks * (i + 1) / 4).max(1));
+        // 45 分成 12 + 11 + 11 + 11，加起来正好
+        b.move_speed_mult = -(pct / 4 + i32::from((i as i32) < pct % 4));
+        b
+    })
+}
+
+/// 炼金科技龙魂。峡谷：生命低于一半时伤害 +13%、受到的伤害 -13%（没有韧性；buff 没有「造成的伤害」这一项，+13% 攻击力和
+/// 法强代替）。
+pub fn chem_low_buff_for(t: &Tuning) -> BuffV1 {
+    if !t.league {
+        return chem_low_buff();
+    }
+    let mut b = BuffV1::named(CHEM_LOW);
+    b.damaged_reduce = 13;
+    b.attack_mult = 13;
+    b.magic_power_mult = 13;
+    b
+}
+
+/// 远古龙之力的点燃：(每一下多少, 第一下等几 tick, 之后每几 tick, 几下)。峡谷：每下 25–75（按分钟）真实伤害，0.25 秒、
+/// 1.25 秒、2.25 秒三下；别的地图：(50 + 10% 攻击力) 分三下，每 0.5 秒。
+pub fn burn_plan(t: &Tuning, ad: usize, tick: usize) -> (usize, usize, usize, u8) {
+    if t.league {
+        (by_minute(25, 75, tick), 15, 60, 3)
+    } else {
+        ((burn_total(ad) / BURN_PULSES as usize).max(1), BURN_EVERY, BURN_EVERY, BURN_PULSES)
+    }
+}
+
+/// 着火的标记挂多久（画面跟着它画火）：烧完再多一点。
+pub fn burn_t(t: &Tuning) -> usize {
+    if t.league { 150 } else { BURN_T }
+}
+
+/// 处决等多久：峡谷上生命低于 20% 后 0.5 秒再斩（英雄联盟的「远古之焰」）；别的地图当下就斩。
+pub fn execute_delay(t: &Tuning) -> usize {
+    if t.league { 30 } else { 0 }
+}
+
+/// 同一个人多久才能再被处决一次（`undying` 撑住的）：峡谷 2 秒（英雄联盟），别的地图 1 秒。
+pub fn execute_again(t: &Tuning) -> usize {
+    if t.league { 120 } else { 60 }
+}
+
+/// 纳什男爵之手的攻击力、法强。峡谷：+12–48、+20–80（按拿下时的分钟，之后不变）；别的地图：None（+20%）。
+pub fn baron_flat(t: &Tuning, tick: usize) -> Option<(i32, i32)> {
+    t.league.then(|| (by_minute(12, 48, tick) as i32, by_minute(20, 80, tick) as i32))
+}
+
+pub fn baron_buff_for(left: usize, flat: Option<(i32, i32)>) -> BuffV1 {
+    let mut b = baron_buff(left);
+    if let Some((ad, ap)) = flat {
+        (b.attack_mult, b.magic_power_mult, b.attack, b.magic_power) = (0, 0, ad, ap);
+    }
+    b
+}
+
+/// 纳什男爵之手身边的己方小兵受到的伤害 -%：峡谷 50–70（按分钟，英雄联盟是受到英雄的伤害），别的地图 40。
+pub fn minion_reduce(t: &Tuning, tick: usize) -> usize {
+    if t.league { by_minute(50, 70, tick) } else { MINION_REDUCE }
+}
+
+pub fn minion_boost_for(t: &Tuning, tick: usize) -> BuffV1 {
+    let mut b = minion_boost();
+    b.damaged_reduce = minion_reduce(t, tick);
+    b
+}
+
+// ===================== 小龙的打法（英雄联盟的规矩，两张地图都有） =====================
+//
+// 维基 Dragon pit：所有的龙开打时击退身边的人（起飞），每下普攻附带目标当前生命 5% 的物理伤害、30% 护甲穿透（龙息；炼金科技
+// 4%）。元素亚龙里只有两种有自己的打法：海克斯科技亚龙每第 4 下普攻连锁闪电、减速，炼金科技亚龙越残血攻速越快。
+// 远古积怨：元素亚龙受到有屠龙者层数的英雄的伤害 -15% / 层，最多 -60%（26.01 起）。settings.ini 的 drake_fighting = 0 全关。
+
+/// 起飞：小龙满血后第一次掉血（开打）时把身边这么远以内的英雄往外推（550 码），越近推得越远。
+pub const FLIGHT_R: u64 = 55_000;
+pub const FLIGHT_FAR: u64 = 8_000;
+pub const FLIGHT_NEAR: u64 = 30_000;
+pub const FLIGHT_T: usize = 10;
+
+/// 离小龙 `d` 的英雄被推多远。
+pub fn flight_push(d: u64) -> u64 {
+    FLIGHT_FAR + (FLIGHT_NEAR - FLIGHT_FAR) * (FLIGHT_R - d.min(FLIGHT_R)) / FLIGHT_R
+}
+
+/// 小龙追着打的：离它这么近以内最近的英雄（英雄联盟：开打后追最近的人）。
+pub const DRAKE_REACH: u64 = 60_000;
+/// 多久看一次小龙在不在打、该挂什么。
+pub const FIGHT_EVERY: usize = 6;
+
+/// 龙息：普攻附带目标当前生命的 5%（炼金科技 4%）、30% 护甲穿透。游戏的字段是目标最大生命的百分比：照它追着的英雄现在的
+/// 生命换算（当前生命的 5% = 最大生命的 5% × 生命比例，四舍五入到整数）。
+pub const BREATH: &str = "league_dragons_breath";
+pub const BREATH_PEN: usize = 30;
+
+pub fn breath_pct(e: Element) -> usize {
+    if e == Element::Chemtech { 4 } else { 5 }
+}
+
+/// 追着的英雄生命 `hp` / `max` 时龙息该挂的最大生命百分比。
+pub fn breath_now(e: Element, hp: usize, max: usize) -> usize {
+    if max == 0 { 0 } else { (breath_pct(e) * hp * 2 + max) / (max * 2) }
+}
+
+pub fn breath_buff(pct: usize) -> BuffV1 {
+    let mut b = BuffV1::named(BREATH);
+    b.base_attack_enemy_max_hp_damage = pct;
+    b.defence_penetration = BREATH_PEN;
+    b
+}
+
+/// 海克斯科技亚龙：每第 4 下普攻连锁打到 3 个人（追着的那个和他身边 40000 以内最近的两个，后两个吃一下它的攻击力），
+/// 每个都减速 40%、2 秒里减完。
+pub const HEXDRAKE_EVERY: u32 = 4;
+pub const HEXDRAKE_TARGETS: usize = 3;
+pub const HEXDRAKE_R: u64 = 40_000;
+pub const HEXDRAKE_SLOW: i32 = 40;
+pub const HEXDRAKE_SLOW_NAME: &str = "league_dragons_hexdrake_slow_";
+
+/// 炼金科技亚龙：攻速 +0%–200%（按损失的生命，每 10% 一档）。
+pub const CHEMDRAKE_AS: &str = "league_dragons_chemdrake_as";
+pub const CHEMDRAKE_MAX: usize = 200;
+
+pub fn chemdrake_as(hp: usize, max: usize) -> i32 {
+    if max == 0 {
+        return 0;
+    }
+    let lost = max.saturating_sub(hp.min(max));
+    (CHEMDRAKE_MAX * lost / max / 10 * 10) as i32
+}
+
+pub fn chemdrake_buff(pct: i32) -> BuffV1 {
+    let mut b = BuffV1::named(CHEMDRAKE_AS);
+    b.attack_speed_mult = pct;
+    b
+}
+
+/// 远古积怨：每层屠龙者（这一队拿下的元素亚龙）-15%，最多 -60%。两队都有人在打时按身边各队的人数平均（游戏的减伤不分
+/// 谁打的）。
+pub const GRUDGE: &str = "league_dragons_grudge";
+pub const GRUDGE_PER: usize = 15;
+pub const GRUDGE_MAX: usize = 60;
+/// 这么近以内的英雄算在打它。
+pub const GRUDGE_R: u64 = 85_000;
+
+pub fn grudge_of(stacks: u8) -> usize {
+    (GRUDGE_PER * stacks as usize).min(GRUDGE_MAX)
+}
+
+/// 身边两队各 `near` 个人、各拿了 `stacks` 条元素亚龙：小龙受到的伤害 -%。
+pub fn grudge(near: [usize; 2], stacks: [u8; 2]) -> usize {
+    let n = near[0] + near[1];
+    if n == 0 {
+        return 0;
+    }
+    (near[0] * grudge_of(stacks[0]) + near[1] * grudge_of(stacks[1])) / n
+}
+
+pub fn grudge_buff(pct: usize) -> BuffV1 {
+    let mut b = BuffV1::named(GRUDGE);
+    b.damaged_reduce = pct;
     b
 }
 
@@ -674,21 +965,112 @@ mod tests {
 
     #[test]
     fn stacks_add_up_per_element() {
-        let b = drake_buff(Element::Infernal, 3);
+        let t = &SHORT;
+        let b = drake_buff(t, Element::Infernal, 3);
         assert_eq!((b.attack_mult, b.magic_power_mult, b.name()), (24, 24, "league_dragons_dk_infernal"));
-        let b = drake_buff(Element::Mountain, 2);
+        let b = drake_buff(t, Element::Mountain, 2);
         assert_eq!((b.defence_mult, b.magic_resistance_mult), (20, 20));
-        assert_eq!(drake_buff(Element::Cloud, 4).move_speed_mult, 32);
-        let b = drake_buff(Element::Hextech, 2);
+        assert_eq!(drake_buff(t, Element::Cloud, 4).move_speed_mult, 32);
+        let b = drake_buff(t, Element::Hextech, 2);
         assert_eq!((b.attack_speed_mult, b.skill_cooldown_mult), (20, 18));
-        let b = drake_buff(Element::Chemtech, 1);
+        let b = drake_buff(t, Element::Chemtech, 1);
         assert_eq!((b.toughness, b.vamp), (10, 3));
-        let o = drake_buff(Element::Ocean, 2);
+        let o = drake_buff(t, Element::Ocean, 2);
         assert!(same_stats(&o, &BuffV1::named("x")), "ocean: a name, the regen is the hook's");
         // 3% of the missing health a stack every 5 s
-        assert_eq!(ocean_heal(400, 1000, 1), 18);
-        assert_eq!(ocean_heal(400, 1000, 3), 54);
-        assert_eq!(ocean_heal(1000, 1000, 3), 0);
+        assert_eq!(ocean_heal(t, 400, 1000, 1), 18);
+        assert_eq!(ocean_heal(t, 400, 1000, 3), 54);
+        assert_eq!(ocean_heal(t, 1000, 1000, 3), 0);
+    }
+
+    /// 峡谷上是英雄联盟的原数值；云端的移速不在层数 buff 上，脱战才另挂。
+    #[test]
+    fn the_rift_uses_the_leagues_numbers() {
+        let t = tuning(true);
+        assert_eq!(tuning(false), &SHORT);
+        let b = drake_buff(t, Element::Infernal, 2);
+        assert_eq!((b.attack_mult, b.magic_power_mult), (6, 6));
+        let b = drake_buff(t, Element::Mountain, 3);
+        assert_eq!((b.defence_mult, b.magic_resistance_mult), (15, 15));
+        let b = drake_buff(t, Element::Hextech, 1);
+        assert_eq!((b.attack_speed_mult, b.skill_cooldown_mult), (5, 5));
+        let b = drake_buff(t, Element::Chemtech, 2);
+        assert_eq!((b.toughness, b.vamp), (12, 4));
+        let c = drake_buff(t, Element::Cloud, 2);
+        assert!(same_stats(&c, &BuffV1::named("x")), "cloud on the rift: only the out-of-combat buff moves him");
+        let calm = cloud_calm_buff(t, 2);
+        assert_eq!((calm.move_speed_mult, calm.name()), (10, CLOUD_CALM));
+        // 2% of the missing health a stack every 5 s
+        assert_eq!(ocean_heal(t, 400, 1000, 1), 12);
+        assert_eq!(ocean_heal(t, 400, 1000, 3), 36);
+    }
+
+    /// 峡谷上的龙魂、远古龙之力、纳什男爵之手照英雄联盟；别的地图还是原来那套。
+    #[test]
+    fn the_rifts_souls_elder_and_baron_are_the_leagues() {
+        let (l, s) = (tuning(true), tuning(false));
+        // 炼狱：100 + 22.5% 额外攻击力 + 13.5% 法强 + 2.75% 额外生命
+        assert_eq!(infernal_soul(l, 200, 100, 1000), 100 + 45 + 13 + 27);
+        assert_eq!(infernal_soul(s, 200, 100, 1000), infernal_soul_damage(200, 100));
+        assert_eq!(mountain_soul(l, 100, 100, 1000), 220 + 16 + 12 + 120);
+        assert_eq!(ocean_soul(l, 100, 100, 1000), 150 + 26 + 17 + 70);
+        assert_eq!((cloud_haste_ms(l), cloud_haste_cd(l), cloud_haste_ms(s), cloud_haste_cd(s)), (60, 1_800, 50, 0));
+        assert_eq!(cloud_haste_for(l).move_speed_mult, 60);
+        // 海克斯：8 秒，25（1 级）到 52.94（18 级）真实伤害
+        assert_eq!((hextech_soul_cd(l), hextech_soul_cd(s)), (480, HEXTECH_SOUL_CD));
+        assert_eq!(hextech_soul_hit(l, 500, 500, 1), (25, DamageTypeV1::Fixed));
+        assert_eq!(hextech_soul_hit(l, 500, 500, 18), (53, DamageTypeV1::Fixed));
+        assert_eq!(hextech_soul_hit(l, 500, 500, 30), (53, DamageTypeV1::Fixed));
+        assert_eq!(hextech_soul_hit(s, 100, 100, 9), (hextech_soul_damage(100, 100), DamageTypeV1::Ap));
+        // 慢慢减完的减速：四份加起来正好，最后一份 2 秒后掉
+        for pct in [40, 45, 35] {
+            let parts = decaying_slow("x_", pct, SLOW_DECAY_T);
+            assert_eq!(parts.iter().map(|b| b.move_speed_mult).sum::<i32>(), -pct);
+            assert_eq!(parts.map(|b| b.duration_tick), [30, 60, 90, 120]);
+            assert_eq!(parts[3].name(), "x_4");
+        }
+        let c = chem_low_buff_for(l);
+        assert_eq!((c.damaged_reduce, c.attack_mult, c.magic_power_mult, c.toughness, c.name()), (13, 13, 13, 0, CHEM_LOW));
+        assert_eq!(chem_low_buff_for(s), chem_low_buff());
+        // 点燃：峡谷每下 25（20:00 以前）到 75（40:00 以后），三下
+        assert_eq!(burn_plan(l, 300, 10 * 3_600), (25, 15, 60, 3));
+        assert_eq!(burn_plan(l, 300, 30 * 3_600), (50, 15, 60, 3));
+        assert_eq!(burn_plan(l, 300, 50 * 3_600), (75, 15, 60, 3));
+        assert_eq!(burn_plan(s, 300, 30 * 3_600), (burn_total(300) / 3, BURN_EVERY, BURN_EVERY, 3));
+        assert_eq!((execute_delay(l), execute_again(l), execute_delay(s), execute_again(s)), (30, 120, 0, 60));
+        // 纳什男爵之手：峡谷 +12–48 攻击力、+20–80 法强，按拿下时的分钟
+        assert_eq!(baron_flat(l, 20 * 3_600), Some((12, 20)));
+        assert_eq!(baron_flat(l, 30 * 3_600), Some((30, 50)));
+        assert_eq!(baron_flat(l, 45 * 3_600), Some((48, 80)));
+        assert_eq!(baron_flat(s, 30 * 3_600), None);
+        let b = baron_buff_for(600, Some((30, 50)));
+        assert_eq!((b.attack, b.magic_power, b.attack_mult, b.magic_power_mult, b.name()), (30, 50, 0, 0, BARON));
+        assert_eq!(baron_buff_for(600, None), baron_buff(600));
+        assert_eq!((minion_reduce(l, 0), minion_reduce(l, 30 * 3_600), minion_reduce(l, 99 * 3_600), minion_reduce(s, 0)),
+                   (50, 60, 70, MINION_REDUCE));
+        assert_eq!(minion_boost_for(l, 30 * 3_600).damaged_reduce, 60);
+    }
+
+    /// 小龙的打法：起飞推人、龙息换算、炼金科技的攻速、远古积怨。
+    #[test]
+    fn the_drakes_fight_like_the_leagues() {
+        assert_eq!((flight_push(0), flight_push(FLIGHT_R), flight_push(FLIGHT_R * 2)), (FLIGHT_NEAR, FLIGHT_FAR, FLIGHT_FAR));
+        assert!(flight_push(10_000) > flight_push(40_000), "the closer, the further");
+        // 当前生命的 5% = 最大生命的 5% x 生命比例
+        assert_eq!((breath_now(Element::Infernal, 1000, 1000), breath_now(Element::Infernal, 500, 1000),
+                    breath_now(Element::Infernal, 100, 1000), breath_now(Element::Chemtech, 1000, 1000)), (5, 3, 1, 4));
+        assert_eq!(breath_now(Element::Ocean, 0, 0), 0);
+        let b = breath_buff(4);
+        assert_eq!((b.base_attack_enemy_max_hp_damage, b.defence_penetration, b.name()), (4, 30, BREATH));
+        assert_eq!((chemdrake_as(1000, 1000), chemdrake_as(500, 1000), chemdrake_as(0, 1000), chemdrake_as(960, 1000)),
+                   (0, 100, 200, 0));
+        // 每层 -15%，最多 -60%；两队都在打时按人数平均
+        assert_eq!((grudge_of(0), grudge_of(2), grudge_of(4), grudge_of(6)), (0, 30, 60, 60));
+        assert_eq!(grudge([3, 0], [2, 0]), 30);
+        assert_eq!(grudge([0, 4], [1, 4]), 60);
+        assert_eq!(grudge([4, 1], [3, 0]), 36);
+        assert_eq!(grudge([0, 0], [3, 3]), 0);
+        assert_eq!(grudge_buff(30).damaged_reduce, 30);
     }
 
     fn native(pct: i32, ms: i32) -> BuffV1 {

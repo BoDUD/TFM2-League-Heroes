@@ -233,15 +233,60 @@ pub fn clock(secs: usize) -> String {
     format!("{}:{:02}", secs / 60, secs % 60)
 }
 
-/// 海克斯每层的「技能冷却 -x%」：`skill_cooldown_mult` 9 把冷却封顶在 100 / 109（92%）-> 8（四舍五入）。
+thread_local! {
+    static RIFT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static TICK: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// 屏幕上这一场是不是 Rin 的召唤师峡谷、比赛到了哪个 tick（画面每帧开头设）：说明里的数字跟着这一场用的那一套
+/// （`rules::tuning`），按分钟涨的（纳什男爵之手的攻击力、法强，小兵的减伤）按现在的时间写。
+pub fn set_screen(rift: bool, tick: usize) {
+    RIFT.with(|r| r.set(rift));
+    TICK.with(|t| t.set(tick));
+}
+
+fn is_rift() -> bool {
+    RIFT.with(|r| r.get())
+}
+
+fn now() -> usize {
+    TICK.with(|t| t.get())
+}
+
+/// 说明文字用的数值。
+pub fn tune() -> &'static rules::Tuning {
+    rules::tuning(is_rift())
+}
+
+/// 纳什男爵之手的攻击力、法强那一句：别的地图「攻击力、法强 +20%」，峡谷「攻击力 +30、法强 +50」（按现在的分钟）。
+fn baron_power(lang: Lang) -> String {
+    match rules::baron_flat(tune(), now()) {
+        None => {
+            let p = rules::BARON_PCT;
+            pick(lang, format!("攻击力、法强 +{p}%"), format!("攻擊力、法強 +{p}%"), format!("+{p}% attack damage and ability power"),
+                 format!("공격력, 주문력 +{p}%"), format!("攻撃力と魔力 +{p}%"))
+        }
+        Some((a, p)) => pick(lang, format!("攻击力 +{a}、法强 +{p}"), format!("攻擊力 +{a}、法強 +{p}"),
+                             format!("+{a} attack damage and +{p} ability power"), format!("공격력 +{a}, 주문력 +{p}"),
+                             format!("攻撃力 +{a}、魔力 +{p}")),
+    }
+}
+
+/// 千分比写成百分比：30 -> "3"，25 -> "2.5"。
+pub fn permille(pm: usize) -> String {
+    if pm % 10 == 0 { (pm / 10).to_string() } else { format!("{}.{}", pm / 10, pm % 10) }
+}
+
+/// 海克斯每层的「技能冷却 -x%」：`skill_cooldown_mult` x 把冷却变成 100 / (100 + x)（就是英雄联盟的技能急速），
+/// 9 -> 8%，5 -> 5%（四舍五入）。
 pub fn hextech_cd_pct() -> i32 {
-    let cd = rules::HEXTECH_CD;
+    let cd = tune().hextech_cd;
     (100 * cd + (100 + cd) / 2) / (100 + cd)
 }
 
 /// 每拿一条这种元素亚龙全队多的（数字从 `rules::drake_buff` 读）。
 pub fn stack_effect(lang: Lang, e: Element) -> String {
-    let b = rules::drake_buff(e, 1);
+    let b = rules::drake_buff(tune(), e, 1);
     match e {
         Element::Infernal => {
             let p = b.attack_mult;
@@ -254,10 +299,15 @@ pub fn stack_effect(lang: Lang, e: Element) -> String {
                  format!("방어력, 마법 저항력 +{p}%"), format!("物理防御と魔法防御 +{p}%"))
         }
         Element::Ocean => {
-            let (s, p) = (secs(rules::OCEAN_EVERY), rules::OCEAN_PCT);
+            let (s, p) = (secs(rules::OCEAN_EVERY), permille(tune().ocean_pm));
             pick(lang, format!("每 {s} 秒回复 {p}% 已损生命"), format!("每 {s} 秒回復 {p}% 已損生命"),
                  format!("{p}% missing health back every {s} s"), format!("{s}초마다 잃은 체력의 {p}% 회복"),
                  format!("{s} 秒ごとに失った体力の {p}% を回復"))
+        }
+        Element::Cloud if tune().cloud_calm => {
+            let p = tune().cloud;
+            pick(lang, format!("脱战时移速 +{p}%"), format!("脫戰時移速 +{p}%"), format!("+{p}% move speed out of combat"),
+                 format!("비전투 시 이동 속도 +{p}%"), format!("非戦闘時の移動速度 +{p}%"))
         }
         Element::Cloud => {
             let p = b.move_speed_mult;
@@ -303,6 +353,15 @@ pub fn soul_effect(lang: Lang, e: Element) -> String {
                  format!("hitting a champion heals over {s} s"), format!("적 챔피언에게 피해를 입히면 {s}초 동안 체력 회복"),
                  format!("敵チャンピオンにダメージを与えると {s} 秒間体力を回復"))
         }
+        Element::Cloud if rules::cloud_haste_cd(tune()) > 0 => {
+            let (m, h, s, c) = (rules::CLOUD_SOUL_MS, rules::cloud_haste_ms(tune()), secs(rules::CLOUD_HASTE_T),
+                                secs(rules::cloud_haste_cd(tune())));
+            pick(lang, format!("移速 +{m}%，放大招后移速再 +{h}%（{s} 秒，{c} 秒一次）"),
+                 format!("移速 +{m}%，放大招後移速再 +{h}%（{s} 秒，{c} 秒一次）"),
+                 format!("+{m}% move speed, +{h}% more for {s} s after the ultimate (once every {c} s)"),
+                 format!("이동 속도 +{m}%, 궁극기 사용 후 {s}초 동안 이동 속도 추가 +{h}% ({c}초마다 1회)"),
+                 format!("移動速度 +{m}%、アルティメット使用後 {s} 秒間さらに +{h}%（{c} 秒に 1 回）"))
+        }
         Element::Cloud => {
             let (m, h, s) = (rules::CLOUD_SOUL_MS, rules::CLOUD_HASTE_MS, secs(rules::CLOUD_HASTE_T));
             pick(lang, format!("移速 +{m}%，放大招后移速再 +{h}%（{s} 秒）"),
@@ -311,6 +370,14 @@ pub fn soul_effect(lang: Lang, e: Element) -> String {
                  format!("이동 속도 +{m}%, 궁극기 사용 후 {s}초 동안 이동 속도 추가 +{h}%"),
                  format!("移動速度 +{m}%、アルティメット使用後 {s} 秒間さらに +{h}%"))
         }
+        Element::Hextech if tune().league => {
+            let (s, p, d) = (secs(rules::hextech_soul_cd(tune())), rules::HEX_SOUL_SLOW, secs(rules::SLOW_DECAY_T));
+            pick(lang, format!("每 {s} 秒，下一次命中放出连锁闪电（真实伤害），减速敌人 {p}%（{d} 秒里减完）"),
+                 format!("每 {s} 秒，下一次命中放出連鎖閃電（真實傷害），減速敵人 {p}%（{d} 秒內遞減）"),
+                 format!("every {s} s the next hit chains lightning (true damage) that slows by {p}%, fading over {d} s"),
+                 format!("{s}초마다 다음 적중 시 연쇄 번개(고정 피해)가 튀어 적을 {p}% 둔화({d}초에 걸쳐 감소)"),
+                 format!("{s} 秒ごとに、次の命中で連鎖する稲妻（確定ダメージ）を放ち敵を {p}% スロウ（{d} 秒かけて減衰）"))
+        }
         Element::Hextech => {
             let s = secs(rules::HEXTECH_SOUL_CD);
             pick(lang, format!("每 {s} 秒，下一次命中放出连锁闪电，减速敌人"),
@@ -318,6 +385,14 @@ pub fn soul_effect(lang: Lang, e: Element) -> String {
                  format!("every {s} s the next hit chains lightning that slows"),
                  format!("{s}초마다 다음 적중 시 연쇄 번개가 튀어 적을 둔화"),
                  format!("{s} 秒ごとに、次の命中で連鎖する稲妻を放ち敵をスロウ"))
+        }
+        Element::Chemtech if rules::chem_low_buff_for(tune()).toughness == 0 => {
+            let b = rules::chem_low_buff_for(tune());
+            let (p, d, r) = (rules::CHEM_LOW_PCT, b.attack_mult, b.damaged_reduce);
+            pick(lang, format!("生命低于 {p}% 时伤害 +{d}%、受到的伤害 -{r}%"), format!("生命低於 {p}% 時傷害 +{d}%、受到的傷害 -{r}%"),
+                 format!("below {p}% health: +{d}% damage, {r}% less damage taken"),
+                 format!("체력 {p}% 미만일 때 피해량 +{d}%, 받는 피해 -{r}%"),
+                 format!("体力 {p}% 未満で与ダメージ +{d}%、被ダメージ -{r}%"))
         }
         Element::Chemtech => {
             let b = rules::chem_low_buff();
@@ -463,7 +538,7 @@ pub fn notice(lang: Lang, what: &What, name: &dyn Fn(&str) -> String) -> (String
             }
         }
         What::ElderKilled { team: t, holders: ids } => {
-            let (s, p) = (secs(super::settings::elder_t()), rules::EXECUTE_PCT);
+            let (s, p) = (secs(super::settings::elder_t(is_rift())), rules::EXECUTE_PCT);
             let (tm, w) = (team(lang, *t), holders(lang, ids, name));
             match lang {
                 Hans => (format!("{tm}击杀了远古巨龙！"), format!("{w}获得远古龙之力 {s} 秒：点燃敌方英雄，生命低于 {p}% 时斩杀")),
@@ -494,24 +569,25 @@ pub fn notice(lang: Lang, what: &What, name: &dyn Fn(&str) -> String) -> (String
             }
         }
         What::BaronKilled { team: t, holders: ids } => {
-            let (s, p, r, a) = (secs(super::settings::baron_t()), rules::BARON_PCT, rules::MINION_REDUCE, rules::MINION_ATTACK);
+            let (s, r, a) = (secs(super::settings::baron_t(is_rift())), rules::minion_reduce(tune(), now()), rules::MINION_ATTACK);
+            let bp = baron_power(lang);
             let (tm, w) = (team(lang, *t), holders(lang, ids, name));
             match lang {
                 Hans => (format!("{tm}击杀了纳什男爵！小兵得到强化"),
-                         format!("{w}获得纳什男爵之手 {s} 秒：攻击力、法强 +{p}%，身边的己方小兵受到的伤害 -{r}%、攻击力 +{a}%")),
+                         format!("{w}获得纳什男爵之手 {s} 秒：{bp}，身边的己方小兵受到的伤害 -{r}%、攻击力 +{a}%")),
                 Hant => (format!("{tm}擊殺了巴龍！小兵得到強化"),
-                         format!("{w}獲得巴龍之手 {s} 秒：攻擊力、法強 +{p}%，身邊的己方小兵受到的傷害 -{r}%、攻擊力 +{a}%")),
+                         format!("{w}獲得巴龍之手 {s} 秒：{bp}，身邊的己方小兵受到的傷害 -{r}%、攻擊力 +{a}%")),
                 En => {
-                    let fx = format!("Hand of Baron for {s} s - +{p}% attack damage and ability power, minions near them take {r}% less \
+                    let fx = format!("Hand of Baron for {s} s - {bp}, minions near them take {r}% less \
                                       damage and hit {a}% harder");
                     (format!("{tm} has slain Baron Nashor! Minions empowered"), if w.is_empty() { fx } else { format!("{w}: {fx}") })
                 }
                 Ko => {
-                    let fx = format!("내셔 남작의 손아귀 {s}초 — 공격력, 주문력 +{p}%, 주변 아군 미니언이 받는 피해 -{r}%, 공격력 +{a}%");
+                    let fx = format!("내셔 남작의 손아귀 {s}초 — {bp}, 주변 아군 미니언이 받는 피해 -{r}%, 공격력 +{a}%");
                     (format!("{tm}이 내셔 남작을 처치했습니다! 미니언 강화"), if w.is_empty() { fx } else { format!("{w}: {fx}") })
                 }
                 Ja => {
-                    let fx = format!("ハンド・オブ・バロン {s} 秒 — 攻撃力と魔力 +{p}%、周囲の味方ミニオンの被ダメージ -{r}%、攻撃力 +{a}%");
+                    let fx = format!("ハンド・オブ・バロン {s} 秒 — {bp}、周囲の味方ミニオンの被ダメージ -{r}%、攻撃力 +{a}%");
                     (format!("{tm}がバロンナッシャーを倒しました！ミニオン強化"), if w.is_empty() { fx } else { format!("{w}：{fx}") })
                 }
             }
@@ -567,7 +643,7 @@ pub fn stack_total(lang: Lang, e: Element, n: u8) -> String {
     if n <= 1 {
         return stack_effect(lang, e);
     }
-    let b = rules::drake_buff(e, n);
+    let b = rules::drake_buff(tune(), e, n);
     match e {
         Element::Infernal => {
             let p = b.attack_mult;
@@ -580,10 +656,15 @@ pub fn stack_total(lang: Lang, e: Element, n: u8) -> String {
                  format!("방어력, 마법 저항력 +{p}%"), format!("物理防御と魔法防御 +{p}%"))
         }
         Element::Ocean => {
-            let (s, p) = (secs(rules::OCEAN_EVERY), rules::OCEAN_PCT * n as usize);
+            let (s, p) = (secs(rules::OCEAN_EVERY), permille(tune().ocean_pm * n as usize));
             pick(lang, format!("每 {s} 秒回复 {p}% 已损生命"), format!("每 {s} 秒回復 {p}% 已損生命"),
                  format!("{p}% missing health back every {s} s"), format!("{s}초마다 잃은 체력의 {p}% 회복"),
                  format!("{s} 秒ごとに失った体力の {p}% を回復"))
+        }
+        Element::Cloud if tune().cloud_calm => {
+            let p = tune().cloud * n as i32;
+            pick(lang, format!("脱战时移速 +{p}%"), format!("脫戰時移速 +{p}%"), format!("+{p}% move speed out of combat"),
+                 format!("비전투 시 이동 속도 +{p}%"), format!("非戦闘時の移動速度 +{p}%"))
         }
         Element::Cloud => {
             let p = b.move_speed_mult;
@@ -637,6 +718,11 @@ pub fn tip_lines(lang: Lang, rec: &rules::Record, terrain: Option<Element>) -> V
     for e in rules::DRAKES {
         out.push((format!("  {}  {}", drake(lang, e), stack_effect(lang, e)), colour_text(e), false));
     }
+    if super::settings::fighting_on() {
+        for line in fighting_lines(lang) {
+            out.push((line, DIM, false));
+        }
+    }
     match rec.soul.and_then(|(t, c)| Element::from_code(c).map(|e| (t, e))) {
         Some((t, e)) => {
             let (tm, s, fx) = (team(lang, t), soul(lang, e), soul_effect(lang, e));
@@ -661,21 +747,43 @@ pub fn tip_lines(lang: Lang, rec: &rules::Record, terrain: Option<Element>) -> V
     if let Some(e) = terrain {
         out.push((format!("{}{c}{}", rift(lang, e), rift_effect(lang, e)), colour_text(e), false));
     }
-    let (s, p) = (secs(super::settings::elder_t()), rules::EXECUTE_PCT);
+    let (s, p) = (secs(super::settings::elder_t(is_rift())), rules::EXECUTE_PCT);
     out.push((pick(lang, format!("远古巨龙：龙魂之后刷新；击杀后 {s} 秒点燃敌方英雄，生命低于 {p}% 时斩杀"),
                      format!("遠古巨龍：龍魂之後刷新；擊殺後 {s} 秒點燃敵方英雄，生命低於 {p}% 時斬殺"),
                      format!("Elder Dragon: after a soul; its takers burn enemy champions for {s} s, executing below {p}%"),
                      format!("장로 드래곤: 드래곤의 영혼 이후 등장. 처치하면 {s}초 동안 적 챔피언을 불태우고 체력 {p}% 미만이면 처형"),
                      format!("エルダードラゴン：ドラゴンソウルの後に出現。倒すと {s} 秒間、敵チャンピオンを燃やし体力 {p}% 未満で処刑")),
               colour_text(Element::Elder), false));
-    let (s, p, r, a) = (secs(super::settings::baron_t()), rules::BARON_PCT, rules::MINION_REDUCE, rules::MINION_ATTACK);
-    out.push((pick(lang, format!("纳什男爵之手：{s} 秒攻击力、法强 +{p}%，身边己方小兵受到的伤害 -{r}%、攻击力 +{a}%"),
-                     format!("巴龍之手：{s} 秒攻擊力、法強 +{p}%，身邊己方小兵受到的傷害 -{r}%、攻擊力 +{a}%"),
-                     format!("Hand of Baron: {s} s of +{p}% attack damage and ability power; minions near take {r}% less damage, hit {a}% harder"),
-                     format!("내셔 남작의 손아귀: {s}초 동안 공격력, 주문력 +{p}%, 주변 아군 미니언이 받는 피해 -{r}%, 공격력 +{a}%"),
-                     format!("ハンド・オブ・バロン：{s} 秒間、攻撃力と魔力 +{p}%、周囲の味方ミニオンの被ダメージ -{r}%、攻撃力 +{a}%")),
+    let (s, r, a) = (secs(super::settings::baron_t(is_rift())), rules::minion_reduce(tune(), now()), rules::MINION_ATTACK);
+    let bp = baron_power(lang);
+    out.push((pick(lang, format!("纳什男爵之手：{s} 秒{bp}，身边己方小兵受到的伤害 -{r}%、攻击力 +{a}%"),
+                     format!("巴龍之手：{s} 秒{bp}，身邊己方小兵受到的傷害 -{r}%、攻擊力 +{a}%"),
+                     format!("Hand of Baron: {s} s of {bp}; minions near take {r}% less damage, hit {a}% harder"),
+                     format!("내셔 남작의 손아귀: {s}초 동안 {bp}, 주변 아군 미니언이 받는 피해 -{r}%, 공격력 +{a}%"),
+                     format!("ハンド・オブ・バロン：{s} 秒間、{bp}、周囲の味方ミニオンの被ダメージ -{r}%、攻撃力 +{a}%")),
               0xc8_9c_ff_ff, false));
     out
+}
+
+/// 悬停说明里小龙的打法（英雄联盟的规矩）和远古积怨（Ancient Grudge，国服的名字没查到，直译）两行。
+pub fn fighting_lines(lang: Lang) -> [String; 2] {
+    let (hex, chem) = (drake(lang, Element::Hextech), drake(lang, Element::Chemtech));
+    let (p, m) = (rules::GRUDGE_PER, rules::GRUDGE_MAX);
+    [
+        pick(lang, format!("小龙会还手：开打时击退身边的人，每下攻击多打目标当前生命的 5%；{hex}每第 4 下攻击连锁闪电减速，{chem}越残血攻速越快"),
+             format!("小龍會還手：開打時擊退身邊的人，每下攻擊多打目標當前生命的 5%；{hex}每第 4 下攻擊連鎖閃電減速，{chem}越殘血攻速越快"),
+             format!("Drakes fight back: a knock-back when the fight starts, every attack takes 5% of the target's current health; \
+                      the {hex} chains lightning every 4th attack, the {chem} attacks faster the lower it gets"),
+             format!("드래곤의 반격: 전투가 시작되면 주변을 밀쳐내고, 공격마다 대상 현재 체력의 5% 추가 피해; {hex}은 4번째 공격마다 \
+                      연쇄 번개와 둔화, {chem}은 체력이 낮을수록 공격 속도 증가"),
+             format!("ドラゴンの反撃：戦闘開始時に周囲をノックバック、攻撃ごとに対象の現在体力の 5% を追加；{hex}は 4 回目の攻撃ごとに\
+                      連鎖する稲妻とスロウ、{chem}は体力が減るほど攻撃速度が上がる")),
+        pick(lang, format!("远古积怨：一队每拿 1 条元素亚龙，元素亚龙受到这一队的伤害 -{p}%（最多 -{m}%）"),
+             format!("遠古積怨：一隊每拿 1 隻元素亞龍，元素亞龍受到這一隊的傷害 -{p}%（最多 -{m}%）"),
+             format!("Ancient Grudge: elemental drakes take {p}% less damage from a team for each drake it has slain (up to {m}%)"),
+             format!("고대의 원한: 원소 드래곤은 그 팀이 처치한 드래곤 1마리당 그 팀에게 받는 피해 -{p}% (최대 -{m}%)"),
+             format!("古の怨恨：エレメンタルドラゴンは、そのチームが倒したドラゴン 1 体につき受けるダメージ -{p}%（最大 -{m}%）")),
+    ]
 }
 
 /// 说明框里一种元素的字色（元素颜色，太暗的提亮）。
@@ -968,5 +1076,35 @@ mod tests {
         assert_eq!(lang_of("莫尔加德", "幽灵 亡灵法师 护盾卫士"), Lang::Hans);
         assert!(named_by_us("纳什男爵") && named_by_us("巴龍") && named_by_us("Baron Nashor") && !named_by_us("Morgard"));
         assert!(named_by_us("내셔 남작") && named_by_us("バロンナッシャー") && !named_by_us("모르가드") && !named_by_us("モルガード"));
+    }
+
+    /// 屏幕上是 Rin 的召唤师峡谷时，说明照英雄联盟的数写（纳什男爵之手按现在的分钟）；回到别的地图又是放大过的。
+    #[test]
+    fn on_the_rift_the_words_carry_the_leagues_numbers() {
+        set_screen(true, 30 * 3_600);
+        assert_eq!(stack_effect(Lang::Hans, Element::Cloud), "脱战时移速 +5%");
+        assert_eq!(stack_effect(Lang::En, Element::Cloud), "+5% move speed out of combat");
+        assert_eq!(stack_effect(Lang::Hans, Element::Ocean), "每 5 秒回复 2% 已损生命");
+        assert_eq!(stack_effect(Lang::Hans, Element::Infernal), "攻击力、法强 +3%");
+        assert_eq!(stack_effect(Lang::Hans, Element::Hextech), "攻速 +5%、技能冷却 -5%");
+        assert_eq!(stack_total(Lang::Hans, Element::Cloud, 3), "脱战时移速 +15%");
+        assert_eq!(stack_total(Lang::Hans, Element::Ocean, 2), "每 5 秒回复 4% 已损生命");
+        assert_eq!(soul_effect(Lang::Hans, Element::Cloud), "移速 +15%，放大招后移速再 +60%（6 秒，30 秒一次）");
+        assert_eq!(soul_effect(Lang::Hans, Element::Hextech), "每 8 秒，下一次命中放出连锁闪电（真实伤害），减速敌人 40%（2 秒里减完）");
+        assert_eq!(soul_effect(Lang::Hans, Element::Chemtech), "生命低于 50% 时伤害 +13%、受到的伤害 -13%");
+        let name = |x: &str| x.to_string();
+        let (_, sub) = notice(Lang::Hans, &What::BaronKilled { team: 0, holders: Vec::new() }, &name);
+        assert_eq!(sub, "获得纳什男爵之手 180 秒：攻击力 +30、法强 +50，身边的己方小兵受到的伤害 -60%、攻击力 +30%");
+        let (_, sub) = notice(Lang::Hans, &What::ElderKilled { team: 1, holders: Vec::new() }, &name);
+        assert!(sub.contains("150 秒"), "{sub}");
+        let tips: Vec<String> = tip_lines(Lang::Hans, &rules::Record::default(), None).into_iter().map(|l| l.0).collect();
+        assert!(tips.iter().any(|l| l.starts_with("远古积怨：一队每拿 1 条元素亚龙")), "{tips:?}");
+        assert!(tips.iter().any(|l| l.starts_with("小龙会还手") && l.contains("海克斯科技亚龙每第 4 下")), "{tips:?}");
+        assert!(tips.iter().any(|l| l.contains("纳什男爵之手：180 秒攻击力 +30、法强 +50")), "{tips:?}");
+        set_screen(false, 30 * 3_600);
+        assert_eq!(stack_effect(Lang::Hans, Element::Cloud), "移速 +8%");
+        assert_eq!(soul_effect(Lang::Hans, Element::Cloud), "移速 +15%，放大招后移速再 +50%（6 秒）");
+        let (_, sub) = notice(Lang::Hans, &What::BaronKilled { team: 0, holders: Vec::new() }, &name);
+        assert!(sub.contains("120 秒：攻击力、法强 +20%") && sub.contains("-40%"), "{sub}");
     }
 }

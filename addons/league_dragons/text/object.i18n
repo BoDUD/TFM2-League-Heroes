@@ -6,11 +6,11 @@
     },
     "epic": {
       "name": "纳什男爵",
-      "buff_desc": "击杀后存活的队员获得「纳什男爵之手」120 秒（阵亡即失去）：攻击力、法强 +20%，身边的己方小兵受到的伤害 -40%、攻击力 +30%。增益持续期间，范围内的己方小兵另获以下增益"
+      "buff_desc": "击杀后存活的队员获得「纳什男爵之手」120 秒（阵亡即失去）：攻击力、法强 +20%，身边的己方小兵受到的伤害 -40%、攻击力 +30%（召唤师峡谷上照英雄联盟：180 秒，攻击力 +12–48、法强 +20–80，小兵受到的伤害 -50–70%）。增益持续期间，范围内的己方小兵另获以下增益"
     },
     "serpen": {
       "name": "元素亚龙",
-      "buff_desc": "按元素给全队永久加成，每条叠加：炼狱 攻击力、法强 +8%；山脉 护甲、魔抗 +10%；海洋 每 5 秒回复 3% 已损生命；云端 移速 +8%；海克斯科技 攻速 +10%、技能冷却 -8%；炼金科技 韧性 +10%、生命偷取 +3%。先拿到 4 条的队伍获得龙魂，之后刷新的是远古巨龙",
+      "buff_desc": "按元素给全队永久加成，每条叠加：炼狱 攻击力、法强 +8%；山脉 护甲、魔抗 +10%；海洋 每 5 秒回复 3% 已损生命；云端 移速 +8%；海克斯科技 攻速 +10%、技能冷却 -8%；炼金科技 韧性 +10%、生命偷取 +3%。先拿到 4 条的队伍获得龙魂，之后刷新的是远古巨龙。召唤师峡谷（大地图）上用英雄联盟的原数值，鼠标停在左上角的小龙框上看",
       "current_buff": "原版小龙加成（{Count}层，已被元素亚龙的加成抵消）：{Stats}"
     }
   },
@@ -21,11 +21,11 @@
     },
     "epic": {
       "name": "巴龍",
-      "buff_desc": "擊殺後存活的隊員獲得「巴龍之手」120 秒（陣亡即失去）：攻擊力、法強 +20%，身邊的己方小兵受到的傷害 -40%、攻擊力 +30%。增益持續期間，範圍內的己方小兵另獲以下增益"
+      "buff_desc": "擊殺後存活的隊員獲得「巴龍之手」120 秒（陣亡即失去）：攻擊力、法強 +20%，身邊的己方小兵受到的傷害 -40%、攻擊力 +30%（召喚師峽谷上照英雄聯盟：180 秒，攻擊力 +12–48、法強 +20–80，小兵受到的傷害 -50–70%）。增益持續期間，範圍內的己方小兵另獲以下增益"
     },
     "serpen": {
       "name": "元素亞龍",
-      "buff_desc": "依元素給全隊永久加成，每隻疊加：煉獄 攻擊力、法強 +8%；山脈 護甲、魔抗 +10%；海洋 每 5 秒回復 3% 已損生命；雲端 移速 +8%；海克斯 攻速 +10%、技能冷卻 -8%；化學科技 韌性 +10%、生命偷取 +3%。先拿到 4 隻的隊伍獲得龍魂，之後出現的是遠古巨龍",
+      "buff_desc": "依元素給全隊永久加成，每隻疊加：煉獄 攻擊力、法強 +8%；山脈 護甲、魔抗 +10%；海洋 每 5 秒回復 3% 已損生命；雲端 移速 +8%；海克斯 攻速 +10%、技能冷卻 -8%；化學科技 韌性 +10%、生命偷取 +3%。先拿到 4 隻的隊伍獲得龍魂，之後出現的是遠古巨龍。召喚師峽谷（大地圖）上用英雄聯盟的原數值，滑鼠停在左上角的小龍框上看",
       "current_buff": "原版小龍加成（{Count}層，已被元素亞龍的加成抵消）：{Stats}"
     }
   },
@@ -36,11 +36,11 @@
     },
     "epic": {
       "name": "Baron Nashor",
-      "buff_desc": "Its slayers still alive gain the Hand of Baron for 120 s (lost on death): +20% attack damage and ability power, and allied minions near them take 40% less damage and hit 30% harder. While the buff lasts, allied minions in range also get the buff below"
+      "buff_desc": "Its slayers still alive gain the Hand of Baron for 120 s (lost on death): +20% attack damage and ability power, and allied minions near them take 40% less damage and hit 30% harder (on Summoner's Rift, as in League: 180 s, +12–48 attack damage and +20–80 ability power, minions take 50–70% less damage). While the buff lasts, allied minions in range also get the buff below"
     },
     "serpen": {
       "name": "Elemental Drake",
-      "buff_desc": "A permanent team bonus by element, stacking: Infernal +8% attack damage and ability power; Mountain +10% armor and magic resist; Ocean 3% missing health back every 5 s; Cloud +8% move speed; Hextech +10% attack speed, 8% shorter cooldowns; Chemtech +10% tenacity, +3% life steal. The first team to 4 drakes claims the Dragon Soul; the Elder Dragon spawns after it",
+      "buff_desc": "A permanent team bonus by element, stacking: Infernal +8% attack damage and ability power; Mountain +10% armor and magic resist; Ocean 3% missing health back every 5 s; Cloud +8% move speed; Hextech +10% attack speed, 8% shorter cooldowns; Chemtech +10% tenacity, +3% life steal. The first team to 4 drakes claims the Dragon Soul; the Elder Dragon spawns after it. On Summoner's Rift (the big map) League's own numbers apply: hover the dragon box at the top left",
       "current_buff": "Base drake bonus ({Count} stacks, cancelled by the elemental bonuses): {Stats}"
     }
   },
@@ -51,11 +51,11 @@
     },
     "epic": {
       "name": "내셔 남작",
-      "buff_desc": "처치 후 살아 있는 팀원이 120초 동안 내셔 남작의 손아귀 획득(사망 시 사라짐): 공격력, 주문력 +20%, 주변 아군 미니언이 받는 피해 -40%, 공격력 +30%. 버프가 유지되는 동안 범위 내 아군 미니언에게 아래 버프도 적용"
+      "buff_desc": "처치 후 살아 있는 팀원이 120초 동안 내셔 남작의 손아귀 획득(사망 시 사라짐): 공격력, 주문력 +20%, 주변 아군 미니언이 받는 피해 -40%, 공격력 +30% (소환사의 협곡에서는 리그 오브 레전드처럼 180초, 공격력 +12–48, 주문력 +20–80, 미니언이 받는 피해 -50–70%). 버프가 유지되는 동안 범위 내 아군 미니언에게 아래 버프도 적용"
     },
     "serpen": {
       "name": "원소 드래곤",
-      "buff_desc": "원소에 따라 팀 전체에 영구 보너스, 중첩: 화염 공격력, 주문력 +8%; 대지 방어력, 마법 저항력 +10%; 바다 5초마다 잃은 체력의 3% 회복; 바람 이동 속도 +8%; 마법공학 공격 속도 +10%, 스킬 재사용 대기시간 -8%; 화학공학 강인함 +10%, 생명력 흡수 +3%. 먼저 4마리를 처치한 팀이 드래곤의 영혼을 얻고, 그 뒤에는 장로 드래곤이 등장",
+      "buff_desc": "원소에 따라 팀 전체에 영구 보너스, 중첩: 화염 공격력, 주문력 +8%; 대지 방어력, 마법 저항력 +10%; 바다 5초마다 잃은 체력의 3% 회복; 바람 이동 속도 +8%; 마법공학 공격 속도 +10%, 스킬 재사용 대기시간 -8%; 화학공학 강인함 +10%, 생명력 흡수 +3%. 먼저 4마리를 처치한 팀이 드래곤의 영혼을 얻고, 그 뒤에는 장로 드래곤이 등장. 소환사의 협곡(큰 맵)에서는 리그 오브 레전드 원래 수치: 왼쪽 위 드래곤 창에 마우스를 올려 확인",
       "current_buff": "기본 드래곤 보너스({Count}스택, 원소 드래곤 보너스로 상쇄됨): {Stats}"
     }
   },
@@ -66,11 +66,11 @@
     },
     "epic": {
       "name": "バロンナッシャー",
-      "buff_desc": "倒したときに生きている味方は「ハンド・オブ・バロン」を 120 秒間獲得（倒されると消える）：攻撃力と魔力 +20%、周囲の味方ミニオンの被ダメージ -40%、攻撃力 +30%。バフが有効な間、範囲内の味方ミニオンには以下のバフも適用"
+      "buff_desc": "倒したときに生きている味方は「ハンド・オブ・バロン」を 120 秒間獲得（倒されると消える）：攻撃力と魔力 +20%、周囲の味方ミニオンの被ダメージ -40%、攻撃力 +30%（サモナーズリフトではリーグ・オブ・レジェンドと同じ 180 秒、攻撃力 +12–48、魔力 +20–80、ミニオンの被ダメージ -50–70%）。バフが有効な間、範囲内の味方ミニオンには以下のバフも適用"
     },
     "serpen": {
       "name": "エレメンタルドラゴン",
-      "buff_desc": "属性ごとにチーム全体へ永続ボーナス、重複可：インファーナル 攻撃力と魔力 +8% ／ マウンテン 物理防御と魔法防御 +10% ／ オーシャン 5 秒ごとに失った体力の 3% を回復 ／ クラウド 移動速度 +8% ／ ヘクステック 攻撃速度 +10%、スキルのクールダウン -8% ／ ケミテック 行動妨害耐性 +10%、ライフスティール +3%。先に 4 体倒したチームがドラゴンソウルを獲得し、その後はエルダードラゴンが出現",
+      "buff_desc": "属性ごとにチーム全体へ永続ボーナス、重複可：インファーナル 攻撃力と魔力 +8% ／ マウンテン 物理防御と魔法防御 +10% ／ オーシャン 5 秒ごとに失った体力の 3% を回復 ／ クラウド 移動速度 +8% ／ ヘクステック 攻撃速度 +10%、スキルのクールダウン -8% ／ ケミテック 行動妨害耐性 +10%、ライフスティール +3%。先に 4 体倒したチームがドラゴンソウルを獲得し、その後はエルダードラゴンが出現。サモナーズリフト（大きいマップ）ではリーグ・オブ・レジェンド本来の数値：左上のドラゴン枠にカーソルを合わせて確認",
       "current_buff": "基本ドラゴンボーナス（{Count}スタック、エレメンタルドラゴンのボーナスで相殺）：{Stats}"
     }
   }

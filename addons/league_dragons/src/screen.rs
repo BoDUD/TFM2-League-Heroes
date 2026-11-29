@@ -175,6 +175,8 @@ pub fn draw(ctx: &mut StableClient<'_>, eggs: (bool, bool)) {
     }
     let Some(t) = game_places::clock::screen_tick() else { return };
     let Some((m, s)) = feed::current() else { return };
+    // 说明文字里的数字跟着这一场的地图（峡谷用英雄联盟的原数值）
+    words::set_screen(feed::is_rift(m, s), t);
     // the match over on screen (the result screen still counts as in game, its clock still reads): no notice, HUD or dot
     if hud::over(feed::ended_at(m, s), t) {
         return;
