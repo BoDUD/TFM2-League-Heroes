@@ -364,8 +364,6 @@ struct UltAi {
     told_no_sim: bool,
     /// 上一次她活着想的 tick（她死了钩子不跑：结果要等复活才看得到，`R RESULT` 记晚了多少、她大约哪一 tick 死的）。
     last_alive: Option<usize>,
-    /// 0.2.3：立着的法阵（圈心、立到哪一 tick）：这段时间她待在圈里（[`stay_in`]）。
-    circle: Option<((f64, f64), usize)>,
 }
 
 /// 下令后这么多 tick 内 R 的冷却开始走，就算这道命令放出去的。
@@ -401,8 +399,6 @@ impl StablePlayerAi for UltAi {
             Cast(Order, String),
             /// the enemy champion to attack (in her reach), else the place to walk toward (her own spot: stand)
             Hold(Option<usize>, (u64, u64), String),
-            /// 0.2.3: her circle stands - kept in it
-            Stay(Stay, String),
         }
         let todo = {
             let Some(sim) = ctx.sim() else {
@@ -447,12 +443,9 @@ impl StablePlayerAi for UltAi {
             self.last_cd = cd;
             // how the one each R is for looks now (0.1.3): the circle's centre (where she stands as it lands) and his last
             // sight alive go into a dead R RESULT
-            let mut landed = None;
             for c in self.pending.iter_mut() {
                 if c.centre.is_none() && tick > c.tick + R_AT {
                     c.centre = sim.get_entity(c.me).filter(|e| e.is_alive()).map(|e| (e.pos().0 as f64, e.pos().1 as f64));
-                    // 0.2.3: the circle stands there till R_T ticks after it came down - she stays in it
-                    landed = c.centre.map(|o| (o, c.tick + R_AT + R_T));
                 }
                 if let Some(a) = sim.get_entity(c.ally).filter(|a| a.is_alive()) {
                     let at = (a.pos().0 as f64, a.pos().1 as f64);
@@ -461,9 +454,6 @@ impl StablePlayerAi for UltAi {
                     c.last = Some(Seen { tick, hp: hp_share(a.hp()), safe: has_buff(&a, SAFE), undying,
                                          from_centre: c.centre.map(|o| dist(o, at)) });
                 }
-            }
-            if landed.is_some() {
-                self.circle = landed;
             }
             // the casts waiting for their result, even when she died since
             let (due, wait): (Vec<Cast>, Vec<Cast>) = self.pending.drain(..).partition(|c| tick >= c.tick + CHECK_AT);
@@ -509,8 +499,6 @@ impl StablePlayerAi for UltAi {
             let mut allies = Vec::new();
             let mut enemies = Vec::new();
             let mut nearest: Option<(usize, f64, (u64, u64))> = None;
-            // 0.2.3: the nearest enemy champion within her attack's reach (kept in her circle, she shoots that one)
-            let mut in_reach: Option<(usize, f64)> = None;
             let my_at = (me.pos().0 as f64, me.pos().1 as f64);
             let mut seen = HashMap::new();
             for i in 0..sim.entity_count() {
@@ -524,9 +512,6 @@ impl StablePlayerAi for UltAi {
                     let d = dist(my_at, at);
                     if e.is_targetable() && d <= sk(R_CAST_RANGE) && nearest.is_none_or(|(_, n, _)| d < n) {
                         nearest = Some((e.id(), d, e.pos()));
-                    }
-                    if e.is_targetable() && d <= sk(ATTACK_RANGE) && in_reach.is_none_or(|(_, n)| d < n) {
-                        in_reach = Some((e.id(), d));
                     }
                     continue;
                 }
@@ -567,38 +552,11 @@ impl StablePlayerAi for UltAi {
                     // an enemy champion in R's reach the hook cannot see (untargetable): a tick in place, R kept
                     None => Do::Hold(None, me.pos(), line),
                 },
-                // 0.2.3: her circle stands - she stays in it
-                _ => match self.circle.filter(|c| tick < c.1) {
-                    Some((centre, _)) => {
-                        let target_at = base
-                            .filter(|b| b.kind == InputKindV1::Attack.code() || b.kind == InputKindV1::Skill.code())
-                            .and_then(|b| sim.get_entity(b.target.target_id))
-                            .map(|t| (t.pos().0 as f64, t.pos().1 as f64));
-                        match stay_in(my_at, centre, base, target_at, in_reach.map(|r| r.0)) {
-                            Stay::Keep => Do::Keep,
-                            s => Do::Stay(s, line),
-                        }
-                    }
-                    None => Do::Keep,
-                },
+                _ => Do::Keep,
             }
         };
         match todo {
             Do::Keep => None,
-            Do::Stay(s, line) => {
-                let input = match s {
-                    Stay::Move((x, y)) => InputV1::move_to(x, y),
-                    Stay::Attack(t) => InputV1::action(InputKindV1::Attack, InputTargetV1::target(t)),
-                    Stay::Keep => return None,
-                };
-                if !ctx.is_valid_input(&input) {
-                    return None;
-                }
-                if let Some(k) = counted("stay") {
-                    wlog(format!("{line} R STAY: kept in her circle - {s:?} #{k}"));
-                }
-                Some(input)
-            }
             Do::Cast(o, line) => {
                 let input = InputV1::action(InputKindV1::Ult, InputTargetV1::target(o.target));
                 if !ctx.is_valid_input(&input) {
@@ -628,6 +586,94 @@ impl StablePlayerAi for UltAi {
     }
 }
 
+/// 0.2.3：法阵立着时让她留在圈里的钩子。排在 league_ult_press（100，也挂在射手千珏身上，替她按普攻）和本包的大招钩子
+/// （100）之后：两个都是 100，谁先跑说不准，放在大招钩子里会被 league_ult_press 的普攻盖掉。
+pub const STAY_PRIORITY: i32 = 105;
+
+/// 0.2.3（用户 2026-11-29：「还有开大时老是不站在圈内 逻辑有问题」）：自己看 R 的冷却开始走（放出），`R_AT` tick 后她站的
+/// 地方就是圈心（法阵落在她脚下、不跟着走），之后 `R_T` tick 里每个命令过一遍 [`stay_in`]。
+#[derive(Clone, Default)]
+struct CircleAi {
+    /// 上一次看到的 R 冷却。
+    last_cd: Option<usize>,
+    /// 放出的 tick（冷却开始走的那一 tick），法阵还没落下。
+    cast: Option<usize>,
+    /// 立着的法阵：圈心、立到哪一 tick。
+    circle: Option<((f64, f64), usize)>,
+}
+
+impl StablePlayerAi for CircleAi {
+    fn clone_box(&self) -> Box<dyn StablePlayerAi> {
+        Box::new(self.clone())
+    }
+
+    fn id(&self) -> String {
+        format!("{ID}:circle")
+    }
+
+    fn priority(&self) -> i32 {
+        STAY_PRIORITY
+    }
+
+    fn matches(&self, init: &StableAiInit) -> bool {
+        init.champion_name == HERO
+    }
+
+    fn think(&mut self, ctx: &mut StableAiContext<'_>, base: Option<InputV1>) -> Option<InputV1> {
+        let player = ctx.player_id();
+        let tick = ctx.tick();
+        let (stay, line) = {
+            let sim = ctx.sim()?;
+            let pl = sim.get_player(player)?;
+            let me = pl.champion()?;
+            let cd = pl.cooldowns().map(|c| c.3);
+            if let (Some(0), Some(c)) = (self.last_cd, cd) {
+                if c > 0 {
+                    self.cast = Some(tick);
+                }
+            }
+            self.last_cd = cd;
+            if !me.is_alive() {
+                self.cast = None;
+                return None;
+            }
+            let my_at = (me.pos().0 as f64, me.pos().1 as f64);
+            // 落下的这一拍起立 R_T tick（端到端测试 she_stays_in_her_circle_while_it_stands 查出来：按放出那一拍算少一拍）
+            if self.cast.is_some_and(|t0| tick > t0 + R_AT) {
+                self.circle = Some((my_at, tick + R_T));
+                self.cast = None;
+            }
+            let (centre, _) = self.circle.filter(|c| tick < c.1)?;
+            let team = me.team();
+            // 她普攻射程里最近的敌方英雄（留在圈里时改打它）
+            let in_reach = (0..sim.champion_count())
+                .filter_map(|i| sim.get_entity(sim.champion_id_at(i)))
+                .filter(|e| e.team() != team && e.is_alive() && e.is_targetable())
+                .map(|e| (e.id(), dist(my_at, (e.pos().0 as f64, e.pos().1 as f64))))
+                .filter(|(_, d)| *d <= sk(ATTACK_RANGE))
+                .min_by(|a, b| a.1.total_cmp(&b.1))
+                .map(|(id, _)| id);
+            let target_at = base
+                .filter(|b| b.kind == InputKindV1::Attack.code() || b.kind == InputKindV1::Skill.code())
+                .and_then(|b| sim.get_entity(b.target.target_id))
+                .map(|t| (t.pos().0 as f64, t.pos().1 as f64));
+            (stay_in(my_at, centre, base, target_at, in_reach), head(&sim, me.id()))
+        };
+        let input = match stay {
+            Stay::Keep => return None,
+            Stay::Move((x, y)) => InputV1::move_to(x, y),
+            Stay::Attack(t) => InputV1::action(InputKindV1::Attack, InputTargetV1::target(t)),
+        };
+        if !ctx.is_valid_input(&input) {
+            return None;
+        }
+        if let Some(k) = counted("stay") {
+            wlog(format!("{line} R STAY: kept in her circle - {stay:?} #{k}"));
+        }
+        Some(input)
+    }
+}
+
 // ===================== 注册 =====================
 
 /// Everything this add-on registers, into `module`: its own DLL's (`init`) or league_addons' (all add-ons in one).
@@ -636,7 +682,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     let _ = std::fs::rename(&*LOG_PATH, LOG_PATH.with_extension("prev.log"));
     let v = host.game_version();
     wlog(format!(
-        "=== {ID} v{VERSION} (Kindred: Lamb's Respite only to save someone about to die; Lamb's hunts) loaded: game {}.{}.{} abi {} log={} ===",
+        "=== {ID} v{VERSION} (Kindred: Lamb's Respite only to save someone about to die, kept in its circle; Lamb's hunts and Wolf's) loaded: game {}.{}.{} abi {} log={} ===",
         v.major,
         v.minor,
         v.patch,
@@ -644,9 +690,11 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
         LOG_PATH.display()
     ));
     module.add_player_input_ai(UltAi::default());
+    // 0.2.3：法阵立着时留在圈里（排在 league_ult_press 后面）
+    module.add_player_input_ai(CircleAi::default());
     // the copy's passive (make_override.py): League's Lamb hunts and marks kept through death (src/hunt.rs)
     module.add_native_passive(format!("{ID}:hunt"), hunt::Hunt::default());
-    host.log(LogLevel::Info, "league_kindred loaded (Lamb's Respite only to save someone about to die; Lamb's hunts).");
+    host.log(LogLevel::Info, "league_kindred loaded (Lamb's Respite only to save someone about to die, kept in its circle; Lamb's hunts and Wolf's).");
 }
 
 #[cfg_attr(league_bundle, allow(dead_code))]
@@ -730,6 +778,37 @@ mod tests {
         let seen = Seen { tick: 57_034, hp: 0.0, safe: true, undying: vec!["league_zilean_r_rune".into()], from_centre: Some(12_345.6) };
         assert_eq!(last_seen(&seen, 57_010),
                    "last seen t=57034 (+24): hp 0%, r_safe on, undying league_zilean_r_rune, 12346 from the circle's centre");
+    }
+
+    /// 0.2.3 (the user 11-29: 「还有开大时老是不站在圈内 逻辑有问题」): while the circle stands she stays in it.
+    #[test]
+    fn she_stays_in_her_circle_while_it_stands() {
+        let c = (100_000.0, 100_000.0);
+        let k = sk(KEEP_R);
+        let walk = |x: u64, y: u64| Some(InputV1::move_to(x, y));
+        let hit = |t: usize| Some(InputV1::action(InputKindV1::Attack, InputTargetV1::target(t)));
+        let q = |t: usize| Some(InputV1::action(InputKindV1::Skill, InputTargetV1::target(t)));
+        // a walk out of the circle stops at its edge; one inside is left alone
+        assert_eq!(stay_in(c, c, walk(300_000, 100_000), None, None), Stay::Move(((100_000.0 + k) as u64, 100_000)));
+        assert_eq!(stay_in(c, c, walk(120_000, 100_000), None, None), Stay::Keep);
+        // out of it (knocked, dashed): back in
+        let out = (100_000.0 + sk(R_RADIUS) + 5_000.0, 100_000.0);
+        assert_eq!(stay_in(out, c, None, None, None), Stay::Move(((100_000.0 + k) as u64, 100_000)));
+        // a chase she cannot shoot from the circle: the one in her reach, or the edge toward him
+        let far = Some((100_000.0 + k + sk(ATTACK_RANGE) + 20_000.0, 100_000.0));
+        assert_eq!(stay_in(c, c, hit(7), far, Some(9)), Stay::Attack(9));
+        assert_eq!(stay_in(c, c, hit(7), far, None), Stay::Move(((100_000.0 + k) as u64, 100_000)));
+        // a target she reaches from the circle: her attack stands
+        assert_eq!(stay_in(c, c, hit(7), Some((150_000.0, 100_000.0)), Some(9)), Stay::Keep);
+        // Q leaps her q_dash: fine in the middle, not near the edge
+        assert_eq!(stay_in(c, c, q(7), Some((150_000.0, 100_000.0)), Some(7)), Stay::Keep);
+        let edge = (100_000.0 + 35_000.0, 100_000.0);
+        assert_eq!(stay_in(edge, c, q(7), Some((150_000.0, 100_000.0)), Some(7)), Stay::Attack(7));
+        // E, her own R, a recall: left alone
+        for kind in [InputKindV1::Skill2, InputKindV1::Ult, InputKindV1::Return] {
+            assert_eq!(stay_in(out, c, Some(InputV1::action(kind, InputTargetV1::target(7))), None, None), Stay::Keep);
+        }
+        assert!(KEEP_R < R_RADIUS && R_T == 240 && STAY_PRIORITY > 100);
     }
 
     #[test]

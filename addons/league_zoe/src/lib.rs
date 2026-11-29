@@ -1293,12 +1293,13 @@ impl StablePassive for Sparkles {
 
 // ===================== 注册 =====================
 
-/// Everything this add-on registers, into `module`: its own DLL's (`init`) or league_addons' (all add-ons in one).
 /// 0.8.3 捡碎片的 AI 钩子（用户 2026-11-29：「佐伊不会去捡召唤师技能」）：她身上挂着 [`SHARD_TAG`] 时按 [`reach`] 走过去。
 #[derive(Clone, Default)]
 struct ShardPick {
     /// 回城中（[`pickup::still_recalling`]）：不插手。
     recalling: bool,
+    /// 往哪个点走了多久（走不近就放弃那个点）。
+    chase: pickup::Chase,
     n_go: usize,
 }
 
@@ -1325,13 +1326,14 @@ impl StablePlayerAi for ShardPick {
             return None;
         }
         let player = ctx.player_id();
+        let ctx_tick = ctx.tick();
         let (to, line) = {
             let sim = ctx.sim()?;
             let me = sim.get_player(player)?.champion()?;
             if !me.is_alive() {
                 return None;
             }
-            let spots = pickup::spots_on(&me, SHARD_TAG);
+            let spots = self.chase.open(&pickup::spots_on(&me, SHARD_TAG));
             if spots.is_empty() {
                 return None;
             }
@@ -1344,6 +1346,11 @@ impl StablePlayerAi for ShardPick {
                 .map(|e| (e.pos().0 as f64, e.pos().1 as f64))
                 .collect();
             let to = pickup::go_pick(at, hp as f64 / max.max(1) as f64, &spots, &foes, base, &reach())?;
+            let d = ((to.0 as f64 - at.0).powi(2) + (to.1 as f64 - at.1).powi(2)).sqrt();
+            if !self.chase.keep_going(to, d, ctx_tick) {
+                wlog(format!("{} GO PICK given up: the shard at {to:?} stays {d:.0} away", head(&sim, me.id())));
+                return None;
+            }
             (to, format!("{} GO PICK: walking to the shard at {to:?} ({} on the ground)", head(&sim, me.id()), spots.len()))
         };
         let input = InputV1::move_to(to.0, to.1);
@@ -1358,6 +1365,7 @@ impl StablePlayerAi for ShardPick {
     }
 }
 
+/// Everything this add-on registers, into `module`: its own DLL's (`init`) or league_addons' (all add-ons in one).
 pub fn register(host: &StableHost, module: &mut StableMod) {
     close_log();
     let _ = std::fs::rename(&*LOG_PATH, LOG_PATH.with_extension("prev.log"));

@@ -3,9 +3,10 @@
 //! 洛克的法器、佐伊的碎片都只是附加包自己记下的一个点加一张画面，游戏的 AI 不知道地上有东西，从不往那边走，只在正好路过
 //! 时捡到（11-29 的日志：洛克掉了 52 个法器只捡到 25 个；法器只躺 5 秒，要走到 9000 以内）。做法：
 //!
-//! - 被动把每个还躺着的点挂成英雄身上的一个 buff，名字里带坐标（[`spot_tag`]，和卡尔萨斯记倒下的地方一样；每份模拟各挂
+//! - 被动把每个还躺着的点挂成英雄身上的一个 buff，名字里带坐标（[`spot_tag`]，和 league_azir 把模拟编号写进 buff 名字一样；每份模拟各挂
 //!   各的，不用全局变量），每 tick 按手上的点同步（[`sync_tags`]：死了引擎清掉的、捡了的、过期的都对得上）；
-//! - 这个英雄的 AI 钩子读回来（[`spots_on`]），[`go_pick`] 说该不该去、去哪个，就下令走过去。
+//! - 这个英雄的 AI 钩子读回来（[`spots_on`]），[`go_pick`] 说该不该去、去哪个，就下令走过去；[`Chase`] 记着往哪个点走了多久，
+//!   [`STUCK_T`] tick 里没走近 [`STUCK_D`] 就不去那个点了（落在走不到的地方、被人挡住）。
 
 use mod_api_stable::*;
 
@@ -70,6 +71,46 @@ pub fn go_pick(me: (f64, f64), hp: f64, spots: &[(u64, u64)], foes: &[(f64, f64)
     (d <= r.far && calm && hp >= r.low_hp).then_some(spot)
 }
 
+/// 往一个点走了 [`STUCK_T`] tick 还没走近 [`STUCK_D`]，就不去这个点了。
+pub const STUCK_T: usize = 120;
+pub const STUCK_D: f64 = 3_000.0;
+
+/// 正往哪个点走、走得最近时离它多远、从哪一 tick 起没再走近，和放弃了的点。
+#[derive(Clone, Debug, Default)]
+pub struct Chase {
+    spot: Option<(u64, u64)>,
+    best: f64,
+    since: usize,
+    gave_up: Vec<(u64, u64)>,
+}
+
+impl Chase {
+    /// 地上这些点里还去的（放弃了的不算；地上没有了的从放弃的名单里去掉）。
+    pub fn open(&mut self, spots: &[(u64, u64)]) -> Vec<(u64, u64)> {
+        self.gave_up.retain(|g| spots.contains(g));
+        spots.iter().copied().filter(|s| !self.gave_up.contains(s)).collect()
+    }
+
+    /// 这一 tick 要往 `spot` 走、离它 `d`：还走不走。换了点就重新算；[`STUCK_T`] tick 里没走近 [`STUCK_D`] 就放弃它。
+    pub fn keep_going(&mut self, spot: (u64, u64), d: f64, tick: usize) -> bool {
+        if self.spot != Some(spot) || tick < self.since {
+            *self = Chase { spot: Some(spot), best: d, since: tick, gave_up: std::mem::take(&mut self.gave_up) };
+            return true;
+        }
+        if d + STUCK_D <= self.best {
+            self.best = d;
+            self.since = tick;
+            return true;
+        }
+        if tick >= self.since + STUCK_T {
+            self.gave_up.push(spot);
+            self.spot = None;
+            return false;
+        }
+        true
+    }
+}
+
 /// 回城中（league_ult_press 的 `still_recalling`）：这一 tick 的命令是回城就开始，别的命令就结束，没有命令照旧。
 pub fn still_recalling(was: bool, base: Option<InputV1>) -> bool {
     match base {
@@ -110,6 +151,22 @@ mod tests {
         assert_eq!(go_pick(me, 0.9, &[(200_000, 0)], &[], None, &R), None, "too far");
         assert_eq!(go_pick(me, 0.9, &[(120_000, 0), (35_000, 0)], &foe, None, &R), Some((35_000, 0)), "the nearest one");
         assert_eq!(go_pick(me, 0.9, &[], &[], None, &R), None);
+    }
+
+    #[test]
+    fn a_spot_she_does_not_get_closer_to_is_given_up() {
+        let mut c = Chase::default();
+        let a = (100_000, 0);
+        let b = (0, 100_000);
+        assert_eq!(c.open(&[a, b]), vec![a, b]);
+        assert!(c.keep_going(a, 50_000.0, 1000));
+        assert!(c.keep_going(a, 40_000.0, 1100), "closer: the clock starts again");
+        assert!(c.keep_going(a, 39_000.0, 1100 + STUCK_T - 1), "1000 closer is not enough, but not yet");
+        assert!(!c.keep_going(a, 39_000.0, 1100 + STUCK_T), "stuck for STUCK_T ticks");
+        assert_eq!(c.open(&[a, b]), vec![b], "given up");
+        assert!(c.keep_going(b, 80_000.0, 1300), "another spot: a new chase");
+        assert_eq!(c.open(&[b]), vec![b], "the given-up one left the ground");
+        assert_eq!(c.open(&[a, b]), vec![a, b], "a new one at the same spot counts again");
     }
 
     #[test]

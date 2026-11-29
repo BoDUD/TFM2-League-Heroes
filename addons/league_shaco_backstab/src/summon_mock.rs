@@ -6,6 +6,9 @@
 //!
 //! 2026-11-14（妮蔻的 W）：`entity_set_invisible`（隐身的单位，生成的单位不去追它）、`distance_sq`，和游戏 0.7.2 预模拟日志里
 //! 看到的「新单位头两拍的最大生命、属性读成 1，那时设的生命会被盖掉」（`World::settle`，默认 0：和以前一样）。
+//!
+//! 2026-11-29（千珏、洛克、佐伊）：击杀记录的每一条、玩家的分路、玩家四个栏位的冷却（都默认不开），和 AI 钩子的上下文
+//! （[`World::think`]：钩子拿到的是这个世界、这个玩家；输入合不合法照 `refuse` 说的）。
 
 #![allow(dead_code)] // each test crate uses its own part of it
 
@@ -153,6 +156,15 @@ pub struct World {
     /// `SkillSlotV1` 的编号；只有英雄有），默认不开。
     pub cd_on: bool,
     pub cds: Vec<(usize, [usize; 4])>,
+    /// 千珏 / 洛克 / 佐伊（2026-11-29）加的，默认不开：`kills_on` 时 `kill_log_count` / `kill_log_at` 读 `kills` 的每一条
+    /// （不再读 `kill_log` 这个数）；`lanes` 不空时有 `player_lane`（下标是玩家，`LaneV1` 的编号）；`player_cd_on` 时
+    /// `player_cooldowns` 读这个玩家的英雄在 `cds` 里的那一行。
+    pub kills_on: bool,
+    pub kills: Vec<KillLogV1>,
+    pub lanes: Vec<u32>,
+    pub player_cd_on: bool,
+    /// AI 钩子下的输入里，引擎说「不合法」的那些（[`World::think`] 的 `is_valid_input`）；默认都合法。
+    pub refuse: Option<fn(&World, &InputV1) -> bool>,
 }
 
 impl Default for World {
@@ -161,7 +173,8 @@ impl Default for World {
                 fears: vec![], spawns: vec![], kill_log: 0, has_spawn: true, spawn_ok: true, spawn_late: false, spawn_never: false, queue_ok: true,
                 body_ticks: 0, spawn_kind: EntityKindV1::Summon, origin: SimOriginKindV1::ClientMatchView, spawn_left: None,
                 moves: vec![], banishes: vec![], invisibles: vec![], settle: 0, heal_on: false, heals: vec![], shots_on: false,
-                shots: vec![], levels_on: false, cd_on: false, cds: vec![] }
+                shots: vec![], levels_on: false, cd_on: false, cds: vec![], kills_on: false, kills: vec![], lanes: vec![],
+                player_cd_on: false, refuse: None }
     }
 }
 
@@ -473,6 +486,25 @@ unsafe extern "C" fn statistics(s: *const c_void, h: PlayerHandleV1, path: *cons
     true
 }
 
+unsafe extern "C" fn kills_count(s: *const c_void) -> usize {
+    w(s).kills.len()
+}
+unsafe extern "C" fn kill_at(s: *const c_void, i: usize, out: *mut KillLogV1) -> bool {
+    let Some(k) = w(s).kills.get(i) else { return false };
+    *out = *k;
+    true
+}
+unsafe extern "C" fn player_lane(s: *const c_void, h: PlayerHandleV1) -> u32 {
+    h.id().and_then(|k| w(s).lanes.get(k).copied()).unwrap_or(u32::MAX)
+}
+unsafe extern "C" fn player_cds(s: *const c_void, h: PlayerHandleV1, a: *mut usize, q: *mut usize, e: *mut usize, r: *mut usize)
+                                -> bool {
+    let Some(pl) = p(s, h) else { return false };
+    let Some(c) = w(s).cds.iter().find(|c| c.0 == pl.champion) else { return false };
+    (*a, *q, *e, *r) = (c.1[0], c.1[1], c.1[2], c.1[3]);
+    true
+}
+
 fn vtable(world: &World) -> SimVtableV1 {
     let mut vt: SimVtableV1 = unsafe { zeroed() };
     vt.size = size_of::<SimVtableV1>();
@@ -536,7 +568,41 @@ fn vtable(world: &World) -> SimVtableV1 {
         vt.entity_cooldown = Some(cooldown);
         vt.entity_reduce_cooldown = Some(reduce_cooldown);
     }
+    if world.kills_on {
+        vt.kill_log_count = Some(kills_count);
+        vt.kill_log_at = Some(kill_at);
+    }
+    if !world.lanes.is_empty() {
+        vt.player_lane = Some(player_lane);
+    }
+    if world.player_cd_on {
+        vt.player_cooldowns = Some(player_cds);
+    }
     vt
+}
+
+/// AI 钩子的「这个玩家」：哪个世界、哪个玩家。
+struct AiMe {
+    world: *mut World,
+    player: usize,
+}
+unsafe fn me<'a>(s: *const c_void) -> &'a AiMe {
+    &*(s as *const AiMe)
+}
+unsafe extern "C" fn ai_player(s: *const c_void) -> usize {
+    me(s).player
+}
+unsafe extern "C" fn ai_team(s: *const c_void) -> usize {
+    let m = me(s);
+    let world = &*m.world;
+    world.players.get(m.player).map_or(0, |pl| pl.team)
+}
+unsafe extern "C" fn ai_tick(s: *const c_void) -> usize {
+    (*me(s).world).tick
+}
+unsafe extern "C" fn ai_valid(s: *const c_void, input: *const InputV1) -> bool {
+    let world = &*me(s).world;
+    world.refuse.is_none_or(|refuse| !refuse(world, &*input))
 }
 
 fn far(a: (f64, f64), b: (f64, f64)) -> f64 {
@@ -558,6 +624,30 @@ impl World {
             let mut sim = unsafe { StableSim::from_raw(ctx) }.expect("a simulation context");
             f(&mut sim)
         })
+    }
+
+    /// 让 AI 钩子 `ai` 替玩家 `player` 想这一 tick（游戏 AI 自己的命令是 `base`）：钩子换掉的输入，`None` = 照原样。
+    pub fn think(&mut self, ai: &PlayerAiRegV1, player: usize, base: Option<InputV1>) -> Option<InputV1> {
+        let vt = vtable(self);
+        let mut avt: AiVtableV1 = unsafe { zeroed() };
+        avt.size = size_of::<AiVtableV1>();
+        avt.player_id = Some(ai_player);
+        avt.team = Some(ai_team);
+        avt.tick = Some(ai_tick);
+        avt.is_valid_input = Some(ai_valid);
+        let world = self as *mut World;
+        let mut who = AiMe { world, player };
+        let mut ctx = AiCtxV1 {
+            size: size_of::<AiCtxV1>(),
+            vtable: &avt,
+            state: &mut who as *mut AiMe as *mut c_void,
+            sim: &vt,
+            sim_state: world as *mut c_void,
+        };
+        let mut out = InputV1::default();
+        let base_ptr = base.as_ref().map_or(std::ptr::null(), |b| b as *const InputV1);
+        let code = unsafe { ((*ai.vtable).think.unwrap())(ai.userdata, &mut ctx, base_ptr, &mut out) };
+        (code == AiDecisionKindV1::Replace.code()).then_some(out)
     }
 
     /// The queued effects due now, oldest first (taken off the queue).
