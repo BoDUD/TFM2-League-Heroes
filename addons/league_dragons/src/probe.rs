@@ -32,9 +32,9 @@ pub const PROBE_T: usize = 1800;
 const REST: usize = 36;
 /// 两排：(动画, 名字)。上面一排是拿到龙魂时每个英雄脚下的光柱，下面一排是龙魂触发和远古龙之力。
 const SOULS: [(&str, &str); 6] = [("soul_infernal", "炼狱龙魂"), ("soul_mountain", "山脉龙魂"), ("soul_ocean", "海洋龙魂"),
-                                  ("soul_cloud", "云端龙魂"), ("soul_hextech", "海克斯龙魂"), ("soul_chemtech", "化学科技龙魂")];
+                                  ("soul_cloud", "云端龙魂"), ("soul_hextech", "海克斯科技龙魂"), ("soul_chemtech", "炼金科技龙魂")];
 const PROCS: [(&str, &str); 8] = [("infernal_blast", "炼狱：爆炸"), ("mountain_shield", "山脉：护盾"), ("ocean_heal", "海洋：回血"),
-                                  ("cloud_gust", "云端：加速"), ("hex_spark", "海克斯：闪电"), ("chem_rage", "化学：残血"),
+                                  ("cloud_gust", "云端：加速"), ("hex_spark", "海克斯：闪电"), ("chem_rage", "炼金：残血"),
                                   ("elder_burn", "远古龙：点燃"), ("elder_execute", "远古龙：斩杀")];
 /// 一排里相邻两个隔多远、两排的脚各在镜头中心上面 / 下面多远（世界像素）。
 const GAP: f32 = 84.0;

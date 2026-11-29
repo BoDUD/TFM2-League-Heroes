@@ -181,7 +181,7 @@ pub fn team_tag(lang: Lang, t: usize) -> &'static str {
     }
 }
 
-/// 元素圆点里的字（玩家的叫法：火龙、土龙、水龙、风龙、海克斯龙、化学龙；远古）。韩语取各自的一个字（화염 화、대지 대、바다 바、
+/// 元素圆点里的字（玩家的叫法：火龙、土龙、水龙、风龙、海克斯龙、炼金龙（繁体化學龍）；远古）。韩语取各自的一个字（화염 화、대지 대、바다 바、
 /// 바람 풍、마법공학 마、화학공학的毒雾 독、장로 장），日语取片假名的头一个字。
 pub fn glyph(lang: Lang, e: Element) -> &'static str {
     match (lang, e) {
@@ -212,6 +212,7 @@ pub fn glyph(lang: Lang, e: Element) -> &'static str {
         (Lang::Hans, Element::Cloud) => "风",
         (_, Element::Cloud) => "風",
         (_, Element::Hextech) => "海",
+        (Lang::Hans, Element::Chemtech) => "炼",
         (_, Element::Chemtech) => "化",
         (_, Element::Elder) => "古",
     }
@@ -726,7 +727,7 @@ mod tests {
         let lines: Vec<String> = tip_lines(Lang::Hans, &r, None).into_iter().map(|l| l.0).collect();
         let all = lines.join("\n");
         assert!(all.contains("蓝色方：炼狱 ×2（攻击力、法强 +16%）") || all.contains("蓝方：炼狱 ×2（攻击力、法强 +16%）"), "{all}");
-        assert!(all.contains("化学科技 ×1（韧性 +"), "{all}");
+        assert!(all.contains("炼金科技 ×1（韧性 +"), "{all}");
         assert!(all.contains("山脉龙魂（先拿满 4 条元素亚龙的一队获得）"), "{all}");
         assert!(all.contains("远古巨龙：龙魂之后刷新") && all.contains("纳什男爵之手："), "{all}");
         assert_eq!(soul_hint(Lang::Hans, Element::Mountain), "龙魂：山脉");

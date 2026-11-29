@@ -7,7 +7,7 @@ use mod_api_stable::*;
 
 // ===================== 元素 =====================
 
-/// 六种元素亚龙和远古巨龙。编号（`code`）就是状态记录、事件里的那一位：1 炼狱 … 6 化学科技，7 远古，0 = 没有。
+/// 六种元素亚龙和远古巨龙。编号（`code`）就是状态记录、事件里的那一位：1 炼狱 … 6 炼金科技，7 远古，0 = 没有。
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Element {
     Infernal = 1,
@@ -61,8 +61,8 @@ impl Element {
             Element::Mountain => "山脉",
             Element::Ocean => "海洋",
             Element::Cloud => "云端",
-            Element::Hextech => "海克斯",
-            Element::Chemtech => "化学科技",
+            Element::Hextech => "海克斯科技",
+            Element::Chemtech => "炼金科技",
             Element::Elder => "远古",
         }
     }
@@ -112,7 +112,7 @@ pub fn next_element(order: &[Element; 3], drakes_taken: u32, soul_claimed: bool)
 // ===================== 每层亚龙 =====================
 
 /// 各元素每层（整队、永久、叠加）：炼狱攻击力和法强 +8%，山脉护甲和魔抗 +10%，海洋每 5 秒回 3% 已损生命（[`OCEAN_EVERY`]），
-/// 云端移速 +8%，海克斯攻速 +10%、技能冷却 -8%（`skill_cooldown_mult` 9：冷却封顶在 100 / 109 = 92%），化学科技韧性 +10%、
+/// 云端移速 +8%，海克斯攻速 +10%、技能冷却 -8%（`skill_cooldown_mult` 9：冷却封顶在 100 / 109 = 92%），炼金科技韧性 +10%、
 /// 生命偷取 +3%。
 pub const INFERNAL_PCT: i32 = 8;
 pub const MOUNTAIN_PCT: i32 = 10;
@@ -335,7 +335,7 @@ pub fn hex_slow() -> BuffV1 {
     b
 }
 
-/// 化学科技龙魂：生命低于 50% 时韧性 +15%、伤害 +12%、受到的伤害 -12%（`league_dragons_chem_low`；buff 没有「造成的伤害」
+/// 炼金科技龙魂：生命低于 50% 时韧性 +15%、伤害 +12%、受到的伤害 -12%（`league_dragons_chem_low`；buff 没有「造成的伤害」
 /// 这一项，+12% 攻击力和法强代替，README「和设计不一样的地方」）。
 pub const CHEM_LOW: &str = "league_dragons_chem_low";
 pub const CHEM_LOW_PCT: usize = 50;
