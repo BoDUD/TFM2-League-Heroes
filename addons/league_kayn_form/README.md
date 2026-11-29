@@ -1,4 +1,4 @@
-# 凯隐「暗裔魔镰」附加包（v0.3.12，可选）
+# 凯隐「暗裔魔镰」附加包（v0.3.15，可选）
 
 ![凯隐的完整变身：本体、暗裔、影流三行，待机、跑步、受击、阵亡和墙里的暗影五列](../../docs/preview/league_kayn_forms.gif)
 
@@ -104,6 +104,24 @@ python addons/league_kayn_form/make_override.py      # 主包的凯隐或别的�
 `each_set_follows_its_own_presim` / `a_full_list_drops_only_its_oldest_set`，`tests/wiring.rs` 第 6 段：第一局的 presim 定下暗裔，
 第一局的画面照着变，第二局的画面（另一个种子）不照着变、按自己的命中攒出影流。下一局看：画面的 `ready (as the server decided at t=…)`
 只出现在同一局，别的局的画面是自己的 `DARKIN ready` / `SHADOW ready`。
+
+## 0.3.15：峡谷上只在墙真的挡路时穿墙（2026-11-29）
+
+用户：「还有昨天让修复的穿墙 翻墙的 在大地图的兼容 好像还是不行啊 刚才凯隐我看了还是不对」，问是哪种不对：「变身后不是墙的地方
+释放穿墙技能」。
+
+- 11-29 的日志 109 次穿墙拿峡谷的真墙核对：每次直线上都碰到了真墙、落点都站得住（#859 的真墙那层是生效的），可中间的真墙中位数
+  只有 5000，29 次不到 3000、63 次不到一格（6545）——直线只擦过墙角。在站不住的那层格子上算绕着走：大半只比直线多 0–20%，
+  画面上就是在空地上笔直冲过去。
+- 现在峡谷上「隔着墙」还要墙真的挡路（`blocks`）：在站不住的那层格子上找绕过去的路（`Grid::walk_len`，8 个方向、斜着走不切
+  墙角，只在两人周围 `DETOUR_PAD`（6 格，约 39000）的方框里找），比直线长 `DETOUR`（1.25）倍以上、或者这一片里绕不过去，才穿。
+  擦墙角、绕一下就到的，交给游戏的 AI 自己走。游戏自己的图格子粗（32000 一格），照旧。
+- 日志的 `shadow step through the wall` 后面多写一段：峡谷上绕着走是直线的几倍（`walking round 1.53x the line`），
+  或者附近绕不过去（`no way round nearby`）。
+- 测试：`he_cuts_through_a_wall_in_his_way_not_a_corner_he_can_walk_round`、`walking_round_counts_cells_and_never_cuts_a_corner`；
+  设了 `LEAGUE_RIFT_WALLS`（峡谷的墙体坐标.json）时还跑 `the_logged_cuts_on_the_real_rift`（11-29 日志里的 12 次：6 次擦墙角的
+  现在不穿，6 次被墙挡住的照样穿、落在墙那边站得住的地方）和整张峡谷的扫描（每隔 40000 一个空地、朝 8 个方向 60000 外的人：
+  以前 418 次穿墙，现在 128 次，每次都穿过真墙、落点站得住）。
 
 ## 0.3.12：大招钻进去的人被搬走时留在原地出来（2026-11-25）
 
