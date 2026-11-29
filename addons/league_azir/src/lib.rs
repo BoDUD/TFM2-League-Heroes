@@ -100,6 +100,11 @@
 //!   不续；以前数据每挪一次就换一代新兵，又是整整 10 秒。现在数据挪的时候不续槽位的 `b<槽>`，挪过去的那个只活到原来的 10 秒
 //!   （`build_azir.py` 的 `lives`），快到头、不够冲一次的不挪。本包让冲到的兵接着原来的出生时刻和年龄算（塔下老得快照旧算），
 //!   画面也只画到那时候（`life_end`）。日志：`ARRIVES` 写出还剩几 tick，画面到头时记 `ENDS`。
+//! - 0.3.3（用户 2026-11-29：「沙皇的太阳圆盘现在会在防御塔没被推掉前就提前释放 小地图大地图都是」）：**圆盘只在真的倒了的塔上
+//!   升起。** 以前只认开局记下的编号：那个编号没了、死了就算废墟。可塔的实体会被换掉——峡谷地图把倒了的召唤水晶过 600 秒用新编号
+//!   重建，塔复活时游戏造的也是新实体、新编号——立着的新塔就被当成废墟，圆盘在它脚下升起。现在还要那个位置 [`SAME_SPOT`] 内没有
+//!   活着的塔（[`standing_at`]），被这条拦下时记一行 `NOT A RUIN`；还活着的塔每 [`TRACK_EVERY`] tick 更新一次位置（开局后挪过塔的
+//!   地图，废墟在它倒下的地方）。`DISC RISES` 多写这座塔为什么算倒了：编号还在不在、血量、离废墟最近的活塔多远。
 //!
 //! 数字从英雄数据的 `passive.params` 来（`make_override.py` 从参数表 P 写进去），本包不另记一份。服务端预模拟和你看的那场各算各的
 //! （被动是每个阿兹尔一份；墙的路线只用施放那一刻的位置）。日志：`%APPDATA%\TeamSamoyed\TeamfightManager2\data\league_azir.log`，
@@ -437,6 +442,18 @@ struct Up {
 /// 约 81000，最近的一座路上的塔约 204000。
 pub const BASE_R: f64 = 120_000.0;
 
+/// 0.3.3：记下的塔那里这么近以内还有活着的塔，就没倒（[`standing_at`]）。重建、复活的塔照原来的坐标摆（峡谷地图的召唤水晶
+/// 按开局的模板、复活按尸体的位置），两座塔之间远比这远。
+pub const SAME_SPOT: f64 = 8_000.0;
+/// 0.3.3：每这么多 tick 把记下的、还活着的塔的位置更新一次（[`Disc::track`]）。
+pub const TRACK_EVERY: usize = 60;
+
+/// 0.3.3：`at` 那里 [`SAME_SPOT`] 内有没有活着的塔（`standing`：这一刻每座活着的塔的位置）。只认开局的编号时，编号换了的
+/// 塔（重建的召唤水晶、复活的塔）立着也算废墟（用户 2026-11-29：「沙皇的太阳圆盘现在会在防御塔没被推掉前就提前释放」）。
+pub fn standing_at(at: (f64, f64), standing: &[(f64, f64)]) -> bool {
+    standing.iter().any(|s| dist(*s, at) <= SAME_SPOT)
+}
+
 /// 每个阿兹尔一份：参数、开局记下的塔（编号、位置、是不是我方的）、下一个圆盘最早哪个 tick 能立、立着的圆盘。
 #[derive(Clone, Default)]
 struct Disc {
@@ -532,15 +549,64 @@ impl Disc {
     }
 
     /// A fallen tower (of the snapshot) whose ruin he stands by with an enemy in the disc's reach: where the disc rises,
-    /// and whether it was his.
-    fn ruin(&self, sim: &StableSim<'_>, team: usize, here: (f64, f64)) -> Option<((f64, f64), bool)> {
-        self.towers
-            .iter()
-            .filter(|(id, _, _)| sim.get_entity(*id).map_or(true, |t| !t.is_alive()))
-            .map(|(_, at, his)| (*at, *his))
-            .filter(|(at, _)| dist(*at, here) <= self.p.d_near as f64)
-            .find(|(at, _)| self.target(sim, team, *at).is_some())
+    /// whether it was his, and why it counts as fallen (for `DISC RISES`). 0.3.3: its id gone or dead is not enough - no
+    /// tower may stand there now ([`standing_at`]: a tower rebuilt or revived under a new id); such a spot is logged once
+    /// in a while (`NOT A RUIN`).
+    fn ruin(&self, sim: &StableSim<'_>, me: usize, team: usize, here: (f64, f64)) -> Option<((f64, f64), bool, String)> {
+        let near: Vec<(usize, (f64, f64), bool)> = self.towers.iter().copied()
+            .filter(|(id, at, _)| dist(*at, here) <= self.p.d_near as f64 && sim.get_entity(*id).map_or(true, |t| !t.is_alive()))
+            .collect();
+        if near.is_empty() {
+            return None;
+        }
+        let standing: Vec<(usize, (f64, f64))> = (0..sim.tower_count())
+            .filter_map(|k| sim.get_entity(sim.tower_id_at(k)))
+            .filter(|t| t.is_alive())
+            .map(|t| (t.id(), at_of(&t)))
+            .collect();
+        let spots: Vec<(f64, f64)> = standing.iter().map(|s| s.1).collect();
+        for (id, at, his) in near {
+            if standing_at(at, &spots) {
+                if let Some(k) = counted("not_a_ruin") {
+                    let (by, d) = nearest_tower(&standing, at);
+                    wlog(format!("{} NOT A RUIN #{k}: tower #{id} at {} is {}, but tower #{by} stands {d:.0} from it - no disc there",
+                                 head(sim, me), pt(at), gone_how(sim, id)));
+                }
+                continue;
+            }
+            if self.target(sim, team, at).is_some() {
+                let (by, d) = nearest_tower(&standing, at);
+                let why = format!("tower #{id} {}, the nearest standing tower #{by} {d:.0} away", gone_how(sim, id));
+                return Some((at, his, why));
+            }
+        }
+        None
     }
+
+    /// 0.3.3: the towers he recorded that are alive move with their entity (a map that places its towers after his spawn);
+    /// a fallen one stays where it fell.
+    fn track(&mut self, sim: &StableSim<'_>) {
+        for t in self.towers.iter_mut() {
+            if let Some(e) = sim.get_entity(t.0).filter(|e| e.is_alive()) {
+                t.1 = at_of(&e);
+            }
+        }
+    }
+}
+
+/// 0.3.3: how a recorded tower's id reads now (for the log): gone, or dead with its health.
+fn gone_how(sim: &StableSim<'_>, id: usize) -> String {
+    match sim.get_entity(id) {
+        None => "gone".to_string(),
+        Some(e) => format!("dead (hp {})", e.hp().0),
+    }
+}
+
+/// 0.3.3: the standing tower nearest `at` (id, distance); (usize::MAX, inf) without any.
+fn nearest_tower(standing: &[(usize, (f64, f64))], at: (f64, f64)) -> (usize, f64) {
+    standing.iter().map(|(id, s)| (*id, dist(*s, at)))
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .unwrap_or((usize::MAX, f64::INFINITY))
 }
 
 /// The towers a disc may rise on (`(id, where, his)`): his, and the enemy's outside their base (farther than `BASE_R` from
@@ -611,6 +677,9 @@ impl StablePassive for Disc {
         if self.towers.is_empty() && tick < 600 {
             self.snapshot(sim, team);
         }
+        if tick % TRACK_EVERY == 0 {
+            self.track(sim);
+        }
         // 0.2.1: the disc the pulse kept while he was dead comes back to the passive - 0.2.3: kept by his player (a respawn
         // is a new entity: keyed by his body it never came back, 0 `DISC BACK` in the 11-08 logs)
         if let Some(up) = DEAD_DISCS.lock().unwrap_or_else(|e| e.into_inner()).remove(&disc_key(self.sim, player)) {
@@ -632,14 +701,15 @@ impl StablePassive for Disc {
         if !disc_ready(self.next_ok, tick) || !alive {
             return;
         }
-        if let Some((at, his)) = self.ruin(sim, team, here) {
+        if let Some((at, his, why)) = self.ruin(sim, me, team, here) {
             self.next_ok = tick + self.p.d_cd;
             self.up = Some(Up { at, until: tick + self.p.d_life, next_shot: tick + RISE_TICKS, next_stamp: tick + RISE_TICKS });
             sim.play_view_effect(&az("d_rise"), me, &pos_input(at), 0, 0, 0);
             sim.play_view_effect(&az("disc_rise"), me, &pos_input(at), 0, 0, 0);
             sim.play_sfx(&az("d_rise"), me, &pos_input(at));
-            wlog(format!("{} DISC RISES on {} ruin at {} ({:.0} from him), {} ticks; the next one from tick {}", head(sim, me),
-                         if his { "his" } else { "the enemy's" }, pt(at), dist(at, here), self.p.d_life, self.next_ok));
+            wlog(format!("{} DISC RISES on {} ruin at {} ({:.0} from him; {why}), {} ticks; the next one from tick {}",
+                         head(sim, me), if his { "his" } else { "the enemy's" }, pt(at), dist(at, here), self.p.d_life,
+                         self.next_ok));
         }
     }
 
@@ -3219,6 +3289,22 @@ mod tests {
         let ok: Vec<usize> = disc_towers(&towers, &[(864_000.0, 96_000.0)]).iter().map(|t| t.0).collect();
         assert_eq!(ok, vec![2, 14, 3, 9], "their two nexus towers are in their base; his base towers count");
         assert_eq!(disc_towers(&towers, &[]).len(), towers.len());
+    }
+
+    /// 0.3.3 (the user 11-29: 「沙皇的太阳圆盘现在会在防御塔没被推掉前就提前释放」): a recorded tower whose id is gone is a
+    /// ruin only when no tower stands there now - the Rift's rebuilt inhibitors and revived towers come back under new ids
+    /// at their old spots.
+    #[test]
+    fn a_tower_rebuilt_under_a_new_id_is_no_ruin() {
+        let standing = [(400_000.0, 500_000.0), (592_000.0, 368_000.0)];
+        assert!(standing_at((592_000.0, 368_000.0), &standing), "rebuilt at the very spot");
+        assert!(standing_at((592_000.0 + SAME_SPOT - 1.0, 368_000.0), &standing));
+        assert!(!standing_at((592_000.0 + SAME_SPOT + 1.0, 368_000.0), &standing), "a real ruin");
+        assert!(!standing_at((48_000.0, 272_000.0), &[]), "nothing stands anywhere");
+        // two towers of a map never stand this close (the classic map's nexus towers are tens of thousands apart)
+        assert!(SAME_SPOT < 20_000.0 && TRACK_EVERY > 0);
+        assert_eq!(nearest_tower(&[(7, (0.0, 0.0)), (9, (3.0, 4.0))], (3.0, 4.0)), (9, 0.0));
+        assert_eq!(nearest_tower(&[], (3.0, 4.0)).0, usize::MAX);
     }
 
     /// League's 90-second cooldown (d_cd 5400) in place of once a game.
