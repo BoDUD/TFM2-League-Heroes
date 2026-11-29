@@ -48,6 +48,12 @@
 //!   倒下的地方，倒下、死亡动作照旧在那里。灵体的画面改成倒下的地方单独放的一张图（放逐的锁定画面跟着身体走），技能本来就按
 //!   倒下的地方放；`shun` 让人退出亵渎圈也按倒下的地方算（身上挂着 [`SPOT_TAG`]）。`SPAWN` 记下出生点在不在游戏认的泉水里，
 //!   `FALL` 记下倒下的地方附近的敌方英雄（化成灵体时、灵体期间平均、最后）。
+//! - **身体先在倒下的地方等 2 秒再去泉水**（0.5.9，工坊玩家 2026-11-29：剑圣的阿尔法突袭打死卡尔萨斯，剑圣被传进敌方泉水；
+//!   用户：「这个应该和上次一样的bug吧？现在到剑圣身上了」，上次是凯隐 0.3.12）：阿尔法突袭最后一下按第一个目标此刻的坐标闪回去
+//!   （`Teleport` 抄目标的坐标），0.5.7 的身体一化成灵体就去了泉水，剑圣就跟了进去。全包按出手时选的目标、过一会儿再闪 / 冲
+//!   过去的效果，最晚在出手后 116 tick（渊契 `abysspact_traceless` 的大招和塞拉斯偷来的那份；伊莉丝 60、雷克塞 54、剑圣 48），
+//!   所以身体先在倒下的地方等 [`GO_LATE`] tick：死前已经选中他的闪、冲都落在倒下的地方；之后放逐着的他谁也选不中，挪走也没人跟。
+//!   敌人开头多围着等 2 秒（0.5.7 以前一直等到 7 秒，0.5.7 是 0 秒）。
 //!
 //! 日志：`%APPDATA%\TeamSamoyed\TeamfightManager2\data\league_karthus.log`，每次启动游戏重写。
 
@@ -86,6 +92,10 @@ pub const CUT_WAIT: usize = 30;
 /// 灵体期间身体等在他的泉水里（0.5.7，[`body_at`]），灵体的放逐结束前这么多 tick 回到倒下的地方：倒下、死亡动作还在那里，
 /// 回去时他还放逐着（看不见），画面上的位置有几帧跟过去也没人看见。
 pub const BACK_EARLY: usize = 12;
+/// 灵体开始这么多 tick 后身体才去泉水（0.5.9，[`body_at`]）。别人在他死前选中他的效果，过一会儿还会按他此刻的位置闪、冲过来：
+/// 剑圣的阿尔法突袭最后一下在出手后第 48 tick 闪回第一个目标（工坊玩家 11-29：打死卡尔萨斯后被传进敌方泉水），全包最晚的是
+/// 第 116 tick（渊契 `abysspact_traceless` 的大招）。这之后放逐着的他谁也选不中，挪走也没人跟。
+pub const GO_LATE: usize = 120;
 /// `FALL` 数倒下的地方附近的敌方英雄（0.5.7）：这么近以内、每隔这么多 tick 数一次。
 pub const NEAR_R: f64 = 60000.0;
 pub const NEAR_EVERY: usize = 30;
@@ -224,10 +234,10 @@ pub fn stage(k: usize, p_t: usize, laid_down: bool) -> Stage {
 /// 还是一个活着的敌方英雄，站在倒下的地方，周围的敌人围着等它（灵体期间几乎不对它下命令，`SHUN` 只出现在灵体开头和倒下那一刻），
 /// 要等 7 秒他倒下才走。游戏的 AI 不管泉水里的敌人（[`in_well`]），所以身体等在自家泉水 `home`（出生点），放逐结束前
 /// `BACK_EARLY` tick 回到倒下的地方 `spot`；不知道出生点就一直钉在倒下的地方（0.5.6 的做法）。灵体的画面和技能都在倒下的地方，
-/// 不跟着身体走。
+/// 不跟着身体走。0.5.9：头 [`GO_LATE`] tick 身体还在倒下的地方，死前已经选中他的闪、冲落在这里，不跟进泉水。
 pub fn body_at(k: usize, p_t: usize, home: Option<(u64, u64)>, spot: (u64, u64)) -> (u64, u64) {
     match home {
-        Some(h) if k + BACK_EARLY < p_t => h,
+        Some(h) if k >= GO_LATE && k + BACK_EARLY < p_t => h,
         _ => spot,
     }
 }
@@ -816,6 +826,11 @@ impl DeathDefied {
                          if moved { format!("; his body waits in his well {body:?}, {} foes within {NEAR_R} of where he fell",
                                             self.near.at_rise) }
                          else if body != pos { format!(" - entity_set_pos refused: his body stays at {pos:?}") }
+                         else if let Some(h) = self.home.filter(|_| GO_LATE + BACK_EARLY < self.p.p_t) {
+                             format!("; his body stays where he fell {GO_LATE} ticks (blinks and dashes already on their way to \
+                                      him land there), then waits in his well {h:?}; {} foes within {NEAR_R} of where he fell",
+                                     self.near.at_rise)
+                         }
                          else { String::new() }));
         }
     }
@@ -1088,7 +1103,8 @@ impl StablePassive for DeathDefied {
         if let Some(t0) = self.spirit {
             let k = now.saturating_sub(t0);
             // a dead man does not walk: his body waits in his well, back where he fell for the fall (0.5.7, `body_at`; the
-            // spirit stands and casts there, League's)
+            // spirit stands and casts there, League's). 0.5.9: only from GO_LATE on - a blink at him already on its way lands
+            // where he fell (Master Yi's Alpha Strike went into the enemy well)
             let want = body_at(k, self.p.p_t, self.home, self.cast.anchor);
             if pos != want {
                 // moved there on the tick before (the rise, or the way back): the game put him back
@@ -1101,7 +1117,13 @@ impl StablePassive for DeathDefied {
                         }
                     }
                 }
-                sim.entity_set_pos(me, want.0, want.1);
+                let set = sim.entity_set_pos(me, want.0, want.1);
+                if k == GO_LATE && want != self.cast.anchor {
+                    if let Some(c) = counted("well") {
+                        wlog(format!("{} WELL #{c}: {k} ticks into the spirit his body goes to his well {want:?}{}", head(sim, me),
+                                     if set { "" } else { " - entity_set_pos refused" }));
+                    }
+                }
             }
             match stage(k, self.p.p_t, self.fall.is_some()) {
                 Stage::Cast => {
@@ -1765,7 +1787,12 @@ mod tests {
     fn the_body_waits_in_his_well_and_falls_where_he_fell() {
         let (home, spot) = ((32000, 928000), (400000, 500000));
         let p_t = 420;
-        assert_eq!(body_at(0, p_t, Some(home), spot), home, "from the first tick");
+        // 0.5.9: where he fell first - Master Yi's last blink (48 ticks after his cast), the latest one in the packs (116)
+        assert_eq!(body_at(0, p_t, Some(home), spot), spot, "not from the first tick: blinks at him land where he fell");
+        assert_eq!(body_at(48, p_t, Some(home), spot), spot, "Alpha Strike's way back");
+        assert_eq!(body_at(116, p_t, Some(home), spot), spot, "abysspact_traceless's ult");
+        assert_eq!(body_at(GO_LATE - 1, p_t, Some(home), spot), spot);
+        assert_eq!(body_at(GO_LATE, p_t, Some(home), spot), home, "then his well");
         assert_eq!(body_at(p_t - BACK_EARLY - 1, p_t, Some(home), spot), home);
         assert_eq!(body_at(p_t - BACK_EARLY, p_t, Some(home), spot), spot, "back while still banished");
         assert_eq!(body_at(p_t - 1, p_t, Some(home), spot), spot, "the lay-down tick");
@@ -1773,7 +1800,9 @@ mod tests {
         assert_eq!(body_at(0, p_t, None, spot), spot, "no spawn point known: 0.5.6's pin");
         // the stage machine lays him down after he is back
         assert_eq!(stage(p_t - BACK_EARLY, p_t, false), Stage::Cast);
-        assert!(BACK_EARLY > 1 && BACK_EARLY + 1 < p_t);
+        assert!(BACK_EARLY > 1 && GO_LATE + BACK_EARLY < p_t);
+        // a spirit too short for the trip stays where he fell
+        assert!((0..140).all(|k| body_at(k, 130, Some(home), spot) == spot));
     }
 
     #[test]
