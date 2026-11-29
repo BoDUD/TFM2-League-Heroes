@@ -66,6 +66,8 @@ mod sim;
 mod traits;
 mod values;
 mod wrapper;
+// 本仓库加的：大地图版英雄数据的标记（league_bigmap），见 rift_skill.rs
+pub mod rift_skill;
 
 pub use ai::{
     AiCtxV1, AiInitV1, AiVtableV1, DraftCtxV1, DraftHookRegV1, DraftHookVtableV1, ItemBuildCtxV1,
