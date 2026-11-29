@@ -16,6 +16,10 @@ p_native=1 - the attack carries none of the data's takedown tracking - and gets 
 (src/hunt.rs: League's Lamb hunts, marks kept through death; params = the kit's mark: as / ap / show), the pictures
 of a hunted champion (the add-on's effects/league_kindred_hunt, tools/art/fx_kindred_hunt.py: `wait` until the hunt
 arms, `on` after; one pair of names a team) and the passive's tooltip (description.league_kindred_respite.attack).
+
+0.2.3 (2026-11-29, the user: 「千珏的印记是永远只会锁定一个人吗 现在？ 好奇怪 而且很难叠出来」「还有开大时老是不站在圈内」): Lamb
+names the nearest champion, Wolf hunts jungle monsters in both jungles (src/hunt.rs WOLF_FIRST 2:53), the passive's
+tooltip says so; src/lib.rs keeps her in the circle for R_T ticks (also checked against the kit here, with Q_DASH).
 """
 import json
 import os
@@ -42,23 +46,29 @@ HUNT_ANIM = "asset/league_kindred/effects/league_kindred_hunt"
 HUNT_VIEWS = {"league_kindred_hunt_wait_b": "wait", "league_kindred_hunt_wait_r": "wait",
               "league_kindred_hunted_b": "on", "league_kindred_hunted_r": "on"}
 HUNT_NAMES = ("league_kindred_p_mark", "league_kindred_p_has", "league_kindred_p_stack", "league_kindred_p")
-# the passive's tooltip: League's Lamb hunts (src/hunt.rs PICK_EVERY 75 s, ARM_T 8 s, IMMUNE_T 240 s)
+# the passive's tooltip: League's Lamb hunts (src/hunt.rs PICK_EVERY 75 s, ARM_T 8 s, IMMUNE_T 240 s; 0.2.3 the nearest
+# champion, Wolf's monster hunts from WOLF_FIRST 2:53, epic monsters from 8 marks)
 ATTACK = {
-    "zh-hans": O + "千珏之印" + E + "：羊灵每" + A + "75秒" + E + "指名一名敌方英雄狩猎（头顶出现印记，" + A + "8秒" + E +
-               "后生效）。参与击杀被狩猎的英雄获得一层印记，死亡不清空：射程+{p_range}、攻速+{p_as}%、" + O + "横生惧意" + E + "+" +
-               setup.M + "{p_e}魔法伤害" + E + "。",
-    "zh-hant": O + "鏡爪印記" + E + "：每" + A + "75秒" + E + "指名一名敵方英雄狩獵（頭頂出現印記，" + A + "8秒" + E +
-               "後生效）。參與擊殺被狩獵的英雄獲得一層印記，陣亡不清空：射程+{p_range}、攻速+{p_as}%、" + O + "恐懼蔓延" + E + "+" +
-               setup.M + "{p_e}魔法傷害" + E + "。",
-    "en": O + "Mark of the Kindred" + E + ": every " + A + "75s" + E + " Lamb names an enemy champion to hunt (a mark over "
-          "them, live after " + A + "8s" + E + "). A takedown on the hunted champion gives a mark, kept through death: "
+    "zh-hans": O + "千珏之印" + E + "：羊灵每" + A + "75秒" + E + "指名离她最近的一名敌方英雄（" + A + "8秒" + E +
+               "后生效），参与击杀得一层印记；狼灵从" + A + "2:53" + E + "起标记一只野怪（" + A + "8层" + E + "起标记史诗野怪），她打过的"
+               "野怪倒下也得一层。印记死亡不清空：射程+{p_range}、攻速+{p_as}%、" + O + "横生惧意" + E + "+" + setup.M + "{p_e}魔法伤害" +
+               E + "。",
+    "zh-hant": O + "鏡爪印記" + E + "：羊靈每" + A + "75秒" + E + "指名離她最近的一名敵方英雄（" + A + "8秒" + E +
+               "後生效），參與擊殺得一層印記；狼靈從" + A + "2:53" + E + "起標記一隻野怪（" + A + "8層" + E + "起標記史詩野怪），她打過的"
+               "野怪倒下也得一層。印記陣亡不清空：射程+{p_range}、攻速+{p_as}%、" + O + "恐懼蔓延" + E + "+" + setup.M + "{p_e}魔法傷害" +
+               E + "。",
+    "en": O + "Mark of the Kindred" + E + ": every " + A + "75s" + E + " Lamb names the nearest enemy champion to hunt (live "
+          "after " + A + "8s" + E + "); a takedown on them gives a mark. From " + A + "2:53" + E + " Wolf marks a jungle monster "
+          "(epic ones from " + A + "8" + E + " marks); it falling after her hit gives a mark too. Marks stay through death: "
           "+{p_range} range, +{p_as}% attack speed, " + O + "Mounting Dread" + E + " +" + setup.M + "{p_e} magic damage" + E + ".",
-    "ko": O + "킨드레드의 표식" + E + ": " + A + "75초" + E + "마다 적 챔피언 하나를 사냥감으로 지목(머리 위 표식, " + A + "8초" + E +
-          " 후 활성). 사냥감 처치에 관여하면 표식 획득(사망해도 유지): 사거리 +{p_range}, 공격 속도 +{p_as}%, " + O + "차오르는 공포" + E +
-          " " + setup.M + "마법 피해 +{p_e}" + E + ".",
-    "ja": O + "キンドレッドの刻印" + E + "：" + A + "75秒" + E + "ごとに敵チャンピオン1体を獲物に指名（頭上に刻印、" + A + "8秒" + E +
-          "後に有効）。獲物のキルに関与すると刻印（死亡しても残る）：射程+{p_range}、攻撃速度+{p_as}%、" + O + "忍び寄る恐怖" + E + "の" +
-          setup.M + "魔法ダメージ+{p_e}" + E + "。",
+    "ko": O + "킨드레드의 표식" + E + ": " + A + "75초" + E + "마다 가장 가까운 적 챔피언을 사냥감으로 지목(" + A + "8초" + E +
+          " 후 활성), 처치에 관여하면 표식 획득. " + A + "2:53" + E + "부터 늑대가 정글 몬스터를 지목(표식 " + A + "8" + E +
+          "개부터 에픽 몬스터), 그녀가 때린 몬스터가 쓰러져도 표식 획득. 표식은 사망해도 유지: 사거리 +{p_range}, 공격 속도 +{p_as}%, " +
+          O + "차오르는 공포" + E + " " + setup.M + "마법 피해 +{p_e}" + E + ".",
+    "ja": O + "キンドレッドの刻印" + E + "：" + A + "75秒" + E + "ごとに最も近い敵チャンピオンを獲物に指名（" + A + "8秒" + E +
+          "後に有効）、キル関与で刻印。" + A + "2:53" + E + "からウルフがモンスターを指名（刻印" + A + "8" + E +
+          "つからエピック）、攻撃したそれが倒れても刻印。刻印は死亡しても残る：射程+{p_range}、攻撃速度+{p_as}%、" + O + "忍び寄る恐怖" +
+          E + "の" + setup.M + "魔法ダメージ+{p_e}" + E + "。",
 }
 # R's tooltip: the add-on's rule (src/lib.rs DANGER_HP 30 %, BURST 30 % in BURST_T 60 ticks, an enemy champion close)
 ULT = {
@@ -96,7 +106,7 @@ def lib_consts():
     with open(lp(os.path.join(ADDON, "src", "lib.rs")), encoding="utf-8") as f:
         src = f.read()
     out = {}
-    for name in ("R_CAST_RANGE", "R_RADIUS", "R_AT"):
+    for name in ("R_CAST_RANGE", "R_RADIUS", "R_AT", "R_T", "Q_DASH"):
         m = re.search(r"pub const %s: (?:f64|usize) = ([0-9_.]+);" % name, src)
         if not m:
             sys.exit("no %s in src/lib.rs: update this script" % name)
@@ -113,7 +123,7 @@ def main():
     if dumps_main(kit.build(p)) != shipped:
         sys.exit("the main pack's league_kindred differs from build_kindred.P: rebuild it first")
     c = lib_consts()
-    want = {"R_CAST_RANGE": p["r_arm_range"], "R_RADIUS": p["r_r"], "R_AT": p["r_at"]}
+    want = {"R_CAST_RANGE": p["r_arm_range"], "R_RADIUS": p["r_r"], "R_AT": p["r_at"], "R_T": p["r_t"], "Q_DASH": p["q_dash"]}
     off = {k: (c[k], v) for k, v in want.items() if abs(c[k] - v) > 1e-6}
     if off:
         sys.exit("src/lib.rs's R numbers are not the kit's (lib.rs, kit): %s" % off)

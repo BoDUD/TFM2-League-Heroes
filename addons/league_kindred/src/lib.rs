@@ -71,6 +71,56 @@ pub const FIRST_SAFE: usize = R_AT + 2;
 pub const WINDUP: usize = FIRST_SAFE;
 /// 放出后隔多少 tick 看结果（法阵落下后再等几 tick）。
 pub const CHECK_AT: usize = R_AT + 10;
+/// 0.2.3：主包法阵立多久（r_t）、Q 往后跳多远（q_dash）。
+pub const R_T: usize = 240;
+pub const Q_DASH: f64 = 30_000.0;
+/// 0.2.3：圈还立着时她待在离圈心这么近以内（半径减去她的身体再留一点：站在边上一步就出去了）。
+pub const KEEP_R: f64 = 40_000.0;
+
+/// 0.2.3（用户 2026-11-29：「还有开大时老是不站在圈内 逻辑有问题」）：法阵落在她脚下、原地立 `R_T` tick，可游戏的 AI 不知道
+/// 圈在哪，放完照旧风筝、追人，Q 还往后跳 `Q_DASH`，走出圈就没了不死（11-29 的日志：43 次大招 35 次是救她自己）。圈立着时
+/// 这一 tick 的命令改成什么：
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stay {
+    Keep,
+    Move((u64, u64)),
+    Attack(usize),
+}
+
+/// 圈立着时：`me` 她站的地方，`centre` 圈心，`base` AI 的命令，`target_at` 它要打 / 放 Q 的目标站在哪，`in_reach` 她普攻
+/// 射程里最近的敌方英雄。放 E、W、R、回城不管；在圈外就走回圈里；走路的目的地在圈外就停在圈边；追一个从圈里打不到的人就改打
+/// 射程里的（没有就站在圈边朝着他）；Q 会把她跳出圈时也一样。
+pub fn stay_in(me: (f64, f64), centre: (f64, f64), base: Option<InputV1>, target_at: Option<(f64, f64)>,
+               in_reach: Option<usize>) -> Stay {
+    let keep = sk(KEEP_R);
+    let inside = |p: (f64, f64)| -> (u64, u64) {
+        let d = dist(centre, p);
+        let k = if d > keep { keep / d } else { 1.0 };
+        ((centre.0 + (p.0 - centre.0) * k).max(0.0) as u64, (centre.1 + (p.1 - centre.1) * k).max(0.0) as u64)
+    };
+    let kind = base.map(|b| b.kind);
+    if kind.is_some_and(|k| k == InputKindV1::Skill2.code() || k == InputKindV1::Ult.code() || k == InputKindV1::Return.code()) {
+        return Stay::Keep;
+    }
+    if dist(me, centre) > sk(R_RADIUS) {
+        return Stay::Move(inside(me));
+    }
+    let instead = |t: (f64, f64)| in_reach.map_or(Stay::Move(inside(t)), Stay::Attack);
+    match base {
+        Some(b) if b.kind == InputKindV1::Move.code() => {
+            let to = (b.x as f64, b.y as f64);
+            if dist(centre, to) > keep { Stay::Move(inside(to)) } else { Stay::Keep }
+        }
+        Some(b) if b.kind == InputKindV1::Attack.code() => match target_at {
+            Some(t) if dist(me, t) > sk(ATTACK_RANGE) && dist(centre, t) > keep + sk(ATTACK_RANGE) => instead(t),
+            _ => Stay::Keep,
+        },
+        Some(b) if b.kind == InputKindV1::Skill.code() => {
+            if dist(me, centre) + sk(Q_DASH) > sk(R_RADIUS) { instead(target_at.unwrap_or(me)) } else { Stay::Keep }
+        }
+        _ => Stay::Keep,
+    }
+}
 
 // ===================== 日志 =====================
 
@@ -536,6 +586,94 @@ impl StablePlayerAi for UltAi {
     }
 }
 
+/// 0.2.3：法阵立着时让她留在圈里的钩子。排在 league_ult_press（100，也挂在射手千珏身上，替她按普攻）和本包的大招钩子
+/// （100）之后：两个都是 100，谁先跑说不准，放在大招钩子里会被 league_ult_press 的普攻盖掉。
+pub const STAY_PRIORITY: i32 = 105;
+
+/// 0.2.3（用户 2026-11-29：「还有开大时老是不站在圈内 逻辑有问题」）：自己看 R 的冷却开始走（放出），`R_AT` tick 后她站的
+/// 地方就是圈心（法阵落在她脚下、不跟着走），之后 `R_T` tick 里每个命令过一遍 [`stay_in`]。
+#[derive(Clone, Default)]
+struct CircleAi {
+    /// 上一次看到的 R 冷却。
+    last_cd: Option<usize>,
+    /// 放出的 tick（冷却开始走的那一 tick），法阵还没落下。
+    cast: Option<usize>,
+    /// 立着的法阵：圈心、立到哪一 tick。
+    circle: Option<((f64, f64), usize)>,
+}
+
+impl StablePlayerAi for CircleAi {
+    fn clone_box(&self) -> Box<dyn StablePlayerAi> {
+        Box::new(self.clone())
+    }
+
+    fn id(&self) -> String {
+        format!("{ID}:circle")
+    }
+
+    fn priority(&self) -> i32 {
+        STAY_PRIORITY
+    }
+
+    fn matches(&self, init: &StableAiInit) -> bool {
+        init.champion_name == HERO
+    }
+
+    fn think(&mut self, ctx: &mut StableAiContext<'_>, base: Option<InputV1>) -> Option<InputV1> {
+        let player = ctx.player_id();
+        let tick = ctx.tick();
+        let (stay, line) = {
+            let sim = ctx.sim()?;
+            let pl = sim.get_player(player)?;
+            let me = pl.champion()?;
+            let cd = pl.cooldowns().map(|c| c.3);
+            if let (Some(0), Some(c)) = (self.last_cd, cd) {
+                if c > 0 {
+                    self.cast = Some(tick);
+                }
+            }
+            self.last_cd = cd;
+            if !me.is_alive() {
+                self.cast = None;
+                return None;
+            }
+            let my_at = (me.pos().0 as f64, me.pos().1 as f64);
+            // 落下的这一拍起立 R_T tick（端到端测试 she_stays_in_her_circle_while_it_stands 查出来：按放出那一拍算少一拍）
+            if self.cast.is_some_and(|t0| tick > t0 + R_AT) {
+                self.circle = Some((my_at, tick + R_T));
+                self.cast = None;
+            }
+            let (centre, _) = self.circle.filter(|c| tick < c.1)?;
+            let team = me.team();
+            // 她普攻射程里最近的敌方英雄（留在圈里时改打它）
+            let in_reach = (0..sim.champion_count())
+                .filter_map(|i| sim.get_entity(sim.champion_id_at(i)))
+                .filter(|e| e.team() != team && e.is_alive() && e.is_targetable())
+                .map(|e| (e.id(), dist(my_at, (e.pos().0 as f64, e.pos().1 as f64))))
+                .filter(|(_, d)| *d <= sk(ATTACK_RANGE))
+                .min_by(|a, b| a.1.total_cmp(&b.1))
+                .map(|(id, _)| id);
+            let target_at = base
+                .filter(|b| b.kind == InputKindV1::Attack.code() || b.kind == InputKindV1::Skill.code())
+                .and_then(|b| sim.get_entity(b.target.target_id))
+                .map(|t| (t.pos().0 as f64, t.pos().1 as f64));
+            (stay_in(my_at, centre, base, target_at, in_reach), head(&sim, me.id()))
+        };
+        let input = match stay {
+            Stay::Keep => return None,
+            Stay::Move((x, y)) => InputV1::move_to(x, y),
+            Stay::Attack(t) => InputV1::action(InputKindV1::Attack, InputTargetV1::target(t)),
+        };
+        if !ctx.is_valid_input(&input) {
+            return None;
+        }
+        if let Some(k) = counted("stay") {
+            wlog(format!("{line} R STAY: kept in her circle - {stay:?} #{k}"));
+        }
+        Some(input)
+    }
+}
+
 // ===================== 注册 =====================
 
 /// Everything this add-on registers, into `module`: its own DLL's (`init`) or league_addons' (all add-ons in one).
@@ -544,7 +682,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     let _ = std::fs::rename(&*LOG_PATH, LOG_PATH.with_extension("prev.log"));
     let v = host.game_version();
     wlog(format!(
-        "=== {ID} v{VERSION} (Kindred: Lamb's Respite only to save someone about to die; Lamb's hunts) loaded: game {}.{}.{} abi {} log={} ===",
+        "=== {ID} v{VERSION} (Kindred: Lamb's Respite only to save someone about to die, kept in its circle; Lamb's hunts and Wolf's) loaded: game {}.{}.{} abi {} log={} ===",
         v.major,
         v.minor,
         v.patch,
@@ -552,9 +690,11 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
         LOG_PATH.display()
     ));
     module.add_player_input_ai(UltAi::default());
+    // 0.2.3：法阵立着时留在圈里（排在 league_ult_press 后面）
+    module.add_player_input_ai(CircleAi::default());
     // the copy's passive (make_override.py): League's Lamb hunts and marks kept through death (src/hunt.rs)
     module.add_native_passive(format!("{ID}:hunt"), hunt::Hunt::default());
-    host.log(LogLevel::Info, "league_kindred loaded (Lamb's Respite only to save someone about to die; Lamb's hunts).");
+    host.log(LogLevel::Info, "league_kindred loaded (Lamb's Respite only to save someone about to die, kept in its circle; Lamb's hunts and Wolf's).");
 }
 
 #[cfg_attr(league_bundle, allow(dead_code))]
@@ -638,6 +778,37 @@ mod tests {
         let seen = Seen { tick: 57_034, hp: 0.0, safe: true, undying: vec!["league_zilean_r_rune".into()], from_centre: Some(12_345.6) };
         assert_eq!(last_seen(&seen, 57_010),
                    "last seen t=57034 (+24): hp 0%, r_safe on, undying league_zilean_r_rune, 12346 from the circle's centre");
+    }
+
+    /// 0.2.3 (the user 11-29: 「还有开大时老是不站在圈内 逻辑有问题」): while the circle stands she stays in it.
+    #[test]
+    fn she_stays_in_her_circle_while_it_stands() {
+        let c = (100_000.0, 100_000.0);
+        let k = sk(KEEP_R);
+        let walk = |x: u64, y: u64| Some(InputV1::move_to(x, y));
+        let hit = |t: usize| Some(InputV1::action(InputKindV1::Attack, InputTargetV1::target(t)));
+        let q = |t: usize| Some(InputV1::action(InputKindV1::Skill, InputTargetV1::target(t)));
+        // a walk out of the circle stops at its edge; one inside is left alone
+        assert_eq!(stay_in(c, c, walk(300_000, 100_000), None, None), Stay::Move(((100_000.0 + k) as u64, 100_000)));
+        assert_eq!(stay_in(c, c, walk(120_000, 100_000), None, None), Stay::Keep);
+        // out of it (knocked, dashed): back in
+        let out = (100_000.0 + sk(R_RADIUS) + 5_000.0, 100_000.0);
+        assert_eq!(stay_in(out, c, None, None, None), Stay::Move(((100_000.0 + k) as u64, 100_000)));
+        // a chase she cannot shoot from the circle: the one in her reach, or the edge toward him
+        let far = Some((100_000.0 + k + sk(ATTACK_RANGE) + 20_000.0, 100_000.0));
+        assert_eq!(stay_in(c, c, hit(7), far, Some(9)), Stay::Attack(9));
+        assert_eq!(stay_in(c, c, hit(7), far, None), Stay::Move(((100_000.0 + k) as u64, 100_000)));
+        // a target she reaches from the circle: her attack stands
+        assert_eq!(stay_in(c, c, hit(7), Some((150_000.0, 100_000.0)), Some(9)), Stay::Keep);
+        // Q leaps her q_dash: fine in the middle, not near the edge
+        assert_eq!(stay_in(c, c, q(7), Some((150_000.0, 100_000.0)), Some(7)), Stay::Keep);
+        let edge = (100_000.0 + 35_000.0, 100_000.0);
+        assert_eq!(stay_in(edge, c, q(7), Some((150_000.0, 100_000.0)), Some(7)), Stay::Attack(7));
+        // E, her own R, a recall: left alone
+        for kind in [InputKindV1::Skill2, InputKindV1::Ult, InputKindV1::Return] {
+            assert_eq!(stay_in(out, c, Some(InputV1::action(kind, InputTargetV1::target(7))), None, None), Stay::Keep);
+        }
+        assert!(KEEP_R < R_RADIUS && R_T == 240 && STAY_PRIORITY > 100);
     }
 
     #[test]

@@ -30,6 +30,7 @@ use std::collections::{HashMap, HashSet};
 
 pub mod clock;
 pub mod hook;
+pub mod pickup;
 pub mod sigs;
 pub mod skill_scale;
 pub mod terrain;
