@@ -14,6 +14,10 @@
 //! 2026-11-28（巴德的门同一个毛病）：峡谷上分两层（[`rift_layers`]）——「隔着墙」和墙里的暗影雾看真墙（`rift_walls`），
 //! 落点站不站得住看墙往外长一格的那层（`rift_ground`）。以前都拿长了一格的那层：贴着墙边走也算隔墙、也挂暗影雾
 //! （0.1.86 的墙上每个空地朝 8 个方向 60000 外的人：418 次隔墙冲刺有 250 次中间一格真墙都没有）。
+//! 2026-11-29（0.3.15，用户：「变身后不是墙的地方释放穿墙技能」）：直线上碰到真墙还不够——那天的日志 109 次穿墙，大半中间的
+//! 真墙只有一两千（擦过墙角），绕着走只比直线多一成，画面上就是在空地上笔直冲过去。峡谷上现在还要墙真的挡路（[`blocks`]）：
+//! 在站不住的那层格子上找绕过去的路（[`Grid::walk_len`]，只在两人周围 [`DETOUR_PAD`] 格以内找），比直线长 [`DETOUR`] 倍以上、
+//! 或者这一片里绕不过去，才穿。游戏自己的图格子粗（32000 一格，碰到就是一大片树林），照旧。
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::LazyLock;
@@ -33,6 +37,10 @@ pub const CHASE: f64 = 80_000.0;
 pub const NEAR: f64 = 22_000.0;
 /// 直线上每隔这么远看一次是不是墙。
 pub const STEP: f64 = 4_000.0;
+/// 0.3.15 峡谷上：绕过去的路比直线长这么多倍以上才算墙挡路（日志里擦墙角的穿墙，绕着走只多 0–20%）。
+pub const DETOUR: f64 = 1.25;
+/// 0.3.15：找绕过去的路只在两人所在的格子外扩这么多格的方框里（峡谷一格 6545：约 39000）；框里走不到就算挡路。
+pub const DETOUR_PAD: usize = 6;
 
 /// 一张墙格子：`cells[y][x]`，每格 `cell` 见方、第 (0, 0) 格的角在 `origin`（游戏自己的图 32000、(0, 0)；峡谷 72000/11、
 /// (36000/11, 0)）。`cells` 是英雄中心站不住的格子，`rock` 是真墙。游戏自己的图两者一样（`rock` 为 None）；峡谷上 `cells`
@@ -92,6 +100,73 @@ impl Grid {
             self.is_rock(a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t)
         })
     }
+
+    fn cell_of(&self, p: (f64, f64)) -> (i64, i64) {
+        (((p.0 - self.origin.0) / self.cell).floor() as i64, ((p.1 - self.origin.1) / self.cell).floor() as i64)
+    }
+
+    /// 英雄中心站得住的格子（地图外不算）。
+    fn open(&self, x: i64, y: i64) -> bool {
+        x >= 0 && y >= 0 && self.cells.get(y as usize).and_then(|r| r.get(x as usize)).is_some_and(|w| !*w)
+    }
+
+    /// 0.3.15：在站不住的那层格子上从 `a` 走到 `b` 的路有多长（8 个方向，斜着走不切墙角；只在两人所在的格子外扩
+    /// [`DETOUR_PAD`] 格的方框里找）。站的那格站不住（贴着墙）就从旁边站得住的格子起。None：这一片里走不到。
+    pub fn walk_len(&self, a: (f64, f64), b: (f64, f64)) -> Option<f64> {
+        use std::cmp::Reverse;
+        use std::collections::{BinaryHeap, HashMap};
+        let ((ax, ay), (bx, by)) = (self.cell_of(a), self.cell_of(b));
+        let pad = DETOUR_PAD as i64;
+        let (x0, x1, y0, y1) = (ax.min(bx) - pad, ax.max(bx) + pad, ay.min(by) - pad, ay.max(by) + pad);
+        let near = |x: i64, y: i64| -> Vec<(i64, i64)> {
+            if self.open(x, y) {
+                return vec![(x, y)];
+            }
+            (-1..=1).flat_map(|dx| (-1..=1).map(move |dy| (x + dx, y + dy))).filter(|&(x, y)| self.open(x, y)).collect()
+        };
+        let goals = near(bx, by);
+        let mut best: HashMap<(i64, i64), u32> = HashMap::new();
+        let mut heap = BinaryHeap::new();
+        for s in near(ax, ay) {
+            best.insert(s, 0);
+            heap.push(Reverse((0u32, s)));
+        }
+        if goals.is_empty() {
+            return None;
+        }
+        // 直走一格 10，斜走 14
+        while let Some(Reverse((d, (x, y)))) = heap.pop() {
+            if best.get(&(x, y)).is_some_and(|&b| d > b) {
+                continue;
+            }
+            if goals.contains(&(x, y)) {
+                return Some(d as f64 / 10.0 * self.cell);
+            }
+            for dx in -1..=1i64 {
+                for dy in -1..=1i64 {
+                    let (nx, ny) = (x + dx, y + dy);
+                    if (dx, dy) == (0, 0) || nx < x0 || nx > x1 || ny < y0 || ny > y1 || !self.open(nx, ny) {
+                        continue;
+                    }
+                    if dx != 0 && dy != 0 && !(self.open(x + dx, y) && self.open(x, y + dy)) {
+                        continue;
+                    }
+                    let nd = d + if dx != 0 && dy != 0 { 14 } else { 10 };
+                    if best.get(&(nx, ny)).is_none_or(|&b| nd < b) {
+                        best.insert((nx, ny), nd);
+                        heap.push(Reverse((nd, (nx, ny))));
+                    }
+                }
+            }
+        }
+        None
+    }
+}
+
+/// 0.3.15：墙真的挡着他去 `foe` 那里吗——绕过去的路比直线长 [`DETOUR`] 倍以上，或者这一片里走不到（[`Grid::walk_len`]）。
+/// 只在峡谷上问（有真墙那层）；游戏自己的图格子粗，直线碰到墙格就是隔着一片树林。
+pub fn blocks(grid: &Grid, me: (f64, f64), foe: (f64, f64)) -> bool {
+    grid.rock.is_none() || grid.walk_len(me, foe).is_none_or(|w| w >= dist(me, foe) * DETOUR)
 }
 
 pub fn dist(a: (f64, f64), b: (f64, f64)) -> f64 {
@@ -149,7 +224,8 @@ pub fn current(grids: &[Grid], champions: &[(f64, f64)]) -> Option<usize> {
 /// 穿墙的目的地：朝着他走到离他 `NEAR` 处；不穿墙（没隔着墙、太远、太近）时 None。
 pub fn through(grid: &Grid, me: (f64, f64), foe: (f64, f64)) -> Option<(f64, f64)> {
     let d = dist(me, foe);
-    if !(NEAR..=CHASE).contains(&d) || !grid.crosses(me, foe) {
+    // 0.3.15：峡谷上墙还要真的挡路（擦过墙角、绕一下就到的不穿）
+    if !(NEAR..=CHASE).contains(&d) || !grid.crosses(me, foe) || !blocks(grid, me, foe) {
         return None;
     }
     // stop NEAR * 0.8 short of him; if that is in the wall, on along the line to the wall's far side
@@ -245,7 +321,12 @@ impl Walker {
                 cc.dy = (to.1 - here.1).round() as i64;
                 cc.speed = (dist(here, to) / ticks).ceil() as u64;
                 sim.apply_cc(me, &cc);
-                log(sim, format!("shadow step through the wall: ({:.0}, {:.0}) -> ({:.0}, {:.0}), {} ticks", here.0, here.1,
+                // 0.3.15：峡谷上记下绕过去要走多远（「blocked」= 这一片里绕不过去）
+                let detour = foe.filter(|_| grid.rock.is_some()).map_or(String::new(), |f| match grid.walk_len(here, f) {
+                    Some(w) => format!(", walking round {:.2}x the line", w / dist(here, f).max(1.0)),
+                    None => ", no way round nearby".to_string(),
+                });
+                log(sim, format!("shadow step through the wall: ({:.0}, {:.0}) -> ({:.0}, {:.0}), {} ticks{detour}", here.0, here.1,
                     to.0, to.1, ticks));
             }
         } else if let Some(to) = self.goal {
@@ -368,6 +449,88 @@ mod tests {
         assert!(moba.rock.is_none() && in_rock(moba, (15.5 * CELL, 3.5 * CELL)));
     }
 
+    /// 0.3.15 (the user 11-29: 「变身后不是墙的地方释放穿墙技能」): a corner of rock on the line is no wall in his way - he
+    /// cuts through only when walking round is DETOUR times the line or there is no way round nearby.
+    #[test]
+    fn he_cuts_through_a_wall_in_his_way_not_a_corner_he_can_walk_round() {
+        // a small block of rock: 2 x 2 cells (13091 square) at columns 220-221, rows 200-201; and a long wall: column
+        // 240-241, rows 150-260 (720000 tall)
+        let rock = rift_file(220..222, 200..202);
+        let g = rift_layers(Some(&rock), Some(&rock.padded()));
+        let block = (1_207_000.0, 1_098_000.0);
+        assert!(g.is_rock(block.0, block.1));
+        // straight through the small block: walking round it is a few cells more - no cut
+        let (me, foe) = ((block.0 - 40_000.0, block.1), (block.0 + 40_000.0, block.1));
+        assert!(g.crosses(me, foe));
+        let w = g.walk_len(me, foe).expect("a way round the block");
+        assert!(w < dist(me, foe) * DETOUR, "walking {w:.0} vs {:.0}", dist(me, foe));
+        assert!(!blocks(&g, me, foe) && through(&g, me, foe).is_none());
+        // clipping its corner: no cut either
+        let (me, foe) = ((block.0 - 40_000.0, block.1 - 30_000.0), (block.0 + 40_000.0, block.1 + 20_000.0));
+        assert!(through(&g, me, foe).is_none());
+        // a long wall across the way: no way round within the pad - cut
+        let long = rift_file(240..242, 150..260);
+        let g2 = rift_layers(Some(&long), Some(&long.padded()));
+        let wall_x = 30_000.0 / 11.0 + 241.0 * 60_000.0 / 11.0;
+        let (me, foe) = ((wall_x - 40_000.0, 1_200_000.0), (wall_x + 40_000.0, 1_200_000.0));
+        assert!(g2.walk_len(me, foe).is_none() && blocks(&g2, me, foe));
+        let to = through(&g2, me, foe).expect("through the long wall");
+        assert!(to.0 > wall_x && !g2.is_wall(to.0, to.1), "{to:?}");
+        // the game's own map: no detour asked (its cells are a stretch of forest each)
+        let moba = &Grid::builtin()[0];
+        assert!(blocks(moba, (0.5 * CELL, 0.5 * CELL), (3.5 * CELL, 0.5 * CELL)));
+    }
+
+    #[test]
+    fn walking_round_counts_cells_and_never_cuts_a_corner() {
+        let g = Grid::from_rows(&[".....", ".#...", ".....", "....."]);
+        // straight along the free bottom row: 3 cells
+        assert_eq!(g.walk_len((0.5 * CELL, 3.5 * CELL), (3.5 * CELL, 3.5 * CELL)), Some(3.0 * CELL));
+        // diagonal past the wall's corner must step round it, not slip between it and the next cell
+        let w = g.walk_len((0.5 * CELL, 0.5 * CELL), (2.5 * CELL, 2.5 * CELL)).unwrap();
+        assert!(w > 2.0 * 1.4 * CELL, "{w}");
+        // boxed in: nowhere to go
+        let shut = Grid::from_rows(&["###", "#.#", "###", "..."]);
+        assert_eq!(shut.walk_len((1.5 * CELL, 1.5 * CELL), (1.5 * CELL, 3.5 * CELL)), None);
+    }
+
+    /// The 11-29 log's cuts on the real Rift (`LEAGUE_RIFT_WALLS` set): where he started, where he landed (the foe 17600
+    /// past it on the same line). The corner clips are no cuts now; the walls in his way still are.
+    #[test]
+    fn the_logged_cuts_on_the_real_rift() {
+        let Some(path) = std::env::var_os(game_places::terrain::RIFT_WALLS_ENV) else { return };
+        let rock = game_places::terrain::load_rift_walls(&[path.into()]).unwrap();
+        let g = rift_layers(Some(&rock), Some(&rock.padded()));
+        // (tick, start, landing, cut now?) - the log's walking-round ratio: 0.88, 0.89, 1.06, 1.07, 1.12, 1.13 /
+        // 1.79, 1.51, 1.47, 1.40, no way round, no way round
+        let cases = [
+            (84678, (880514.0, 1126927.0), (927842.0, 1135331.0), false),
+            (12023, (1395308.0, 1557405.0), (1399706.0, 1517950.0), false),
+            (71745, (1185555.0, 799893.0), (1138929.0, 832548.0), false),
+            (9757, (1614273.0, 1267364.0), (1595549.0, 1304482.0), false),
+            (101859, (250822.0, 1761029.0), (189526.0, 1776174.0), false),
+            (47734, (1126800.0, 1165512.0), (1121256.0, 1198405.0), false),
+            (73251, (670020.0, 621887.0), (690647.0, 688736.0), true),
+            (39698, (1287968.0, 1329650.0), (1279934.0, 1253737.0), true),
+            (19457, (1334229.0, 1349585.0), (1411763.0, 1352752.0), true),
+            (87008, (1768111.0, 434032.0), (1788139.0, 425277.0), true),
+            (14036, (1253202.0, 995370.0), (1250953.0, 935760.0), true),
+            (3612, (1042643.0, 778411.0), (1048650.0, 839619.0), true),
+        ];
+        for (t, me, landing, cut) in cases {
+            // the foe stood NEAR * 0.8 past the landing - or less, when the landing was pushed out of a wall: within CHASE
+            let d = dist(me, landing);
+            let far = (d + NEAR * 0.8).min(CHASE - 1_000.0);
+            let foe = (me.0 + (landing.0 - me.0) / d * far, me.1 + (landing.1 - me.1) / d * far);
+            let got = through(&g, me, foe);
+            println!("t={t}: walking {:?} vs line {:.0} -> {got:?}", g.walk_len(me, foe), dist(me, foe));
+            assert_eq!(got.is_some(), cut, "t={t}");
+            if let Some(to) = got {
+                assert!(g.crosses(me, to) && !g.is_wall(to.0, to.1), "t={t}: {to:?}");
+            }
+        }
+    }
+
     /// 峡谷真的墙（设了 `LEAGUE_RIFT_WALLS` 才跑）：游戏里的两层。每个空地朝八个方向 60000 外的人：以前只拿长了一格的
     /// 那层，有的「隔墙」冲刺中间一格真墙都没有；现在每次都隔着真墙、落在站得住的地方。
     #[test]
@@ -406,6 +569,6 @@ mod tests {
             y += 40_000.0;
         }
         println!("{spots} spots: the old grid's {old_n} cuts, {old_bad} with no rock between; now {new_n} cuts");
-        assert!(spots > 300 && old_bad > 0 && new_n > 100, "{spots} spots, {old_bad} of {old_n} old, {new_n} new");
+        assert!(spots > 300 && old_bad > 0 && new_n > 50, "{spots} spots, {old_bad} of {old_n} old, {new_n} new");
     }
 }
