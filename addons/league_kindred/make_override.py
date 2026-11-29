@@ -96,7 +96,7 @@ def lib_consts():
     with open(lp(os.path.join(ADDON, "src", "lib.rs")), encoding="utf-8") as f:
         src = f.read()
     out = {}
-    for name in ("R_CAST_RANGE", "R_RADIUS", "R_AT"):
+    for name in ("R_CAST_RANGE", "R_RADIUS", "R_AT", "R_T", "Q_DASH"):
         m = re.search(r"pub const %s: (?:f64|usize) = ([0-9_.]+);" % name, src)
         if not m:
             sys.exit("no %s in src/lib.rs: update this script" % name)
@@ -113,7 +113,7 @@ def main():
     if dumps_main(kit.build(p)) != shipped:
         sys.exit("the main pack's league_kindred differs from build_kindred.P: rebuild it first")
     c = lib_consts()
-    want = {"R_CAST_RANGE": p["r_arm_range"], "R_RADIUS": p["r_r"], "R_AT": p["r_at"]}
+    want = {"R_CAST_RANGE": p["r_arm_range"], "R_RADIUS": p["r_r"], "R_AT": p["r_at"], "R_T": p["r_t"], "Q_DASH": p["q_dash"]}
     off = {k: (c[k], v) for k, v in want.items() if abs(c[k] - v) > 1e-6}
     if off:
         sys.exit("src/lib.rs's R numbers are not the kit's (lib.rs, kit): %s" % off)

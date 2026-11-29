@@ -20,6 +20,12 @@
 //! - **W 期间换成 W 的样子**（`view.rs`）：他身上有 `league_locke_w_on` 时，游戏按名字播的 idle / run / hit 和数据播的
 //!   attack / skill / skill2 / ult 换成洛克图里的 `w_*`（第 0 步 B 的配色：深蓝皮肤、白西装、发白光的眼镜）。
 //!
+//! - **走过去捡法器**（0.1.6，用户 2026-11-29：「洛克不会自动捡神器」）：法器只是本包记的一个点加一张画面，游戏的 AI 不知道
+//!   地上有东西，从不往那边走（11-29 的日志：掉了 52 个只捡到 25 个，都是正好路过）。被动把每个还躺着的法器挂成他身上的
+//!   `league_locke_art:<x>,<y>`（[`ART_TAG`]，每 tick 同步），AI 钩子 `league_locke:pickup`（优先级 [`PICK_PRIORITY`]）读回来：
+//!   法器在 [`PICK_NEAR`] 以内不在放技能就走过去（普攻让一让），[`PICK_FAR`] 以内要身边 [`PICK_FIGHT`] 内没有敌方英雄、
+//!   生命不低于 [`PICK_LOW_HP`]%；回城不插手（`game_places::pickup`）。日志 `GO PICK`。
+//!
 //! 数字从英雄数据的 `passive.params` 来（`make_override.py` 从参数表 P 写进去），本包不另记一份。不用全局变量，服务端预模拟和
 //! 你看的那场各算各的。日志：`%APPDATA%\TeamSamoyed\TeamfightManager2\data\league_locke.log`，每次启动游戏重写。
 
@@ -28,6 +34,8 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex};
 
+use game_places::pickup::{self, Reach};
+use game_places::skill_scale::sk;
 use mod_api_stable::*;
 
 pub mod view;
@@ -116,6 +124,22 @@ fn name_of(sim: &StableSim<'_>, id: usize) -> String {
 /// Logs the first 40 of a kind, then every 100th.
 fn often(n: usize) -> bool {
     n <= 40 || n % 100 == 0
+}
+
+/// 0.1.6：地上还躺着的法器挂在他身上的名字（后面是坐标，[`pickup::spot_tag`]）。
+pub const ART_TAG: &str = "league_locke_art:";
+/// 0.1.6：捡法器的 AI 钩子排在 league_ult_press（100）之后、解锁守卫（i32::MAX）之前：替 AI 按的追击也让一让。
+pub const PICK_PRIORITY: i32 = 110;
+/// 0.1.6：法器这么近就走过去（普攻让一让，放技能、回城不插手）。
+pub const PICK_NEAR: f64 = 40_000.0;
+/// 0.1.6：这么远以内、身边 [`PICK_FIGHT`] 内没有敌方英雄、生命不低于 [`PICK_LOW_HP`]% 也走过去（法器只躺 `r_drop` 拍）。
+pub const PICK_FAR: f64 = 150_000.0;
+pub const PICK_FIGHT: f64 = 50_000.0;
+pub const PICK_LOW_HP: usize = 25;
+
+/// 0.1.6：捡法器的距离（大地图版的技能距离跟着乘）。
+pub fn reach() -> Reach {
+    Reach { near: sk(PICK_NEAR), far: sk(PICK_FAR), fight: sk(PICK_FIGHT), low_hp: PICK_LOW_HP as f64 / 100.0 }
 }
 
 // ===================== 参数 =====================
@@ -301,6 +325,8 @@ struct Exorcist {
     n_burn: usize,
     n_exec: usize,
     n_pick: usize,
+    /// 0.1.6：他身上挂着几个法器的标记（[`ART_TAG`]；0 时地上也没有，就不扫他的 buff）。
+    tagged: usize,
     n_reset: usize,
     n_held: usize,
     /// 面板上挂着的封印数和挂在哪个身子上（复活是新的实体，buff 都没了）。
@@ -465,6 +491,10 @@ impl Exorcist {
     fn artifacts(&mut self, sim: &mut StableSim<'_>, me: usize, tick: usize) {
         self.artifacts.retain(|a| tick < a.until);
         if self.artifacts.is_empty() {
+            // 0.1.6：捡完、过期了，身上的标记也去掉
+            if self.tagged > 0 {
+                self.tagged = pickup::sync_tags(sim, me, ART_TAG, &[]);
+            }
             return;
         }
         let Some(e) = sim.get_entity(me) else { return };
@@ -495,6 +525,9 @@ impl Exorcist {
             }
             k += 1;
         }
+        // 0.1.6：还躺着的挂成他身上的标记，捡法器的 AI 钩子读它（死了引擎清掉的下一 tick 补回）
+        let spots: Vec<(u64, u64)> = self.artifacts.iter().map(|a| a.at).collect();
+        self.tagged = pickup::sync_tags(sim, me, ART_TAG, &spots);
     }
 }
 
@@ -555,12 +588,76 @@ impl Exorcist {
 // ===================== 注册 =====================
 
 /// Everything this add-on registers, into `module`: its own DLL's (`init`) or league_addons' (all add-ons in one).
+/// 0.1.6 捡法器的 AI 钩子（用户 2026-11-29：「洛克不会自动捡神器」）：他身上挂着 [`ART_TAG`] 时按 [`reach`] 走过去。
+#[derive(Clone, Default)]
+struct Pickup {
+    /// 回城中（[`pickup::still_recalling`]）：不插手。
+    recalling: bool,
+    n_go: usize,
+}
+
+impl StablePlayerAi for Pickup {
+    fn clone_box(&self) -> Box<dyn StablePlayerAi> {
+        Box::new(self.clone())
+    }
+
+    fn id(&self) -> String {
+        format!("{ID}:pickup")
+    }
+
+    fn priority(&self) -> i32 {
+        PICK_PRIORITY
+    }
+
+    fn matches(&self, init: &StableAiInit) -> bool {
+        init.champion_name == ID
+    }
+
+    fn think(&mut self, ctx: &mut StableAiContext<'_>, base: Option<InputV1>) -> Option<InputV1> {
+        self.recalling = pickup::still_recalling(self.recalling, base);
+        if self.recalling {
+            return None;
+        }
+        let player = ctx.player_id();
+        let (to, line) = {
+            let sim = ctx.sim()?;
+            let me = sim.get_player(player)?.champion()?;
+            if !me.is_alive() {
+                return None;
+            }
+            let spots = pickup::spots_on(&me, ART_TAG);
+            if spots.is_empty() {
+                return None;
+            }
+            let team = me.team();
+            let at = (me.pos().0 as f64, me.pos().1 as f64);
+            let (hp, max) = me.hp();
+            let foes: Vec<(f64, f64)> = (0..sim.champion_count())
+                .filter_map(|i| sim.get_entity(sim.champion_id_at(i)))
+                .filter(|e| e.team() != team && e.is_alive() && e.is_targetable())
+                .map(|e| (e.pos().0 as f64, e.pos().1 as f64))
+                .collect();
+            let to = pickup::go_pick(at, hp as f64 / max.max(1) as f64, &spots, &foes, base, &reach())?;
+            (to, format!("{} GO PICK: walking to the artifact at {to:?} ({} on the ground)", head(&sim, me.id()), spots.len()))
+        };
+        let input = InputV1::move_to(to.0, to.1);
+        if !ctx.is_valid_input(&input) {
+            return None;
+        }
+        self.n_go += 1;
+        if self.n_go == 1 || self.n_go % 60 == 0 {
+            wlog(format!("{line} #{}", self.n_go));
+        }
+        Some(input)
+    }
+}
+
 pub fn register(host: &StableHost, module: &mut StableMod) {
     close_log();
     let _ = std::fs::rename(&*LOG_PATH, LOG_PATH.with_extension("prev.log"));
     let v = host.game_version();
     wlog(format!(
-        "=== {ID} v{VERSION} (Silver Stake on missing health, Soul Ignition on current health, Purgatory's execute and seals, takedown resets, the W look) loaded: game {}.{}.{} abi {} log={} ===",
+        "=== {ID} v{VERSION} (Silver Stake on missing health, Soul Ignition on current health, Purgatory's execute and seals, takedown resets, the W look, walking to the artifacts) loaded: game {}.{}.{} abi {} log={} ===",
         v.major,
         v.minor,
         v.patch,
@@ -568,8 +665,10 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
         LOG_PATH.display()
     ));
     module.add_native_passive(format!("{ID}:exorcist"), Exorcist::default());
+    // 0.1.6：走过去捡法器
+    module.add_player_input_ai(Pickup::default());
     view::install_once();
-    host.log(LogLevel::Info, "league_locke loaded (Silver Stake, Soul Ignition, Purgatory's execute and seals, the W look).");
+    host.log(LogLevel::Info, "league_locke loaded (Silver Stake, Soul Ignition, Purgatory's execute and seals, the W look, walking to the artifacts).");
 }
 
 #[cfg_attr(league_bundle, allow(dead_code))]

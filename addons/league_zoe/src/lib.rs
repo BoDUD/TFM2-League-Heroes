@@ -41,6 +41,12 @@
 //!   捡起来才按局面定是哪个。图在 `league_zoe_spells`（闪现，高清）、`league_zoe_spells_1x`（跟着人的那些，1 倍：0.6.0，
 //!   用户 2026-11-05：「捡起来的召唤师技能的技能特效完全错位」）和 `league_zoe_spell_icons`（tools/art/draw_zoe_spells.py）。
 //!
+//! - **走过去捡碎片**（0.8.3，用户 2026-11-29：「佐伊不会去捡召唤师技能」）：碎片只是本包记的一个点加一张画面，游戏的 AI 不知道
+//!   地上有东西，从不往那边走，只在正好路过 `s_r` 以内时捡到。被动把每块还躺着的碎片挂成她身上的 `league_zoe_shard:<x>,<y>`
+//!   （[`SHARD_TAG`]，每 tick 同步），AI 钩子 `league_zoe:shard`（优先级 [`PICK_PRIORITY`]）读回来：碎片在 [`PICK_NEAR`] 以内
+//!   不在放技能就走过去（普攻让一让），[`PICK_FAR`] 以内要身边 [`PICK_FIGHT`] 内没有敌方英雄、生命不低于 [`PICK_LOW_HP`]%；
+//!   回城不插手（`game_places::pickup`）。日志 `GO PICK`。
+//!
 //! 数字都从英雄数据的 `passive.params` 来（`make_override.py` 从参数表 P 写进去）。状态记在每个佐伊自己的被动实例里，
 //! 服务端预模拟和你看的那场各算各的。
 //!
@@ -54,6 +60,7 @@ use std::sync::{LazyLock, Mutex};
 
 use game_places::terrain::{map_of_sim, rift_status, rift_ground, Map};
 // 写死的技能距离在大地图版跟着乘 1.3
+use game_places::pickup::{self, Reach};
 use game_places::skill_scale::sk;
 use mod_api_stable::*;
 
@@ -63,6 +70,23 @@ pub mod summon;
 pub mod wall;
 
 const ID: &str = "league_zoe";
+
+/// 0.8.3：地上还躺着的碎片挂在她身上的名字（后面是坐标，[`pickup::spot_tag`]）。
+pub const SHARD_TAG: &str = "league_zoe_shard:";
+/// 0.8.3：捡碎片的 AI 钩子排在 league_ult_press（100）之后、解锁守卫（i32::MAX）之前。
+pub const PICK_PRIORITY: i32 = 110;
+/// 0.8.3：碎片这么近就走过去（普攻让一让，放技能、回城不插手）。
+pub const PICK_NEAR: f64 = 30_000.0;
+/// 0.8.3：这么远以内（碎片只掉在她 `SHARD_NEAR` 以内）、身边 [`PICK_FIGHT`] 内没有敌方英雄、生命不低于 [`PICK_LOW_HP`]%
+/// 也走过去（碎片躺 `s_t` tick）。
+pub const PICK_FAR: f64 = 150_000.0;
+pub const PICK_FIGHT: f64 = 50_000.0;
+pub const PICK_LOW_HP: usize = 30;
+
+/// 0.8.3：捡碎片的距离（大地图版的技能距离跟着乘）。
+pub fn reach() -> Reach {
+    Reach { near: sk(PICK_NEAR), far: sk(PICK_FAR), fight: sk(PICK_FIGHT), low_hp: PICK_LOW_HP as f64 / 100.0 }
+}
 /// 附加包自己的版本（mod.mod_info）：编进 league_addons 时 CARGO_PKG_VERSION 是合集的，合集的 build.rs 把每个附加包的
 /// mod.mod_info 版本给它（ADDON_VERSION_<id>）。
 const VERSION: &str = match option_env!("ADDON_VERSION_league_zoe") {
@@ -554,6 +578,8 @@ struct Sparkles {
     misses: usize,
     picked: usize,
     dropped: usize,
+    /// 0.8.3：她身上挂着几块碎片的标记（[`SHARD_TAG`]；0 时地上也没有，就不扫她的 buff）。
+    tagged: usize,
     next_report: usize,
     /// 点燃：(目标, 下一跳的 tick, 还剩几跳)、放过几次召唤师技能。
     burns: Vec<(usize, usize, usize)>,
@@ -1123,6 +1149,11 @@ impl Sparkles {
             keep.push(s);
         }
         self.shards = keep;
+        // 0.8.3：还躺着的碎片挂成她身上的标记，捡碎片的 AI 钩子读它（死了引擎清掉的下一 tick 补回）
+        if !self.shards.is_empty() || self.tagged > 0 {
+            let spots: Vec<(u64, u64)> = self.shards.iter().map(|s| s.at).collect();
+            self.tagged = pickup::sync_tags(sim, me, SHARD_TAG, &spots);
+        }
         // the shards' missiles (0.8.0: the ult fires none any more): one every w_gap ticks at the nearest enemy champion within
         // w_r, flown by fly() - out behind her, over her head, then after him (0.7.0; it was the hit at once, nothing flying)
         let mut left = Vec::new();
@@ -1263,12 +1294,76 @@ impl StablePassive for Sparkles {
 // ===================== 注册 =====================
 
 /// Everything this add-on registers, into `module`: its own DLL's (`init`) or league_addons' (all add-ons in one).
+/// 0.8.3 捡碎片的 AI 钩子（用户 2026-11-29：「佐伊不会去捡召唤师技能」）：她身上挂着 [`SHARD_TAG`] 时按 [`reach`] 走过去。
+#[derive(Clone, Default)]
+struct ShardPick {
+    /// 回城中（[`pickup::still_recalling`]）：不插手。
+    recalling: bool,
+    n_go: usize,
+}
+
+impl StablePlayerAi for ShardPick {
+    fn clone_box(&self) -> Box<dyn StablePlayerAi> {
+        Box::new(self.clone())
+    }
+
+    fn id(&self) -> String {
+        format!("{ID}:shard")
+    }
+
+    fn priority(&self) -> i32 {
+        PICK_PRIORITY
+    }
+
+    fn matches(&self, init: &StableAiInit) -> bool {
+        init.champion_name == ID
+    }
+
+    fn think(&mut self, ctx: &mut StableAiContext<'_>, base: Option<InputV1>) -> Option<InputV1> {
+        self.recalling = pickup::still_recalling(self.recalling, base);
+        if self.recalling {
+            return None;
+        }
+        let player = ctx.player_id();
+        let (to, line) = {
+            let sim = ctx.sim()?;
+            let me = sim.get_player(player)?.champion()?;
+            if !me.is_alive() {
+                return None;
+            }
+            let spots = pickup::spots_on(&me, SHARD_TAG);
+            if spots.is_empty() {
+                return None;
+            }
+            let team = me.team();
+            let at = (me.pos().0 as f64, me.pos().1 as f64);
+            let (hp, max) = me.hp();
+            let foes: Vec<(f64, f64)> = (0..sim.champion_count())
+                .filter_map(|i| sim.get_entity(sim.champion_id_at(i)))
+                .filter(|e| e.team() != team && e.is_alive() && e.is_targetable())
+                .map(|e| (e.pos().0 as f64, e.pos().1 as f64))
+                .collect();
+            let to = pickup::go_pick(at, hp as f64 / max.max(1) as f64, &spots, &foes, base, &reach())?;
+            (to, format!("{} GO PICK: walking to the shard at {to:?} ({} on the ground)", head(&sim, me.id()), spots.len()))
+        };
+        let input = InputV1::move_to(to.0, to.1);
+        if !ctx.is_valid_input(&input) {
+            return None;
+        }
+        self.n_go += 1;
+        if self.n_go == 1 || self.n_go % 60 == 0 {
+            wlog(format!("{line} #{}", self.n_go));
+        }
+        Some(input)
+    }
+}
+
 pub fn register(host: &StableHost, module: &mut StableMod) {
     close_log();
     let _ = std::fs::rename(&*LOG_PATH, LOG_PATH.with_extension("prev.log"));
     let v = host.game_version();
     wlog(format!(
-        "=== {ID} v{VERSION} (a sleep any damage breaks, on any unit; Paddle Star thrown out and redirected, by the distance flown; Spell Thief from the shards only, its missiles out behind her and over her head) loaded: game {}.{}.{} abi {} log={} ===",
+        "=== {ID} v{VERSION} (a sleep any damage breaks, on any unit; Paddle Star thrown out and redirected, by the distance flown; Spell Thief from the shards only, its missiles out behind her and over her head, walking to the shards) loaded: game {}.{}.{} abi {} log={} ===",
         v.major,
         v.minor,
         v.patch,
@@ -1276,6 +1371,8 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
         LOG_PATH.display()
     ));
     module.add_native_passive(format!("{ID}:sparkles"), Sparkles::default());
+    // 0.8.3：走过去捡碎片
+    module.add_player_input_ai(ShardPick::default());
     // 0.7.0: the missiles' pictures are projectiles spawned piece by piece; a projectile needs an effect to apply on a hit
     module.add_native_effect(format!("{ID}:noop"), Noop);
     host.log(LogLevel::Info, "league_zoe v1 loaded (a sleep any damage breaks, Paddle Star redirected, Spell Thief's shards).");

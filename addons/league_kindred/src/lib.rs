@@ -71,6 +71,56 @@ pub const FIRST_SAFE: usize = R_AT + 2;
 pub const WINDUP: usize = FIRST_SAFE;
 /// 放出后隔多少 tick 看结果（法阵落下后再等几 tick）。
 pub const CHECK_AT: usize = R_AT + 10;
+/// 0.2.3：主包法阵立多久（r_t）、Q 往后跳多远（q_dash）。
+pub const R_T: usize = 240;
+pub const Q_DASH: f64 = 30_000.0;
+/// 0.2.3：圈还立着时她待在离圈心这么近以内（半径减去她的身体再留一点：站在边上一步就出去了）。
+pub const KEEP_R: f64 = 40_000.0;
+
+/// 0.2.3（用户 2026-11-29：「还有开大时老是不站在圈内 逻辑有问题」）：法阵落在她脚下、原地立 `R_T` tick，可游戏的 AI 不知道
+/// 圈在哪，放完照旧风筝、追人，Q 还往后跳 `Q_DASH`，走出圈就没了不死（11-29 的日志：43 次大招 35 次是救她自己）。圈立着时
+/// 这一 tick 的命令改成什么：
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stay {
+    Keep,
+    Move((u64, u64)),
+    Attack(usize),
+}
+
+/// 圈立着时：`me` 她站的地方，`centre` 圈心，`base` AI 的命令，`target_at` 它要打 / 放 Q 的目标站在哪，`in_reach` 她普攻
+/// 射程里最近的敌方英雄。放 E、W、R、回城不管；在圈外就走回圈里；走路的目的地在圈外就停在圈边；追一个从圈里打不到的人就改打
+/// 射程里的（没有就站在圈边朝着他）；Q 会把她跳出圈时也一样。
+pub fn stay_in(me: (f64, f64), centre: (f64, f64), base: Option<InputV1>, target_at: Option<(f64, f64)>,
+               in_reach: Option<usize>) -> Stay {
+    let keep = sk(KEEP_R);
+    let inside = |p: (f64, f64)| -> (u64, u64) {
+        let d = dist(centre, p);
+        let k = if d > keep { keep / d } else { 1.0 };
+        ((centre.0 + (p.0 - centre.0) * k).max(0.0) as u64, (centre.1 + (p.1 - centre.1) * k).max(0.0) as u64)
+    };
+    let kind = base.map(|b| b.kind);
+    if kind.is_some_and(|k| k == InputKindV1::Skill2.code() || k == InputKindV1::Ult.code() || k == InputKindV1::Return.code()) {
+        return Stay::Keep;
+    }
+    if dist(me, centre) > sk(R_RADIUS) {
+        return Stay::Move(inside(me));
+    }
+    let instead = |t: (f64, f64)| in_reach.map_or(Stay::Move(inside(t)), Stay::Attack);
+    match base {
+        Some(b) if b.kind == InputKindV1::Move.code() => {
+            let to = (b.x as f64, b.y as f64);
+            if dist(centre, to) > keep { Stay::Move(inside(to)) } else { Stay::Keep }
+        }
+        Some(b) if b.kind == InputKindV1::Attack.code() => match target_at {
+            Some(t) if dist(me, t) > sk(ATTACK_RANGE) && dist(centre, t) > keep + sk(ATTACK_RANGE) => instead(t),
+            _ => Stay::Keep,
+        },
+        Some(b) if b.kind == InputKindV1::Skill.code() => {
+            if dist(me, centre) + sk(Q_DASH) > sk(R_RADIUS) { instead(target_at.unwrap_or(me)) } else { Stay::Keep }
+        }
+        _ => Stay::Keep,
+    }
+}
 
 // ===================== 日志 =====================
 
@@ -314,6 +364,8 @@ struct UltAi {
     told_no_sim: bool,
     /// 上一次她活着想的 tick（她死了钩子不跑：结果要等复活才看得到，`R RESULT` 记晚了多少、她大约哪一 tick 死的）。
     last_alive: Option<usize>,
+    /// 0.2.3：立着的法阵（圈心、立到哪一 tick）：这段时间她待在圈里（[`stay_in`]）。
+    circle: Option<((f64, f64), usize)>,
 }
 
 /// 下令后这么多 tick 内 R 的冷却开始走，就算这道命令放出去的。
@@ -349,6 +401,8 @@ impl StablePlayerAi for UltAi {
             Cast(Order, String),
             /// the enemy champion to attack (in her reach), else the place to walk toward (her own spot: stand)
             Hold(Option<usize>, (u64, u64), String),
+            /// 0.2.3: her circle stands - kept in it
+            Stay(Stay, String),
         }
         let todo = {
             let Some(sim) = ctx.sim() else {
@@ -393,9 +447,12 @@ impl StablePlayerAi for UltAi {
             self.last_cd = cd;
             // how the one each R is for looks now (0.1.3): the circle's centre (where she stands as it lands) and his last
             // sight alive go into a dead R RESULT
+            let mut landed = None;
             for c in self.pending.iter_mut() {
                 if c.centre.is_none() && tick > c.tick + R_AT {
                     c.centre = sim.get_entity(c.me).filter(|e| e.is_alive()).map(|e| (e.pos().0 as f64, e.pos().1 as f64));
+                    // 0.2.3: the circle stands there till R_T ticks after it came down - she stays in it
+                    landed = c.centre.map(|o| (o, c.tick + R_AT + R_T));
                 }
                 if let Some(a) = sim.get_entity(c.ally).filter(|a| a.is_alive()) {
                     let at = (a.pos().0 as f64, a.pos().1 as f64);
@@ -404,6 +461,9 @@ impl StablePlayerAi for UltAi {
                     c.last = Some(Seen { tick, hp: hp_share(a.hp()), safe: has_buff(&a, SAFE), undying,
                                          from_centre: c.centre.map(|o| dist(o, at)) });
                 }
+            }
+            if landed.is_some() {
+                self.circle = landed;
             }
             // the casts waiting for their result, even when she died since
             let (due, wait): (Vec<Cast>, Vec<Cast>) = self.pending.drain(..).partition(|c| tick >= c.tick + CHECK_AT);
@@ -449,6 +509,8 @@ impl StablePlayerAi for UltAi {
             let mut allies = Vec::new();
             let mut enemies = Vec::new();
             let mut nearest: Option<(usize, f64, (u64, u64))> = None;
+            // 0.2.3: the nearest enemy champion within her attack's reach (kept in her circle, she shoots that one)
+            let mut in_reach: Option<(usize, f64)> = None;
             let my_at = (me.pos().0 as f64, me.pos().1 as f64);
             let mut seen = HashMap::new();
             for i in 0..sim.entity_count() {
@@ -462,6 +524,9 @@ impl StablePlayerAi for UltAi {
                     let d = dist(my_at, at);
                     if e.is_targetable() && d <= sk(R_CAST_RANGE) && nearest.is_none_or(|(_, n, _)| d < n) {
                         nearest = Some((e.id(), d, e.pos()));
+                    }
+                    if e.is_targetable() && d <= sk(ATTACK_RANGE) && in_reach.is_none_or(|(_, n)| d < n) {
+                        in_reach = Some((e.id(), d));
                     }
                     continue;
                 }
@@ -502,11 +567,38 @@ impl StablePlayerAi for UltAi {
                     // an enemy champion in R's reach the hook cannot see (untargetable): a tick in place, R kept
                     None => Do::Hold(None, me.pos(), line),
                 },
-                _ => Do::Keep,
+                // 0.2.3: her circle stands - she stays in it
+                _ => match self.circle.filter(|c| tick < c.1) {
+                    Some((centre, _)) => {
+                        let target_at = base
+                            .filter(|b| b.kind == InputKindV1::Attack.code() || b.kind == InputKindV1::Skill.code())
+                            .and_then(|b| sim.get_entity(b.target.target_id))
+                            .map(|t| (t.pos().0 as f64, t.pos().1 as f64));
+                        match stay_in(my_at, centre, base, target_at, in_reach.map(|r| r.0)) {
+                            Stay::Keep => Do::Keep,
+                            s => Do::Stay(s, line),
+                        }
+                    }
+                    None => Do::Keep,
+                },
             }
         };
         match todo {
             Do::Keep => None,
+            Do::Stay(s, line) => {
+                let input = match s {
+                    Stay::Move((x, y)) => InputV1::move_to(x, y),
+                    Stay::Attack(t) => InputV1::action(InputKindV1::Attack, InputTargetV1::target(t)),
+                    Stay::Keep => return None,
+                };
+                if !ctx.is_valid_input(&input) {
+                    return None;
+                }
+                if let Some(k) = counted("stay") {
+                    wlog(format!("{line} R STAY: kept in her circle - {s:?} #{k}"));
+                }
+                Some(input)
+            }
             Do::Cast(o, line) => {
                 let input = InputV1::action(InputKindV1::Ult, InputTargetV1::target(o.target));
                 if !ctx.is_valid_input(&input) {
