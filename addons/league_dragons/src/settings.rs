@@ -26,14 +26,23 @@ pub struct Settings {
     pub effects: usize,
     /// 元素峡谷的地形：1 有，0 没有
     pub terrain: usize,
+    /// Rin 的召唤师峡谷上远古龙之力、纳什男爵之手持续多少秒（0.6.0，英雄联盟是 150、180）
+    pub rift_elder_buff_s: usize,
+    pub rift_baron_buff_s: usize,
+    /// 小龙的打法（起飞、龙息、海克斯科技亚龙的连锁闪电、炼金科技亚龙的攻速、远古积怨）：1 有，0 没有
+    pub fighting: usize,
 }
 
 impl Default for Settings {
     fn default() -> Self {
         Settings { elder_buff_s: super::rules::ELDER_T / TPS, baron_buff_s: super::rules::BARON_T / TPS, effects: EFFECTS_AUTO,
-                   terrain: 1 }
+                   terrain: 1, rift_elder_buff_s: RIFT_ELDER_S, rift_baron_buff_s: RIFT_BARON_S, fighting: 1 }
     }
 }
+
+/// 英雄联盟的远古龙之力、纳什男爵之手（秒）。
+pub const RIFT_ELDER_S: usize = 150;
+pub const RIFT_BARON_S: usize = 180;
 
 /// `battlefield_effects`: nothing drawn, square by square only, the sheet when it is safe.
 pub const EFFECTS_OFF: usize = 0;
@@ -48,11 +57,14 @@ struct Key {
     set: fn(&mut Settings, usize),
 }
 
-const KEYS: [Key; 4] = [
+const KEYS: [Key; 7] = [
     Key { name: "elder_buff_seconds", lo: 10, hi: 600, set: |s, v| s.elder_buff_s = v },
     Key { name: "baron_buff_seconds", lo: 10, hi: 600, set: |s, v| s.baron_buff_s = v },
     Key { name: "battlefield_effects", lo: EFFECTS_OFF, hi: EFFECTS_AUTO, set: |s, v| s.effects = v },
     Key { name: "rift_terrain", lo: 0, hi: 1, set: |s, v| s.terrain = v },
+    Key { name: "rift_elder_buff_seconds", lo: 10, hi: 600, set: |s, v| s.rift_elder_buff_s = v },
+    Key { name: "rift_baron_buff_seconds", lo: 10, hi: 600, set: |s, v| s.rift_baron_buff_s = v },
+    Key { name: "drake_fighting", lo: 0, hi: 1, set: |s, v| s.fighting = v },
 ];
 
 /// The settings in `text` (the file's), and a note for every line not taken (the log's).
@@ -89,13 +101,20 @@ pub fn get() -> Settings {
     *SETTINGS.get_or_init(Settings::default)
 }
 
-/// 远古龙之力、纳什男爵之手持续多少 tick。
-pub fn elder_t() -> usize {
-    get().elder_buff_s * TPS
+/// 远古龙之力、纳什男爵之手持续多少 tick（`rift`：Rin 的召唤师峡谷，用 rift_ 开头的那两项）。
+pub fn elder_t(rift: bool) -> usize {
+    let s = get();
+    (if rift { s.rift_elder_buff_s } else { s.elder_buff_s }) * TPS
 }
 
-pub fn baron_t() -> usize {
-    get().baron_buff_s * TPS
+pub fn baron_t(rift: bool) -> usize {
+    let s = get();
+    (if rift { s.rift_baron_buff_s } else { s.baron_buff_s }) * TPS
+}
+
+/// 小龙的打法开着没有。
+pub fn fighting_on() -> bool {
+    get().fighting != 0
 }
 
 /// 战场上的特效怎么画（[`EFFECTS_OFF`] / [`EFFECTS_SQUARES`] / [`EFFECTS_AUTO`]）。
@@ -121,10 +140,12 @@ pub fn init(dir: Option<PathBuf>) -> String {
     }
     let s = get();
     format!("SETTINGS {}: elder_buff_seconds {} (default {}), baron_buff_seconds {} (default {}), battlefield_effects {} \
-             (default {}: 0 none, 1 square by square, 2 the sheet when it is safe), rift_terrain {} (default 1: 0 off){}",
+             (default {}: 0 none, 1 square by square, 2 the sheet when it is safe), rift_terrain {} (default 1: 0 off), \
+             rift_elder_buff_seconds {} (default {RIFT_ELDER_S}), rift_baron_buff_seconds {} (default {RIFT_BARON_S}), \
+             drake_fighting {} (default 1: 0 off){}",
             path.as_deref().map_or_else(|| "-".into(), |p: &Path| p.display().to_string()), s.elder_buff_s,
             Settings::default().elder_buff_s, s.baron_buff_s, Settings::default().baron_buff_s, s.effects,
-            Settings::default().effects, s.terrain,
+            Settings::default().effects, s.terrain, s.rift_elder_buff_s, s.rift_baron_buff_s, s.fighting,
             if notes.is_empty() { String::new() } else { format!("; {}", notes.join("; ")) })
 }
 
@@ -178,6 +199,11 @@ mod tests {
         assert!(s.effects == EFFECTS_AUTO && notes[0].contains("outside 0-2"), "{notes:?}");
         // the rift's terrain: on unless the file says 0
         assert_eq!((d.terrain, parse("rift_terrain = 0").0.terrain, parse("rift_terrain = 1").0.terrain), (1, 0, 1));
+        // 召唤师峡谷上的两项：英雄联盟的 150、180 秒；小龙的打法默认开
+        assert_eq!((d.rift_elder_buff_s, d.rift_baron_buff_s, d.fighting), (150, 180, 1));
+        let s = parse("rift_elder_buff_seconds = 120\nrift_baron_buff_seconds=240\ndrake_fighting = 0").0;
+        assert_eq!((s.rift_elder_buff_s, s.rift_baron_buff_s, s.fighting, s.elder_buff_s), (120, 240, 0, 90));
+        assert_eq!((elder_t(false), baron_t(false), elder_t(true), baron_t(true)), (90 * TPS, 120 * TPS, 150 * TPS, 180 * TPS));
     }
 
     #[test]

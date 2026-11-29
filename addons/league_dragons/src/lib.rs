@@ -7,16 +7,22 @@
 //!   之后到龙魂为止都是它。种子是模拟的种子：同一小局的预演和屏幕上的两遍都一样。小龙（游戏里的 `Serpen`，`serpen_jungle`）
 //!   还是游戏自己刷的（时间也是游戏的规则设定），本包在它出生时挂上元素标记 `league_dragons_el_<元素>`。
 //! - **每层亚龙**（整队、永久、叠加，死了复活补回）：炼狱攻击力法强 +8%，山脉双抗 +10%，海洋每 5 秒回 3% 已损生命，云端移速
-//!   +8%，海克斯攻速 +10% 和技能冷却 -8%，化学科技韧性 +10% 和生命偷取 +3%。游戏自己的小龙 buff（`serpen_permanent_buff`，
+//!   +8%，海克斯攻速 +10% 和技能冷却 -8%，炼金科技韧性 +10% 和生命偷取 +3%。游戏自己的小龙 buff（`serpen_permanent_buff`，
 //!   2027 赛季补丁后四项各 +4%、移速 +1%）每层都被中和掉：按英雄身上实际挂着的数值取负（`league_dragons_nat`），赛季补丁改了
 //!   数也跟着。
 //! - **龙魂**：第一个拿到 4 条元素亚龙的队伍拿到峡谷元素的龙魂（另一队之后再拿到 4 条也没有），之后每次刷新都是远古巨龙。
 //!   炼狱：每 3 秒下一次伤害在目标身上爆炸；山脉：5 秒没挨打给护盾；海洋：打到英雄后 4 秒里回血；云端：移速 +15%，放大招后
-//!   +50% 6 秒；海克斯：每 2.5 秒下一次命中放连锁闪电（减速）；化学科技：生命低于一半时韧性、伤害、减伤。
+//!   +50% 6 秒；海克斯：每 2.5 秒下一次命中放连锁闪电（减速）；炼金科技：生命低于一半时韧性、伤害、减伤。
 //! - **远古巨龙**：拿下它的一方当时活着的英雄 90 秒的远古龙之力（死了就没）：打英雄点燃（真实伤害），着火的英雄生命低于 20%
 //!   被处决（击杀算处决他的人）。
 //! - **纳什男爵**（游戏里的莫甘德，`Epic`）：拿下它的一方当时活着的英雄 120 秒的纳什男爵之手（死了就没）：攻击力法强 +20%，
 //!   身边 140000 以内的己方小兵受到的伤害 -40%、攻击力 +30%（游戏自己给兵线的大龙 buff 照旧）。
+//! - **召唤师峡谷上照英雄联盟**（0.6.0）：Rin 的大地图一局和英雄联盟一样长，上面这些数换成英雄联盟的原数值（[`rules::LEAGUE`]）：
+//!   每层炼狱 3%、山脉 5%、海洋 2%、云端脱战移速 5%、海克斯科技攻速 5% 和技能急速 5、炼金科技韧性 6%；龙魂照维基；远古龙之力
+//!   150 秒（点燃三下 25–75 真实伤害，低于 20% 后 0.5 秒斩），纳什男爵之手 180 秒（+12–48 攻击力、+20–80 法强，按拿下时的分钟）。
+//! - **小龙的打法**（0.6.0，[`Sim::drake_fight`]）：开打时起飞推开身边的人；龙息（每下普攻多打目标当前生命 5%、30% 护甲穿透）；
+//!   海克斯科技亚龙每第 4 下连锁闪电减速；炼金科技亚龙越残血攻速越快（最多 +200%）；远古积怨（元素亚龙受到屠龙者的伤害每层
+//!   -15%，最多 -60%）。settings.ini 的 drake_fighting = 0 关掉。
 //!
 //! 谁拿下的：读每个玩家的统计 `serpen_secure` / `epic_secure`（游戏的数据，两队各加起来，哪队涨了就是哪队）；读不到时看游戏
 //! 自己的小龙 buff 挂到了哪队身上，再不行看龙死时谁站在旁边。谁打到了谁：每 tick 读英雄的生命和护盾，掉了的敌方英雄在
@@ -30,7 +36,7 @@
 //! 记录带着冲突的标记、放一件 `C`（画面请玩家关掉它）。
 //!
 //! 元素峡谷的地形（0.5.0，[`rift`]）：第二条元素亚龙被拿下后峡谷变成第三种元素，游戏自带的 5v5 地图上地形跟着变——云端的
-//! 风道、海克斯的传送门、海洋的草丛和蜂蜜果实、化学科技的毒雾、山脉的岩石（炼狱只有画面）。全在模拟里，画面由客户端扩展画。
+//! 风道、海克斯的传送门、海洋的草丛和蜂蜜果实、炼金科技的毒雾、山脉的岩石（炼狱只有画面）。全在模拟里，画面由客户端扩展画。
 //!
 //! 战场上的特效（0.4.0）：屏幕放的那场模拟里每次龙魂触发、拿到龙魂、远古龙之力点燃和斩杀记一条（[`show`] -> [`feed::fx`]，
 //! 模拟不读），客户端扩展自己画进比赛的渲染层（[`fx`]、[`world`]）——本包没有英雄，`play_view_effect` 的名字用不了。
@@ -211,6 +217,16 @@ fn side(team: usize) -> &'static str {
 
 fn buffs_on(sim: &StableSim<'_>, id: usize) -> Vec<BuffV1> {
     sim.get_entity(id).map_or_else(Vec::new, |e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).collect())
+}
+
+/// 挂上（或续上）几个定时 buff：已经有同名的就重新计时，没有就挂上。
+fn timed_on(sim: &mut StableSim<'_>, ent: usize, parts: &[BuffV1]) {
+    for b in parts {
+        if sim.entity_stack_buff(ent, b, 1, true) == 0 {
+            sim.entity_remove_buff(ent, b.name());
+            sim.add_buff(ent, b);
+        }
+    }
 }
 
 /// 这个玩家现在的英雄（死了还没复活时是他的尸体）：(实体, 活着没有)。
@@ -491,7 +507,7 @@ struct Pl {
     max: usize,
     shield: usize,
     pos: (u64, u64),
-    // * 山脉龙魂：最后一次挨打、下次看护盾；化学科技龙魂：挂着残血 buff；云端龙魂：上一 tick 的大招冷却
+    // * 山脉龙魂：最后一次挨打、下次看护盾；炼金科技龙魂：挂着残血 buff；云端龙魂：上一 tick 的大招冷却
     last_hurt: usize,
     shield_at: usize,
     chem_low: bool,
@@ -507,6 +523,16 @@ struct Pl {
     cd: [usize; 3],
     /// 统计 `deal` 上次读到的数和那个 tick（跟着玩家，不跟着命）。
     deal: Option<(u64, usize)>,
+    // * 云端脱战（峡谷）：上次看的生命 + 护盾、最后一次打人或挨打的 tick、身上挂着几层的脱战移速
+    calm_hp: Option<usize>,
+    calm_busy: usize,
+    calm_on: u8,
+    /// 云端脱战：上次看的统计 `deal`（跟着玩家）。
+    calm_deal: Option<u64>,
+    /// 第一次看见他的英雄时的攻击力、最大生命（跟着玩家）：峡谷上的龙魂照英雄联盟按「额外」的算，就是比这多出来的。
+    start: Option<(usize, usize)>,
+    /// 云端龙魂放大招的移速下次能有的 tick（峡谷 30 秒一次；跟着玩家）。
+    haste_at: usize,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -570,6 +596,8 @@ struct Hold {
     executes: u32,
     boosted: usize,
     scans: u32,
+    /// 峡谷上纳什男爵之手的攻击力、法强（拿下时按分钟定下，之后不变）。
+    flat: Option<(i32, i32)>,
 }
 
 /// 远古龙之力的点燃：谁烧谁、下一次、还剩几次、每次多少。
@@ -580,6 +608,8 @@ struct Burn {
     holder: usize,
     hent: usize,
     next: usize,
+    /// 每几 tick 一下。
+    every: usize,
     left: u8,
     per: usize,
 }
@@ -613,6 +643,40 @@ struct Look {
     shield: usize,
     pos: (u64, u64),
     hurt: bool,
+}
+
+/// 活着的小龙在打架：开打的 tick（满血后第一次掉血）、按它的攻速数到第几下、它身上挂着的龙息 / 炼金科技攻速 / 远古积怨。
+#[derive(Clone, Copy, Debug, Default)]
+struct Fight {
+    ent: usize,
+    on: bool,
+    start: usize,
+    attacks: u32,
+    breath: usize,
+    chem: i32,
+    raged: bool,
+    grudge: usize,
+}
+
+/// 小龙身边的一个英雄（离它的距离²、座位、实体、位置、生命）。
+#[derive(Clone, Copy, Debug)]
+struct Near {
+    d: u64,
+    seat: usize,
+    ent: usize,
+    pos: (u64, u64),
+    hp: usize,
+    max: usize,
+}
+
+/// 等着被处决的（峡谷：生命低于 20% 后 0.5 秒）：着火的座位和实体、点火的座位和实体、到哪个 tick。
+#[derive(Clone, Copy, Debug)]
+struct Doom {
+    victim: usize,
+    vent: usize,
+    holder: usize,
+    hent: usize,
+    at: usize,
 }
 
 /// 一份模拟里的大小龙。
@@ -670,9 +734,37 @@ struct Sim {
     terrain: rift::Terrain,
     /// 这一场的地图（读阵容那一 tick 认的：塔和水晶在原版地图外就是峡谷）。
     map: Map,
+    /// 活着的小龙在打架的样子（[`Self::drake_fight`]）。
+    fight: Option<Fight>,
+    /// 等着处决的（[`rules::execute_delay`]）。
+    doom: Vec<Doom>,
+    // ---- END 的统计：小龙起飞几次、海克斯科技亚龙的连锁闪电几次
+    flights: usize,
+    chains: usize,
 }
 
 impl Sim {
+    /// 这一场用的数值：Rin 的召唤师峡谷用英雄联盟的原数值，别的地图用放大过的（`rules::tuning`）。
+    fn tune(&self) -> &'static rules::Tuning {
+        rules::tuning(self.rift())
+    }
+
+    /// 这一场在 Rin 的召唤师峡谷上。
+    fn rift(&self) -> bool {
+        self.map == Map::Rift
+    }
+
+    /// 龙魂算数用的 (攻击力, 法强, 生命)：峡谷上照英雄联盟用额外的（比第一次看见他时多出来的攻击力、最大生命），别的地图用全部
+    /// 的攻击力和最大生命。
+    fn power(&self, sim: &StableSim<'_>, seat: usize, ent: usize, max: usize) -> (usize, usize, usize) {
+        let (ad, ap) = ad_ap(sim, ent);
+        if !self.tune().league {
+            return (ad, ap, max);
+        }
+        let (ad0, max0) = self.pls[seat].start.unwrap_or((ad, max));
+        (ad.saturating_sub(ad0), ap, max.saturating_sub(max0))
+    }
+
     fn new(no: u64, origin: Origin, now: usize, late: bool, seed: u64) -> Sim {
         Sim {
             no,
@@ -721,6 +813,10 @@ impl Sim {
             pit: None,
             terrain: rift::Terrain::default(),
             map: Map::Native,
+            fight: None,
+            doom: Vec::new(),
+            flights: 0,
+            chains: 0,
         }
     }
 
@@ -750,7 +846,9 @@ impl Sim {
             self.camps(sim, now, screen);
             self.resolve(sim, now, screen);
             self.keep(sim, now, screen);
+            self.drake_fight(sim, now, screen);
             self.ocean(sim, now);
+            self.cloud_calm(sim, now);
             self.combat(sim, now, screen);
             self.boost(sim, now, screen);
             self.terrain_step(sim, now, screen);
@@ -820,7 +918,11 @@ impl Sim {
                 .filter(|&i| self.seats[i].team == h.team && h.lanes & (1 << self.seats[i].lane) != 0)
                 .filter_map(|i| champ_of(sim, self.seats[i].player).filter(|c| c.1).map(|c| (i, c.0)))
                 .collect();
-            let hold = Hold { team: h.team, start: now, until: h.until, holders, executes: 0, boosted: 0, scans: 0 };
+            // 纳什男爵之手的攻击力法强按拿下时的分钟：状态记录里没有拿下的 tick，按结束的 tick 往回推
+            let flat = if elder { None } else {
+                rules::baron_flat(self.tune(), h.until.saturating_sub(settings::baron_t(self.rift())))
+            };
+            let hold = Hold { team: h.team, start: now, until: h.until, holders, executes: 0, boosted: 0, scans: 0, flat };
             if elder {
                 self.elder[h.team.min(1)] = Some(hold);
             } else {
@@ -1095,7 +1197,7 @@ impl Sim {
                     let lanes = self.start_hold(sim, now, true, team);
                     let holders = self.holder_names(true, team);
                     say(screen.is_some(), "elder", format!("{} ELDER ON sim #{} {} took the Elder Dragon (by {how}{late}): Aspect of the Dragon on [{}] until t={}",
-                                                           head(sim), self.no, side(team), holders.join(", "), now + settings::elder_t()));
+                                                           head(sim), self.no, side(team), holders.join(", "), now + settings::elder_t(self.rift())));
                     let ids = self.holder_ids(true, team);
                     self.emit(sim, now, Ev::ElderKilled { team, lanes }, feed::What::ElderKilled { team, holders: ids }, screen);
                 } else {
@@ -1135,8 +1237,10 @@ impl Sim {
             Camp::Epic => {
                 let lanes = self.start_hold(sim, now, false, team);
                 let holders = self.holder_names(false, team);
-                say(screen.is_some(), "baron", format!("{} BARON ON sim #{} {} took Baron Nashor (by {how}{late}): Hand of Baron on [{}] until t={} (minions within {} of them stronger)",
-                                                       head(sim), self.no, side(team), holders.join(", "), now + settings::baron_t(), rules::MINION_R));
+                let flat = self.baron[team].as_ref().and_then(|h| h.flat)
+                    .map_or_else(|| format!("+{}% AD and AP", rules::BARON_PCT), |(a, p)| format!("+{a} AD +{p} AP"));
+                say(screen.is_some(), "baron", format!("{} BARON ON sim #{} {} took Baron Nashor (by {how}{late}): Hand of Baron ({flat}) on [{}] until t={} (minions within {} of them stronger)",
+                                                       head(sim), self.no, side(team), holders.join(", "), now + settings::baron_t(self.rift()), rules::MINION_R));
                 let ids = self.holder_ids(false, team);
                 self.emit(sim, now, Ev::BaronKilled { team, lanes }, feed::What::BaronKilled { team, holders: ids }, screen);
             }
@@ -1151,8 +1255,9 @@ impl Sim {
             .filter_map(|i| champ_of(sim, self.seats[i].player).filter(|c| c.1).map(|c| (i, c.0)))
             .collect();
         let lanes = holders.iter().fold(0u8, |m, &(i, _)| m | 1 << self.seats[i].lane);
-        let t = if elder { settings::elder_t() } else { settings::baron_t() };
-        let hold = Hold { team, start: now, until: now + t, holders, executes: 0, boosted: 0, scans: 0 };
+        let t = if elder { settings::elder_t(self.rift()) } else { settings::baron_t(self.rift()) };
+        let flat = if elder { None } else { rules::baron_flat(self.tune(), now) };
+        let hold = Hold { team, start: now, until: now + t, holders, executes: 0, boosted: 0, scans: 0, flat };
         if elder {
             self.elder[team] = Some(hold);
         } else {
@@ -1285,7 +1390,9 @@ impl Sim {
             let Some((ent, alive)) = champ_of(sim, player) else { continue };
             if self.pls[i].ent != Some(ent) {
                 let old = std::mem::take(&mut self.pls[i]);
+                let start = old.start.or_else(|| sim.get_entity(ent).map(|e| (e.stat().attack, e.hp().1)));
                 self.pls[i] = Pl { ent: Some(ent), alive, last_hurt: now, nat_told: old.nat_told, cd: old.cd, deal: old.deal,
+                                   calm_deal: old.calm_deal, start, haste_at: old.haste_at,
                                    ..Pl::default() };
             }
             self.pls[i].alive = alive;
@@ -1350,7 +1457,7 @@ impl Sim {
         for e in DRAKES {
             let n = self.stacks[team][e.slot().unwrap_or(0)];
             if n > 0 {
-                want.push(rules::drake_buff(e, n));
+                want.push(rules::drake_buff(self.tune(), e, n));
             }
         }
         if let Some((t, e)) = self.soul {
@@ -1362,7 +1469,8 @@ impl Sim {
             want.push(rules::elder_buff(until - now));
         }
         if let Some(until) = self.holding(false, seat, ent, now) {
-            want.push(rules::baron_buff(until - now));
+            let flat = self.baron[team].as_ref().and_then(|h| h.flat);
+            want.push(rules::baron_buff_for(until - now, flat));
         }
         let mut nat_put = false;
         for w in &want {
@@ -1402,6 +1510,141 @@ impl Sim {
         }
     }
 
+    // ---------- 小龙的打法（英雄联盟的规矩） ----------
+
+    /// 每 `FIGHT_EVERY` tick 看一次活着的小龙：满血后第一次掉血、身边有英雄就是开打（起飞，把身边的人推开）；打着的时候按它的
+    /// 攻速数它打了几下（海克斯科技亚龙第 4 下连锁闪电）；龙息照它追着的人（离它最近的）现在的生命换；炼金科技亚龙按损失的生命
+    /// 加攻速；元素亚龙按身边两队的人数和屠龙者层数减伤（远古积怨）。回满血就算打完了。
+    fn drake_fight(&mut self, sim: &mut StableSim<'_>, now: usize, screen: Option<(u64, u64)>) {
+        if !settings::fighting_on() {
+            return;
+        }
+        let Some(Alive { ent, element: Some(element), .. }) = self.serpen else {
+            self.fight = None;
+            return;
+        };
+        if now % rules::FIGHT_EVERY != 0 {
+            return;
+        }
+        let Some(d) = sim.get_entity(ent).filter(|e| e.is_alive()) else { return };
+        let ((hp, max), at, every, attack) = (d.hp(), d.pos(), d.attack_interval(), d.stat().attack);
+        let mut f = match self.fight {
+            Some(f) if f.ent == ent => f,
+            _ => Fight { ent, ..Fight::default() },
+        };
+        let mut near: Vec<Near> = Vec::new();
+        for i in 0..self.seats.len() {
+            let Some(c) = self.pls[i].ent.filter(|_| self.pls[i].alive) else { continue };
+            let Some(e) = sim.get_entity(c).filter(|e| e.is_alive()) else { continue };
+            let ((chp, cmax), pos) = (e.hp(), e.pos());
+            near.push(Near { d: d2(pos, at), seat: i, ent: c, pos, hp: chp, max: cmax });
+        }
+        near.sort_by_key(|n| (n.d, n.seat));
+        let target = near.first().copied().filter(|n| n.d <= rules::DRAKE_REACH * rules::DRAKE_REACH);
+        if !f.on && hp < max && target.is_some() {
+            // 开打：起飞，身边的人往外推，越近推得越远
+            (f.on, f.start, f.attacks) = (true, now, 0);
+            let mut pushed = Vec::new();
+            for n in near.iter().filter(|n| n.d <= rules::FLIGHT_R * rules::FLIGHT_R) {
+                let push = rules::flight_push((n.d as f64).sqrt() as u64) as usize;
+                if sim.entity_knockback(ent, n.ent, (push / rules::FLIGHT_T).max(1), rules::FLIGHT_T) {
+                    pushed.push(format!("{} {push}", self.who(n.seat)));
+                }
+            }
+            self.flights += 1;
+            show(screen, now, fx::Kind::CloudGust, at, Vec::new());
+            say(screen.is_some(), "flight", format!("{} FLIGHT sim #{} {} #{ent} takes flight at {hp}/{max}: pushed [{}]",
+                                                    head(sim), self.no, element.key(), pushed.join(", ")));
+        } else if f.on && hp >= max {
+            // 回满血：打完了（被拉脱了也算）
+            f.on = false;
+        }
+        if f.on {
+            let every = if every == 0 { 60 } else { every };
+            let n = ((now - f.start) / every) as u32;
+            while f.attacks < n {
+                f.attacks += 1;
+                if element == Element::Hextech && f.attacks % rules::HEXDRAKE_EVERY == 0 {
+                    if let Some(t) = target {
+                        self.hexdrake_chain(sim, ent, at, attack, t, &near, now, screen);
+                    }
+                }
+            }
+        }
+        // 龙息：目标当前生命的 5% 换成游戏的最大生命百分比
+        if let Some(t) = target {
+            let want = rules::breath_now(element, t.hp, t.max);
+            if want != f.breath {
+                sim.entity_remove_buff(ent, rules::BREATH);
+                if want > 0 {
+                    sim.add_buff(ent, &rules::breath_buff(want));
+                }
+                f.breath = want;
+            }
+        }
+        if element == Element::Chemtech {
+            let want = rules::chemdrake_as(hp, max);
+            if want != f.chem {
+                sim.entity_remove_buff(ent, rules::CHEMDRAKE_AS);
+                if want > 0 {
+                    sim.add_buff(ent, &rules::chemdrake_buff(want));
+                }
+                if want >= 100 && !f.raged {
+                    f.raged = true;
+                    show(screen, now, fx::Kind::ChemRage, at, Vec::new());
+                    say(screen.is_some(), "chemdrake", format!("{} CHEMDRAKE sim #{} #{ent} at {hp}/{max}: +{want}% attack speed",
+                                                               head(sim), self.no));
+                }
+                f.chem = want;
+            }
+        }
+        if element != Element::Elder {
+            let mut by_team = [0usize; 2];
+            for n in near.iter().filter(|n| n.d <= rules::GRUDGE_R * rules::GRUDGE_R) {
+                by_team[self.seats[n.seat].team.min(1)] += 1;
+            }
+            let stacks = [self.stacks[0].iter().sum::<u8>(), self.stacks[1].iter().sum::<u8>()];
+            let want = rules::grudge(by_team, stacks);
+            if want != f.grudge {
+                sim.entity_remove_buff(ent, rules::GRUDGE);
+                if want > 0 {
+                    sim.add_buff(ent, &rules::grudge_buff(want));
+                }
+                if f.grudge == 0 {
+                    say(screen.is_some(), "grudge", format!("{} GRUDGE sim #{} {} #{ent}: -{want}% damage taken (near blue {} red {}, drakes {stacks:?})",
+                                                            head(sim), self.no, element.key(), by_team[0], by_team[1]));
+                }
+                f.grudge = want;
+            }
+        }
+        self.fight = Some(f);
+    }
+
+    /// 海克斯科技亚龙的第 4 下：追着的人和他身边最近的两个吃连锁闪电（后两个吃一下它的攻击力），每个都减速 40%、2 秒里减完。
+    #[allow(clippy::too_many_arguments)]
+    fn hexdrake_chain(&mut self, sim: &mut StableSim<'_>, ent: usize, at: (u64, u64), attack: usize, first: Near, near: &[Near],
+                      now: usize, screen: Option<(u64, u64)>) {
+        let mut others: Vec<(u64, Near)> = near.iter()
+            .filter(|n| n.seat != first.seat)
+            .map(|n| (d2(n.pos, first.pos), *n))
+            .filter(|&(d, _)| d <= rules::HEXDRAKE_R * rules::HEXDRAKE_R)
+            .collect();
+        others.sort_by_key(|o| (o.0, o.1.seat));
+        let struck: Vec<Near> = std::iter::once(first).chain(others.into_iter().map(|o| o.1)).take(rules::HEXDRAKE_TARGETS).collect();
+        let slow = rules::decaying_slow(rules::HEXDRAKE_SLOW_NAME, rules::HEXDRAKE_SLOW, rules::SLOW_DECAY_T);
+        for (k, s) in struck.iter().enumerate() {
+            if k > 0 {
+                sim.deal_damage_typed(ent, s.ent, attack, DamageTypeV1::Ad, AttackTypeV1::Skill);
+            }
+            timed_on(sim, s.ent, &slow);
+        }
+        self.chains += 1;
+        let names: Vec<String> = struck.iter().map(|s| self.who(s.seat)).collect();
+        say(screen.is_some(), "hexdrake", format!("{} HEXDRAKE sim #{} #{ent} 4th attack: chain lightning ({attack} to the others) and a 40% slow on [{}]",
+                                                  head(sim), self.no, names.join(", ")));
+        show(screen, now, fx::Kind::HexBolt, at, struck.iter().map(|s| s.pos).collect());
+    }
+
     // ---------- 海洋亚龙 ----------
 
     fn ocean(&mut self, sim: &mut StableSim<'_>, now: usize) {
@@ -1413,10 +1656,52 @@ impl Sim {
             let n = self.stacks[self.seats[i].team][slot];
             let Some(ent) = self.pls[i].ent.filter(|_| n > 0 && self.pls[i].alive) else { continue };
             let Some((hp, max)) = sim.get_entity(ent).filter(|e| e.is_alive()).map(|e| e.hp()) else { continue };
-            let amount = rules::ocean_heal(hp, max, n);
+            let amount = rules::ocean_heal(self.tune(), hp, max, n);
             if amount > 0 {
                 sim.heal(ent, ent, amount);
                 self.ocean_healed += amount;
+            }
+        }
+    }
+
+    // ---------- 云端亚龙（峡谷：脱战才有移速，英雄联盟的规矩） ----------
+
+    /// 每 `CALM_CHECK` tick 看一次拿了云端亚龙的英雄：这段时间挨打（生命 + 护盾少了）或打出伤害（统计 `deal` 涨了）就算在战斗里；
+    /// `CALM_T` 里都没有就挂上脱战移速（层数 × 每层），一进战斗就拿掉。
+    fn cloud_calm(&mut self, sim: &mut StableSim<'_>, now: usize) {
+        let t = self.tune();
+        if !t.cloud_calm || now % rules::CALM_CHECK != 0 {
+            return;
+        }
+        let slot = Element::Cloud.slot().unwrap_or(3);
+        for i in 0..self.seats.len() {
+            let n = self.stacks[self.seats[i].team][slot];
+            let Some(ent) = self.pls[i].ent.filter(|_| n > 0 && self.pls[i].alive) else { continue };
+            let Some(now_hp) = sim.get_entity(ent).filter(|e| e.is_alive()).map(|e| e.hp().0 + e.shield()) else { continue };
+            // 这条命第一次看：状态重建过的话身上可能还挂着上一份的脱战移速，先拿掉
+            if self.pls[i].calm_hp.is_none() && buffs_on(sim, ent).iter().any(|b| b.name() == rules::CLOUD_CALM) {
+                sim.entity_remove_buff(ent, rules::CLOUD_CALM);
+            }
+            let deal = sim.get_player(self.seats[i].player).and_then(|p| p.statistics_json("deal")).as_deref().and_then(parse_num);
+            let pl = &mut self.pls[i];
+            let hurt = pl.calm_hp.is_some_and(|before| now_hp < before);
+            let dealt = matches!((pl.calm_deal, deal), (Some(a), Some(b)) if b > a);
+            pl.calm_hp = Some(now_hp);
+            if deal.is_some() {
+                pl.calm_deal = deal;
+            }
+            if hurt || dealt {
+                pl.calm_busy = now;
+            }
+            let want = if now >= pl.calm_busy + rules::CALM_T { n } else { 0 };
+            if want != pl.calm_on {
+                if pl.calm_on > 0 {
+                    sim.entity_remove_buff(ent, rules::CLOUD_CALM);
+                }
+                if want > 0 {
+                    sim.add_buff(ent, &rules::cloud_calm_buff(t, want));
+                }
+                pl.calm_on = want;
             }
         }
     }
@@ -1425,7 +1710,7 @@ impl Sim {
 
     fn combat(&mut self, sim: &mut StableSim<'_>, now: usize, screen: Option<(u64, u64)>) {
         let elder_on = self.elder.iter().flatten().any(|h| !h.holders.is_empty());
-        if self.soul.is_none() && !elder_on && self.burns.is_empty() {
+        if self.soul.is_none() && !elder_on && self.burns.is_empty() && self.doom.is_empty() {
             return;
         }
         // every champion this tick: health, shields, where; hurt = health + shields went down on the same life
@@ -1521,7 +1806,7 @@ impl Sim {
         !quiet && self.pls[h].last_action.is_some_and(|t| now <= t + ACTION_WINDOW)
     }
 
-    /// 龙魂的常驻部分：山脉的护盾、化学科技的残血 buff、云端放大招后的加速、海洋龙魂的回血。
+    /// 龙魂的常驻部分：山脉的护盾、炼金科技的残血 buff、云端放大招后的加速、海洋龙魂的回血。
     fn soul_upkeep(&mut self, sim: &mut StableSim<'_>, now: usize, team: usize, soul: Element, looks: &[Look],
                    screen: Option<(u64, u64)>) {
         for i in 0..self.seats.len() {
@@ -1534,8 +1819,8 @@ impl Sim {
                     let pl = &mut self.pls[i];
                     if now >= pl.last_hurt + rules::MOUNTAIN_SOUL_IDLE && now >= pl.shield_at {
                         pl.shield_at = now + rules::MOUNTAIN_SOUL_CHECK;
-                        let (ad, ap) = ad_ap(sim, l.ent);
-                        let want = rules::mountain_soul_shield(ad, ap, l.max);
+                        let (ad, ap, hp) = self.power(sim, i, l.ent, l.max);
+                        let want = rules::mountain_soul(self.tune(), ad, ap, hp);
                         if l.shield < want && sim.entity_add_shield(l.ent, want - l.shield, rules::MOUNTAIN_SOUL_T) {
                             self.pls[i].shield = want;
                             self.shields += 1;
@@ -1552,7 +1837,7 @@ impl Sim {
                         self.pls[i].chem_low = low;
                         sim.entity_remove_buff(l.ent, rules::CHEM_LOW);
                         if low {
-                            sim.add_buff(l.ent, &rules::chem_low_buff());
+                            sim.add_buff(l.ent, &rules::chem_low_buff_for(self.tune()));
                             self.procs[5] += 1;
                             self.proc_say(screen, format!("{} PROC chemtech soul {}: below half health ({}/{}) - tenacity, damage and less damage taken",
                                                                   head(sim), self.who(i), l.hp, l.max));
@@ -1563,12 +1848,14 @@ impl Sim {
                 Element::Cloud => {
                     let ult = sim.get_player(self.seats[i].player).and_then(|p| p.cooldowns()).map(|c| c.3);
                     if let (Some(u), Some(prev)) = (ult, self.pls[i].ult_prev) {
-                        if u > prev + rules::ULT_JUMP {
+                        if u > prev + rules::ULT_JUMP && now >= self.pls[i].haste_at {
+                            let t = self.tune();
+                            self.pls[i].haste_at = now + rules::cloud_haste_cd(t);
                             sim.entity_remove_buff(l.ent, rules::CLOUD_HASTE);
-                            sim.add_buff(l.ent, &rules::cloud_haste());
+                            sim.add_buff(l.ent, &rules::cloud_haste_for(t));
                             self.procs[3] += 1;
                             self.proc_say(screen, format!("{} PROC cloud soul {}: ultimate cast - +{}% move speed for 6 s",
-                                                                  head(sim), self.who(i), rules::CLOUD_HASTE_MS));
+                                                                  head(sim), self.who(i), rules::cloud_haste_ms(t)));
                             show(screen, now, fx::Kind::CloudGust, l.pos, Vec::new());
                         }
                     }
@@ -1603,8 +1890,8 @@ impl Sim {
     /// 炼狱龙魂：在 `v` 身上爆炸，波及他身边的敌方英雄。
     fn infernal(&mut self, sim: &mut StableSim<'_>, h: usize, v: usize, looks: &[Look], now: usize, screen: Option<(u64, u64)>) {
         self.pls[h].cd[0] = now + rules::INFERNAL_SOUL_CD;
-        let (ad, ap) = ad_ap(sim, looks[h].ent);
-        let amount = rules::infernal_soul_damage(ad, ap);
+        let (ad, ap, hp) = self.power(sim, h, looks[h].ent, looks[h].max);
+        let amount = rules::infernal_soul(self.tune(), ad, ap, hp);
         let team = self.seats[h].team;
         let mut hit = Vec::new();
         for x in 0..self.seats.len() {
@@ -1624,8 +1911,8 @@ impl Sim {
     /// 海洋龙魂：4 秒里回血。
     fn ocean_soul(&mut self, sim: &mut StableSim<'_>, h: usize, looks: &[Look], now: usize, screen: Option<(u64, u64)>) {
         self.pls[h].cd[1] = now + rules::OCEAN_SOUL_CD;
-        let (ad, ap) = ad_ap(sim, looks[h].ent);
-        let total = rules::ocean_soul_heal(ad, ap, looks[h].max);
+        let (ad, ap, hp) = self.power(sim, h, looks[h].ent, looks[h].max);
+        let total = rules::ocean_soul(self.tune(), ad, ap, hp);
         let per = (total / rules::OCEAN_SOUL_PULSES as usize).max(1);
         self.pls[h].ocean = Some((rules::OCEAN_SOUL_PULSES, per, now + rules::OCEAN_SOUL_EVERY));
         self.procs[2] += 1;
@@ -1635,9 +1922,11 @@ impl Sim {
 
     /// 海克斯龙魂：从 `v` 起的连锁闪电，最多 3 个敌方英雄，减速。
     fn hextech(&mut self, sim: &mut StableSim<'_>, h: usize, v: usize, looks: &[Look], now: usize, screen: Option<(u64, u64)>) {
-        self.pls[h].cd[2] = now + rules::HEXTECH_SOUL_CD;
+        let t = self.tune();
+        self.pls[h].cd[2] = now + rules::hextech_soul_cd(t);
         let (ad, ap) = ad_ap(sim, looks[h].ent);
-        let amount = rules::hextech_soul_damage(ad, ap);
+        let level = sim.get_entity(looks[h].ent).map_or(1, |e| e.level());
+        let (amount, kind) = rules::hextech_soul_hit(t, ad, ap, level);
         let team = self.seats[h].team;
         let mut others: Vec<(u64, usize)> = (0..self.seats.len())
             .filter(|&x| x != v && self.seats[x].team != team && looks[x].alive)
@@ -1647,43 +1936,49 @@ impl Sim {
         others.sort();
         let chain: Vec<usize> = std::iter::once(v).chain(others.into_iter().map(|o| o.1)).take(rules::HEXTECH_SOUL_TARGETS).collect();
         for &x in &chain {
-            sim.deal_damage_typed(looks[h].ent, looks[x].ent, amount, DamageTypeV1::Ap, AttackTypeV1::Skill);
-            if sim.entity_stack_buff(looks[x].ent, &rules::hex_slow(), 1, true) == 0 {
-                sim.entity_remove_buff(looks[x].ent, rules::HEX_SLOW);
-                sim.add_buff(looks[x].ent, &rules::hex_slow());
+            sim.deal_damage_typed(looks[h].ent, looks[x].ent, amount, kind, AttackTypeV1::Skill);
+            if t.league {
+                timed_on(sim, looks[x].ent, &rules::decaying_slow(rules::HEX_SOUL_SLOW_NAME, rules::HEX_SOUL_SLOW, rules::SLOW_DECAY_T));
+            } else {
+                timed_on(sim, looks[x].ent, &[rules::hex_slow()]);
             }
         }
         self.quiet(h, now);
         self.procs[4] += 1;
         let names: Vec<String> = chain.iter().map(|&x| self.who(x)).collect();
-        self.proc_say(screen, format!("{} PROC hextech soul {}: lightning {amount} magic damage and a slow on [{}]",
-                                              head(sim), self.who(h), names.join(", ")));
+        self.proc_say(screen, format!("{} PROC hextech soul {}: lightning {amount} {} damage and a slow on [{}]",
+                                              head(sim), self.who(h), if t.league { "true" } else { "magic" }, names.join(", ")));
         show(screen, now, fx::Kind::HexBolt, looks[h].pos, chain.iter().map(|&x| looks[x].pos).collect());
     }
 
     /// 远古龙之力：点燃 `v`（再打到就重新烧 1.5 秒）；他已经低于 20% 就处决。
     fn burn(&mut self, sim: &mut StableSim<'_>, h: usize, v: usize, looks: &[Look], now: usize, screen: Option<(u64, u64)>) {
         let (ad, _) = ad_ap(sim, looks[h].ent);
-        let per = (rules::burn_total(ad) / rules::BURN_PULSES as usize).max(1);
+        let t = self.tune();
+        let (per, first, every, pulses) = rules::burn_plan(t, ad, now);
         // the flame catches once: a champion already burning is only kept burning
         if !self.burns.iter().any(|b| b.vent == looks[v].ent) {
             show(screen, now, fx::Kind::ElderBurn, looks[v].pos, Vec::new());
         }
+        // 峡谷上照英雄联盟：再打到只是续上时长，每秒一下的节奏不变（不然一直打就一直 0.25 秒一下）
+        let old = self.burns.iter().find(|b| b.vent == looks[v].ent).map(|b| b.next);
         self.burns.retain(|b| b.vent != looks[v].ent);
-        self.burns.push(Burn { victim: v, vent: looks[v].ent, holder: h, hent: looks[h].ent, next: now + rules::BURN_EVERY,
-                               left: rules::BURN_PULSES, per });
-        if sim.entity_stack_buff(looks[v].ent, &BuffV1::timed(rules::BURN, rules::BURN_T), 1, true) == 0 {
-            sim.entity_remove_buff(looks[v].ent, rules::BURN);
-            sim.add_buff(looks[v].ent, &BuffV1::timed(rules::BURN, rules::BURN_T));
-        }
+        let next = match old {
+            Some(n) if t.league => n,
+            _ => now + first,
+        };
+        self.burns.push(Burn { victim: v, vent: looks[v].ent, holder: h, hent: looks[h].ent, next, every, left: pulses, per });
+        timed_on(sim, looks[v].ent, &[BuffV1::timed(rules::BURN, rules::burn_t(t))]);
         if rules::executable(looks[v].hp, looks[v].max) {
-            self.execute(sim, h, v, looks, now, screen);
+            self.doom_or_execute(sim, h, looks[h].ent, v, looks, now, screen);
         }
     }
 
     /// 点燃的每一下；着火的英雄生命低于 20%、点火的人还拿着远古龙之力：处决。
     fn burns_tick(&mut self, sim: &mut StableSim<'_>, looks: &[Look], now: usize, screen: Option<(u64, u64)>) {
-        self.executed.retain(|&(_, t)| now < t + 60);
+        let again = rules::execute_again(self.tune());
+        self.executed.retain(|&(_, t)| now < t + again);
+        self.dooms_due(sim, looks, now, screen);
         let burns = std::mem::take(&mut self.burns);
         for mut b in burns {
             let victim_on = looks.get(b.victim).is_some_and(|l| l.alive && l.ent == b.vent);
@@ -1696,11 +1991,11 @@ impl Sim {
                 self.burnt += b.per;
                 self.quiet(b.holder, now);
                 b.left -= 1;
-                b.next += rules::BURN_EVERY;
+                b.next += b.every;
             }
             let v = looks[b.victim];
             if self.holding(true, b.holder, b.hent, now).is_some() && rules::executable(v.hp, v.max) {
-                self.execute(sim, b.holder, b.victim, looks, now, screen);
+                self.doom_or_execute(sim, b.holder, b.hent, b.victim, looks, now, screen);
             }
             if b.left > 0 && !self.executed.iter().any(|e| e.0 == b.vent) {
                 self.burns.push(b);
@@ -1710,8 +2005,40 @@ impl Sim {
 
     /// 处决（真实伤害，护盾一起打穿，击杀算 `h` 的）。给足量：护盾先扣，减伤 buff 也按比例缩真实伤害（league_pyke 的做法再
     /// 多给几倍）；`undying` 撑住的（无敌、不死）不死，一秒后还着火、还低于 20% 再来。
-    fn execute(&mut self, sim: &mut StableSim<'_>, h: usize, v: usize, looks: &[Look], now: usize, screen: Option<(u64, u64)>) {
-        let (hent, vent) = (looks[h].ent, looks[v].ent);
+    /// 着火的英雄生命低于 20%：峡谷上 0.5 秒后斩（记进 `doom`，同一个人只记一次），别的地图当下就斩。
+    #[allow(clippy::too_many_arguments)]
+    fn doom_or_execute(&mut self, sim: &mut StableSim<'_>, h: usize, hent: usize, v: usize, looks: &[Look], now: usize,
+                       screen: Option<(u64, u64)>) {
+        let delay = rules::execute_delay(self.tune());
+        if delay == 0 {
+            self.execute(sim, h, hent, v, looks, now, screen);
+            return;
+        }
+        let vent = looks[v].ent;
+        if self.doom.iter().any(|d| d.vent == vent) || self.executed.iter().any(|e| e.0 == vent) {
+            return;
+        }
+        self.doom.push(Doom { victim: v, vent, holder: h, hent, at: now + delay });
+    }
+
+    /// 到点的处决：他还活着（还是那条命）就斩，这 0.5 秒里回到 20% 以上也照斩（英雄联盟定下来就不会落空，无敌、不死的除外）。
+    fn dooms_due(&mut self, sim: &mut StableSim<'_>, looks: &[Look], now: usize, screen: Option<(u64, u64)>) {
+        if self.doom.is_empty() {
+            return;
+        }
+        let (due, wait): (Vec<Doom>, Vec<Doom>) = std::mem::take(&mut self.doom).into_iter().partition(|d| now >= d.at);
+        self.doom = wait;
+        for d in due {
+            if looks.get(d.victim).is_some_and(|l| l.alive && l.ent == d.vent) {
+                self.execute(sim, d.holder, d.hent, d.victim, looks, now, screen);
+            }
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn execute(&mut self, sim: &mut StableSim<'_>, h: usize, hent: usize, v: usize, looks: &[Look], now: usize,
+               screen: Option<(u64, u64)>) {
+        let vent = looks[v].ent;
         if self.executed.iter().any(|e| e.0 == vent) {
             return;
         }
@@ -1759,10 +2086,11 @@ impl Sim {
                     minions.push(e.id());
                 }
             }
+            let boost = rules::minion_boost_for(self.tune(), now);
             for &m in &minions {
-                if sim.entity_stack_buff(m, &rules::minion_boost(), 1, true) == 0 {
+                if sim.entity_stack_buff(m, &boost, 1, true) == 0 {
                     sim.entity_remove_buff(m, rules::MINION_BOOST);
-                    sim.add_buff(m, &rules::minion_boost());
+                    sim.add_buff(m, &boost);
                 }
             }
             self.boosts += minions.len();
@@ -1853,7 +2181,7 @@ impl Sim {
         };
         let count = |c: char| self.events.iter().filter(|e| e.1.code() == c).count();
         say(screen.is_some(), "end", format!(
-            "{} END sim #{} (from t={}): order {}/{}/{}{}; blue {} red {}; soul {}; elders {} barons {} executes {}; procs infernal {} mountain {} ocean {} cloud {} hextech {} chemtech {}; burn damage {}, ocean heals {}, shields {}, minion boosts {}, neutralizers hung {}; terrain {}: wind {} gate jumps {} fruit {} (+{}) hides {} rubble steps {} slowed {} fire steps {} fired {}; stats {:?} / hits by {:?}",
+            "{} END sim #{} (from t={}): order {}/{}/{}{}; blue {} red {}; soul {}; elders {} barons {} executes {}; procs infernal {} mountain {} ocean {} cloud {} hextech {} chemtech {}; burn damage {}, ocean heals {}, shields {}, minion boosts {}, neutralizers hung {}; terrain {}: wind {} gate jumps {} fruit {} (+{}) hides {} rubble steps {} slowed {} fire steps {} fired {}; stats {:?} / hits by {:?}; drake fights: flights {} hextech chains {}; {}",
             head(sim), self.no, self.born, self.order[0].key(), self.order[1].key(), self.order[2].key(),
             if self.conflict { " CONFLICT (nothing applied)" } else { "" }, stacks(0), stacks(1),
             self.soul.map_or("none".to_string(), |(t, e)| format!("{} {}", side(t), e.key())), count('K'), count('B'),
@@ -1861,7 +2189,8 @@ impl Sim {
             self.ocean_healed, self.shields, self.boosts, self.neutralized,
             self.terrain.rift.map_or("none".to_string(), |r| format!("{} from t={}", r.0.key(), r.1)), self.terrain.winds,
             self.terrain.jumps, self.terrain.eaten, self.terrain.healed, self.terrain.hides, self.terrain.rubble,
-            self.terrain.slowed, self.terrain.fire_steps, self.terrain.fired, self.stats, self.deal_way));
+            self.terrain.slowed, self.terrain.fire_steps, self.terrain.fired, self.stats, self.deal_way, self.flights, self.chains,
+            if self.tune().league { "League's numbers (the Rift)" } else { "the boosted numbers" }));
     }
 }
 

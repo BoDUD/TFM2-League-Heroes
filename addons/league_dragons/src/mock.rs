@@ -67,6 +67,10 @@ pub struct World {
     pub hits: Vec<Hit>,
     pub heals: Vec<(usize, usize)>,
     pub shields: Vec<(usize, usize, usize)>,
+    /// Knock-backs through the engine: (caster, target, speed, ticks). Nothing moves.
+    pub pushes: Vec<(usize, usize, usize, usize)>,
+    /// Every unit's ticks between auto-attacks (0: the host predates the slot).
+    pub attack_interval: usize,
 }
 
 pub const SERPEN_AT: (u64, u64) = (700_000, 300_000);
@@ -425,6 +429,17 @@ unsafe extern "C" fn is_visible(s: *const c_void, team: usize, id: usize) -> boo
 unsafe extern "C" fn radius(_s: *const c_void, _h: EntityHandleV1) -> usize {
     8_000
 }
+unsafe extern "C" fn knockback(s: *mut c_void, caster: usize, h: EntityHandleV1, speed: usize, ticks: usize) -> bool {
+    let Some(target) = h.id() else { return false };
+    w(s).pushes.push((caster, target, speed, ticks));
+    true
+}
+unsafe extern "C" fn attack_interval(s: *const c_void, _h: EntityHandleV1) -> usize {
+    w(s).attack_interval
+}
+unsafe extern "C" fn level(_s: *const c_void, _h: EntityHandleV1) -> usize {
+    1
+}
 
 /// `f` run on a simulation of `world`.
 pub fn with_sim<R>(world: &mut World, f: impl FnOnce(&mut StableSim<'_>) -> R) -> R {
@@ -472,6 +487,9 @@ pub fn with_sim<R>(world: &mut World, f: impl FnOnce(&mut StableSim<'_>) -> R) -
     vt.entity_set_invisible = Some(set_invisible);
     vt.is_visible = Some(is_visible);
     vt.entity_radius = Some(radius);
+    vt.entity_knockback = Some(knockback);
+    vt.entity_attack_interval = Some(attack_interval);
+    vt.entity_level = Some(level);
     let mut ctx = SimCtxV1 {
         size: size_of::<SimCtxV1>(),
         sim: &vt,

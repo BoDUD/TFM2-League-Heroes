@@ -28,7 +28,7 @@ pub const BLUE: u32 = 0x5b_73_ff_00;
 pub const RED: u32 = 0xf0_52_62_00;
 pub const BARON: u32 = 0xb8_6c_ff_00;
 
-/// 元素的颜色（0xRRGGBB00）：炼狱橙红、山脉土黄、海洋青、云端淡蓝白、海克斯电紫蓝、化学科技毒绿，远古巨龙淡金。
+/// 元素的颜色（0xRRGGBB00）：炼狱橙红、山脉土黄、海洋青、云端淡蓝白、海克斯电紫蓝、炼金科技毒绿，远古巨龙淡金。
 pub fn colour(e: Element) -> u32 {
     match e {
         Element::Infernal => 0xff_60_2a_00,
@@ -175,6 +175,8 @@ pub fn draw(ctx: &mut StableClient<'_>, eggs: (bool, bool)) {
     }
     let Some(t) = game_places::clock::screen_tick() else { return };
     let Some((m, s)) = feed::current() else { return };
+    // 说明文字里的数字跟着这一场的地图（峡谷用英雄联盟的原数值）
+    words::set_screen(feed::is_rift(m, s), t);
     // the match over on screen (the result screen still counts as in game, its clock still reads): no notice, HUD or dot
     if hud::over(feed::ended_at(m, s), t) {
         return;
