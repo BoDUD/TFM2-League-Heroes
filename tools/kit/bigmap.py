@@ -13,8 +13,10 @@ mod 里有什么：
   范围半径、冲刺 / 位移 / 击退 / 拉人的距离和速度乘 1.3（速度跟着乘，时间不变）；按「整张图」写的数（>= 90 万）按两张图的
   边长之比放大；普攻里和技能一模一样的整段（守望块）跟着乘；被动参数里分成距离 / 速度的那些乘（bigmap_params.json 的 scale）。
   普攻、移速、伤害、时间、buff 不动。
-- 每个带附加包被动（有 passive_ref）的地方，params 里多一个 "rift_skill": 1.3。附加包代码（game_places::skill_scale）看到它，
-  才把代码里写死的技能距离也乘 1.3：这一局用的英雄数据是哪一版，代码就跟哪一版（开着 mod 打旧生涯也对得上）。
+- 每个带附加包被动（有 passive_ref）的地方，params 里多一个 "rift_skill": 130（百分比）。附加包代码（game_places::skill_scale）
+  看到它，才把代码里写死的技能距离也乘 1.3：这一局用的英雄数据是哪一版，代码就跟哪一版（开着 mod 打旧生涯也对得上）。
+  被动参数只能是整数：游戏按 i64 读，11-29 第一版的 "rift_skill": 1.3 让 216 个英雄文件和刷过的存档都读不进去。
+  build 和 check 都查每个被动参数是不是整数。
 - fx/<包>/<图集>#sheet.png、#anim.fanim：表示技能范围的特效图的 1.3 倍版（D:/TFM2-Workshop/rift_skill/big_fx，fx_big.py 做的，
   每张都核对过做它时用的原图和这次要盖的是同一张）。
 - mod.override_info：asset/<包>/champion/<英雄> 和这些特效图换成上面那些；附加包盖过的英雄，它换成的那个
@@ -52,6 +54,7 @@ K = 1.3
 MAP_WIDE = 900_000                 # 原版地图边长 96 万：这么大的数是「整张图」
 MAP_RATIO = 1_937_454 / 960_000    # 大地图边长 / 原版边长
 MARKER = "rift_skill"              # 被动参数里的标记：附加包代码看到它才把写死的距离也乘
+MARKER_VALUE = round(K * 100)      # 百分比的整数：被动参数只能是整数（游戏按 i64 读）
 SHARED_MIN = 300                   # 普攻里和技能一模一样的整段，至少这么长（紧凑 JSON 字符数）才算「同一段技能机制」
 
 # 每种效果节点里要乘的数（其余一律不动：伤害、时间、tick、y_offset 这些）
@@ -243,20 +246,30 @@ def to_big(hero):
                     hits["passive.params"] += 1
         else:
             pas["params"] = params = {}
-        params[MARKER] = K
+        params[MARKER] = MARKER_VALUE
         hits["marker"] += 1
     return big, hits
 
 
+def non_int_params(hero):
+    """被动参数里不是整数的（路径和值）：游戏按 i64 读 passive.params，一个小数就让整个英雄文件、连同存档里的副本都读不进去。"""
+    out = []
+    for path, pas in passive_places(hero):
+        for k, v in (pas.get("params") or {}).items():
+            if not isinstance(v, int) or isinstance(v, bool):
+                out.append(f"{'/'.join(map(str, path + ('params', k)))} = {v!r}")
+    return out
+
+
 def check_big(small, big):
     """大地图版和原文件只能差在：技能里的距离 / 速度、表里分成 scale 的被动参数（每个都正好是 scaled(原数)），和每个被动
-    多出来的标记。返回不对的地方。"""
-    bad = []
+    多出来的标记；被动参数一个个都还得是整数。返回不对的地方。"""
+    bad = [f"{x}: passive params must be integers (the game reads them as i64)" for x in non_int_params(big)]
     unmarked = copy.deepcopy(big)
     small_places = dict(passive_places(small))
     for path, pas in passive_places(unmarked):
         params = pas.get("params")
-        if not isinstance(params, dict) or params.get(MARKER) != K:
+        if not isinstance(params, dict) or params.get(MARKER) != MARKER_VALUE:
             bad.append(f"{'/'.join(map(str, path))}: no {MARKER} marker")
             continue
         del params[MARKER]
@@ -453,9 +466,11 @@ def check(_a):
     table = param_table()
     both = [(ns, k) for ns, v in table.items() for k in v["scale"] & v["keep"]]
     missing = collections.defaultdict(dict)
+    floats = []
     n = 0
     for f in repo_hero_files():
         hero = json.loads(f.read_bytes().decode("utf-8-sig"))
+        floats += [f"{f.relative_to(ROOT).as_posix()}: {x}" for x in non_int_params(hero)]
         for _, pas in passive_places(hero):
             ns = pas["passive_ref"].split(":")[0]
             known = table.get(ns, {"scale": set(), "keep": set()})
@@ -465,6 +480,9 @@ def check(_a):
                     missing[ns][k] = f"{v} (the marker belongs only in the built mod, not in the repo's hero files)"
                 elif k not in known["scale"] and k not in known["keep"]:
                     missing[ns][k] = v
+    if floats:
+        sys.exit("passive params that are not integers (the game reads passive.params as i64: the hero and every save "
+                 "copy of it stop loading):\n  " + "\n  ".join(floats[:20]))
     if both:
         sys.exit("bigmap_params.json: keys in both scale and keep: " + ", ".join(f"{ns}.{k}" for ns, k in both))
     if missing:
@@ -514,8 +532,12 @@ def selftest(_a=None):
         assert e[4]["tick"] == 30 and e[4]["effect"] == {"type": "Knockback", "speed": 2600, "tick": 10}
         assert e[5] == tree["skill"]["effect"]["effects"][5], "buff 不该动"
         assert big["ult"]["range"] == 0 and big["ult"]["effect"]["width"] == 20020 and big["ult"]["effect"]["delay"] == 10
-        assert big["passive"]["params"] == {"q_len": 123500, "q_w": 7800, "q_dmg": 105, "q_t": 60, MARKER: K}, big["passive"]
-        assert big["passive_skill2"] == {"passive_ref": "league_test_e:e", "params": {MARKER: K}}, big["passive_skill2"]
+        assert big["passive"]["params"] == {"q_len": 123500, "q_w": 7800, "q_dmg": 105, "q_t": 60, MARKER: 130}, big["passive"]
+        assert big["passive_skill2"] == {"passive_ref": "league_test_e:e", "params": {MARKER: 130}}, big["passive_skill2"]
+        assert not non_int_params(big), "被动参数都是整数"
+        wrong = copy.deepcopy(big)
+        wrong["passive"]["params"][MARKER] = 1.3
+        assert any("integers" in x for x in check_big(tree, wrong)), "小数的被动参数要报（游戏读不进去）"
         assert not check_big(tree, big), check_big(tree, big)
         assert to_big(tree)[0] == big                               # 同一份原文件每次乘出来一样
         wrong = copy.deepcopy(big)

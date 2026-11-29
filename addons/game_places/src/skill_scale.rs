@@ -2,7 +2,7 @@
 //!
 //! 玩 Rin 的大地图时开可选 mod league_bigmap（tools/kit/bigmap.py 做的；用户 2026-11-29：「我是想发布工坊啊 所以不想用那个
 //! CMD版本了」「做可选的大地图 mod」）：英雄数据里的技能距离、被动参数里的距离在那个 mod 里已经乘了 1.3，每个带附加包被动的
-//! 地方 params 里还多一个 `"rift_skill": 1.3`。这里管附加包代码里写死的技能距离和速度：最近一次交给被动的参数里有这个标记
+//! 地方 params 里还多一个 `"rift_skill": 130`（百分比，被动参数只能是整数）。这里管附加包代码里写死的技能距离和速度：最近一次交给被动的参数里有这个标记
 //! 就乘 1.3，没有就原样（mod_api_stable::rift_skill 记着）。跟的是这一局真在用的英雄数据：开着 mod 打旧生涯，存档里还是
 //! 原来的英雄副本，代码也就原样。11-27 到 11-29 看的是游戏目录里的标记文件 rift_skill_big.flag（那个切换脚本不用了）。
 //!
@@ -97,7 +97,7 @@ mod tests {
         assert_eq!(sk(95_000u64), 95_000);
         assert_eq!(sk(4_000.5f64), 4_000.5);
         assert_eq!(sk(-12_000i64), -12_000);
-        mod_api_stable::rift_skill::note(r#"{"q_len":123500,"rift_skill":1.3}"#);
+        mod_api_stable::rift_skill::note(r#"{"q_len":123500,"rift_skill":130}"#);
         assert!(big());
         assert_eq!(sk(95_000u64), 123_500);
         assert_eq!(sk(960_000i64), 1_937_454);
