@@ -931,6 +931,9 @@ impl Oath {
                     match fly_step_in(map, a, to, p.r_fly_v as f64, p.r_catch as f64, |q| stand_ok(map, q)) {
                         Some((next, arrived)) => {
                             sim.entity_set_pos(fl.ally, next.0.round() as u64, next.1.round() as u64);
+                            // 队友是这里一 tick 一 tick 挪过去的，挂上冲刺标记：她飞的时候身上一直带着眩晕（11-30 的日志），
+                            // 不挂的话通用的「硬控打断冲刺」会当成她被控了还在冲，白给她一下击飞
+                            push_rules::mark_dashing(sim, fl.ally);
                             arrived
                         }
                         None => {
