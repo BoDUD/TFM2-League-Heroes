@@ -862,6 +862,8 @@ impl Oath {
                     if !sim.entity_set_pos(me, next.0.round() as u64, next.1.round() as u64) {
                         h.refused += 1;
                     }
+                    // 0.2.11：跳的时候挂「正在冲刺」的标记，波比的 W 才认得出（一 tick 2000，够不上一般冲刺的 2200）
+                    push_rules::mark_dashing(sim, me);
                     h.left -= 1;
                 }
                 None => {

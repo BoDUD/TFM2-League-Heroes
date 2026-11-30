@@ -1,0 +1,16 @@
+{
+  "author": "BoDUD",
+  "contains_code": true,
+  "dependencies": [
+    {
+      "mod_id": "base",
+      "version": ">=0.4.11"
+    }
+  ],
+  "description": "League of Legends' rule that hard crowd control interrupts dashes: a stun, taunt, fear or charm that lands on a champion in the middle of a dash stops the dash, as a knock-up already does in this game. It works for every champion, the game's own and the League of Legends Heroes alike; dashes made unstoppable by their skill (Malphite's, Vi's, Sion's and Olaf's ultimates are immune to crowd control) and blinks are not stopped. Writes league_dash_cut.log: which dashes it stopped and which ones the game stopped by itself.\n\n英雄联盟的规矩：硬控打断冲刺。眩晕、嘲讽、恐惧、魅惑打中正在冲刺的英雄，冲刺停下（这个游戏里本来只有击飞会打断）。对所有英雄都有效，游戏自带的英雄和英雄联盟英雄包的都一样；技能本身不可阻挡的冲刺（墨菲特、蔚、赛恩、奥拉夫的大招带控制免疫）和闪现、传送不停。日志 league_dash_cut.log 记下停了哪些冲刺、哪些是游戏自己停的。",
+  "last_updated": "2026-11-30",
+  "mod_id": "league_dash_cut",
+  "mod_type": "native",
+  "name": "League Heroes: crowd control interrupts dashes / 硬控打断冲刺",
+  "version": "0.1.0"
+}

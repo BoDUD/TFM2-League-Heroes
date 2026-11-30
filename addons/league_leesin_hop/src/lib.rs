@@ -561,6 +561,8 @@ fn force_move(sim: &mut StableSim<'_>, lee: usize, from: (f64, f64), to: (f64, f
     cc.dy = (to.1 - from.1).round() as i64;
     cc.speed = (d / ticks).ceil() as u64;
     sim.apply_cc(lee, &cc);
+    // 0.1.21：他自己的冲刺挂上标记（带速度），被眩晕、嘲讽、恐惧、魅惑时 league_dash_cut 只停这一下（用户 2026-11-30：「先做一二层」）
+    push_rules::mark_force_dash(sim, lee, cc.speed, ticks as usize);
     ticks as usize
 }
 
@@ -658,11 +660,14 @@ fn follow(sim: &mut StableSim<'_>, lee: usize) {
     let (_, walls) = scan(sim);
     let spot = follow_spot(walls, (tx as f64, ty as f64), dir, keep);
     let off = dist(here, spot);
-    // 被放逐（巴德的 R 之类，不可选中）时不挪他：游戏 0.6.4 起放逐中的单位不动
-    if off > 1.0 && me.is_targetable() {
+    // 被放逐（巴德的 R 之类，不可选中）时不挪他：游戏 0.6.4 起放逐中的单位不动。0.1.21 起被眩晕、击飞、嘲讽、恐惧、
+    // 魅惑也不挪（英雄联盟：硬控打断冲刺（用户 2026-11-30：「先做一二层」）），挪的时候挂「正在冲刺」的标记
+    let cut = push_rules::dash_cut(&me);
+    if off > 1.0 && me.is_targetable() && !cut {
         let step = sk(INSEC_SPEED).min(off);
         let next = (here.0 + (spot.0 - here.0) / off * step, here.1 + (spot.1 - here.1) / off * step);
         sim.entity_set_pos(lee, next.0.round().max(0.0) as u64, next.1.round().max(0.0) as u64);
+        push_rules::mark_dashing(sim, lee);
     }
     let name = format!("{ID}:follow");
     sim.queue_effect(&name, AttackTypeV1::Skill, lee, &InputTargetV1::target(id), 1);

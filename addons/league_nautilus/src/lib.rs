@@ -513,6 +513,8 @@ fn pull(sim: &mut StableSim<'_>, caster: usize, input: InputTargetV1) {
     mv.dy = (to.1 - here.1).round() as i64;
     mv.speed = (d / ticks).ceil() as u64;
     sim.apply_cc(caster, &mv);
+    // 0.1.13：拉自己过去也是他自己的冲刺：挂上标记，被控时 league_dash_cut 停下这一下（用户 2026-11-30：「先做一二层」）
+    push_rules::mark_force_dash(sim, caster, mv.speed, ticks as usize);
     let mut refund = BuffV1::timed(&nt("q_refund"), REFUND_T);
     refund.skill_cooldown_mult = REFUND;
     refund.ult_cooldown_mult = -REFUND;   // the engine caps R with skill + ult: the refund is Q's (and W+E's) only

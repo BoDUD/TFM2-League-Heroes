@@ -1449,6 +1449,8 @@ impl StableEffectType for Behind {
         cc.dy = dy.round() as i64;
         cc.speed = ((len / ticks as f64).ceil() as u64).max(1);
         sim.apply_cc(me, &cc);
+        // 0.3.4：绕到身后挂上标记，被控时 league_dash_cut 停下这一下（用户 2026-11-30：「先做一二层」）
+        push_rules::mark_force_dash(sim, me, cc.speed, ticks as usize);
         if let Some(k) = tally(sim, "behind") {
             wlog(format!("{} BEHIND #{k}: from {} round the target at {} to {} ({:.0} in {ticks} ticks), his team {}",
                          head(sim, me), pt(here), pt(target), pt(spot), len,

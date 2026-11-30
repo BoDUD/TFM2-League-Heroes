@@ -88,11 +88,12 @@ pub const R_FAR: usize = 150_000;
 pub const R_FAR_SPEED: usize = 6_000;
 
 /// 一 tick 里至少走这么远算突进（前期走路约 1000，加速后 1500；冲刺 2500 起），超过这么远算闪现 / 传送（英雄联盟不挡）。
-pub const DASH_STEP: f64 = 2_200.0;
-pub const BLINK_MAX: f64 = 20_000.0;
+/// 0.1.11 起这套判定在 push_rules（硬控打断冲刺的规则 league_dash_cut 也用）。
+pub const DASH_STEP: f64 = push_rules::DASH_STEP;
+pub const BLINK_MAX: f64 = push_rules::BLINK_MAX;
 /// 还要超过他自己移速（每 tick 走多远）的这么多倍才算突进：后期走路一 tick 就有 1766-1995，加一点速就过了 `DASH_STEP`
 /// （2026-11-08 日志审查：83 次 `BLOCK` 里 24 次是 2213-2599 的走路）。
-pub const DASH_WALK: f64 = 1.3;
+pub const DASH_WALK: f64 = push_rules::DASH_WALK;
 /// 推到墙边时离墙留的距离（身体半径另算）。
 pub const WALL_GAP: f64 = 1_000.0;
 /// 5v5 地图四边的可走范围（卡蜜尔附加包量的）和两边的水晶。
@@ -306,9 +307,15 @@ pub fn wall_travel(grid: &Grid, at: Pt, dir: Pt, reach: f64, body: f64) -> Optio
 }
 
 /// 一 tick 走了 `step` 算不算突进：他走路一 tick 走 `walk`（移速，buff 算在内），走得再快也只是走路；闪现、传送那么远的不算。
+/// 大地图版突进跟着快 1.3 倍，两道线一起乘；走路不乘（push_rules::is_dash_step）。
 pub fn is_dash(step: f64, walk: f64) -> bool {
-    // 大地图版突进跟着快 1.3 倍，两道线一起乘；走路不乘
-    (sk(DASH_STEP).max(walk * DASH_WALK)..=sk(BLINK_MAX)).contains(&step)
+    push_rules::is_dash_step(step, walk)
+}
+
+/// 0.1.11：挂着 `league_dashing`（我们代码一 tick 一 tick 挪的冲刺，比如卡莉丝塔的跳一 tick 只挪 2000，够不上 `DASH_STEP`）、
+/// 又比他走路快的，也算突进（用户 2026-11-30：「比如波比挡住卡莉丝塔的位移」）。标记停了还挂两三 tick：只走路的不算。
+pub fn is_marked_dash(marked: bool, step: f64, walk: f64) -> bool {
+    marked && step > walk * DASH_WALK && step <= sk(BLINK_MAX)
 }
 
 /// 钢铁大使的护盾：等级 `level`、最大生命 `max_hp`。
@@ -428,6 +435,10 @@ pub fn external_push(force_move: bool, casting: bool) -> bool {
 
 fn pushed_by_another(sim: &StableSim<'_>, id: usize) -> bool {
     let Some(e) = sim.get_entity(id) else { return false };
+    // 0.1.11：挂着强制位移冲刺标记的是他自己在冲（卡蜜尔 E、库奇 W 这类附加包给自己挂的强制位移，有的不带施法动作）
+    if push_rules::force_dash_speed(&e).is_some() {
+        return false;
+    }
     let kinds: Vec<u32> = (0..e.cc_count()).filter_map(|i| e.cc_at(i)).map(|c| c.kind).collect();
     external_push(kinds.contains(&CcKindV1::ForceMove.code()), kinds.contains(&CcKindV1::Animation.code()))
 }
@@ -559,6 +570,10 @@ impl Steadfast {
     }
 
     fn block(sim: &mut StableSim<'_>, me: usize, foe: usize, step: f64, walk: f64) {
+        // 0.1.11：他自己挂的强制位移冲刺先停掉那一下（击飞时强制位移推不动他，落地后还推不推没量过，先拿掉稳妥）
+        if let Some(speed) = sim.get_entity(foe).and_then(|e| push_rules::force_dash_speed(&e)) {
+            push_rules::stop_force_dash(sim, foe, speed);
+        }
         sim.apply_cc(foe, &CcV1::of_kind(CcKindV1::Airborne, W_UP as u64));
         let ap = sim.get_entity(me).map_or(0, |e| e.stat().magic_power);
         sim.deal_damage_typed(me, foe, W_DMG + W_AP * ap / 100, DamageTypeV1::Ap, AttackTypeV1::Skill);
@@ -654,7 +669,7 @@ impl StablePassive for Steadfast {
             let step = dist(from, at);
             // a haste that just ran out (or just came) still counts: the faster of the two ticks
             let walk = speed.max(speed0);
-            if !is_dash(step, walk)
+            if !(is_dash(step, walk) || is_marked_dash(has_buff(sim, foe, push_rules::DASHING), step, walk))
                 || has_buff(sim, foe, &n("w_hit"))
                 || has_buff(sim, foe, &n("push"))
                 || pushed_by_another(sim, foe)
@@ -726,6 +741,16 @@ mod tests {
         assert!(is_dash(2_300.0, 0.0));
         // however fast he walks, a blink is no dash
         assert!(!is_dash(BLINK_MAX + 1.0, 20_000.0));
+    }
+
+    /// 0.1.11：我们代码挪的冲刺挂着标记，慢一点也挡（卡莉丝塔的跳一 tick 2000）；标记还没掉、人在走路的不挡。
+    #[test]
+    fn a_marked_dash_is_blocked_however_slow() {
+        assert!(!is_dash(2_000.0, 1_000.0), "Kalista's hop alone is under DASH_STEP");
+        assert!(is_marked_dash(true, 2_000.0, 1_000.0));
+        assert!(!is_marked_dash(false, 2_000.0, 1_000.0));
+        assert!(!is_marked_dash(true, 1_200.0, 1_000.0), "walking with the marker still on");
+        assert!(!is_marked_dash(true, BLINK_MAX + 1.0, 1_000.0), "a blink");
     }
 
     #[test]

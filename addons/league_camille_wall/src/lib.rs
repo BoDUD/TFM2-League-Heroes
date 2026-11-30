@@ -1090,6 +1090,8 @@ fn force_move(sim: &mut StableSim<'_>, id: usize, from: (f64, f64), to: (f64, f6
     cc.dy = (to.1 - from.1).round() as i64;
     cc.speed = (d / ticks).ceil() as u64;
     sim.apply_cc(id, &cc);
+    // 0.4.19：他自己的冲刺挂上标记（带速度），被眩晕、嘲讽、恐惧、魅惑时 league_dash_cut 只停这一下（用户 2026-11-30：「先做一二层」）
+    push_rules::mark_force_dash(sim, id, cc.speed, ticks as usize);
     ticks as usize
 }
 
