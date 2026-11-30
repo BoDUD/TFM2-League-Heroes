@@ -1509,6 +1509,8 @@ fn swing_tick(sim: &mut StableSim<'_>, me: usize) {
         return;
     };
     sim.entity_set_pos(me, p.0.round() as u64, p.1.round() as u64);
+    // 0.2.13：荡的时候挂「正在冲刺」的标记，波比的 W 认得出（用户 2026-11-30：「先做一二层」）
+    push_rules::mark_dashing(sim, me);
     if !rope(sim, me, p, a) {
         if let Some(k) = logged(sim, "rope_refused") {
             wlog(format!("{} ROPE refused by spawn_projectile #{k}", head(sim, me)));

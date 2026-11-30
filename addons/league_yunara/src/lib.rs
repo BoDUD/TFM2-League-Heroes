@@ -450,6 +450,8 @@ impl Faith {
                     if !sim.entity_set_pos(me, next.0.round() as u64, next.1.round() as u64) {
                         d.refused += 1;
                     }
+                    // 0.1.6：冲的时候挂「正在冲刺」的标记，波比的 W 认得出（用户 2026-11-30：「先做一二层」）
+                    push_rules::mark_dashing(sim, me);
                     d.left -= 1;
                 }
                 None => {

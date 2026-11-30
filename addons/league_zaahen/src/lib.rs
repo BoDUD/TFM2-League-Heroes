@@ -602,8 +602,18 @@ impl Darkin {
             return;   // banished: no steps (0.6.4)
         }
         let k = ((now - d.start) as f64 / DASH_T as f64).min(1.0);
+        // 0.2.4：被眩晕、击飞、嘲讽、恐惧、魅惑：冲刺停在这里、不转（英雄联盟：硬控打断冲刺（用户 2026-11-30：「先做一二层」））。他冲的时候
+        // 给自己挂的定身不算（push_rules::CUTS 里没有定身）
+        if push_rules::dash_cut_id(sim, me) {
+            self.dash = None;
+            if let Some(c) = counted("rush_cut") {
+                wlog(format!("{} RUSH cut by crowd control at {:.0}% of the way #{c}", head(sim, me), k * 100.0));
+            }
+            return;
+        }
         let (x, y) = (d.from.0 + (d.to.0 - d.from.0) * k, d.from.1 + (d.to.1 - d.from.1) * k);
         sim.entity_set_pos(me, x.max(0.0).round() as u64, y.max(0.0).round() as u64);
+        push_rules::mark_dashing(sim, me);
         if k >= 1.0 {
             self.dash = None;
             sim.entity_remove_buff(me, &sn("e_go"));

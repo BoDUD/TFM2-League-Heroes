@@ -639,6 +639,8 @@ fn fly(sim: &mut StableSim<'_>, caster: usize, input: InputTargetV1, package: bo
     cc.dy = (spot.1 - me.1).round() as i64;
     cc.speed = speed.ceil() as u64;
     sim.apply_cc(caster, &cc);
+    // 0.1.7：俯冲挂上标记，被控时 league_dash_cut 停下这一下（用户 2026-11-30：「先做一二层」）
+    push_rules::mark_force_dash(sim, caster, cc.speed, ticks as usize);
     if tally(sim, if package { "package" } else { "escape" }).is_some() {
         let near = champs.iter().map(|c| dist(spot, *c)).fold(f64::INFINITY, f64::min);
         wlog(format!(
