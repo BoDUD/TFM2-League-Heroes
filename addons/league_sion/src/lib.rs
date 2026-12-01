@@ -6,8 +6,9 @@
 //!
 //! - **死亡荣耀**：每条命第一次受到致命伤害时不倒下（本包一直给他挂着 `league_sion_p_guard`「不死」，生命停在 1 就触发），
 //!   变成亡灵 `z_t` tick：生命回满，之后每 tick 均匀流失（`z_t` tick 后归零），攻速 +`z_as`%、吸血 `z_vamp`%，
-//!   不能放技能（`BlockSkill`），身上挂 `league_sion_p_zombie`（画面）。时间到就倒下，击杀算最后打他的那个人；
-//!   亡灵不是不死的（0.1.2）：血被打光就照常阵亡。
+//!   不能放技能（`BlockSkill`），身上挂 `league_sion_p_zombie`（画面）。时间到或者血被打光就倒下（0.1.2 起亡灵打得死）。
+//!   这次击杀记给第一次打倒他的人（0.3.7）：变亡灵前 `CREDIT_T` tick 内最后打他的敌方英雄，没有才算最后打他的（小兵、
+//!   防御塔）；亡灵期间谁再打他都不改。所以亡灵也挂着「不死」（在 `p_zombie` 上），血打光时停在 1，由记下的那个人补最后一下。
 //!   别人给的「不死」（索拉卡 W、基兰符文、凯尔等）在身上时不触发：那段时间他本来就死不了。
 //! - **灵魂熔炉（被动）**：每击杀一个单位永久 +`k_u` 最大生命，英雄 +`k_c`（英雄联盟：小兵 4、英雄和大型野怪 15）；
 //!   技能击杀也算，阵亡后不丢（主包数据的版本只算普攻击杀，阵亡就没了）。
@@ -48,6 +49,9 @@ const VERSION: &str = match option_env!("ADDON_VERSION_league_sion") {
 /// 「不死」挂多久、多久续一次（一直挂着，复活用掉前不断）。
 pub const GUARD_T: usize = 30;
 pub const GUARD_EVERY: usize = 10;
+
+/// 击杀记给倒下前多少 tick 内最后打他的敌方英雄（英雄联盟：10 秒，被小兵、防御塔补掉也算这个英雄的）。
+pub const CREDIT_T: usize = 600;
 
 fn sn(x: &str) -> String {
     format!("league_sion_{x}")
@@ -132,6 +136,13 @@ pub fn zombie_hp(max: usize, k: usize, z_t: usize) -> usize {
 /// 亡灵这一 tick 的流失：吸血回上来的不算进计划，所以按「每 tick 少 max / z_t」扣现在的生命。
 pub fn decay_step(max: usize, z_t: usize) -> usize {
     (max / z_t.max(1)).max(1)
+}
+
+/// 变亡灵那一刻，这次击杀记给谁（0.3.7）：倒下前 `CREDIT_T` tick 内最后打他的敌方英雄；没有就是最后打他的（小兵、防御塔）。
+/// `champ`：最后打他的英雄（实体、哪一 tick、玩家）；`last`：最后打他的（实体、玩家）。
+pub fn credit_for(champ: Option<(usize, usize, Option<usize>)>, last: Option<(usize, Option<usize>)>, now: usize)
+    -> Option<(usize, Option<usize>)> {
+    champ.filter(|&(_, at, _)| now.saturating_sub(at) <= CREDIT_T).map(|(id, _, player)| (id, player)).or(last)
 }
 
 /// 灵魂熔炉一次击杀加多少最大生命。
@@ -242,10 +253,15 @@ struct Glory {
     ready: bool,
     /// 亡灵开始的 tick（不在亡灵状态时 None）。
     zombie: Option<usize>,
-    /// 最后一个打他的（倒下时算击杀）。
+    /// 最后一个打他的（变亡灵前 `CREDIT_T` tick 内没有英雄打过他，击杀就记给它）。
     last_hit: Option<usize>,
-    /// 最后一个打他的英雄的玩家：那个英雄在亡灵期间死了又复活（新的实体），击杀算他的新英雄（`killer`）。
+    /// 最后一个打他的是英雄时，那个英雄的玩家。
     last_player: Option<usize>,
+    /// 最后一个打他的敌方英雄：实体、哪一 tick、玩家。
+    last_champ: Option<(usize, usize, Option<usize>)>,
+    /// 这次击杀记给谁（变亡灵那一刻定下，亡灵期间不改）：实体、玩家。那个英雄在亡灵期间死了又复活（新的实体），
+    /// 记给他玩家现在的英雄（`killer`）。
+    credit: Option<(usize, Option<usize>)>,
     next_guard: usize,
     /// 这条命里见过他 1 血以上：游戏 0.6.4 开局第 0 tick 读到的血量还是 0，那不是致命伤（每局第一条命都在 0 tick 变成亡灵、
     /// 9 秒后倒下，用户：「塞恩有bug吧 开局血掉光？」）。
@@ -457,6 +473,7 @@ impl Glory {
         let max = sim.get_entity(me).map_or(0, |e| e.hp().1);
         self.ready = false;
         self.zombie = Some(now);
+        self.credit = credit_for(self.last_champ, self.last_hit.map(|a| (a, self.last_player)), now);
         sim.entity_remove_buff(me, &sn("p_guard"));
         // the zombie casts nothing, but the kit's poll keeps running on him: an open window would still charge (0.2.0)
         if sim.entity_remove_buff(me, &sn("r_arm")) > 0 {
@@ -465,31 +482,39 @@ impl Glory {
             }
         }
         self.r_life_line(sim, me, "zombie");
-        // mortal (0.1.2, the user 2026-10-25: 「塞恩得尸体太变态 死了比活着的时候还能扛」): the zombie was undying for all
-        // its z_t ticks - full health, 100% life steal and nothing could kill it before the time ran out; League's zombie
-        // dies to damage, its health running down meanwhile
+        // 亡灵打得死（0.1.2，用户：「塞恩得尸体太变态 死了比活着的时候还能扛」），只是不让游戏自己判：「不死」把他停在
+        // 1 血，on_update 看到就倒下，最后一下由记下的那个人补（0.3.7：不然被小兵、防御塔补掉，这个人头谁都拿不到）
         let mut z = BuffV1::timed(&sn("p_zombie"), self.p.z_t + 2);
         z.attack_speed_mult = self.p.z_as as i32;
         z.vamp = self.p.z_vamp as i32;
+        z.undying = true;
         sim.add_buff(me, &z);
         sim.apply_cc(me, &CcV1::of_kind(CcKindV1::BlockSkill, self.p.z_t as u64));
         sim.entity_set_hp(me, max);
         sim.play_sfx(&sn("p_rise"), me, &InputTargetV1::target(me));
         sim.play_sfx(&sn("vo_p"), me, &InputTargetV1::target(me));
         if let Some(k) = counted("rise") {
-            wlog(format!("{} RISE #{k}: lethal damage caught at 1 hp (last hit by {}), zombie {} ticks from {max} hp",
-                         head(sim, me), self.last_hit.map_or_else(|| "-".to_string(), |a| who(sim, a)), self.p.z_t));
+            let name = |x: Option<usize>| x.map_or_else(|| "-".to_string(), |a| who(sim, a));
+            wlog(format!("{} RISE #{k}: lethal damage caught at 1 hp (last hit by {}, the kill goes to {}), zombie {} ticks \
+                          from {max} hp", head(sim, me), name(self.last_hit), name(self.credit.map(|c| c.0)), self.p.z_t));
         }
     }
 
-    fn fall(&mut self, sim: &mut StableSim<'_>, me: usize) {
-        self.zombie = None;
+    /// 亡灵倒下：摘掉 `p_zombie`（连带它的「不死」），由变亡灵时记下的那个人补最后一下（`credit`）。没倒下（「不死」
+    /// 这一 tick 还在）就留着亡灵状态，下一 tick 再来。
+    fn fall(&mut self, sim: &mut StableSim<'_>, me: usize, why: &str) {
         sim.entity_remove_buff(me, &sn("p_zombie"));
         let (hp, _) = sim.get_entity(me).map_or((0, 0), |e| e.hp());
-        let killer = killer(sim, me, self.last_hit, self.last_player);
+        let (id, player) = self.credit.map_or((None, None), |(a, p)| (Some(a), p));
+        let killer = killer(sim, me, id, player);
         sim.deal_damage_typed(killer, me, hp + 1000, DamageTypeV1::Fixed, AttackTypeV1::Skill);
+        let down = sim.get_entity(me).is_none_or(|e| !e.is_alive() || e.hp().0 == 0);
+        if down {
+            self.zombie = None;
+        }
         if let Some(k) = counted("fall") {
-            wlog(format!("{} FALL #{k}: the zombie's time is up, killed by {}", head(sim, me), who(sim, killer)));
+            wlog(format!("{} FALL #{k}: {why}, killed by {}{}", head(sim, me), who(sim, killer),
+                         if down { "" } else { " - still standing, again next tick" }));
         }
     }
 }
@@ -509,6 +534,8 @@ impl StablePassive for Glory {
         self.zombie = None;
         self.last_hit = None;
         self.last_player = None;
+        self.last_champ = None;
+        self.credit = None;
         self.next_guard = 0;
         self.alive_seen = false;
         self.r.reset();
@@ -532,8 +559,11 @@ impl StablePassive for Glory {
         if let Some(t0) = self.zombie {
             let k = now.saturating_sub(t0);
             if k >= self.p.z_t {
-                self.fall(sim, me);
-            } else if hp > 1 {
+                self.fall(sim, me, "the zombie's time is up");
+            } else if hp <= 1 {
+                // 血被打光了（「不死」停在 1）：这里倒下
+                self.fall(sim, me, "the zombie's health ran out");
+            } else {
                 // max / z_t a tick off what he has: untouched he reaches 1 at the end (zombie_hp), what the life steal
                 // brings back stays
                 sim.entity_set_hp(me, hp.saturating_sub(decay_step(max, self.p.z_t)).max(1));
@@ -564,6 +594,9 @@ impl StablePassive for Glory {
         if damage > 0 && attacker != self.me && sim.get_entity(attacker).is_some() {
             self.last_hit = Some(attacker);
             self.last_player = player_of(sim, attacker);
+            if self.last_player.is_some() {
+                self.last_champ = Some((attacker, sim.tick(), self.last_player));
+            }
         }
     }
 
@@ -642,6 +675,19 @@ mod tests {
         assert_eq!(zombie_hp(2000, 540, 540), 1);
         assert_eq!(decay_step(2000, 540), 3);
         assert_eq!(decay_step(100, 540), 1);
+    }
+
+    #[test]
+    fn the_kill_goes_to_who_first_took_him_down() {
+        // 工坊玩家 12-01：亚托克斯单杀了他，亡灵期间挨了小兵的打，击杀谁都没拿到。亚托克斯（实体 7、玩家 3）1000 tick
+        // 打倒他，小兵（实体 40）之后还打过：记给亚托克斯
+        assert_eq!(credit_for(Some((7, 1000, Some(3))), Some((40, None)), 1050), Some((7, Some(3))));
+        // 英雄最后一次打他是 10 秒以前，最后是防御塔打倒的：被处决，算防御塔
+        assert_eq!(credit_for(Some((7, 400, Some(3))), Some((90, None)), 400 + CREDIT_T + 1), Some((90, None)));
+        assert_eq!(credit_for(Some((7, 400, Some(3))), Some((90, None)), 400 + CREDIT_T), Some((7, Some(3))));
+        // 没有英雄打过他
+        assert_eq!(credit_for(None, Some((90, None)), 500), Some((90, None)));
+        assert_eq!(credit_for(None, None, 500), None);
     }
 
     #[test]
