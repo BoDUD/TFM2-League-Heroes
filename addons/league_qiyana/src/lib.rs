@@ -400,6 +400,14 @@ impl Element {
         }
     }
 
+    fn visual_suffix(self) -> &'static str {
+        match self {
+            Element::River => "water",
+            Element::Rock => "rock",
+            Element::Grass => "grass",
+        }
+    }
+
     /// 凌人贵气记的元素：0 没元素。
     pub fn code(el: Option<Element>) -> u8 {
         match el {
@@ -711,7 +719,7 @@ fn q(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
     };
     let (stop, first) = blade_stop(here, dir, p.q2_len as f64, p.q2_bw as f64, &all);
     let flight = ((dist(here, stop) / p.q2_speed.max(1) as f64).ceil() as usize).max(1);
-    let flew = picture(sim, me, &qy("q_blade"), here, stop, p.q2_speed as f64);
+    let flew = picture(sim, me, &qy(&format!("q_blade_{}", el.visual_suffix())), here, stop, p.q2_speed as f64);
     if el == Element::Grass {
         start_field(sim, me, here, &p);
     }
@@ -1000,15 +1008,21 @@ fn gather(sim: &mut StableSim<'_>, me: usize, el: Element, here: Pt, point: Opti
     sim.add_buff(me, &BuffV1::timed(&qy("w_cd"), p.w_cd));
     let reset = royal_reset(sim_no(sim, me), me, Element::code(Some(el)));
     let on = InputTargetV1::target(me);
-    sim.play_view_effect(&qy("w_on"), me, &on, 0, 0, 0);
     sim.play_sfx(&qy("w_on"), me, &on);
     let r = sim.get_entity(me).map_or(0.0, |e| e.radius() as f64);
     let mut dashed = 0.0;
     if let Some((d, to)) = point {
+        let mut landing = here;
         if let (Some(len), Some(dir)) = (w_dash_len(el, d, r, p), unit((to.0 - here.0, to.1 - here.1))) {
             let end = (here.0 + dir.0 * len, here.1 + dir.1 * len);
             dash_self(sim, me, here, end, p.w_speed as f64);
+            landing = end;
             dashed = len;
+        }
+        if dist(to, landing) >= 1_000.0 {
+            let visual = qy(&format!("w_draw_{}", el.visual_suffix()));
+            let speed = (dist(to, landing) / 8.0).max(1_000.0);
+            picture(sim, me, &visual, to, landing, speed);
         }
     }
     if !news(sim_no(sim, me), me, sim.tick(), el) {
@@ -1182,6 +1196,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     module.add_native_effect(format!("{ID}:r"), Fx(ult::launch, (0, 0)));
     module.add_native_effect(format!("{ID}:r_push"), Fx(ult::push, (0, 0)));
     module.add_native_effect(format!("{ID}:r_boom"), Fx(ult::boom, (0, 0)));
+    module.add_native_effect(format!("{ID}:r_wall_view"), Fx(ult::wall_view, (0, 0)));
     module.add_native_effect(format!("{ID}:r_stun"), Fx(ult::stun, (0, 0)));
     module.add_native_effect(format!("{ID}:noop"), Fx(noop, (0, 0)));
     module.add_player_input_ai(ai::QiyanaAi::default());

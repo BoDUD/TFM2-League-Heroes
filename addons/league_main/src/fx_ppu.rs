@@ -236,7 +236,7 @@ pub const SHEETS: &[(&str, f32, &str)] = &[
     ("league_pyke_fx", 2.0, include_str!("../../../league/effects/league_pyke_fx#anim.fanim")),
     ("league_qiyana_big", 2.0, include_str!("../../../league/effects/league_qiyana_big#anim.fanim")),
     ("league_qiyana_fx", 2.0, include_str!("../../../league/effects/league_qiyana_fx#anim.fanim")),
-    ("league_quinn_big", 2.0, include_str!("../../../league/effects/league_quinn_big#anim.fanim")),
+    ("league_quinn_big", 4.0, include_str!("../../../league/effects/league_quinn_big#anim.fanim")),
     ("league_quinn_fx", 2.0, include_str!("../../../league/effects/league_quinn_fx#anim.fanim")),
     ("league_rakan_big", 2.0, include_str!("../../../league/effects/league_rakan_big#anim.fanim")),
     ("league_rakan_fx", 2.0, include_str!("../../../league/effects/league_rakan_fx#anim.fanim")),

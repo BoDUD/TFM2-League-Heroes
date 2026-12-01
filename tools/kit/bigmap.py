@@ -36,6 +36,7 @@ import argparse
 import collections
 import copy
 import hashlib
+import io
 import json
 import os
 import shutil
@@ -80,6 +81,53 @@ SHAPE_KEYS = {"Circle": ("radius",), "DirDot": ("radius",), "Rect": ("width", "h
 APPLY_KEYS = {"Forward": ("offset",)}
 ACTION_KEYS = ("range", "growth_range")
 ALLOWED_LEAVES = {"range", "growth_range", "speed", "width", "length", "radius", "height", "offset"}
+
+# The wall burst is part of Qiyana's terrain effect, not a unit-hit spark.
+# Keep the two R visuals together when building from the actual packaged art.
+QIYANA_R_SHEET = "league_qiyana_big"
+
+
+def qiyana_r_art(league):
+    """Return freshly packed frames, scaling only R's wind and wall burst."""
+    from PIL import Image
+
+    name = league / "effects" / QIYANA_R_SHEET
+    source = Path(str(name) + "#sheet.png")
+    metadata = Path(str(name) + "#anim.fanim")
+    if not source.is_file() or not metadata.is_file():
+        return {}
+    doc = load(metadata)
+    atlas = Image.open(source).convert("RGBA")
+    pictures = {}
+    for tag, track in doc["anims"].items():
+        scale = K if tag.removeprefix("hd_").removeprefix("lo_") in ("r_wave", "r_burst") else 1
+        for frame in track["frames"]:
+            x, y, w, h = (round(frame["data"][axis]) for axis in "xywh")
+            key = (x, y, w, h, scale)
+            if key not in pictures:
+                original = atlas.crop((x, y, x + w, y + h))
+                pictures[key] = original if scale == 1 else original.resize((round(w * scale), round(h * scale)), Image.Resampling.NEAREST)
+            frame["data"] = key
+    x = y = gap = 3
+    row = used = 0
+    packed = {}
+    for key, art in sorted(pictures.items(), key=lambda item: (-item[1].height, -item[1].width, item[0])):
+        if x + art.width + gap > 2048:
+            x, y, row = gap, y + row + gap, 0
+        packed[key] = dict(x=x, y=y, w=art.width, h=art.height)
+        x += art.width + gap
+        row, used = max(row, art.height), max(used, x)
+    if used > 2048 or y + row + gap > 2048:
+        raise ValueError(f"{name} exceeds a 2048 px effect sheet")
+    output = Image.new("RGBA", (used, y + row + gap))
+    for key, box in packed.items():
+        output.paste(pictures[key], (box["x"], box["y"]))
+    for track in doc["anims"].values():
+        for frame in track["frames"]:
+            frame["data"] = packed[frame["data"]]
+    png = io.BytesIO()
+    output.save(png, "PNG", optimize=True)
+    return {"#sheet.png": png.getvalue(), "#anim.fanim": json.dumps(doc, separators=(",", ":")).encode()}
 
 
 def is_num(v):
@@ -398,7 +446,20 @@ def build(a):
     # 特效图：做大图时用的原图要和这次要盖的一样，不一样就是后来又改过（重做 big_fx）
     fx_dir = Path(a.fx)
     stale, n_fx = [], 0
+    qiyana_art = qiyana_r_art(packs["league"])
+    for suffix, data in qiyana_art.items():
+        rel = f"fx/league/{QIYANA_R_SHEET}{suffix}"
+        dst = tmp / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes(data)
+        tag = suffix.split(".")[0]
+        override[f"asset/league/effects/{QIYANA_R_SHEET}{tag}"] = {
+            "remapping": f"asset/{ID}/fx/league/{QIYANA_R_SHEET}{tag}", "type": "override",
+        }
+    n_fx += bool(qiyana_art)
     for pack, name, rep in fx_entries(fx_dir, packs):
+        if pack == "league" and name == QIYANA_R_SHEET and qiyana_art:
+            continue
         parts = {}
         for x in ("#sheet.png", "#anim.fanim"):
             small_f = packs[pack] / "effects" / (name + x)

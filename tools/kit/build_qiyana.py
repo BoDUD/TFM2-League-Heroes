@@ -305,7 +305,7 @@ def build(p):
         give = sw("nx_w", combine(*element([flag("el_w", None)]), *rm("nx_w"), flag("nx_r", None)),
                   sw("nx_r", combine(*element([flag("el_r", None)]), *rm("nx_r")),
                      combine(*element([flag("el_g", None)]), flag("nx_w", None))))
-        return combine(give, *rm("q_cd", "rp_cd"), cview("w_on"), sfx("w_on"))
+        return combine(give, *rm("q_cd", "rp_cd"), sfx("w_on"))
 
     # ------------------------------------------------------------------ skill: Q Edge of Ixtal
     (q1d, q1r), (q0d, q0r) = split(p["q_dmg"], p["q_ratio"])
@@ -405,15 +405,17 @@ def build(p):
     # ------------------------------------------------------------------ views (the step-3 effects pack; drafts)
     E = lambda name, anim_=FX, z=2, follow=True: {"type": "Animation", "name": n(name), "anim": anim_, "tag": name,
                                                    "z": z, "is_follow": follow}
-    P_ = lambda name, anim_=FX, z=1, tag=None: {"type": "Animated", "name": n(name), "anim": anim_, "tag": tag or name,
-                                                "repeat": True, "z": z}
+    P_ = lambda name, anim_=FX, z=1, tag=None, repeat=True: {"type": "Animated", "name": n(name), "anim": anim_,
+                                                            "tag": tag or name, "repeat": repeat, "z": z}
     B_ = lambda name, anim_=FX, z=2, tag=None: {"type": "Animated", "name": n(name), "anim": anim_, "tag": tag or name,
                                                 "repeat": True, "z": z}
     # the thrown blade: R's ring (round, so the same turned any way)
     views_p = [P_("r_wave", BIG, 0), P_("q_blade", BIG, 2, tag="r_swing")]
-    views_e = [E("a_hit"), E("w_hit"), E("p_hit"), E("w_on", FX, 3), E("q_hit"), E("q_w_hit"), E("q_r_hit"),
-               E("q_g_hit"), E("e_hit"), E("r_hit")]
-    views_b = [B_("el_g", FX, 3), B_("el_w", FX, 3), B_("el_r", FX, 3), B_("q_slow", FX, 3), B_("q_haste", FX, -1)]
+    for material, blade in (("water", "q_w"), ("rock", "q_r"), ("grass", "q_g")):
+        views_p.extend((P_(f"w_draw_{material}", FX, 4), P_(f"q_blade_{material}", BIG, 2, tag=blade, repeat=False)))
+    views_e = [E("a_hit"), E("w_hit"), E("p_hit"), E("q_hit"), E("q_w_hit"), E("q_r_hit"),
+               E("q_g_hit"), E("e_hit"), E("r_hit"), dict(E("r_wall", BIG, 4, follow=False), tag="r_burst")]
+    views_b = [B_("q_slow", FX, 3), B_("q_haste", FX, -1)]
     extra = {}
     if nat:
         extra["passive"] = {"passive_ref": f"{ID}:empress", "params": {k: int(p[k]) for k in NATIVE_PARAMS}}

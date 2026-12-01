@@ -131,7 +131,7 @@ pub const HEROES: &[(&str, f32, &str)] = &[
     // Quinn: posed by tools/art/rig_quinn.py from Codex's redraw of the user's picks at 2.0 squares a game pixel (38 game
     // rows crest to soles: 「38 像素」, then 「像素有点太低了 太多模糊的了 调一下PPU」; her legs drawn on League's bones; the
     // ride r_* tags the add-on swaps in), so no SIZES row
-    ("league_quinn", 2.0, include_str!("../../../league/champions/league_quinn#anim.fanim")),
+    ("league_quinn", 4.0, include_str!("../../../league/champions/league_quinn#anim.fanim")),
     // Cho'Gath: posed by tools/art/rig_chogath.py at the user's 1.2 squares a game pixel (「38 像素」「PPU 1.2」: Codex's step-1
     // take A-1 cut to 46 rows, the side view redrawn on the grid, Codex's action poses read back at its scale with the
     // idle's head), so no SIZES row; Feast's stacks draw his body bigger (GROWTH)
@@ -195,7 +195,7 @@ pub const HEROES: &[(&str, f32, &str)] = &[
     // Qiyana: posed by tools/art/rig_qiyana.py on Codex's step-1 take A-1 and its key poses (the legs drawn again at the
     // design's chibi length) at the user's 1.5 squares a game pixel (60 game rows crest to soles: 「40」「PPU 1.5」; 3/4
     // only; Q's sweep in four looks, skill / skill_w / skill_r / skill_g, by the element on her ring), so no SIZES row
-    ("league_qiyana", 1.5, include_str!("../../../league/champions/league_qiyana#anim.fanim")),
+    ("league_qiyana", 3.0, include_str!("../../../league/champions/league_qiyana#anim.fanim")),
     // Hwei: posed by tools/art/rig_hwei.py on Codex's step-1 take A-1 and its key poses (the design's head and brush put
     // back, the legs drawn again at the design's chibi length) at the user's 1.5 squares a game pixel (60 game rows hair
     // to soles, the crescent of paint above: 「头发顶到脚底 40 游戏像素，PPU 1.5」; 3/4 only; Disaster's three and Torment's
@@ -843,7 +843,7 @@ pub const SIZES: &[(&str, f32)] = &[("league_gragas", 1.00), ("league_zeri", 1.0
                                     ("league_ambessa", 0.85),
                                     ("league_zac", 0.85), ("league_talon", 0.90), ("league_zaahen", 0.85),
                                     ("league_belveth", 0.85), ("league_trundle", 0.85),
-                                    ("league_tryndamere", 1.15)];
+                                    ("league_tryndamere", 1.15), ("league_qiyana", 0.93)];
 
 /// Heroes whose body grows with a stack: (id, the buff whose instances on him are the stacks, growth a stack).
 /// Cho'Gath's Feast (the user, 2026-10-19: 「变大可以无限 加生命」): every champion it eats is one more Permanent
@@ -1053,6 +1053,8 @@ pub fn full_effects() -> Vec<&'static str> {
 /// whole-body mock). Size = 39 / the idle's height, every HD hero whose card hid 6 px or more
 /// (tools/art/bp_card_audit.py --legs); their banpick_center y set for that size. 1x heroes have no lo_ frames: not here.
 pub const UI_SIZES: &[(&str, f32)] = &[
+    ("league_quinn", 0.87),
+    ("league_qiyana", 0.78),
     ("league_camille", 0.82),
     ("league_cassiopeia", 0.85),
     ("league_drmundo", 0.87),

@@ -330,6 +330,19 @@ pub fn stun(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
     }
 }
 
+/// Show the terrain burst at a map point, independently of whether it hit a unit.
+pub fn wall_view(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
+    sim.play_view_effect(&qy("r_wall"), me, &input, 0, 0, 0);
+}
+
+fn wall_picture_point(m: &MapGrids, at: Pt, direction: Pt) -> Pt {
+    [2500.0, 5500.0, 10500.0, 0.0]
+        .into_iter()
+        .map(|d| (at.0 - direction.0 * d, at.1 - direction.1 * d))
+        .find(|&(x, y)| !m.is_wall(x, y))
+        .unwrap_or(at)
+}
+
 /// 冲击波：沿风路过的草丛、河道和撞上的墙边走，伤害并按远近晕；打到敌方英雄就给她挂 `r_go`（R -> E -> Q）。
 pub fn boom(sim: &mut StableSim<'_>, me: usize, _input: InputTargetV1) {
     let key = (sim_no(sim, me), me);
@@ -359,13 +372,21 @@ pub fn boom(sim: &mut StableSim<'_>, me: usize, _input: InputTargetV1) {
             }
         }
         for (kind, at) in shock.spots(&m, p.r_span as f64, SPOTS) {
-            let view = match kind {
-                Kind::Wall => "q_r_hit",
-                Kind::River => "q_w_hit",
-                Kind::Brush => "q_g_hit",
-            };
-            let (x, y) = upos(at);
-            sim.play_view_effect(&qy(view), me, &InputTargetV1::pos(x, y), 0, 0, 0);
+            let picture = if kind == Kind::Wall { wall_picture_point(&m, at, blast.dir) } else { at };
+            let (x, y) = upos(picture);
+            let point = InputTargetV1::pos(x, y);
+            match kind {
+                Kind::Wall => {
+                    let delay = (dist(at, blast.stop) / 9000.0).round() as usize;
+                    if delay == 0 {
+                        wall_view(sim, me, point);
+                    } else {
+                        stage(sim, me, "r_wall_view", point, delay);
+                    }
+                }
+                Kind::River => { sim.play_view_effect(&qy("q_w_hit"), me, &point, 0, 0, 0); }
+                Kind::Brush => { sim.play_view_effect(&qy("q_g_hit"), me, &point, 0, 0, 0); }
+            }
         }
     }
     if !champs.is_empty() {
@@ -388,6 +409,22 @@ mod tests {
     use super::*;
     use super::super::terrain::{rift_grids, rift_layers, Grid, CELL};
     use game_places::terrain::{Map, Walls, RIFT_EXTENT};
+
+    #[test]
+    fn the_big_map_edge_bursts_to_both_sides_and_draws_in_front_of_the_wall() {
+        let mut m = MapGrids::default();
+        m.map = Map::Rift;
+        let x = m.size();
+        let shock = Shock { stop: (x, x / 2.0), edge: Some(terrain::Edge::Right), ..Shock::default() };
+        let spots = shock.spots(&m, 96_000.0, SPOTS);
+        assert!(spots.iter().any(|(kind, p)| *kind == Kind::Wall && p.1 < shock.stop.1));
+        assert!(spots.iter().any(|(kind, p)| *kind == Kind::Wall && p.1 > shock.stop.1));
+        for (_, p) in spots {
+            let shown = wall_picture_point(&m, p, (1.0, 0.0));
+            assert_eq!(shown.1, p.1);
+            assert!(!m.is_wall(shown.0, shown.1));
+        }
+    }
 
     fn map(walls: &[(usize, usize)]) -> MapGrids {
         let rows: Vec<String> = (0..30).map(|y| (0..30).map(|x| if walls.contains(&(x, y)) { '#' } else { '.' }).collect()).collect();

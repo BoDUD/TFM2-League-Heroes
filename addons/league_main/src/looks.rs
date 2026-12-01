@@ -44,13 +44,31 @@ pub fn row(name: &[u8]) -> Option<&'static (&'static str, &'static [&'static str
     LOOKS.iter().find(|l| l.0.as_bytes() == name)
 }
 
+const QIYANA: &str = "league_qiyana";
+const QIYANA_ELEMENTS: &[&str] = &["league_qiyana_el_w", "league_qiyana_el_r", "league_qiyana_el_g"];
+const QIYANA_FRAMES: &[ [&str; 4] ] = &[
+    ["idle", "water_idle", "rock_idle", "grass_idle"],
+    ["run", "water_run", "rock_run", "grass_run"],
+    ["attack", "water_attack", "rock_attack", "grass_attack"],
+    ["hit", "water_hit", "rock_hit", "grass_hit"],
+    ["skill2", "water_skill2", "rock_skill2", "grass_skill2"],
+    ["ult", "water_ult", "rock_ult", "grass_ult"],
+];
+
+/// Grounded character and weapon share the same animation clock across elements.
+/// Elemental Q already selects its own release track when cast.
+fn qiyana_swap(current: &str, element: usize) -> Option<&'static str> {
+    let row = QIYANA_FRAMES.iter().find(|row| row.contains(&current))?;
+    row.get(element).copied().filter(|next| *next != current)
+}
+
 #[cfg(windows)]
 mod hook {
     use std::sync::{Mutex, Once};
 
     use game_places::hook::{Ent, ANIM_CAP, ANIM_LEN, ANIM_PTR, BUFFS_LEN, BUFFS_PTR, BUFF_SIZE, NAME_LEN_AT, NAME_PTR, VALUE};
 
-    use super::{row, swap, LOOKS};
+    use super::{qiyana_swap, row, swap, LOOKS, QIYANA, QIYANA_ELEMENTS};
     use crate::wlog;
 
     /// LOOK lines a game start (a hero's look changing: twice a cast).
@@ -59,8 +77,8 @@ mod hook {
     struct Stats {
         writes: u64,
         last: Option<std::time::Instant>,
-        /// (display world, entity, on) last logged: a line only when it changes
-        looks: Vec<(usize, u64, bool)>,
+        /// (display world, entity, active look index) last logged
+        looks: Vec<(usize, u64, usize)>,
         lines: usize,
     }
 
@@ -103,19 +121,32 @@ mod hook {
             if !plausible(ptr) {
                 continue;
             }
-            let Some(&(id, buffs, pairs)) = row(std::slice::from_raw_parts(ptr as *const u8, n)) else { continue };
+            let name = std::slice::from_raw_parts(ptr as *const u8, n);
+            let qiyana = name == QIYANA.as_bytes();
+            let plain = row(name);
+            if !qiyana && plain.is_none() {
+                continue;
+            }
             let (bp, bn) = (q(v + BUFFS_PTR), q(v + BUFFS_LEN));
-            let on = plausible(bp) && bn <= 256 && (0..bn).any(|k| {
+            let has_buff = |buff: &str| plausible(bp) && bn <= 256 && (0..bn).any(|k| {
                 let b = bp + k * BUFF_SIZE;
                 let (p, len) = (q(b + 8), q(b + 0x10));
-                plausible(p) && buffs.iter().any(|w| len == w.len() && std::slice::from_raw_parts(p as *const u8, len) == w.as_bytes())
+                plausible(p) && len == buff.len() && std::slice::from_raw_parts(p as *const u8, len) == buff.as_bytes()
             });
             let (acap, aptr, alen) = (q(v + ANIM_CAP), q(v + ANIM_PTR), q(v + ANIM_LEN));
             if !(1..=32).contains(&alen) || acap < alen || !plausible(aptr) {
                 continue;
             }
             let Ok(cur) = std::str::from_utf8(std::slice::from_raw_parts(aptr as *const u8, alen)) else { continue };
-            let look = (world, e.key, on);
+            let (id, state, wanted) = if qiyana {
+                let element = QIYANA_ELEMENTS.iter().position(|buff| has_buff(buff)).map_or(0, |i| i + 1);
+                (QIYANA, element, qiyana_swap(cur, element))
+            } else {
+                let &(id, buffs, pairs) = plain.unwrap();
+                let on = buffs.iter().any(|buff| has_buff(buff));
+                (id, usize::from(on), swap(pairs, cur, on))
+            };
+            let look = (world, e.key, state);
             if !st.looks.contains(&look) {
                 let known = st.looks.iter().any(|l| l.0 == world && l.1 == e.key);
                 st.looks.retain(|l| !(l.0 == world && l.1 == e.key));
@@ -124,13 +155,12 @@ mod hook {
                     st.looks.remove(0);
                 }
                 // a hero first seen without the buff is not news; the look coming and going is
-                if (on || known) && st.lines < LINES {
+                if (state != 0 || known) && st.lines < LINES {
                     st.lines += 1;
-                    wlog(format!("LOOK display world {world:#x} {id} #{}: {} (playing {cur})", e.key,
-                        if on { "the buff is on - its own stand / run / hit frames" } else { "back to the plain frames" }));
+                    wlog(format!("LOOK display world {world:#x} {id} #{}: state {state} (playing {cur})", e.key));
                 }
             }
-            let Some(want) = swap(pairs, cur, on) else { continue };
+            let Some(want) = wanted else { continue };
             let heap = GetProcessHeap();
             let fresh = HeapAlloc(heap, 0, want.len());
             if fresh.is_null() {
@@ -168,6 +198,25 @@ pub use hook::install_once;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn qiyana_keeps_the_current_action_when_her_element_changes() {
+        assert_eq!(qiyana_swap("idle", 1), Some("water_idle"));
+        assert_eq!(qiyana_swap("water_idle", 2), Some("rock_idle"));
+        assert_eq!(qiyana_swap("rock_idle", 3), Some("grass_idle"));
+        assert_eq!(qiyana_swap("grass_run", 0), Some("run"));
+        assert_eq!(qiyana_swap("water_attack", 1), None);
+        assert_eq!(qiyana_swap("skill_r", 0), None);
+        assert_eq!(qiyana_swap("dead", 1), None);
+        let fanim = crate::hd::HEROES.iter().find(|h| h.0 == QIYANA).unwrap().2;
+        for row in QIYANA_FRAMES {
+            for tag in row {
+                for prefix in ["", "hd_", "lo_"] {
+                    assert!(fanim.contains(&format!("\"{prefix}{tag}\"")), "missing {prefix}{tag}");
+                }
+            }
+        }
+    }
 
     #[test]
     fn the_playing_animation_follows_the_buff() {

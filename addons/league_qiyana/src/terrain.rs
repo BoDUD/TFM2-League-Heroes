@@ -648,6 +648,18 @@ impl Shock {
         if !self.wall.is_empty() || self.edge.is_some() {
             out.push((Kind::Wall, self.stop));
         }
+        if let (Some(edge), Some((x0, y0, x1, y1))) = (self.edge, m.bounds()) {
+            let travel = [span / 3.0, span * 2.0 / 3.0];
+            for d in travel.into_iter().flat_map(|d| [-d, d]) {
+                let p = match edge {
+                    Edge::Left | Edge::Right => (self.stop.0, (self.stop.1 + d).clamp(y0, y1)),
+                    Edge::Top | Edge::Bottom => ((self.stop.0 + d).clamp(x0, x1), self.stop.1),
+                };
+                if dist(p, self.stop) > PIC_GAP && !out.iter().any(|&(_, q)| dist(p, q) < PIC_GAP * 0.5) {
+                    out.push((Kind::Wall, p));
+                }
+            }
+        }
         if m.map == Map::Native {
             for &c in self.wall.iter().take(cap / 2) {
                 let p = near_stop(c);

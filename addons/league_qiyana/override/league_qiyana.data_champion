@@ -1517,6 +1517,54 @@
       "tag": "r_swing",
       "repeat": true,
       "z": 2
+    },
+    {
+      "type": "Animated",
+      "name": "league_qiyana_w_draw_water",
+      "anim": "asset/league/effects/league_qiyana_fx",
+      "tag": "w_draw_water",
+      "repeat": true,
+      "z": 4
+    },
+    {
+      "type": "Animated",
+      "name": "league_qiyana_q_blade_water",
+      "anim": "asset/league/effects/league_qiyana_big",
+      "tag": "q_w",
+      "repeat": false,
+      "z": 2
+    },
+    {
+      "type": "Animated",
+      "name": "league_qiyana_w_draw_rock",
+      "anim": "asset/league/effects/league_qiyana_fx",
+      "tag": "w_draw_rock",
+      "repeat": true,
+      "z": 4
+    },
+    {
+      "type": "Animated",
+      "name": "league_qiyana_q_blade_rock",
+      "anim": "asset/league/effects/league_qiyana_big",
+      "tag": "q_r",
+      "repeat": false,
+      "z": 2
+    },
+    {
+      "type": "Animated",
+      "name": "league_qiyana_w_draw_grass",
+      "anim": "asset/league/effects/league_qiyana_fx",
+      "tag": "w_draw_grass",
+      "repeat": true,
+      "z": 4
+    },
+    {
+      "type": "Animated",
+      "name": "league_qiyana_q_blade_grass",
+      "anim": "asset/league/effects/league_qiyana_big",
+      "tag": "q_g",
+      "repeat": false,
+      "z": 2
     }
   ],
   "view_effects": [
@@ -1542,14 +1590,6 @@
       "anim": "asset/league/effects/league_qiyana_fx",
       "tag": "p_hit",
       "z": 2,
-      "is_follow": true
-    },
-    {
-      "type": "Animation",
-      "name": "league_qiyana_w_on",
-      "anim": "asset/league/effects/league_qiyana_fx",
-      "tag": "w_on",
-      "z": 3,
       "is_follow": true
     },
     {
@@ -1599,33 +1639,17 @@
       "tag": "r_hit",
       "z": 2,
       "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "league_qiyana_r_wall",
+      "anim": "asset/league/effects/league_qiyana_big",
+      "tag": "r_burst",
+      "z": 4,
+      "is_follow": false
     }
   ],
   "view_buffs": [
-    {
-      "type": "Animated",
-      "name": "league_qiyana_el_g",
-      "anim": "asset/league/effects/league_qiyana_fx",
-      "tag": "el_g",
-      "repeat": true,
-      "z": 3
-    },
-    {
-      "type": "Animated",
-      "name": "league_qiyana_el_w",
-      "anim": "asset/league/effects/league_qiyana_fx",
-      "tag": "el_w",
-      "repeat": true,
-      "z": 3
-    },
-    {
-      "type": "Animated",
-      "name": "league_qiyana_el_r",
-      "anim": "asset/league/effects/league_qiyana_fx",
-      "tag": "el_r",
-      "repeat": true,
-      "z": 3
-    },
     {
       "type": "Animated",
       "name": "league_qiyana_q_slow",

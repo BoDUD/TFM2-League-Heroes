@@ -10,10 +10,12 @@
 | 所属的包 | 主包（mod_id `league`） |
 | 分路 | 打野 |
 | 分类 / 标签 | 刺客（Assassin） · AD / Melee |
-| 高清帧 | PPU 1.5 |
+| 高清帧 | PPU 3.0 |
 | 附加包 | [奇亚娜附加包](#附加包)（`league_qiyana`） |
 
 ![奇亚娜演示](../preview/league_qiyana_showcase.gif)
+
+[元素环刃预览](../preview/league_qiyana_elements.png) · [奇亚娜与奎因的百科和 BP 摆放](../preview/league_quinn_qiyana_ui.png)
 
 其他预览：[逐帧预览](../preview/league_qiyana_frames.png)、[特效表](../preview/league_qiyana_effects.png)
 

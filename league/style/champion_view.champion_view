@@ -1768,16 +1768,16 @@
     },
     "league_quinn": {
       "face": {
-        "x": 3,
-        "y": -31
+        "x": 1,
+        "y": -30
       },
       "center": {
-        "x": 0,
-        "y": -14
+        "x": 1,
+        "y": -9
       },
       "banpick_center": {
         "x": 0,
-        "y": -10
+        "y": -12
       }
     },
     "league_yuumi": {
@@ -2010,16 +2010,16 @@
     },
     "league_qiyana": {
       "face": {
-        "x": 1,
-        "y": -27
+        "x": -2,
+        "y": -33
       },
       "center": {
-        "x": 0,
-        "y": -12
+        "x": -5,
+        "y": -9
       },
       "banpick_center": {
         "x": 0,
-        "y": -6
+        "y": -11
       }
     },
     "league_hwei": {
