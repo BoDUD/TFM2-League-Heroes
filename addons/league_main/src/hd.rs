@@ -131,7 +131,7 @@ pub const HEROES: &[(&str, f32, &str)] = &[
     // Quinn: posed by tools/art/rig_quinn.py from Codex's redraw of the user's picks at 2.0 squares a game pixel (38 game
     // rows crest to soles: 「38 像素」, then 「像素有点太低了 太多模糊的了 调一下PPU」; her legs drawn on League's bones; the
     // ride r_* tags the add-on swaps in), so no SIZES row
-    ("league_quinn", 2.0, include_str!("../../../league/champions/league_quinn#anim.fanim")),
+    ("league_quinn", 4.0, include_str!("../../../league/champions/league_quinn#anim.fanim")),
     // Cho'Gath: posed by tools/art/rig_chogath.py at the user's 1.2 squares a game pixel (「38 像素」「PPU 1.2」: Codex's step-1
     // take A-1 cut to 46 rows, the side view redrawn on the grid, Codex's action poses read back at its scale with the
     // idle's head), so no SIZES row; Feast's stacks draw his body bigger (GROWTH)

@@ -10,12 +10,12 @@
 | 所属的包 | 主包（mod_id `league`） |
 | 分路 | 上单 |
 | 分类 / 标签 | 射手（Range） · AD / Range |
-| 高清帧 | PPU 2 |
+| 高清帧 | PPU 4 |
 | 附加包 | [奎因附加包](#附加包)（`league_quinn`） |
 
 ![奎因演示](../preview/league_quinn_showcase.gif)
 
-其他预览：[逐帧预览](../preview/league_quinn_frames.png)、[特效表](../preview/league_quinn_effects.png)
+其他预览：[逐帧预览](../preview/league_quinn_frames.png)、[特效表](../preview/league_quinn_effects.png)、[跑步与华洛环飞](../preview/league_quinn_run_valor.gif)
 
 ## 现在的技能
 
@@ -77,6 +77,13 @@
 - [`assets/source/quinn/`](../../assets/source/quinn)
 
 ## 开发记录
+
+### 2026-12-01 · 4× PPU 机甲造型
+
+地面待机使用[选定源稿](../../assets/source/quinn/project/scout.png)等比例缩放。战斗和界面帧沿用原动作顺序和间隔，待机逻辑帧仍是 41×53，可见身高约 38.5 游戏像素。弩箭、华洛俯冲与落地等特效配合机甲造型更新。头顶机械华洛保留八帧环飞、每帧 125 毫秒，沿用原有跟随、派出和骑乘切换规则。
+
+发布时随主包重新生成界面小图集，并按现有大地图流程重建奎因的两张特效覆盖图集。
+
 
 > 下面是原来 README 里「英雄：奎因」一节，原样搬过来（只改了相对链接）。
 
