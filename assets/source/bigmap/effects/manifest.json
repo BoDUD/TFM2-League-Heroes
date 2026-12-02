@@ -1,0 +1,21 @@
+{
+  "league": {
+    "league_corki_fx": "f93149d89a701767c6f01fdee23b940abb060a1f0cdc737e68dfda7afc26517c",
+    "league_fiddlesticks_big": "0bee79ed2765891e15338995d9540c1bdfb82044f9bdab5f2b6b3f01e1c11de0",
+    "league_lulu_fx": "1bfff5f3c8a58382a59a8900221c4faabc45be0925d872e809f30c26cb81650c",
+    "league_milio_fx": "59bbf869fb44defac439a77d1b70b0e72c7c6bde53578ac521f75020746b25f8",
+    "league_missfortune_fx": "6014e89db9503447b0b1f3f32fa9626073b11148c4c87a33dad7cf8f87d1048d",
+    "league_neeko_fx": "fbc5a66ee558dbe65bd7ac8575598586ba760c25f46286341a5690f8e0301860",
+    "league_pantheon_fx": "f43a63ee6c021334d3dadcd006714e58ea55338a7aefc7b5e55fedaf536babf5",
+    "league_rumble_fx": "6cc562cb2a4ffeb83664934aee0afb316431cf22af03fa2f3a73659e6c924ac0",
+    "league_senna_fx": "756bdf02e0e9446c7cbb3660f8afe83d358dbddd14aad4f18dc67533eca53358",
+    "league_smolder_fx": "63a3ae0cca5146922bb476cf10ec3331a0379f740b94c9381ea8bbfae69c5dd6",
+    "league_velkoz_fx": "9cec2c3166fad03ac38c6fd3cd118fe9e71dbc7348b515dc5b5a79108f877927",
+    "league_vex_fx": "3a7bc94cd9cc28350769841ebd7dd11266dee8b61a47afcc3dbc1a2ade37a318",
+    "league_yunara_fx": "90f745f6885bdf12740086a651efebe70bccedd01b55dd3762faaaec374b5004"
+  },
+  "tft": {
+    "tft_elderdragon_fx": "8d1cc9ef4775cd400c016c790b7646fe6b290c68fb238ba388f9424baa5e5540",
+    "tft_raptor_fx": "3336fe432ca9f0e1c3f7586408a2b5cf35fea6eecb83be85d170bc6cda247712"
+  }
+}

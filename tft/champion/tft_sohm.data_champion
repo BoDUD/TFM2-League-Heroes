@@ -308,7 +308,7 @@
     {
       "type": "Animated",
       "name": "tft_sohm_p_glow",
-      "anim": "asset/tft/effects/tft_sohm_fx",
+      "anim": "asset/tft/effects/tft_sohm_big",
       "tag": "p_glow",
       "repeat": true,
       "z": -1
