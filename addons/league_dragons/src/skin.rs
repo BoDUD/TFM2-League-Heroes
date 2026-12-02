@@ -33,13 +33,10 @@ use std::sync::{Mutex, Once};
 
 use super::feed::{self, What};
 use super::wlog;
-use game_places::hook::{Ent, NAME_LEN_AT, NAME_PTR, VALUE};
-
-/// The display entity value's body resource name: String {cap, ptr, len} at +0x50 (league_neeko view.rs).
-const RES_CAP: usize = 0x50;
-/// 显示实体值里的朝向（bool：1 = 画成水平翻转，朝左；league_lucian view.rs 的 `FLIP`）。游戏每走一步按横向走的方向、每次出招按
-/// 目标在哪边写它；0.7.3 的身体绘制（rva 0x2751f90）在 0x2752b48 读这个字节。
-const FLIP: usize = 0x1bc;
+// 身体用哪套图的资源名（String {cap, ptr, len}，RES_CAP）、朝向（FLIP，bool：1 = 画成水平翻转，朝左）：game_places::hook
+// （0.7 是 +0x50 / +0x1bc，0.8.0 是 +0xf0 / +0x284）。游戏每走一步按横向走的方向、每次出招按目标在哪边写朝向；0.7.3 的身体
+// 绘制（rva 0x2751f90）在 0x2752b48 读这个字节，0.8.0 的（0x2f22030）在 0x2f23e66。
+use game_places::hook::{Ent, ANIM_CAP, FLIP, NAME_LEN_AT, NAME_PTR, RES_CAP, VALUE};
 /// The native monsters' names: the display entity's resource (and name) is `serpen_monster` / `epic_monster` (league_dragons.log
 /// `SKIN seen`, 2026-11-10; the sprites are ingame/serpen and ingame/epic).
 const SERPEN: &str = "serpen";
@@ -231,11 +228,12 @@ static SEEN: Mutex<Vec<(usize, u64)>> = Mutex::new(Vec::new());
 static TURNED: Mutex<Vec<(usize, u64, u32)>> = Mutex::new(Vec::new());
 
 /// One log line of a display entity as it is: its name, its resource and animation read as Strings, and the raw words
-/// from +0x38 to +0xa0 of its value (to see how a monster's differ from a champion's).
+/// from its name's String on, 14 of them (0.7: +0x38 to +0xa0; to see how a monster's differ from a champion's).
 unsafe fn describe(v: usize) -> String {
-    let words: Vec<String> = (0..14).map(|i| format!("{:x}", q(v + 0x38 + 8 * i))).collect();
-    format!("name {:?}, resource {:?} (owned {}), animation {:?}, words +0x38.. [{}]", name_of(v), string_at(v + RES_CAP, 160),
-            owned_string_at(v + RES_CAP, 160).is_some(), string_at(v + 0x68, 64), words.join(" "))
+    let from = (v + NAME_PTR) - 8;
+    let words: Vec<String> = (0..14).map(|i| format!("{:x}", q(from + 8 * i))).collect();
+    format!("name {:?}, resource {:?} (owned {}), animation {:?}, words +{:#x}.. [{}]", name_of(v), string_at(v + RES_CAP, 160),
+            owned_string_at(v + RES_CAP, 160).is_some(), string_at(v + ANIM_CAP, 64), from - v, words.join(" "))
 }
 
 unsafe fn dress(world: usize, ents: &[Ent]) {
@@ -265,7 +263,7 @@ unsafe fn dress(world: usize, ents: &[Ent]) {
         }
         let Some(kind) = kind else { continue };
         here.push(key);
-        let anim = string_at(v + 0x68, 64).unwrap_or_default();
+        let anim = string_at(v + ANIM_CAP, 64).unwrap_or_default();
         match track.iter_mut().find(|t| t.0 == world && t.1 == key) {
             Some(t) => t.2.clone_from(&anim),
             None => track.push((world, key, anim.clone())),

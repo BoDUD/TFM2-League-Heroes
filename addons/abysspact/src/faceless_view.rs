@@ -15,8 +15,9 @@ pub mod souls;
 #[cfg(windows)]
 use game_places::hook::{Ent, ANIM_CAP, BUFFS_LEN, BUFFS_PTR, BUFF_SIZE, NAME_LEN_AT, NAME_PTR, VALUE};
 
+// 身体用哪套图的资源名（String {cap, ptr, len}）：game_places::hook 的 RES_CAP（0.7 是 +0x50，0.8.0 是 +0xf0）。
 #[cfg(windows)]
-const RES_CAP: usize = 0x50;
+use game_places::hook::RES_CAP;
 const CLOCK_PATH: &str = "ingame.header.game_time.value";
 
 pub fn category_of(id: &str) -> Option<&'static str> {

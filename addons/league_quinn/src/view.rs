@@ -26,7 +26,7 @@ use std::sync::{Mutex, Once};
 
 use super::{flip_buff, wlog, FLIP_MS, RIDE};
 use game_places::hook::{Ent, VALUE, NAME_PTR, NAME_LEN_AT, ANIM_CAP, ANIM_PTR, ANIM_LEN, ANIM_SPEED, ANIM_TIME, BUFFS_PTR, BUFFS_LEN,
-                        BUFF_SIZE, POS_X, POS_Y};
+                        BUFF_SIZE, POS_X, POS_Y, SCALE};
 
 /// 显示更新函数和它的槽：游戏版本不同地址不同，由 game_places::display() 在加载时找（2026-10-20，以前写死 0.6.4 的
 /// rva 0x23312a0 / 0x3c82db8 和函数开头 24 个字节）。
@@ -267,12 +267,13 @@ unsafe fn dress(world: usize, ents: &[Ent]) {
         if raw_done {
             st.raw_flips += 1;
         }
-        // 前两次翻每帧一行：游戏写的名字、帧号、位置、动画时间和播放速度，还有身体绘制读的那几个字节（+0x1b8 起 10 个：
-        // 朝向大概在里面，下次对着冲过来的方向认）
+        // 前两次翻每帧一行：游戏写的名字、帧号、位置、动画时间和播放速度，还有身体绘制读的那几个字节（缩放后面起 10 个，
+        // 0.7 是 +0x1b8 起：朝向就在里面）
         if raw_now {
-            let bytes: Vec<String> = (0..10).map(|i| format!("{:02x}", *((v + 0x1b8 + i) as *const u8))).collect();
-            wlog(format!("FLIP raw Quinn #{key} {cur} k={} at ({:.1}, {:.1}) time {time:.3} speed {speed:.3} bytes@1b8 {}",
-                         drawn.map_or(-1, |k| k as i64), at.0, at.1, bytes.join(" ")));
+            let from = (v + SCALE) + 4;
+            let bytes: Vec<String> = (0..10).map(|i| format!("{:02x}", *((from + i) as *const u8))).collect();
+            wlog(format!("FLIP raw Quinn #{key} {cur} k={} at ({:.1}, {:.1}) time {time:.3} speed {speed:.3} bytes@{:x} {}",
+                         drawn.map_or(-1, |k| k as i64), at.0, at.1, from - v, bytes.join(" ")));
         }
         let Some(want) = want_anim(cur, flip, form, Some(base.as_str()).filter(|b| !b.is_empty())) else { continue };
         let heap = GetProcessHeap();

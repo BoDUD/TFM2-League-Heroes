@@ -266,6 +266,8 @@ pub fn contract_dump() -> String {
         linear_move_speed: Option<unsafe extern "C" fn(*const std::ffi::c_void, *mut usize) -> bool>,
         may_adjust_range: Option<unsafe extern "C" fn(*const std::ffi::c_void) -> bool>,
         range_adjust: Option<unsafe extern "C" fn(*const std::ffi::c_void, *const EntityViewV1, *const EntityViewV1) -> u64>,
+        may_bonus_range: Option<unsafe extern "C" fn(*const std::ffi::c_void) -> bool>,
+        range_bonus: Option<unsafe extern "C" fn(*const std::ffi::c_void, *const EntityViewV1) -> u64>,
     });
 
     dump_struct!(out, PassiveVtableV1 {
@@ -508,6 +510,7 @@ pub fn contract_dump() -> String {
         remove: Option<unsafe extern "C" fn(*mut std::ffi::c_void, *const u8, usize) -> bool>,
         key_count: Option<unsafe extern "C" fn(*const std::ffi::c_void) -> usize>,
         key_at: Option<unsafe extern "C" fn(*const std::ffi::c_void, usize, *mut u8, usize, *mut usize) -> bool>,
+        save_namespace_ready: Option<unsafe extern "C" fn(*const std::ffi::c_void, *mut u64) -> u32>,
     });
 
     dump_struct!(out, NetVtableV1 {
@@ -538,6 +541,7 @@ pub fn contract_dump() -> String {
         client_main_tab_name: Option<unsafe extern "C" fn(*const std::ffi::c_void, *mut u8, usize, *mut usize) -> bool>,
         native_effect_count: Option<unsafe extern "C" fn(*const std::ffi::c_void) -> usize>,
         native_effect_name_at: Option<unsafe extern "C" fn(*const std::ffi::c_void, usize, *mut u8, usize, *mut usize) -> bool>,
+        champion_roster_ready: Option<unsafe extern "C" fn(*const std::ffi::c_void) -> bool>,
     });
 
     dump_struct!(out, UiVtableV1 {

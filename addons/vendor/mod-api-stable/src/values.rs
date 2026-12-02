@@ -360,6 +360,7 @@ stable_code_enum!(
         GameTest = 5,
         Room = 6,
         Lobby = 7,
+        Exhibition = 8,
     }
 );
 
@@ -483,6 +484,8 @@ stable_code_enum!(
         // Writes apply from the next patch; an all-zero document reads as
         // unset and falls back to the defaults, as in the database editor.
         AutoPatch = 2,
+        // Server session only, reapplied by mods at server start.
+        SoloRank = 3,
     }
 );
 
@@ -558,6 +561,9 @@ stable_code_enum!(
         // Added at ABI level 6 (between-set feedback screen: scene-open
         // timeline + replay). Same tolerance rule: mods must skip unknown codes.
         SetFeedback = 14,
+        // Added at ABI level 13 (set MVP highlight replay shown right after a
+        // set ends, before the result screen). Same tolerance rule.
+        MvpHighlight = 15,
     }
 );
 

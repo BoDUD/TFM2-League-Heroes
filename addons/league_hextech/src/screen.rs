@@ -153,11 +153,12 @@ fn rect_of(ctx: &StableClient<'_>, path: &str) -> Option<Rect> {
     shown(ctx, path).then(|| ctx.ui_node_rect(path)).flatten().filter(|r| r.2 > 1.0 && r.3 > 1.0)
 }
 
-/// 认得出不是比赛画面的界面（经营主界面、阵容、入场、结算、休息室、庆典、颁奖、局间反馈）。
+/// 认得出不是比赛画面的界面（经营主界面、阵容、入场、结算、休息室、庆典、颁奖、局间反馈、赛后的 MVP 集锦：游戏 0.8.0 起）。
 pub fn off_match(scene: Option<ClientSceneKindV1>) -> bool {
     use ClientSceneKindV1::*;
     match scene {
-        Some(Main | Lineup | StadiumEntrance | MatchResult | LockerRoom | ChampionshipCelebration | AwardsCeremony | SetFeedback) => true,
+        Some(Main | Lineup | StadiumEntrance | MatchResult | LockerRoom | ChampionshipCelebration | AwardsCeremony | SetFeedback
+             | MvpHighlight) => true,
         Some(Match | InGame | Prologue | PrologueFirst | TutorialMorgad | TutorialSerpen | Tutorial5v5) | None => false,
     }
 }
@@ -837,10 +838,11 @@ mod tests {
             assert!(match_screen(true, Some(scene), true));
             assert!(!match_screen(true, Some(scene), false));
         }
-        for scene in [Main, Lineup, StadiumEntrance, MatchResult, LockerRoom, ChampionshipCelebration, AwardsCeremony, SetFeedback] {
+        for scene in [Main, Lineup, StadiumEntrance, MatchResult, LockerRoom, ChampionshipCelebration, AwardsCeremony, SetFeedback,
+                      MvpHighlight] {
             assert!(!match_screen(true, Some(scene), true), "{scene:?}");
         }
-        assert_eq!(ClientSceneKindV1::VARIANTS.len(), 15, "a new screen: is it a match? (off_match)");
+        assert_eq!(ClientSceneKindV1::VARIANTS.len(), 16, "a new screen: is it a match? (off_match)");
         assert!(!match_screen(false, Some(InGame), true));
     }
 

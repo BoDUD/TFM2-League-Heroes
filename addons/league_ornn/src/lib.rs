@@ -85,7 +85,8 @@ pub const P_MASTER_LV: usize = 9;
 pub const FORGE_EVERY: usize = 30;
 
 /// 装备的主属性（攻击、法强、护甲、生命、魔抗、攻速 %），游戏 0.6.4 的 `asset/base/setting/item_setting`（字典的键和
-/// 装备自己的 `key` 都列上：铁剑的两个不一样）。吸血、暴击、穿透、减伤、韧性、冷却这些副属性不放大。
+/// 装备自己的 `key` 都列上：铁剑的两个不一样），到 0.7.4 都是这些数。吸血、暴击、穿透、减伤、韧性、冷却这些副属性不放大。
+/// 游戏 0.8.0 起用 [`ITEMS_080`]（[`items`] 按游戏版本挑）。
 pub const ITEMS: [(&str, [i32; 6]); 31] = [
     ("iron_blade", [15, 0, 0, 0, 0, 0]),
     ("ironsword", [15, 0, 0, 0, 0, 0]),
@@ -119,6 +120,54 @@ pub const ITEMS: [(&str, [i32; 6]); 31] = [
     ("hourglass_of_eternity", [0, 0, 0, 500, 0, 0]),
     ("giants_horn_shard", [0, 0, 0, 800, 0, 0]),
 ];
+
+/// 游戏 0.8.0_beta1 的同一张表（2026-12-02，0.8.0 的 `item_setting`）：五件护甲也加生命（50 / 100 / 150 / 200 / 300），
+/// 四件斗篷的生命少了（100 / 150 / 200 / 300，以前 150 / 200 / 300 / 400），别的 22 件没变。
+pub const ITEMS_080: [(&str, [i32; 6]); 31] = [
+    ("iron_blade", [15, 0, 0, 0, 0, 0]),
+    ("ironsword", [15, 0, 0, 0, 0, 0]),
+    ("soldiers_longsword", [30, 0, 0, 0, 0, 0]),
+    ("ruinous_blade", [50, 0, 0, 0, 0, 0]),
+    ("conquerors_greatsword", [75, 0, 0, 0, 0, 0]),
+    ("warlords_final_judgement", [100, 0, 0, 0, 0, 0]),
+    ("dagger", [0, 0, 0, 0, 0, 10]),
+    ("wind_dagger", [0, 0, 0, 0, 0, 20]),
+    ("twin_stormblade", [0, 0, 0, 0, 0, 30]),
+    ("thunderclaw", [0, 0, 0, 0, 0, 45]),
+    ("storm_sovereign", [0, 0, 0, 0, 0, 60]),
+    ("steel_armor", [0, 0, 20, 50, 0, 0]),
+    ("gatekeepers_armor", [0, 0, 40, 100, 0, 0]),
+    ("black_knights_heavy_plate", [0, 0, 70, 150, 0, 0]),
+    ("eternal_iron_plate", [0, 0, 100, 200, 0, 0]),
+    ("impregnable_fortress", [0, 0, 130, 300, 0, 0]),
+    ("mystic_cloak", [0, 0, 0, 50, 30, 0]),
+    ("night_hood", [0, 0, 0, 100, 60, 0]),
+    ("dusk_raven", [0, 0, 0, 150, 100, 0]),
+    ("souls_edge", [0, 0, 0, 200, 150, 0]),
+    ("veil_of_annihilation", [0, 0, 0, 300, 200, 0]),
+    ("arcane_crystal", [0, 30, 0, 0, 0, 0]),
+    ("spirit_crystal", [0, 60, 0, 0, 0, 0]),
+    ("staff_of_rapture", [0, 100, 0, 0, 0, 0]),
+    ("angels_fang", [0, 150, 0, 0, 0, 0]),
+    ("prophet_of_the_abyss", [0, 200, 0, 0, 0, 0]),
+    ("vital_orb", [0, 0, 0, 100, 0, 0]),
+    ("hardened_heart", [0, 0, 0, 200, 0, 0]),
+    ("ring_of_reincarnation", [0, 0, 0, 300, 0, 0]),
+    ("hourglass_of_eternity", [0, 0, 0, 500, 0, 0]),
+    ("giants_horn_shard", [0, 0, 0, 800, 0, 0]),
+];
+
+/// 游戏是 0.8.0 或更新（[`register`] 按游戏版本记下）。
+static ITEMS_NEW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// 这个游戏版本的装备主属性表：0.8.0 起 [`ITEMS_080`]，以前 [`ITEMS`]。
+pub fn items() -> &'static [(&'static str, [i32; 6])] {
+    if ITEMS_NEW.load(std::sync::atomic::Ordering::Relaxed) {
+        &ITEMS_080
+    } else {
+        &ITEMS
+    }
+}
 
 /// 柱子的半径（单位半径另算）：英雄联盟的柱子差不多一个英雄那么粗。
 pub const PILLAR_R: f64 = 7_000.0;
@@ -399,7 +448,7 @@ pub fn shatter_damage(max_hp: usize) -> usize {
 pub fn item_stats<S: AsRef<str>>(keys: &[S]) -> [i32; 6] {
     let mut sum = [0; 6];
     for k in keys {
-        if let Some((_, s)) = ITEMS.iter().find(|(name, _)| *name == k.as_ref()) {
+        if let Some((_, s)) = items().iter().find(|(name, _)| *name == k.as_ref()) {
             for i in 0..6 {
                 sum[i] += s[i];
             }
@@ -1036,6 +1085,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     close_log();
     let _ = std::fs::rename(&*LOG_PATH, LOG_PATH.with_extension("prev.log"));
     let v = host.game_version();
+    ITEMS_NEW.store((v.major, v.minor) >= (0, 8), std::sync::atomic::Ordering::Relaxed);
     wlog(format!(
         "=== {ID} v{VERSION} (Ornn: a real magma pillar, quakes on pillars and walls, Brittle per champion, the combos) loaded: game {}.{}.{} abi {} log={} ===",
         v.major,
@@ -1185,6 +1235,10 @@ mod tests {
         // both spellings of the iron sword
         assert_eq!(item_stats(&["ironsword"]), item_stats(&["iron_blade"]));
         assert_eq!(ITEMS.len(), 31);
+        // 0.8.0 的表：同样的 31 件、同样的顺序，只有 9 件的生命不一样
+        assert!(ITEMS.iter().zip(ITEMS_080.iter()).all(|(a, b)| a.0 == b.0));
+        assert_eq!(ITEMS.iter().zip(ITEMS_080.iter()).filter(|(a, b)| a.1 != b.1).count(), 9);
+        assert!(ITEMS.iter().zip(ITEMS_080.iter()).all(|(a, b)| a.1[..3] == b.1[..3] && a.1[4..] == b.1[4..]));
         // every one of the game's tier 4 / 5 items is in the table
         assert!(forge::BASE_LEGENDARY.iter().all(|k| ITEMS.iter().any(|(n, _)| n == k)));
     }

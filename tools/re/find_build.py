@@ -15,7 +15,8 @@ of its call sites - and finds every place again in the new EXE, the way 0.6.4 wa
    lookup (the call, then the two size asks at the old distances, the same bytes); the sheet lookup is the other
    candidate that function calls;
 3. the body draw: the caller of that frame lookup holding the four size asks of the old body draw at the old
-   spacing; the entity render: the caller of the body draw that reads `movss xmm, [reg+0x1b4]` right after;
+   spacing (0.8.0: each within NEAR bytes); the entity render: the caller of the body draw that reads the
+   scale right after (`movss xmm, [reg+0x1b4]`; 0.8.0's layout +0x274, display_layout);
    grow_one of the draw commands: called by the body draw, `mov qword [rsp+0x28], 0xd0` inside;
 4. the display handler: the old handler's 48-byte head; its slot: the .rdata qword pointing at it;
 5. the UI drawers (encyclopedia, pick slot, BP grid, pick moment, scoreboard portraits): every caller of the anim
@@ -26,7 +27,7 @@ of its call sites - and finds every place again in the new EXE, the way 0.6.4 wa
    node's setter and the UV setter (whichever the encyclopedia and the pick slot call); 7. the view node draw
    (src/view.rs effect_detour) among the body draw's callees;
 8. the hooks' assumptions asserted on the new EXE (the 12-byte prologue the hooks replace, the slot pointing at
-   the handler, the 0x1b4 scale read, 0xd0-byte commands).
+   the handler, the scale read, 0xd0-byte commands).
 
 0.6.5 -> 0.7.0 (2026-10-28) was the first update built by another compiler: no lookup head in common (step 1 then takes
 the lookups by their shape), the body draw's size asks through other registers (step 3 by their spacing alone), the
@@ -236,6 +237,32 @@ def shaped_lookups(e, hashes):
     return out
 
 
+# how far each of the body draw's size asks may sit from where the old spacing puts it (0.8.0_beta1: one byte)
+NEAR = 3
+# the entity's draw scale in each display layout (game_places/src/hook.rs SCALE)
+SCALE_AT = {"0.7": 0x1B4, "0.8.0": 0x274}
+
+
+def display_layout(e, f):
+    """The display handler's layout (game_places/src/hook.rs layout_of): `cmp qword [r8+items], 0` and the entry size
+    of `imul r, r, size` followed by a `-size` displacement (the key compare). 0.8.0: +0x190 / 0x298; 0.7: +0x150 /
+    0x1d0, or neither found."""
+    code = e.read(f, 0x200)
+    items = elem = None
+    for i in range(len(code) - 8):
+        if items is None and code[i:i + 3] == bytes([0x49, 0x83, 0xB8]) and code[i + 7] == 0:
+            items = struct.unpack_from("<I", code, i + 3)[0]
+        if elem is None and 0x48 <= code[i] <= 0x4F and code[i + 1] == 0x69 and code[i + 2] >> 6 == 3:
+            imm = struct.unpack_from("<I", code, i + 3)[0]
+            if 0 < imm < 0x10000 and struct.pack("<i", -imm) in code[i + 7:i + 7 + 20]:
+                elem = imm
+    if (items, elem) == (0x190, 0x298):
+        return "0.8.0"
+    if items in (0x150, None) and elem in (0x1D0, None):
+        return "0.7"
+    sys.exit(f"the display handler {f:#x}: unknown layout (items +{items}, entries of {elem} bytes)")
+
+
 def is_call_reg(e, rva):
     """`call r64` (ff d0..d7 but d4, or 41 ff d0..d7) at `rva`: a size ask through a register holding a vtable entry."""
     b = e.read(rva, 3) or b""
@@ -372,22 +399,51 @@ def search(e, b, forced=None):
         # 0.7.0: the same spacing, other registers (call r13 -> call r15)
         for c in e.calls_to(frame_fn[0]):
             f = e.func_of(c)
-            bodies += [(f[0], p) for p in range(f[0], f[1] - offs[-1]) if all(is_call_reg(e, p + o) for o in offs)]
-        notes.append("the body draw's size asks matched by their spacing alone (their registers changed)")
-    body, body_ask0 = one("the body draw (four size asks at the old spacing)", sorted(set(bodies)))
+            bodies += [(f[0], [p + o for o in offs]) for p in range(f[0], f[1] - offs[-1])
+                       if all(is_call_reg(e, p + o) for o in offs)]
+        if bodies:
+            notes.append("the body draw's size asks matched by their spacing alone (their registers changed)")
+        else:
+            # 0.8.0_beta1: the third and fourth ask one byte further on (0/31/52/66 against 0.7.4's 0/31/51/65): each ask
+            # within NEAR bytes of where the spacing puts it
+            for c in e.calls_to(frame_fn[0]):
+                f = e.func_of(c)
+                for p in range(f[0], f[1] - offs[-1]):
+                    if not is_call_reg(e, p):
+                        continue
+                    at = [p]
+                    for o in offs[1:]:
+                        # (the `ff d6` inside a `41 ff d6` is no call of its own)
+                        near = [q for q in range(p + o - NEAR, p + o + NEAR + 1) if q > at[-1] and is_call_reg(e, q)
+                                and not (e.read(q - 1, 1) == b"\x41" and is_call_reg(e, q - 1))]
+                        if len(near) != 1:
+                            break
+                        at.append(near[0])
+                    if len(at) == len(offs):
+                        bodies.append((f[0], at))
+            notes.append(f"the body draw's size asks matched by their spacing within {NEAR} bytes each "
+                         f"({[[a - b[1][0] for a in b[1]] for b in bodies]} against {offs})")
+    else:
+        bodies = [(f, [p + o for o in offs]) for f, p in bodies]
+    body, body_asks = one("the body draw (four size asks at the old spacing)",
+                          sorted({(f, tuple(a)) for f, a in bodies}))
     found["body_draw"] = body
-    battle_asks += [body_ask0 + o for o in offs]
-    # the entity render: the caller of the body draw that reads its scale, [reg+0x1b4] (0.7.0: [r12+0x1b4], a SIB form),
-    # soon after - not a local of its frame
+    battle_asks += list(body_asks)
+    # the entity render: the caller of the body draw that reads its scale soon after - not a local of its frame. The
+    # scale's offset is the layout's: +0x1b4 to 0.7.4 (0.7.0: [r12+0x1b4], a SIB form), +0x274 from 0.8.0 (the display
+    # handler's table tells the two apart: display_layout)
+    layout = display_layout(e, one("the display handler", e.find(wildcard(sig[b["display_fn"]], b["display_fn"]))))
+    scale = SCALE_AT[layout]
     renders = []
     for c in e.calls_to(body):
         for i in e.md.disasm(e.read(c, 0x200), c):
-            if i.mnemonic == "movss" and i.operands[1].type == X86.X86_OP_MEM and i.operands[1].mem.disp == 0x1B4 \
-                    and i.operands[1].mem.base not in (X86.X86_REG_RSP, X86.X86_REG_RBP, X86.X86_REG_RIP):
+            if i.mnemonic == "movss" and i.operands[1].type == X86.X86_OP_MEM and i.operands[1].mem.disp == scale                     and i.operands[1].mem.base not in (X86.X86_REG_RSP, X86.X86_REG_RBP, X86.X86_REG_RIP):
                 renders.append((c, i.address))
                 break
-    found["render_call"], found["render_scale"] = one("the entity render (movss [reg+0x1b4] after the body draw)",
+    found["render_call"], found["render_scale"] = one(f"the entity render (movss [reg+{scale:#x}] after the body draw)",
                                                        renders)
+    found["layout"] = layout
+    notes.append(f"display layout {layout} (scale at +{scale:#x})")
     # the scale and restore commands it wraps the body draw's commands in: their tags are the first two niche values it
     # writes after that read (0.6.5: 0x8000000000000011 / ...12; 0.7.0 ...12 / ...13 - a variant was added before them)
     tags = []
@@ -526,17 +582,71 @@ def search(e, b, forced=None):
         called = {i.operands[0].imm for i in e.md.disasm(e.read(body, e.func_of(body)[1] - body), body)
                   if i.mnemonic == "call" and i.operands[0].type == X86.X86_OP_IMM}
         eff = [f for f in e.find(wildcard(sig[b["effect_draw"]], b["effect_draw"])) if f in called]
+    if not eff and b.get("effect_draw") in sig:
+        # 0.8.0_beta1: the same head but for its stack size (sub rsp 0x358 -> 0x348): a callee of the body draw with the
+        # listed head, `sub rsp`'s imm32 wildcarded, that looks the anim table and the sheet up, writes a sprite command
+        # and is called from outside the body draw too (the world's effects)
+        head = bytearray(wildcard(sig[b["effect_draw"]], b["effect_draw"]))
+        loose = sig[b["effect_draw"]][:15]
+        for f in sorted(called):
+            code = e.read(f, 24) or b""
+            if code[:15] != loose or code[19:24] != sig[b["effect_draw"]][19:24]:
+                continue
+            fn = e.func_of(f)
+            if not fn or fn[0] != f:
+                continue
+            ts = [i.operands[0].imm for i in e.md.disasm(e.read(f, fn[1] - f), f)
+                  if i.mnemonic == "call" and i.operands[0].type == X86.X86_OP_IMM]
+            sprite = struct.pack("<Q", 0x8000000000000003) in e.read(f, fn[1] - f)
+            outside = [c for c in e.calls_to(f) if e.func_of(c)[0] != body]
+            if found["anim"] in ts and found["sheet"] in ts and sprite and outside:
+                eff.append(f)
+        del head
+        if len(eff) == 1:
+            notes.append(f"the view node draw found by its head without the stack size: {eff[0]:#x}")
     found["effect_draw"] = eff[0] if len(eff) == 1 else 0
     if not found["effect_draw"]:
         notes.append(f"the view node draw: {len(eff)} candidates called by the body draw - effect_draw 0 (not hooked)")
     # 8. the Animated and ThreePhase projectiles' renders (src/view.rs proj_detour): by the listed 128-byte heads, each
-    # its own function's; else not known (0: the effect sheets with projectile pictures stay at 1x)
+    # its own function's; else (0.8.0_beta1: another stack size, the list's field +0x180 -> +0x1c0, other registers) the
+    # function closest to the listed head, instruction by instruction, among those with the same pushes that look the
+    # anim table and the sheet up once each - only when it is clearly the closest (CONFIRM BY EYE: the score is printed);
+    # else not known (0: the effect sheets with projectile pictures stay at 1x)
     for k, what in (("proj_render", "the Animated projectiles' render"), ("proj_render3", "the ThreePhase projectiles' render")):
         hits = [f for f in e.find(wildcard(sig[b[k]], b[k])) if e.read(f, 12) == PROLOGUE] if b.get(k) in sig else []
+        if not hits and b.get(k) in sig:
+            near = closest_head(e, sig[b[k]], b[k], found)
+            if near:
+                hits = [near[0]]
+                notes.append(f"{what} found by its head's likeness (CONFIRM BY EYE): {near[0]:#x} score {near[1]:.2f}, "
+                             f"next best {near[2]:.2f}")
         found[k] = hits[0] if len(hits) == 1 else 0
         if not found[k]:
             notes.append(f"{what}: {len(hits)} candidates - {k} 0 (not hooked)")
     return found, notes, ui_rows
+
+
+def closest_head(e, old, old_rva, found):
+    """The function whose head is most like `old` (instruction texts, difflib), among those starting with the same 8
+    pushes and `sub rsp` that call the anim lookup and the sheet lookup once each: (rva, score, next best score) when the
+    best scores 0.6 or more and leads the next by 0.1, else None."""
+    import difflib
+    want = [f"{i.mnemonic} {i.op_str}" for i in e.md.disasm(old, old_rva)]
+    scored = []
+    for f in e.find(re.escape(old[:15])):
+        fn = e.func_of(f)
+        if not fn or fn[0] != f:
+            continue
+        ts = [i.operands[0].imm for i in e.md.disasm(e.read(f, fn[1] - f), f)
+              if i.mnemonic == "call" and i.operands[0].type == X86.X86_OP_IMM]
+        if ts.count(found["anim"]) != 1 or ts.count(found["sheet"]) != 1:
+            continue
+        got = [f"{i.mnemonic} {i.op_str}" for i in e.md.disasm(e.read(f, len(old)), f)]
+        scored.append((difflib.SequenceMatcher(None, want, got).ratio(), f))
+    scored.sort(reverse=True)
+    if scored and scored[0][0] >= 0.6 and (len(scored) == 1 or scored[0][0] - scored[1][0] >= 0.1):
+        return scored[0][1], scored[0][0], scored[1][0] if len(scored) > 1 else 0.0
+    return None
 
 
 def check(e, f):
@@ -595,7 +705,7 @@ def rust(e, f):
                     ("proj_render3", "the ThreePhase projectiles' render")):
         if f[k]:
             out += [f"    // {what}", f"    ({f[k]:#x}, &[\n{hexes(e.read(f[k], 128))}\n    ]),"]
-    out += ["    // the entity render's call of the body draw, its read of the scale (+0x1b4 round the body draw's commands)",
+    out += [f"    // the entity render's call of the body draw, its read of the scale (+{SCALE_AT[f['layout']]:#x} round the body draw's commands)",
             "    // and the tags of the scale / restore commands it wraps them in",
             f"    {at(f['render_call'])},", f"    {at(f['render_scale'])},",
             f"    {at(f['cmd_tags'][0][0])}, {at(f['cmd_tags'][1][0])},",

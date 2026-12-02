@@ -148,121 +148,8 @@ pub fn carried(input: &InputTargetV1) -> Option<(usize, usize)> {
 // ---------------------------------------------------------------------------
 // 缩短阵亡玩家的复活时间：读游戏两个接口的机器码找到内存位置，核对过才写，写完读回核对（阿克尚附加包的做法）
 // ---------------------------------------------------------------------------
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct LifeLayout {
-    getp: usize,
-    tag: usize,
-    val: usize,
-}
-
-#[derive(Default)]
-struct Scan {
-    getp: Option<usize>,
-    tag_cmp: Option<usize>,
-    val: Option<usize>,
-    tag_movzx: Option<usize>,
-    dec_rdx: bool,
-    load_data: bool,
-    load_vt: bool,
-}
-
-fn modrm_disp(code: &[u8], at: usize) -> Option<(u8, usize, usize)> {
-    let m = *code.get(at)?;
-    let (md, reg, rm) = (m >> 6, (m >> 3) & 7, m & 7);
-    if rm == 4 {
-        return None;
-    }
-    match md {
-        1 => Some((reg, *code.get(at + 1)? as i8 as isize as usize, 2)),
-        2 => {
-            let b = code.get(at + 1..at + 5)?;
-            Some((reg, i32::from_le_bytes([b[0], b[1], b[2], b[3]]) as isize as usize, 5))
-        }
-        _ => None,
-    }
-}
-
-fn scan(code: &[u8]) -> Scan {
-    let mut s = Scan::default();
-    let mut i = 0;
-    while i + 3 < code.len() {
-        let rex = (0x40..=0x4f).contains(&code[i]);
-        let (w, op) = if rex { (code[i] & 8 != 0, i + 1) } else { (false, i) };
-        let b = code[op];
-        if rex && code[i] == 0x48 && b == 0xff && code.get(op + 1) == Some(&0xca) {
-            s.dec_rdx = true;
-        }
-        if w && b == 0x8b {
-            if let Some(&m) = code.get(op + 1) {
-                if m >> 6 == 0 && m & 7 == 1 {
-                    s.load_data = true;
-                }
-                if m >> 6 == 1 && m & 7 == 1 && code.get(op + 2) == Some(&8) {
-                    s.load_vt = true;
-                }
-            }
-        }
-        if b == 0xff {
-            if let Some((2, disp, _)) = modrm_disp(code, op + 1) {
-                s.getp.get_or_insert(disp);
-            }
-        }
-        if b == 0x80 && s.tag_cmp.is_none() {
-            if let Some((7, disp, n)) = modrm_disp(code, op + 1) {
-                let imm = op + 1 + n;
-                if code.get(imm) == Some(&0) && code.get(imm + 1) == Some(&0x74) {
-                    let target = imm + 3 + code[imm + 2] as usize;
-                    if let Some(&r) = code.get(target) {
-                        if (0x48..=0x4f).contains(&r) && code.get(target + 1) == Some(&0x8b) {
-                            if let Some((_, v, _)) = modrm_disp(code, target + 2) {
-                                s.tag_cmp = Some(disp);
-                                s.val = Some(v);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        if b == 0x0f && code.get(op + 1) == Some(&0xb6) && s.tag_movzx.is_none() {
-            if let Some((_, disp, _)) = modrm_disp(code, op + 2) {
-                s.tag_movzx = Some(disp);
-            }
-        }
-        i += 1;
-    }
-    s
-}
-
-fn decode(respawn_time: &[u8], is_alive: &[u8]) -> Option<LifeLayout> {
-    let a = scan(respawn_time);
-    let b = scan(is_alive);
-    let (getp, tag, val) = (a.getp?, a.tag_cmp?, a.val?);
-    let ok = a.dec_rdx
-        && a.load_data
-        && a.load_vt
-        && b.dec_rdx
-        && b.getp == Some(getp)
-        && b.tag_movzx == Some(tag)
-        && val == tag + 8
-        && getp % 8 == 0
-        && getp < 0x800
-        && tag < 0x10000;
-    ok.then_some(LifeLayout { getp, tag, val })
-}
-
-unsafe fn follow(mut f: *const u8) -> *const u8 {
-    for _ in 0..3 {
-        match *f {
-            0xe9 => {
-                let r = i32::from_le_bytes(std::ptr::read_unaligned(f.add(1) as *const [u8; 4]));
-                f = f.offset(5 + r as isize);
-            }
-            0xeb => f = f.offset(2 + *(f.add(1) as *const i8) as isize),
-            _ => break,
-        }
-    }
-    f
-}
+// 布局的解码在 game_places::life（0.7 以前和 0.8.0 起的两种写法都认，阿克尚、卡尔萨斯、这里共用）。
+use game_places::life::LifeLayout;
 
 static LAYOUT: Mutex<Option<(usize, usize, Option<LifeLayout>)>> = Mutex::new(None);
 const _: () = assert!(std::mem::size_of::<StableSim<'static>>() == std::mem::size_of::<*mut SimCtxV1>());
@@ -288,10 +175,7 @@ fn layout(sim: &StableSim<'_>) -> Option<LifeLayout> {
             return l;
         }
     }
-    let l = unsafe {
-        let (frt, fal) = (follow(rt as *const u8), follow(al as *const u8));
-        decode(std::slice::from_raw_parts(frt, 0x60), std::slice::from_raw_parts(fal, 0x60))
-    };
+    let l = unsafe { game_places::life::decode_at(rt, al) };
     *cache = Some((rt, al, l));
     l
 }

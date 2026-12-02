@@ -183,12 +183,13 @@ fn name(ctx: &StableClient<'_>, id: &str) -> String {
 
 const FONT: &str = "asset/base/font/set/regular";
 
-/// 认得出**不是**比赛画面的界面：经营主界面、阵容、入场、结算、休息室、夺冠庆典、颁奖、局间反馈（照 league_dragons 0.3.11 的
+/// 认得出**不是**比赛画面的界面：经营主界面、阵容、入场、结算、休息室、夺冠庆典、颁奖、局间反馈、赛后的 MVP 集锦（游戏 0.8.0 起；照 league_dragons 0.3.11 的
 /// `off_match`）。游戏没说的（读不到、这份接口还不认识的新界面）不算，由比赛时钟的标签说了算。
 pub fn off_match(scene: Option<ClientSceneKindV1>) -> bool {
     use ClientSceneKindV1::*;
     match scene {
-        Some(Main | Lineup | StadiumEntrance | MatchResult | LockerRoom | ChampionshipCelebration | AwardsCeremony | SetFeedback) => true,
+        Some(Main | Lineup | StadiumEntrance | MatchResult | LockerRoom | ChampionshipCelebration | AwardsCeremony | SetFeedback
+             | MvpHighlight) => true,
         Some(Match | InGame | Prologue | PrologueFirst | TutorialMorgad | TutorialSerpen | Tutorial5v5) | None => false,
     }
 }
@@ -342,13 +343,14 @@ mod tests {
             assert!(!match_screen(true, Some(scene), false), "{scene:?} 没有时钟（禁选画面、全屏的面板）");
         }
         // 回到经营界面时标签可能还读得到（跳过比赛、中途退出观战）：一律不算
-        for scene in [Main, Lineup, StadiumEntrance, MatchResult, LockerRoom, ChampionshipCelebration, AwardsCeremony, SetFeedback] {
+        for scene in [Main, Lineup, StadiumEntrance, MatchResult, LockerRoom, ChampionshipCelebration, AwardsCeremony, SetFeedback,
+                      MvpHighlight] {
             assert!(off_match(Some(scene)), "{scene:?}");
             assert!(!match_screen(true, Some(scene), true), "{scene:?} 标签还在");
             assert!(!match_screen(true, Some(scene), false), "{scene:?}");
         }
         // 游戏说得出的界面都分好了：接口多了新界面要来这里决定算不算比赛
-        assert_eq!(ClientSceneKindV1::VARIANTS.len(), 15, "新界面：是不是比赛？（off_match）");
+        assert_eq!(ClientSceneKindV1::VARIANTS.len(), 16, "新界面：是不是比赛？（off_match）");
         // 接口还叫不出名字的界面：看时钟标签
         assert!(match_screen(true, None, true));
         assert!(!match_screen(true, None, false));

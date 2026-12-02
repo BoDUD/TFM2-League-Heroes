@@ -33,9 +33,8 @@ const PREFIX: &str = "a_";
 
 /// 队友头上小猫的 buff：`league_yuumi_w_ride` 或按他的头高抬过的副本（`_u4`、`_d2`，lib.rs 的 ride_buff）。
 pub const RIDE_PREFIX: &str = "league_yuumi_w_ride";
-/// 显示实体的位置（游戏像素）：x 在 +0x17c，y 在 +0x180（league.dll view.rs 的 POS_X / POS_Y）。
-const POS_X: usize = 0x17c;
-const POS_Y: usize = 0x180;
+// 显示实体的位置（游戏像素）：game_places::hook 的 POS_X / POS_Y（0.7 是 +0x17c / +0x180，0.8.0 是 +0x23c / +0x240）。
+use game_places::hook::{POS_X, POS_Y};
 /// 附身时她的位置比队友的高这么多游戏像素：她的选手名画在队友的选手名上方，不叠在一起。
 pub const LABEL_LIFT: f32 = 12.0;
 
