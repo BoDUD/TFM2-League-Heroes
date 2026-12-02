@@ -541,7 +541,7 @@
                                     },
                                     "effect_none": {
                                       "type": "RandomTarget",
-                                      "range": 20000,
+                                      "range": 28000,
                                       "casting_target": "EnemyChampion",
                                       "from_projectile": false,
                                       "effects": [
@@ -1228,9 +1228,9 @@
     "cooltime": 60,
     "start_timing": 1,
     "cancelable": false,
-    "range": 20000,
+    "range": 28000,
     "casting_type": "Targeting",
-    "casting_target": "EnemyWithoutTower",
+    "casting_target": "EnemyChampion",
     "attack_type": "Skill",
     "effect": {
       "type": "Combine",
@@ -1408,7 +1408,7 @@
                               "name": "league_singed_e_grab",
                               "speed": 40000,
                               "y_offset": 0,
-                              "applied_target": "EnemyWithoutTower",
+                              "applied_target": "EnemyChampion",
                               "applied_effects": [
                                 {
                                   "casting_type": "Targeting",
@@ -2356,7 +2356,7 @@
                                     },
                                     "effect_none": {
                                       "type": "RandomTarget",
-                                      "range": 20000,
+                                      "range": 28000,
                                       "casting_target": "EnemyChampion",
                                       "from_projectile": false,
                                       "effects": [

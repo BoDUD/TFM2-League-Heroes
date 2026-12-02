@@ -20,6 +20,7 @@
 //! 日志：`%APPDATA%\TeamSamoyed\TeamfightManager2\data\league_singed.log`，每次启动游戏重写，上一次的留在 .prev.log：
 //! `FLING`（从哪摔到哪、有没有墙）、`ROOT`（落进胶里）、`MISS`（没落进胶里），限了条数。
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fs::OpenOptions;
 use std::io::Write;
@@ -246,10 +247,21 @@ pub fn current(grids: &[Grid], champions: &[Pt]) -> Option<usize> {
 
 /// 从 `at` 沿 `dir` 飞 `reach`（身体半径 `body`）：`Some(飞多远)` 路上撞墙（落在墙边），`None` 一路没墙。
 /// 碰的是真墙（[`Grid::is_rock`]）；峡谷上落点在英雄中心站不住的那一圈里，就沿来路退到圈外。
+/// 若起飞点本身已经擦进地图边界外或墙格里（`grid.is_rock(at)` 为真），往空地方向摔时先越过起始这段墙，进入空地后再查前方有没有真墙；
+/// 整段都没进过空地（往墙里 / 地图外摔）才返回 `Some(0.0)`。
 pub fn wall_travel(grid: &Grid, at: Pt, dir: Pt, reach: f64, body: f64) -> Option<f64> {
+    let mut exited_rock = !grid.is_rock(at.0, at.1);
     let mut s = STEP;
     while s <= reach + body + 0.5 {
-        if grid.is_rock(at.0 + dir.0 * s, at.1 + dir.1 * s) {
+        let in_rock = grid.is_rock(at.0 + dir.0 * s, at.1 + dir.1 * s);
+        if !exited_rock {
+            if !in_rock && s <= reach + 0.5 {
+                exited_rock = true;
+            }
+            s += STEP;
+            continue;
+        }
+        if in_rock {
             let mut len = (s - body - WALL_GAP).max(0.0);
             if grid.rock.is_some() {
                 while len > 0.0 && grid.is_wall(at.0 + dir.0 * len, at.1 + dir.1 * len) {
@@ -259,6 +271,9 @@ pub fn wall_travel(grid: &Grid, at: Pt, dir: Pt, reach: f64, body: f64) -> Optio
             return Some(len);
         }
         s += STEP;
+    }
+    if !exited_rock {
+        return Some(0.0);
     }
     None
 }
@@ -363,6 +378,46 @@ fn clamp_u(v: f64) -> u64 {
     v.round().max(0.0) as u64
 }
 
+// ===================== 飞行状态（按线程隔离，避免 InputTarget::Target 丢弃坐标） =====================
+
+#[derive(Clone, Copy, Debug)]
+struct Flight {
+    caster: usize,
+    start_tick: usize,
+    end: Pt,
+    step: f64,
+}
+
+thread_local! {
+    /// 每个模拟线程（presim / view / replay 各自独立线程）当前正在空中的目标落点与步长。
+    /// 宿主 `queue_effect` 传递 `InputTargetKindV1::Target` 时只保留 `target_id`、`x/y/dir_x/dir_y` 会清零，
+    /// 因此不再借用 `InputTargetV1` 夹带起终点坐标和最后一次落地标记。
+    static FLIGHTS: RefCell<HashMap<usize, Flight>> = RefCell::new(HashMap::new());
+}
+
+fn record_flight(target: usize, caster: usize, now: usize, end: Pt, step: f64) {
+    FLIGHTS.with(|cell| {
+        let mut map = cell.borrow_mut();
+        map.retain(|_, f| now >= f.start_tick && now <= f.start_tick + E_FLY + 16);
+        map.insert(target, Flight { caster, start_tick: now, end, step });
+    });
+}
+
+fn lookup_flight(target: usize, caster: usize, now: usize) -> Option<Flight> {
+    FLIGHTS.with(|cell| {
+        cell.borrow()
+            .get(&target)
+            .copied()
+            .filter(|f| f.caster == caster && now >= f.start_tick && now <= f.start_tick + E_FLY + 4)
+    })
+}
+
+fn clear_flight(target: usize) {
+    FLIGHTS.with(|cell| {
+        cell.borrow_mut().remove(&target);
+    });
+}
+
 // ===================== 原生效果 =====================
 
 /// 过肩摔抓住目标（主包 E 的 `e_grab` 那一 tick）：一段强制位移把它从他身上带到身后，排好每 tick 的飞行和落地后的查看。
@@ -394,22 +449,18 @@ fn fling(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
     }
     sim.entity_remove_buff(target, &n("e_air"));
     sim.add_buff(target, &BuffV1::timed(&n("e_air"), LAND_AT[LAND_AT.len() - 1] + 2));
-    // each step carries the landing (x, y) and the take-off (dir_x, dir_y): the step length is the whole flight / E_FLY
-    let step = InputTargetV1 {
-        kind: InputTargetKindV1::Target.code(),
-        target_id: target,
-        dir_x: at.0.round() as i64,
-        dir_y: at.1.round() as i64,
-        x: clamp_u(end.0),
-        y: clamp_u(end.1),
-    };
-    for k in 1..=E_FLY {
-        queue(sim, "fly", me, step, k);
+    let on = InputTargetV1::target(target);
+    if push.is_some() {
+        record_flight(target, me, sim.tick(), end, dist(at, end) / E_FLY as f64);
+        for k in 1..=E_FLY {
+            queue(sim, "fly", me, on, k);
+        }
+    } else {
+        clear_flight(target);
     }
     for (i, &k) in LAND_AT.iter().enumerate() {
-        let mut look = InputTargetV1::target(target);
-        look.dir_x = (i + 1 == LAND_AT.len()) as i64;   // 1 = the last look
-        queue(sim, "land", me, look, k);
+        let stage = if i + 1 == LAND_AT.len() { "land_last" } else { "land" };
+        queue(sim, stage, me, on, k);
     }
     if let Some(k) = counted("fling") {
         let why = if wall.is_some() { format!("a wall after {len:.0}") } else { format!("{len:.0}, no wall") };
@@ -424,38 +475,44 @@ fn fling(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
 fn fly(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
     let target = input.target_id;
     if !has_buff(sim, target, &n("e_air")) {
+        clear_flight(target);
         return;
     }
     let Some(cur) = sim.get_entity(target).filter(|e| e.is_alive() && e.is_targetable()).map(|e| (e.pos().0 as f64, e.pos().1 as f64))
     else {
+        clear_flight(target);
         return;
     };
     sim.entity_remove_buff(target, &n("w_slow"));
     if force_moved(sim, target) {
         return;
     }
-    let start = (input.dir_x as f64, input.dir_y as f64);
-    let end = (input.x as f64, input.y as f64);
-    let step = dist(start, end) / E_FLY as f64;
-    if !own_step_needed(cur, end, step) {
+    let Some(flight) = lookup_flight(target, me, sim.tick()) else {
+        return;
+    };
+    if !own_step_needed(cur, flight.end, flight.step) {
         return;
     }
-    let to = fly_step(cur, end, step);
+    let to = fly_step(cur, flight.end, flight.step);
     sim.entity_set_pos(target, clamp_u(to.0), clamp_u(to.1));
     if let Some(k) = counted("own_step") {
         wlog(format!("{} FLY #{target}: no forced move on it at {}, {:.0} short - stepped to {} itself #{k}", head(sim, me),
-                     pt(cur), dist(cur, end), pt(to)));
+                     pt(cur), dist(cur, flight.end), pt(to)));
     }
 }
 
 /// 落地后看一眼：身上有粘胶的减速就是落在胶里——禁锢。
-fn land(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
+fn land_inner(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1, is_last: bool) {
     let target = input.target_id;
     if !has_buff(sim, target, &n("e_air")) || !sim.get_entity(target).is_some_and(|e| e.is_alive()) {
+        if is_last {
+            clear_flight(target);
+        }
         return;
     }
     if has_buff(sim, target, &n("w_slow")) {
         sim.entity_remove_buff(target, &n("e_air"));
+        clear_flight(target);
         if cc_immune(sim, target) {
             return;
         }
@@ -467,12 +524,21 @@ fn land(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
             wlog(format!("{} ROOT #{target}: landed in the glue at {} - rooted {E_ROOT} ticks #{k}", head(sim, me),
                          pos(sim, target).map_or("?".into(), pt)));
         }
-    } else if input.dir_x == 1 {
+    } else if is_last {
         sim.entity_remove_buff(target, &n("e_air"));
+        clear_flight(target);
         if let Some(k) = counted("miss") {
             wlog(format!("{} MISS #{target}: landed at {}, no glue #{k}", head(sim, me), pos(sim, target).map_or("?".into(), pt)));
         }
     }
+}
+
+fn land(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
+    land_inner(sim, me, input, false);
+}
+
+fn land_last(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
+    land_inner(sim, me, input, true);
 }
 
 struct Step(fn(&mut StableSim<'_>, usize, InputTargetV1));
@@ -500,6 +566,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     module.add_native_effect(format!("{ID}:fling"), Step(fling));
     module.add_native_effect(format!("{ID}:fly"), Step(fly));
     module.add_native_effect(format!("{ID}:land"), Step(land));
+    module.add_native_effect(format!("{ID}:land_last"), Step(land_last));
     host.log(LogLevel::Info, "league_singed loaded (Fling over his shoulder, rooted in the glue).");
 }
 
@@ -694,6 +761,34 @@ mod tests {
     }
 
     #[test]
+    fn wall_travel_allows_flinging_inward_from_map_border() {
+        let g = &Grid::builtin()[0];
+        let body = 6_000.0;
+        // Target standing slightly past MOBA_BOUNDS.3 (932_000), flung inward toward open lane: should NOT stop at 0!
+        let at = (703_624.0, 941_385.0);
+        let him = (680_482.0, 906_003.0);
+        let (dir, reach) = throw_line(him, at, E_BEHIND as f64, (0.0, -1.0));
+        assert_eq!(wall_travel(g, at, dir, reach, body), None);
+        // Same spot flung outward further past the map edge: still stopped at 0.
+        assert_eq!(wall_travel(g, at, (0.0, 1.0), reach, body), Some(0.0));
+    }
+
+    #[test]
+    fn flight_state_roundtrips_and_expires() {
+        clear_flight(42);
+        record_flight(42, 7, 1000, (123_456.0, 654_321.0), 4000.0);
+        let f = lookup_flight(42, 7, 1010).expect("active flight");
+        assert_eq!(f.end, (123_456.0, 654_321.0));
+        assert_eq!(f.step, 4000.0);
+        // Wrong caster or stale / rewound tick (new match) returns None.
+        assert!(lookup_flight(42, 8, 1010).is_none());
+        assert!(lookup_flight(42, 7, 999).is_none());
+        assert!(lookup_flight(42, 7, 1030).is_none());
+        clear_flight(42);
+        assert!(lookup_flight(42, 7, 1010).is_none());
+    }
+
+    #[test]
     fn the_copy_uses_the_native_and_the_numbers() {
         let copy = include_str!("../override/league_singed.data_champion");
         assert!(copy.contains("league_singed:fling"), "the copy never uses league_singed:fling");
@@ -701,5 +796,7 @@ mod tests {
         assert!(!copy.contains("\"type\": \"Bind\""), "the copy still roots in data");
         assert!(copy.contains("\"name\": \"league_singed_w_slow\""), "the glue's slow is not league_singed_w_slow");
         assert!(copy.contains(&format!("\"period\": {W_P},")), "the glue's period is not {W_P}");
+        assert!(copy.contains("\"range\": 28000,"), "Fling range is not 28000");
+        assert!(!copy.contains("\"casting_target\": \"EnemyWithoutTower\""), "Fling still targets minions");
     }
 }

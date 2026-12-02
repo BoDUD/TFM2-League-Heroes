@@ -15,7 +15,7 @@ idle). Flags die with him: a respawned Singed has E and W ready.
           (the zones start from a 1-unit anchor's end_effects, y_offset 5000 or it falls for 5000 ticks).
           An enemy champion within p_near (passing him) gives him p_ms% move speed for p_t ticks, once every p_gap.
   attack  A blow of the shield plate (100% AD) by a hidden homing hit on `Enemy` (towers too) on a_hit.
-  skill   E Fling (过肩摔), `Targeting` on `EnemyWithoutTower` (e_range, `e_cd`): on e_grab he heaves the target over
+  skill   E Fling (过肩摔), `Targeting` on `EnemyChampion` (e_range, `e_cd`): on e_grab he heaves the target over
           his shoulder: e_dmg + e_ap% AP + e_thp% of its maximum health (true, `FixedAttack`; League 6-9% max health),
           pulled through him for e_fly ticks (`Pull` e_speed x e_fly: a pull runs past the caster, champion-data "Pull
           vs Grab"; an `Airborne` with it kept the unit in place) to land behind him. Landing while his glue lies on the ground (`w_out`) roots it e_root ticks
@@ -74,7 +74,7 @@ P = {
     # passive: Noxious Slipstream
     "p_near": 22000, "p_ms": 25, "p_t": 90, "p_gap": 240,
     # skill: E Fling
-    "e_cd": 540, "e_cd_r": 360, "e_range": 20000, "e_dur": 30, "e_grab": 10, "e_dmg": 50, "e_ap": 60, "e_thp": 5,
+    "e_cd": 540, "e_cd_r": 360, "e_range": 28000, "e_dur": 30, "e_grab": 10, "e_dmg": 50, "e_ap": 60, "e_thp": 5,
     "e_fly": 16, "e_speed": 4800, "e_root": 60,
     "e_behind": 30000,
     # skill2: W Mega Adhesive
@@ -321,8 +321,8 @@ def build(p):
     # ------------------------------------------------------------------ the slots
     ult = action("ult", p["r_dur"], p["r_cd"], 1, p["r_range"], "Targeting", "EnemyChampion",
                  combine(decoy(p["e_dmg"], p["e_ap"]), hang, r_cast))
-    skill = action("idle", 3, 60, 1, p["e_range"], "Targeting", "EnemyWithoutTower",
-                   combine(decoy(p["e_dmg"], p["e_ap"]), sw("e_cd", NONE, e_cast("EnemyWithoutTower"))), key="skill")
+    skill = action("idle", 3, 60, 1, p["e_range"], "Targeting", "EnemyChampion",
+                   combine(decoy(p["e_dmg"], p["e_ap"]), sw("e_cd", NONE, e_cast("EnemyChampion"))), key="skill")
     skill2 = action("idle", 3, 60, 1, p["w_range"], "Targeting", "EnemyChampion",
                     combine(decoy(p["e_dmg"], p["e_ap"]), sw("w_cd", NONE, w_cast("EnemyChampion"))), key="skill2")
 
