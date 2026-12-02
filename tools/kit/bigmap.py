@@ -150,6 +150,47 @@ def singed_poison_art(league):
     return {suffix: (big / (SINGED_POISON_SHEET + suffix)).read_bytes() for suffix in suffixes}
 
 
+CURATED_EFFECTS = ROOT / "assets" / "source" / "bigmap" / "effects"
+
+
+def effect_art_id(folder, name):
+    """Identify a sheet by its frames, independent of the atlas packer's placement."""
+    from PIL import Image
+
+    path = folder / (name + "#sheet.png")
+    timing = folder / (name + "#anim.fanim")
+    if not path.is_file() or not timing.is_file():
+        return None
+    doc = load(timing)
+    stamp = hashlib.sha256()
+    with Image.open(path) as source:
+        atlas = source.convert("RGBA")
+        for tag in sorted(doc["anims"]):
+            for frame in doc["anims"][tag]["frames"]:
+                data = frame["data"]
+                x, y, w, h = (round(data.pop(axis)) for axis in "xywh")
+                stamp.update(f"{w}x{h}\n".encode())
+                stamp.update(atlas.crop((x, y, x + w, y + h)).tobytes())
+    stamp.update(json.dumps(doc, sort_keys=True, separators=(",", ":")).encode())
+    return stamp.hexdigest()
+
+
+def curated_effects(packs):
+    """Use the rebuilt large-map sheets when the normal pack has the matching art."""
+    manifest = load(CURATED_EFFECTS / "manifest.json")
+    out = {}
+    for pack, sheets in manifest.items():
+        if pack not in packs:
+            continue
+        for name, expected in sheets.items():
+            if effect_art_id(packs[pack] / "effects", name) == expected:
+                out[pack, name] = {
+                    ext: (CURATED_EFFECTS / pack / (name + ext)).read_bytes()
+                    for ext in ("#sheet.png", "#anim.fanim")
+                }
+    return out
+
+
 def is_num(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool)
 
@@ -466,22 +507,23 @@ def build(a):
     # 特效图：做大图时用的原图要和这次要盖的一样，不一样就是后来又改过（重做 big_fx）
     fx_dir = Path(a.fx)
     stale, n_fx = [], 0
-    league_art = {
-        QIYANA_R_SHEET: qiyana_r_art(packs["league"]),
-        SINGED_POISON_SHEET: singed_poison_art(packs["league"]),
-    }
-    for name, art in league_art.items():
+    authored = curated_effects(packs)
+    authored.update({
+        ("league", QIYANA_R_SHEET): qiyana_r_art(packs["league"]),
+        ("league", SINGED_POISON_SHEET): singed_poison_art(packs["league"]),
+    })
+    for (pack, name), art in authored.items():
         for suffix, data in art.items():
-            dst = tmp / "fx" / "league" / (name + suffix)
+            dst = tmp / "fx" / pack / (name + suffix)
             dst.parent.mkdir(parents=True, exist_ok=True)
             dst.write_bytes(data)
             tag = suffix.split(".")[0]
-            override[f"asset/league/effects/{name}{tag}"] = {
-                "remapping": f"asset/{ID}/fx/league/{name}{tag}", "type": "override",
+            override[f"asset/{pack}/effects/{name}{tag}"] = {
+                "remapping": f"asset/{ID}/fx/{pack}/{name}{tag}", "type": "override",
             }
         n_fx += bool(art)
     for pack, name, rep in fx_entries(fx_dir, packs):
-        if pack == "league" and league_art.get(name):
+        if authored.get((pack, name)):
             continue
         parts = {}
         for x in ("#sheet.png", "#anim.fanim"):
