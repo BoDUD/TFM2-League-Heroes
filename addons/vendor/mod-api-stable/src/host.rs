@@ -611,6 +611,9 @@ pub struct SaveVtableV1 {
             out_len: *mut usize,
         ) -> bool,
     >,
+    /// 0 pending, 1 ready without this namespace, 2 ready with it. A non-null
+    /// output receives zero while pending or the current nonzero connection generation.
+    pub save_namespace_ready: Option<unsafe extern "C" fn(state: *const c_void, out_generation: *mut u64) -> u32>,
 }
 
 /// Client-side mod command/event messaging. Events are consumed by first
@@ -801,6 +804,8 @@ pub struct DataVtableV1 {
             out_len: *mut usize,
         ) -> bool,
     >,
+    /// Whether this client's current snapshot has completed its roster binding pass.
+    pub champion_roster_ready: Option<unsafe extern "C" fn(state: *const c_void) -> bool>,
 }
 
 /// UI node query/mutation, handler registration, template spawn. Node paths

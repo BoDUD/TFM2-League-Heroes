@@ -78,7 +78,7 @@ pub use ai_ctx::{
 };
 pub use client::{ClientCtxV1, ExtensionRegV1, ExtensionVtableV1, UiClickHandlerFn};
 pub use client_ctx::{
-    StableChampionBrief, StableClient, StableInputEvent, StableModEvent, StableSpriteParams,
+    SaveNamespaceStatus, StableChampionBrief, StableClient, StableInputEvent, StableModEvent, StableSpriteParams,
     StableUiEvent,
 };
 pub use contract::contract_dump;
@@ -184,7 +184,7 @@ pub use values::{CooldownV1, EntityKindV1, SkillSlotV1};
 ///   AI cast gates — the AI skips an action or target the mod rejects) and
 ///   `can_use_with_move_ex` (move-cast decided per caster, per start);
 /// - `EffectTypeVtableV1` `may_adjust_range` / `range_adjust` (per-pair
-///   extra range read by every range check), with `EntityViewV1` giving
+///   extra reach when testing an entity target), with `EntityViewV1` giving
 ///   these simulation-less queries a read-only view of the entities;
 /// - `PassiveVtableV1` `on_unit_kill` (minion / jungle-camp kills) and
 ///   `SimVtableV1` `entity_kind` to tell victims apart;
@@ -197,4 +197,13 @@ pub use values::{CooldownV1, EntityKindV1, SkillSlotV1};
 ///
 /// Level 11 adds `ChampionCategoryV1::Tank` (code 5). Mods that require the
 /// Tank category can declare ABI level 11 as their minimum.
-pub const ABI_LEVEL: u32 = 11;
+///
+/// Level 12 adds client readiness queries, caster-only effect range bonuses,
+/// and the server-session SoloRank setting document.
+///
+/// Level 13 appends `ClientSceneKindV1::MvpHighlight` — the set MVP highlight
+/// replay that plays right after a set ends, before the result screen
+/// (or the championship celebration). Mods must keep skipping unknown codes.
+/// The same level also appends `SceneKindV1::Exhibition` (the title screen's
+/// exhibition setup — pick two teams, play one series outside any save).
+pub const ABI_LEVEL: u32 = 13;

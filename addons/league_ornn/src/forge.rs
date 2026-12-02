@@ -39,7 +39,7 @@ use std::sync::{Mutex, OnceLock};
 
 use mod_api_stable::*;
 
-use super::{ITEMS, P_ITEM, P_MASTER, P_MASTER_LV, P_STEP};
+use super::{items, P_ITEM, P_MASTER, P_MASTER_LV, P_STEP};
 
 /// 杰作的等级：第一件是他自己的，之后每件一名队友。英雄联盟 13、14、15、16、17 级，TFM2 的 12 级按 12/18 折算向上取整。
 pub const UPGRADE_LV: [usize; 5] = [P_MASTER_LV, 10, 10, 11, 12];
@@ -315,7 +315,7 @@ pub fn item_stats(buffs: &Buffs, key: &str, taken: &[usize], catalog: Option<&Ca
     if let Some(i) = owned {
         return Some((buffs[i].2, Source::Owned, Some(i)));
     }
-    ITEMS.iter().find(|(name, _)| *name == key).map(|&(_, s)| (s, Source::Table, None))
+    items().iter().find(|(name, _)| *name == key).map(|&(_, s)| (s, Source::Table, None))
 }
 
 /// 一件装备的主属性（[`item_stats`]）。

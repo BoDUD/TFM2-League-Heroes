@@ -11,6 +11,14 @@ use crate::{
     UiVtableV1,
 };
 
+/// Client-local status. A generation identifies one connection to a save.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SaveNamespaceStatus {
+    Unsupported,
+    Pending,
+    Ready { generation: u64, has_namespace: bool },
+}
+
 /// The UI event a `ui_register_path_events` callback is currently handling.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StableUiEvent {
@@ -541,6 +549,24 @@ impl StableClient<'_> {
     }
 
     // -- save (this mod's namespace; no-ops outside an active game) --
+
+    /// Poll from a client update hook before reading or writing defaults. Earlier hosts
+    /// return Unsupported so callers can use their own safeguards.
+    pub fn save_namespace_ready(&self) -> SaveNamespaceStatus {
+        let Some(query) = slot!(self.save_table(), SaveVtableV1, save_namespace_ready) else {
+            return SaveNamespaceStatus::Unsupported;
+        };
+        let mut generation = 0;
+        match unsafe { query(self.state(), &mut generation) } {
+            code @ (1 | 2) if generation != 0 => SaveNamespaceStatus::Ready { generation, has_namespace: code == 2 },
+            _ => SaveNamespaceStatus::Pending,
+        }
+    }
+
+    /// None on hosts without the readiness slot.
+    pub fn champion_roster_ready(&self) -> Option<bool> {
+        slot!(self.data_table(), DataVtableV1, champion_roster_ready).map(|f| unsafe { f(self.state()) })
+    }
 
     pub fn save_can_write(&self) -> bool {
         slot!(self.save_table(), SaveVtableV1, can_write)

@@ -245,10 +245,58 @@ fn block_at(code: &[u8], from: usize, op: u8, mov: u8, rcx_first: bool) -> Optio
 }
 
 /// 宿主的 `entity_stat`（`getter`）和 `entity_set_base_stat`（`setter`）开头的机器码 -> 布局；看不懂或者两块不挨着 -> None。
+/// 0.7.4 以前的写法：getter 自己做世界调用、自己从 `[rax+算好的]` 拷出来。
 pub fn layout(getter: &[u8], setter: &[u8]) -> Option<Layout> {
     let (get_slot, g) = world_call(getter)?;
     let (_, s) = world_call(setter)?;
     let calc = block_at(getter, g, 0x10, 0x8b, true)?;
+    let base = block_at(setter, s, 0x11, 0x89, false)?;
+    (base + BLOCK == calc && get_slot % 8 == 0 && get_slot < 0x1000).then_some(Layout { get_slot, base, calc })
+}
+
+/// 0.8.0 起算好的那块由一个小函数按实体拷出来（0.8.0_beta1 的 0x3a70e30）：`mov rcx, [r8+块+0x40]`，再四条对着
+/// `[r8+块]` 连续 0x40 字节的 16 字节读（`41 0f 10 80/88/90/98`）。-> 块的偏移。
+fn calc_copy(code: &[u8]) -> Option<usize> {
+    let mut i = 0;
+    while let Some(off) = find_seq(code.get(i..)?, &[0x41, 0x0f, 0x10, 0x80]) {
+        let pos = i + off;
+        if let Some(base) = d32(code, pos + 4) {
+            let loads = [(1usize, 0x88u8), (2, 0x90), (3, 0x98)].iter().all(|&(k, m)| {
+                let p = pos + 8 * k;
+                code.get(p..p + 4) == Some(&[0x41, 0x0f, 0x10, m][..]) && d32(code, p + 4) == Some(base + 0x10 * k)
+            });
+            let tail = code.get(pos.saturating_sub(0x20)..pos).is_some_and(|w| {
+                w.windows(7).any(|t| t[..3] == [0x49, 0x8b, 0x88] && d32(t, 3) == Some(base + 0x40))
+            });
+            if loads && tail {
+                return Some(base);
+            }
+        }
+        i = pos + 1;
+    }
+    None
+}
+
+/// `dec rdx` 之后每个 `e8` 字节当一条 `call rel32` 读出的目标（相对 `code` 开头的字节数）。不是指令开头的 `e8` 也算进来：
+/// 调用方只读离得近的目标（[`NEAR`]，都在游戏映像里），读出来对不上就不用。
+fn calls_after_dec(code: &[u8]) -> Vec<isize> {
+    let Some(dec) = find_seq(code, &[0x48, 0xff, 0xca]) else { return Vec::new() };
+    (dec + 3..code.len().saturating_sub(4))
+        .filter(|&i| code[i] == 0xe8)
+        .map(|i| i as isize + 5 + i32::from_le_bytes([code[i + 1], code[i + 2], code[i + 3], code[i + 4]]) as isize)
+        .collect()
+}
+
+/// 0.8.0 外壳调的函数离外壳不超过这么远才去读（游戏的代码段 70 MB，这两个小函数离外壳不到 0.5 MB）。
+const NEAR: isize = 0x100_0000;
+
+/// 0.8.0_beta1 起：`entity_stat` 只是外壳（0x3a08800：`dec rdx`，调取实体的小函数 0x3a70b10——里面是同样的世界调用、
+/// 槽还是 0x208——再调按实体拷算好那块的 0x3a70e30），`entity_set_base_stat` 照旧自己做完（基础属性 +0x650，0.7.x 是 +0x5c8）。
+/// `called` 是外壳调的那几个函数开头的机器码。
+pub fn layout_split(called: &[&[u8]], setter: &[u8]) -> Option<Layout> {
+    let get_slot = called.iter().find_map(|c| world_call(c).map(|w| w.0))?;
+    let calc = called.iter().find_map(|c| calc_copy(c))?;
+    let (_, s) = world_call(setter)?;
     let base = block_at(setter, s, 0x11, 0x89, false)?;
     (base + BLOCK == calc && get_slot % 8 == 0 && get_slot < 0x1000).then_some(Layout { get_slot, base, calc })
 }
@@ -275,9 +323,18 @@ fn host_layout(sim: &StableSim<'_>) -> Option<Layout> {
                 if (*vt).size < std::mem::offset_of!(SimVtableV1, entity_set_base_stat) + std::mem::size_of::<usize>() {
                     return None;
                 }
-                let g = (*vt).entity_stat? as usize;
-                let s = (*vt).entity_set_base_stat? as usize;
-                layout(std::slice::from_raw_parts(g as *const u8, 0x80), std::slice::from_raw_parts(s as *const u8, 0xb0))
+                let g = game_places::life::follow((*vt).entity_stat? as usize as *const u8);
+                let s = game_places::life::follow((*vt).entity_set_base_stat? as usize as *const u8);
+                let (gc, sc) = (std::slice::from_raw_parts(g, 0x80), std::slice::from_raw_parts(s, 0xb0));
+                layout(gc, sc).or_else(|| {
+                    // 0.8.0 起的外壳：读它调的几个小函数
+                    let called: Vec<&[u8]> = calls_after_dec(&gc[..0x60])
+                        .into_iter()
+                        .filter(|off| off.abs() < NEAR)
+                        .map(|off| std::slice::from_raw_parts(g.offset(off), 0x40))
+                        .collect();
+                    layout_split(&called, sc)
+                })
             })
         };
         crate::wlog(match found {
@@ -646,6 +703,40 @@ mod tests {
         // no world call
         assert_eq!(layout(&g[40..], &s), None);
         assert_eq!(layout(&[], &[]), None);
+    }
+
+    /// 0.8.0_beta1：`entity_stat` 0x3a08800（外壳）、它调的取实体 0x3a70b10 和拷算好那块的 0x3a70e30、`entity_set_base_stat`
+    /// 0x3a0b2d0。
+    const GETTER_080: &str = "56 57 53 48 83 ec 70 48 85 d2 74 60 4c 89 c6 48 89 cf 48 ff ca e8 f6 82 06 00 48 89 c3 48 89 f9 48 89 c2 \
+        e8 e8 91 06 00 84 c0 74 40 48 8d 4c 24 20 48 89 fa 49 89 d8 e8 f4 85 06 00 48 8b 44 24 60 0f 28 44 24 20 0f 11 06 0f 28 44 \
+        24 30 0f 11 46 10 0f 28 44 24 40 0f 11 46 20 0f 28 44 24 50 0f 11 46 30 48 89 46 40 b0 01 eb 02 31 c0";
+    const GET_ENTITY_080: &str = "55 48 83 ec 30 48 8d 6c 24 30 48 c7 45 f8 fe ff ff ff 48 8b 01 4c 8b 41 08 48 89 c1 41 ff 90 08 \
+        02 00 00 90 48 83 c4 30 5d c3";
+    const CALC_080: &str = "48 89 c8 4d 85 c0 74 3b 49 8b 88 d8 06 00 00 48 89 48 40 41 0f 10 80 98 06 00 00 41 0f 10 88 a8 06 00 \
+        00 41 0f 10 90 b8 06 00 00 41 0f 10 98 c8 06 00 00 0f 11 58 30 0f 11 50 20 0f 11 48 10 0f 11 00 c3";
+    const SETTER_080: &str = "55 56 48 83 ec 28 48 8d 6c 24 20 48 c7 45 00 fe ff ff ff 4d 85 c0 74 7a 48 85 c9 74 14 31 c0 48 85 \
+        d2 74 06 80 79 18 00 74 0c 48 83 c4 28 5e 5d c3 48 85 d2 74 5c 4c 89 c6 48 ff ca 48 8b 01 4c 8b 41 08 48 89 c1 41 ff 90 10 \
+        02 00 00 90 48 85 c0 74 3f 48 8b 4e 40 0f 10 06 0f 10 4e 10 0f 10 56 20 0f 10 5e 30 0f 11 80 50 06 00 00 0f 11 88 60 06 \
+        00 00 0f 11 90 70 06 00 00 0f 11 98 80 06 00 00 48 89 88 90 06 00 00 b0 01 48 83 c4 28 5e";
+
+    #[test]
+    fn the_0_8_0_shell_is_followed() {
+        let (g, s) = (bytes(GETTER_080), bytes(SETTER_080));
+        // the old reading does not understand the shell
+        assert_eq!(layout(&g, &s), None);
+        // the shell's calls: the entity helper, the "is it there" check, the calculated block's copy (and the e8 byte
+        // inside the second call's own offset, far away: never read)
+        let near: Vec<isize> = calls_after_dec(&g).into_iter().filter(|o| o.abs() < NEAR).collect();
+        assert_eq!(near, vec![0x3a70b10 - 0x3a08800, 0x3a71a10 - 0x3a08800, 0x3a70e30 - 0x3a08800]);
+        let (get, calc) = (bytes(GET_ENTITY_080), bytes(CALC_080));
+        assert_eq!(layout_split(&[&get, &[0x48, 0x85, 0xd2, 0x0f, 0x95, 0xc0, 0xc3], &calc], &s),
+                   Some(Layout { get_slot: 0x208, base: 0x650, calc: 0x698 }));
+        // the calculated block not right after the base: refused
+        let moved = CALC_080.replace("98 06 00 00", "a0 06 00 00").replace("a8 06 00 00", "b0 06 00 00")
+            .replace("b8 06 00 00", "c0 06 00 00").replace("c8 06 00 00", "d0 06 00 00").replace("d8 06 00 00", "e0 06 00 00");
+        assert_eq!(layout_split(&[&get, &bytes(&moved)], &s), None);
+        // no helper doing the world call
+        assert_eq!(layout_split(&[&calc], &s), None);
     }
 
     fn buffs(names: &[&str]) -> Vec<BuffV1> {

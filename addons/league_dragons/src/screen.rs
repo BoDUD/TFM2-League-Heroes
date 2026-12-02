@@ -120,12 +120,13 @@ fn first_time<T: PartialEq>(list: &Mutex<Vec<T>>, key: T) -> bool {
     true
 }
 
-/// 认得出**不是**比赛画面的界面：经营主界面、阵容、入场、结算、休息室、夺冠庆典、颁奖、局间反馈。游戏没说（读不到、这份
+/// 认得出**不是**比赛画面的界面：经营主界面、阵容、入场、结算、休息室、夺冠庆典、颁奖、局间反馈、赛后的 MVP 集锦（游戏 0.8.0 起）。游戏没说（读不到、这份
 /// 接口还不认识的新界面）不算，由比赛时钟的标签在不在屏幕上说了算（[`match_screen`]）。
 pub fn off_match(scene: Option<ClientSceneKindV1>) -> bool {
     use ClientSceneKindV1::*;
     match scene {
-        Some(Main | Lineup | StadiumEntrance | MatchResult | LockerRoom | ChampionshipCelebration | AwardsCeremony | SetFeedback) => true,
+        Some(Main | Lineup | StadiumEntrance | MatchResult | LockerRoom | ChampionshipCelebration | AwardsCeremony | SetFeedback
+             | MvpHighlight) => true,
         Some(Match | InGame | Prologue | PrologueFirst | TutorialMorgad | TutorialSerpen | Tutorial5v5) | None => false,
     }
 }
@@ -434,13 +435,14 @@ mod tests {
             assert!(!match_screen(true, Some(scene), false), "{scene:?} without its clock (the pick screen, a full-screen panel)");
         }
         // back in the management screens the clock's label may still read (a match skipped or left half-way): nothing
-        for scene in [Main, Lineup, StadiumEntrance, MatchResult, LockerRoom, ChampionshipCelebration, AwardsCeremony, SetFeedback] {
+        for scene in [Main, Lineup, StadiumEntrance, MatchResult, LockerRoom, ChampionshipCelebration, AwardsCeremony, SetFeedback,
+                      MvpHighlight] {
             assert!(off_match(Some(scene)), "{scene:?}");
             assert!(!match_screen(true, Some(scene), true), "{scene:?} with a stale clock label");
             assert!(!match_screen(true, Some(scene), false), "{scene:?}");
         }
         // every screen the game can name is decided one way or the other
-        assert_eq!(ClientSceneKindV1::VARIANTS.len(), 15, "a new screen: is it a match? (off_match)");
+        assert_eq!(ClientSceneKindV1::VARIANTS.len(), 16, "a new screen: is it a match? (off_match)");
         // a screen this API cannot name yet: the clock's label decides
         assert!(match_screen(true, None, true));
         assert!(!match_screen(true, None, false));

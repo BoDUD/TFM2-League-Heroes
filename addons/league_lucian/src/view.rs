@@ -31,12 +31,9 @@ const PREFIX: &str = "r_";
 pub const R_RUN: &str = "r_run";
 /// `r_run` 一圈的秒数（8 帧 × 0.117，单元测试核对他的图）：倒着播时时钟在 [0, 一圈) 里转。
 pub const R_RUN_CYCLE: f32 = 0.936;
-/// 显示实体值里的朝向（bool：画成水平翻转 = 朝左）。
-const FLIP: usize = 0x1bc;
-/// 显示实体值里正在播的动画的时钟（f32 秒）。
-const CLOCK: usize = 0x170;
-/// 显示实体值里的位置 x（游戏像素，league.dll view.rs 的 POS_X）。
-const POS_X: usize = 0x17c;
+// 显示实体值里的朝向（bool：画成水平翻转 = 朝左）、正在播的动画的时钟（f32 秒）、位置 x（游戏像素）：
+// game_places::hook 的 FLIP / ANIM_TIME / POS_X（0.7 和 0.8.0 两套偏移）。
+use game_places::hook::{ANIM_TIME as CLOCK, FLIP, POS_X};
 /// 横向走了这么多像素才算朝一边走（不到就当竖着走、照旧）。
 pub const STEP_MIN: f32 = 0.05;
 /// 游戏一步推进时钟最多这么多秒；更多（或倒退）就是动画重新开始了：从游戏的时钟接着倒着播。

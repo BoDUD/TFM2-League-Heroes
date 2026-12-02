@@ -20,9 +20,9 @@
 //! - [`display`]：显示更新函数和它的槽，所有挂这个槽的 DLL 共用；第一个找到的写进进程环境变量
 //!   `LEAGUE_DISPLAY_PLACES`（在任何钩子改槽之前），后来的直接读——槽被改过以后就搜不到原指针了。
 //!
-//! 结构体里的偏移（显示世界 +0x138 表、实体值 +0x40 / +0x68 / +0xb8 / +0x1b4 等）没有改成动态：0.6.3 → 0.6.4 → 0.6.5 → 0.7.0
-//! 一个都没变（0.7.0 换了新版编译器，代码全变，逐条指令核对过：hd_engine/src/build.rs 开头）；
-//! 变了的话钩子在日志里看得出（「Kayn seen 0 times」之类），到时再查。
+//! 结构体里的偏移（显示世界的实体表、实体值里的名字 / 动画名 / buff 表 / 缩放等）：0.6.3 到 0.7.4 一个都没变，0.8.0_beta1
+//! 整体挪了（2026-12-02）。现在两套都在 [`hook`] 里（`Off`：每个字段两个偏移），用哪套看显示函数的机器码（[`hook::layout_of`]：
+//! 表的元素数在哪、每格多大），认不得的布局不挂钩子；这里找实体渲染时读缩放的偏移也按它（0.7 是 +0x1b4，0.8.0 是 +0x274）。
 //! 文件版 [`Image::from_file`] 给测试和离线检查用：`cargo test -p hd_engine` 拿游戏目录里的 EXE 跑一遍 [`resolve`]，
 //! 必须和 build.rs 列的地址完全一致。
 
@@ -30,6 +30,7 @@ use std::collections::{HashMap, HashSet};
 
 pub mod clock;
 pub mod hook;
+pub mod life;
 pub mod pickup;
 pub mod sigs;
 pub mod skill_scale;
@@ -355,23 +356,54 @@ fn tagged_calls(img: &Image, from: usize, to: usize) -> HashSet<usize> {
     out
 }
 
-/// `movss xmm, [reg+0x1b4]` (mod 10) at the start of `w`, with or without a REX prefix (0.6.4 read it through rdi,
+/// `movss xmm, [reg+scale]` (mod 10) at the start of `w`, with or without a REX prefix (0.6.4 read +0x1b4 through rdi,
 /// 0.6.5 through r13: `f3 41 0f 10 8d b4 01 00 00`), or through r12 (0.7.0: `f3 41 0f 10 8c 24 b4 01 00 00` - the SIB
-/// form r12 needs; without REX.B the same bytes read [rsp+0x1b4], a local).
-fn reads_scale(w: &[u8]) -> bool {
+/// form r12 needs; without REX.B the same bytes read [rsp+0x1b4], a local). 0.8.0 reads +0x274 through r15.
+fn reads_scale(w: &[u8], scale: usize) -> bool {
     let rex = w.get(1).copied().filter(|r| (0x40..=0x4f).contains(r));
     let k = if rex.is_some() { 2 } else { 1 };
     if w.first() != Some(&0xf3) || w.get(k..k + 3).is_none_or(|x| x[0] != 0x0f || x[1] != 0x10 || !(0x80..0xc0).contains(&x[2]))
     {
         return false;
     }
-    let disp = |at: usize| w.get(at..at + 4) == Some(&[0xb4, 0x01, 0x00, 0x00][..]);
+    let want = (scale as u32).to_le_bytes();
+    let disp = |at: usize| w.get(at..at + 4) == Some(&want[..]);
     let rex_b = rex.is_some_and(|r| r & 1 == 1);
     match w[k + 2] & 7 {
         5 if !rex_b => false, // [rbp+0x1b4]: a local of the frame
         4 => rex_b && w.get(k + 3) == Some(&0x24) && disp(k + 4),
         _ => disp(k + 3),
     }
+}
+
+/// How far each of the body draw's size asks may sit from where the listed spacing puts it (0.8.0_beta1: one byte).
+pub const NEAR: usize = 3;
+
+/// In function `f`: every run of four size asks (`call r64`) each within [`NEAR`] bytes of the listed spacing
+/// ([`sigs::BODY_ASKS`] offsets) - one candidate per place each ask is the only call there. The `ff d0..d7` inside a
+/// `41 ff d0..d7` is not a call of its own.
+fn near_spacing(img: &Image, f: (usize, usize)) -> Vec<Vec<usize>> {
+    let Some(code) = img.read(f.0, f.1 - f.0) else { return Vec::new() };
+    let call_at = |i: usize| code.get(i..).is_some_and(calls_reg) && !(i > 0 && code[i - 1] == 0x41 && calls_reg(&code[i - 1..]));
+    let offs: Vec<usize> = sigs::BODY_ASKS.iter().map(|(d, _)| *d).collect();
+    let mut out = Vec::new();
+    for p in 0..code.len() {
+        if !call_at(p) {
+            continue;
+        }
+        let mut at = vec![p];
+        for o in &offs[1..] {
+            let near: Vec<usize> = (p + o - NEAR.min(p + o)..=p + o + NEAR).filter(|q| *q > *at.last().unwrap() && call_at(*q)).collect();
+            if near.len() != 1 {
+                break;
+            }
+            at.push(near[0]);
+        }
+        if at.len() == offs.len() {
+            out.push(at.into_iter().map(|a| f.0 + a).collect());
+        }
+    }
+    out
 }
 
 /// `call r64` at the start of `w` (ff d0..d7 but d4, 41 ff d0..d7): the size asks through registers holding a vtable's
@@ -497,20 +529,41 @@ pub fn resolve_with(img: &Image, display: Option<(usize, usize)>) -> Result<Plac
                 }
             }
         }
-        notes.push("the body draw's size asks found by their spacing (other registers than the listed build's)".into());
+        if !bodies.is_empty() {
+            notes.push("the body draw's size asks found by their spacing (other registers than the listed build's)".into());
+        }
     }
-    bodies.sort_unstable();
-    bodies.dedup();
-    let (body_draw, ask0) = match bodies.as_slice() {
-        [b] => *b,
+    // each ask's place: at the listed spacing, or (below) within NEAR bytes of it
+    let mut asks: Vec<(usize, Vec<usize>)> = bodies.iter().map(|(f, p)| (*f, BODY_ASKS.iter().map(|(d, _)| p + d).collect())).collect();
+    if asks.is_empty() {
+        // 0.7.4 -> 0.8.0_beta1: the third and fourth ask one byte further on (0/31/51/65 -> 0/31/52/66)
+        for c in img.calls_to(&fset).remove(&frame_fn.0).unwrap_or_default() {
+            let Some(f) = img.func_of(c) else { continue };
+            asks.extend(near_spacing(img, f).into_iter().map(|a| (f.0, a)));
+        }
+        if !asks.is_empty() {
+            notes.push(format!("the body draw's size asks found within {NEAR} bytes each of the listed spacing"));
+        }
+    }
+    asks.sort_unstable();
+    asks.dedup();
+    let (body_draw, ask_at) = match asks.as_slice() {
+        [b] => b.clone(),
         [] => return Err("the body draw (four size asks at the old spacing): not found".into()),
-        _ => return Err(format!("the body draw: {} candidates", bodies.len())),
+        _ => return Err(format!("the body draw: {} candidates", asks.len())),
     };
-    for (d, _) in BODY_ASKS {
-        let n = if img.read(ask0 + d, 1) == Some(&[0x41][..]) { 3 } else { 2 };
-        battle_size_ret.push(ask0 + d + n);
+    for a in ask_at {
+        let n = if img.read(a, 1) == Some(&[0x41][..]) { 3 } else { 2 };
+        battle_size_ret.push(a + n);
     }
-    // the entity render reads `movss xmm, [reg+0x1b4]` soon after its call of the body draw (the hooks rely on it), and
+    // 4. the display handler and its slot, and its layout: where the entity's draw scale is (hook::layout_of)
+    let (display_fn, display_slot) = match display {
+        Some(d) => d,
+        None => display_in(img)?,
+    };
+    let layout = hook::layout_of(img.read(display_fn, hook::LAYOUT_SCAN).ok_or("the display handler cannot be read")?)?;
+    let scale_at = hook::SCALE.of(layout);
+    // the entity render reads `movss xmm, [reg+<scale>]` soon after its call of the body draw (the hooks rely on it), and
     // right after that writes the tags of the scale / restore commands it wraps the body draw's commands in
     let bset: HashSet<usize> = [body_draw].into_iter().collect();
     let renders: Vec<(usize, usize)> = img
@@ -518,11 +571,11 @@ pub fn resolve_with(img: &Image, display: Option<(usize, usize)>) -> Result<Plac
         .remove(&body_draw)
         .unwrap_or_default()
         .into_iter()
-        .filter_map(|c| img.read(c, 0x200).and_then(|w| (0..w.len()).find(|i| reads_scale(&w[*i..]))).map(|i| (c, c + i)))
+        .filter_map(|c| img.read(c, 0x200).and_then(|w| (0..w.len()).find(|i| reads_scale(&w[*i..], scale_at))).map(|i| (c, c + i)))
         .collect();
     let (render_call, scale_read) = match renders[..] {
         [r] => r,
-        [] => return Err("the entity render (movss [reg+0x1b4] after the body draw): not found".into()),
+        [] => return Err(format!("the entity render (movss [reg+{scale_at:#x}] after the body draw): not found")),
         _ => return Err(format!("the entity render: {} candidates", renders.len())),
     };
     let (cmd_scale, cmd_restore) = img
@@ -539,11 +592,6 @@ pub fn resolve_with(img: &Image, display: Option<(usize, usize)>) -> Result<Plac
     grows.sort_unstable();
     grows.dedup();
     let cmd_grow = one("grow_one of the 0xd0-byte draw commands", &grows)?;
-    // 4. the display handler and its slot
-    let (display_fn, display_slot) = match display {
-        Some(d) => d,
-        None => display_in(img)?,
-    };
     // 5. the UI drawers: every caller of the anim lookup with a sheet lookup after it, scored by the spacing of the four
     // indirect calls after that sheet lookup (its size asks, drawer_window). Not told apart clearly: no UI drawers
     // (Places::ui_* empty) - the UI draws the battle sheets and dense heroes at the plain UI size, the battlefield's
@@ -848,14 +896,17 @@ mod tests {
 
     #[test]
     fn the_scale_read_is_told_with_or_without_rex() {
-        assert!(reads_scale(&[0xf3, 0x0f, 0x10, 0x8f, 0xb4, 0x01, 0x00, 0x00])); // 0.6.4: movss xmm1, [rdi+0x1b4]
-        assert!(reads_scale(&[0xf3, 0x41, 0x0f, 0x10, 0x8d, 0xb4, 0x01, 0x00, 0x00])); // 0.6.5: [r13+0x1b4]
-        assert!(!reads_scale(&[0xf3, 0x0f, 0x10, 0x8c, 0x24, 0xb4, 0x01, 0x00])); // a SIB form
-        assert!(!reads_scale(&[0xf3, 0x41, 0x0f, 0x10, 0x8d, 0xb8, 0x01, 0x00, 0x00])); // another field
-        assert!(!reads_scale(&[0xf3, 0x41, 0x0f, 0x10]));
-        assert!(reads_scale(&[0xf3, 0x41, 0x0f, 0x10, 0x8c, 0x24, 0xb4, 0x01, 0x00, 0x00])); // 0.7.0: [r12+0x1b4]
-        assert!(!reads_scale(&[0xf3, 0x44, 0x0f, 0x10, 0x95, 0xb4, 0x01, 0x00, 0x00])); // [rbp+0x1b4]: a local
-        assert!(!reads_scale(&[0xf3, 0x41, 0x0f, 0x10, 0x8c, 0x04, 0xb4, 0x01, 0x00, 0x00])); // [r12+rax+0x1b4]
+        assert!(reads_scale(&[0xf3, 0x0f, 0x10, 0x8f, 0xb4, 0x01, 0x00, 0x00], 0x1b4)); // 0.6.4: movss xmm1, [rdi+0x1b4]
+        assert!(reads_scale(&[0xf3, 0x41, 0x0f, 0x10, 0x8d, 0xb4, 0x01, 0x00, 0x00], 0x1b4)); // 0.6.5: [r13+0x1b4]
+        assert!(!reads_scale(&[0xf3, 0x0f, 0x10, 0x8c, 0x24, 0xb4, 0x01, 0x00], 0x1b4)); // a SIB form
+        assert!(!reads_scale(&[0xf3, 0x41, 0x0f, 0x10, 0x8d, 0xb8, 0x01, 0x00, 0x00], 0x1b4)); // another field
+        assert!(!reads_scale(&[0xf3, 0x41, 0x0f, 0x10], 0x1b4));
+        assert!(reads_scale(&[0xf3, 0x41, 0x0f, 0x10, 0x8c, 0x24, 0xb4, 0x01, 0x00, 0x00], 0x1b4)); // 0.7.0: [r12+0x1b4]
+        assert!(!reads_scale(&[0xf3, 0x44, 0x0f, 0x10, 0x95, 0xb4, 0x01, 0x00, 0x00], 0x1b4)); // [rbp+0x1b4]: a local
+        assert!(!reads_scale(&[0xf3, 0x41, 0x0f, 0x10, 0x8c, 0x04, 0xb4, 0x01, 0x00, 0x00], 0x1b4)); // [r12+rax+0x1b4]
+        // 0.8.0_beta1: movss xmm1, [r15+0x274]; the 0.7 offset no longer
+        assert!(reads_scale(&[0xf3, 0x41, 0x0f, 0x10, 0x8f, 0x74, 0x02, 0x00, 0x00], 0x274));
+        assert!(!reads_scale(&[0xf3, 0x41, 0x0f, 0x10, 0x8f, 0x74, 0x02, 0x00, 0x00], 0x1b4));
     }
 
     #[test]

@@ -31,8 +31,9 @@ use game_places::hook::{Ent, VALUE, NAME_PTR, NAME_LEN_AT, ANIM_CAP, BUFFS_PTR, 
 
 /// 显示更新函数和它的槽：游戏版本不同地址不同，由 game_places::display() 在加载时找（2026-10-20，以前写死 0.6.4 的
 /// rva 0x23312a0 / 0x3c82db8 和函数开头 24 个字节）。
-/// Strings {cap, ptr, len}: the body's resource name at +0x50 / +0x58 / +0x60, the playing animation at +0x68 / +0x70 / +0x78.
-const RES_CAP: usize = 0x50;
+// Strings {cap, ptr, len}: the body's resource name (RES_CAP) and the playing animation (ANIM_CAP): game_places::hook
+// (0.7's +0x50 / +0x68, 0.8.0's +0xf0 / +0x108).
+use game_places::hook::RES_CAP;
 
 /// 被附身英雄的图里没有正在播的这个名字时换成哪个（按顺序找第一个他有的）。
 pub fn anim_for(cur: &str, tags: &[&str]) -> Option<&'static str> {

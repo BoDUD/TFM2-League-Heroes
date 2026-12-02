@@ -16,10 +16,23 @@
 //!   [`LAYERS`] 层。
 //! - 同一次显示更新里我们的几层可能都被调到（别人又调回我们旧的那层）：只有最外面那层把英雄过一遍，里面的只往下调。
 //!
-//! 显示世界和实体值的布局（0.6.3 / 0.6.4 / 0.6.5 一样，各附加包以前各抄一份）只在这里：
-//! 显示世界 +0x138 的 hashbrown 表（控制字节指针、+0x140 掩码、+0x150 元素数），每格 0x1d0 字节，键是 8 字节实体号，
-//! 值从 +8 开始：+0x40 / +0x48 名字（String 指针、长度），+0x68 / +0x70 / +0x78 正在播的动画名（String：容量、指针、
-//! 长度），+0xb8 / +0xc0 buff 列表（每个 0x28 字节，名字指针 +8、长度 +0x10）。
+//! 显示世界和实体值的布局（各附加包以前各抄一份）只在这里，有两套（[`Off`]：每个字段两个偏移，按认出来的布局取）：
+//! - 0.6.3 到 0.7.4：显示世界 +0x138 的 hashbrown 表（控制字节指针、+0x140 掩码、+0x150 元素数），每格 0x1d0 字节，键是
+//!   8 字节实体号，值从 +8 开始：+0x40 / +0x48 名字（String 指针、长度），+0x50 / +0x58 / +0x60 身体用的资源名，+0x68 /
+//!   +0x70 / +0x78 正在播的动画名（String：容量、指针、长度），+0xb8 / +0xc0 buff 列表（每个 0x28 字节，名字指针 +8、
+//!   长度 +0x10），+0x170 动画时间、+0x174 播放速度、+0x17c / +0x180 位置、+0x184 击飞计时、+0x18c 离地、+0x198 眩晕计时、
+//!   +0x19c 定身计时、+0x1b4 绘制缩放、+0x1bc 朝向。
+//! - 0.8.0_beta1（2026-12-02，EXE 反汇编：显示函数 0x2731570、挑动作 0x2f28af0、实体更新 0x2f287f0、实体渲染 0x2f33650、
+//!   身体绘制 0x2f22030）：表挪到 +0x178 / +0x180 / +0x190，每格 0x298 字节；值里名字以前多了 0xa0 字节（名字 +0xe0、
+//!   资源名 +0xf0、动画名 +0x108、buff 表 +0x158 / +0x160），动画时间那一段挪了 0xc0（+0x230 时间、+0x234 速度、
+//!   +0x23c / +0x240 位置、+0x244 击飞、+0x24c 离地、+0x258 眩晕、+0x25c 定身、+0x274 缩放），朝向挪了 0xc8（+0x284）。
+//!   buff 一格还是 0x28 字节、名字的位置没变；挑动作的规矩也没变（击飞 / 眩晕画 `hit`，定身时以 `run` 结尾的画 `idle`），
+//!   前面多了女巫的蛤蟆（带 `witch_toad` buff 的单位只画蛤蟆的 idle / run / hit / dead）。
+//!
+//! 用哪套看游戏的显示函数（[`layout_of`]，找到显示函数和槽时认一次，[`pair`] / [`use_pair`]）：它开头判表空不空
+//! （`cmp qword [r8+元素数], 0`）、算格子地址（`imul r, r, 每格大小`，紧接着拿 `-每格大小` 比键）。读出 0.8.0 的
+//! （+0x190、0x298）就用 0.8.0 的；读出 0.7 的或者一样都没读到（以前的版本照旧）就用 0.7 的；读到别的数是认不得的新布局：
+//! 不挂钩子、不读实体（[`layout`] 是 None），英雄不变身，总比按错的偏移去读写强。
 //!
 //! 身体是怎么画的（0.7.3 的 EXE 反汇编，2026-11-21，查奎因后空翻、拉莫斯滚球时读的）：
 //! - 身体绘制（rva 0x2751f90，league.dll 也挂在这里）每帧拿实体值里的动画名和**动画时间**（+0x170，f32 秒）去取帧
@@ -32,28 +45,167 @@
 //!   整个后空翻都钉在原地）。要画面上连着挪，用强制位移（`CcKindV1::ForceMove`）。
 
 use std::cell::Cell;
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, AtomicUsize, Ordering};
 use std::sync::Mutex;
 
-pub const TABLE: usize = 0x138;
-pub const TABLE_MASK: usize = 0x140;
-pub const TABLE_ITEMS: usize = 0x150;
-pub const ELEM: usize = 0x1d0;
+/// 显示世界 / 实体值里一个字段的偏移：0.7 的布局（0.6.3 到 0.7.4）一个，0.8.0 的一个，按认出来的布局取（[`layout`]）。
+/// 照旧写 `v + NAME_PTR`（`usize + Off` 就是加上现在这套布局的偏移）；要数时用 [`Off::get`]。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Off {
+    pub v07: usize,
+    pub v08: usize,
+}
+
+impl Off {
+    /// 指定那套布局里的偏移。
+    pub fn of(self, layout: Layout) -> usize {
+        match layout {
+            Layout::V07 => self.v07,
+            Layout::V08 => self.v08,
+        }
+    }
+
+    /// 现在这套布局里的偏移（还没认出来、认不得时是 0.7 的：那时不该有人读实体）。
+    pub fn get(self) -> usize {
+        if LAYOUT.load(Ordering::Relaxed) == L08 {
+            self.v08
+        } else {
+            self.v07
+        }
+    }
+}
+
+impl std::ops::Add<Off> for usize {
+    type Output = usize;
+    fn add(self, o: Off) -> usize {
+        self + o.get()
+    }
+}
+
+/// 显示世界里实体表：控制字节指针、掩码、元素数，每格大小。
+pub const TABLE: Off = Off { v07: 0x138, v08: 0x178 };
+pub const TABLE_MASK: Off = Off { v07: 0x140, v08: 0x180 };
+pub const TABLE_ITEMS: Off = Off { v07: 0x150, v08: 0x190 };
+pub const ELEM: Off = Off { v07: 0x1d0, v08: 0x298 };
+/// 值在格子里的位置（键是 8 字节实体号）。两套一样。
 pub const VALUE: usize = 8;
-pub const NAME_PTR: usize = 0x40;
-pub const NAME_LEN_AT: usize = 0x48;
-/// 动画时间（f32 秒）和播放速度（f32）：0.7.3 身体绘制 / 实体更新的反汇编，别的版本没核对过，只拿来读（日志）。
-pub const ANIM_TIME: usize = 0x170;
-pub const ANIM_SPEED: usize = 0x174;
-/// 画在哪（f32，千分之一模拟单位）。
-pub const POS_X: usize = 0x17c;
-pub const POS_Y: usize = 0x180;
-pub const ANIM_CAP: usize = 0x68;
-pub const ANIM_PTR: usize = 0x70;
-pub const ANIM_LEN: usize = 0x78;
-pub const BUFFS_PTR: usize = 0xb8;
-pub const BUFFS_LEN: usize = 0xc0;
+/// 英雄 id（String 的指针、长度）。
+pub const NAME_PTR: Off = Off { v07: 0x40, v08: 0xe0 };
+pub const NAME_LEN_AT: Off = Off { v07: 0x48, v08: 0xe8 };
+/// 身体用哪套图的资源名（String：容量、指针、长度；佛耶戈附身时抄成被附身英雄的）。
+pub const RES_CAP: Off = Off { v07: 0x50, v08: 0xf0 };
+pub const RES_PTR: Off = Off { v07: 0x58, v08: 0xf8 };
+pub const RES_LEN_AT: Off = Off { v07: 0x60, v08: 0x100 };
+/// 正在播的动画名（String：容量、指针、长度）。
+pub const ANIM_CAP: Off = Off { v07: 0x68, v08: 0x108 };
+pub const ANIM_PTR: Off = Off { v07: 0x70, v08: 0x110 };
+pub const ANIM_LEN: Off = Off { v07: 0x78, v08: 0x118 };
+/// buff 列表（指针、个数；每个 [`BUFF_SIZE`] 字节，名字指针 +8、长度 +0x10，两套一样）。
+pub const BUFFS_PTR: Off = Off { v07: 0xb8, v08: 0x158 };
+pub const BUFFS_LEN: Off = Off { v07: 0xc0, v08: 0x160 };
 pub const BUFF_SIZE: usize = 0x28;
+/// 动画时间（f32 秒）和播放速度（f32）：实体更新每帧 `时间 += 速度 x dt`，身体绘制按时间数帧。
+pub const ANIM_TIME: Off = Off { v07: 0x170, v08: 0x230 };
+pub const ANIM_SPEED: Off = Off { v07: 0x174, v08: 0x234 };
+/// 画在哪（f32，千分之一模拟单位），离地多高（f32，画的时候从 y 里减掉）。
+pub const POS_X: Off = Off { v07: 0x17c, v08: 0x23c };
+pub const POS_Y: Off = Off { v07: 0x180, v08: 0x240 };
+pub const LIFT: Off = Off { v07: 0x18c, v08: 0x24c };
+/// 只管画面的倒计时（f32 秒，实体更新递减）：击飞、眩晕在走时挑动作画 `hit`，定身在走时以 `run` 结尾的画 `idle`。
+pub const AIRBORNE_LEFT: Off = Off { v07: 0x184, v08: 0x244 };
+pub const STUN_LEFT: Off = Off { v07: 0x198, v08: 0x258 };
+pub const BIND_LEFT: Off = Off { v07: 0x19c, v08: 0x25c };
+/// 绘制缩放（f32：实体渲染绕位置缩放身体绘制交出的整组命令）。
+pub const SCALE: Off = Off { v07: 0x1b4, v08: 0x274 };
+/// 朝向（一个字节：1 = 图水平翻过来画，朝左）。
+pub const FLIP: Off = Off { v07: 0x1bc, v08: 0x284 };
+
+/// 认出来的布局：0 还没认，[`L07`]，[`L08`]，[`L_UNKNOWN`]。
+static LAYOUT: AtomicU8 = AtomicU8::new(0);
+const L07: u8 = 1;
+const L08: u8 = 2;
+const L_UNKNOWN: u8 = 3;
+
+/// 显示世界 / 实体值的布局。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Layout {
+    /// 0.6.3 到 0.7.4。
+    V07,
+    /// 0.8.0_beta1 起。
+    V08,
+}
+
+impl Layout {
+    pub fn name(self) -> &'static str {
+        match self {
+            Layout::V07 => "0.7 (0.6.3-0.7.4)",
+            Layout::V08 => "0.8.0",
+        }
+    }
+}
+
+/// 日志里写的布局名字（还没认 / 认不得：unknown）。
+pub fn layout_name() -> &'static str {
+    layout().map_or("unknown", Layout::name)
+}
+
+/// 这个 DLL 认出来的布局；还没找显示函数，或者认不得（这时不挂钩子，谁也别读实体）是 None。
+pub fn layout() -> Option<Layout> {
+    match LAYOUT.load(Ordering::Relaxed) {
+        L07 => Some(Layout::V07),
+        L08 => Some(Layout::V08),
+        _ => None,
+    }
+}
+
+/// 显示函数开头这么多字节里找。
+pub const LAYOUT_SCAN: usize = 0x200;
+
+/// 从显示函数开头的机器码认布局：`cmp qword [r8+元素数], 0`（`49 83 b8 disp32 00`）读出表的元素数在哪，
+/// `imul r64, r64, imm32`（REX.W `69`、ModRM 两个寄存器）后面 16 个字节里有 `-imm32`（拿格子开头的键比）的读出每格大小。
+pub fn layout_of(code: &[u8]) -> Result<Layout, String> {
+    let d32 = |i: usize| code.get(i..i + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
+    let (mut items, mut elem) = (None, None);
+    for i in 0..code.len() {
+        if items.is_none() && code[i..].starts_with(&[0x49, 0x83, 0xb8]) && code.get(i + 7) == Some(&0) {
+            items = d32(i + 3).map(|d| d as usize);
+        }
+        if elem.is_none() && (0x48..=0x4f).contains(&code[i]) && code.get(i + 1) == Some(&0x69) && code.get(i + 2).is_some_and(|m| m >> 6 == 3) {
+            if let Some(imm) = d32(i + 3) {
+                let neg = (imm as i32).wrapping_neg().to_le_bytes();
+                let after = code.get(i + 7..(i + 7 + 16).min(code.len())).unwrap_or(&[]);
+                if imm > 0 && imm < 0x10000 && after.windows(4).any(|w| w == neg) {
+                    elem = Some(imm as usize);
+                }
+            }
+        }
+    }
+    match (items, elem) {
+        (Some(0x190), Some(0x298)) => Ok(Layout::V08),
+        (Some(0x150) | None, Some(0x1d0) | None) => Ok(Layout::V07),
+        _ => Err(format!(
+            "unknown display layout: the table's item count at {items:x?}, entries of {elem:x?} bytes (0.7: +0x150 / 0x1d0, 0.8.0: +0x190 / 0x298)"
+        )),
+    }
+}
+
+/// 认游戏的显示函数 `func`（进程里的地址）用的布局，记下来（[`layout`]、[`Off::get`] 从此用它）。
+fn detect(func: usize) -> Result<Layout, String> {
+    if !plausible(func) {
+        return Err(format!("the display handler {func:#x} is no address"));
+    }
+    let code = unsafe { std::slice::from_raw_parts(func as *const u8, LAYOUT_SCAN) };
+    let r = layout_of(code);
+    LAYOUT.store(
+        match r {
+            Ok(Layout::V07) => L07,
+            Ok(Layout::V08) => L08,
+            Err(_) => L_UNKNOWN,
+        },
+        Ordering::Relaxed,
+    );
+    r
+}
 
 /// 实体表的一格：元素地址（键在开头）和实体号。值在 `elem + VALUE`。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -113,7 +265,7 @@ fn plausible(p: usize) -> bool {
 /// # Safety
 /// `world` must be the display world the game handed its display handler.
 pub unsafe fn ents(world: usize) -> Vec<Ent> {
-    if !plausible(world) {
+    if layout().is_none() || !plausible(world) {
         return Vec::new();
     }
     let ctrl = q(world + TABLE);
@@ -123,11 +275,12 @@ pub unsafe fn ents(world: usize) -> Vec<Ent> {
         return Vec::new();
     }
     let mut out = Vec::with_capacity(items);
+    let size = ELEM.get();
     for i in 0..=mask {
         if *(ctrl as *const u8).add(i) & 0x80 != 0 {
             continue; // empty or deleted
         }
-        let elem = ctrl - (i + 1) * ELEM;
+        let elem = ctrl - (i + 1) * size;
         out.push(Ent { elem, key: q(elem) as u64 });
     }
     out
@@ -363,8 +516,10 @@ unsafe fn step(slot: usize, game: usize, screen: Option<usize>) -> Vec<String> {
         *first = Some(r.clone());
         return vec![match r {
             Ok((slot, prev)) => format!(
-                "display hook in at this DLL's first frame (every mod loaded by now): display slot {slot:#x} now calls it, then {}",
-                whom(prev, game)
+                "display hook in at this DLL's first frame (every mod loaded by now): display slot {slot:#x} now calls it, then {}; \
+                 display layout {}",
+                whom(prev, game),
+                layout_name()
             ),
             Err(e) => format!("display hook not in at this DLL's first frame ({e})"),
         }];
@@ -397,16 +552,21 @@ unsafe fn step(slot: usize, game: usize, screen: Option<usize>) -> Vec<String> {
     }]
 }
 
-/// 显示函数和槽（找一次）。
-fn pair() -> Result<(usize, usize), String> {
-    PAIR.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(crate::display).clone()
+/// 找显示函数和槽，认它用的布局（认不得就当没找到：不挂钩子）。
+fn found() -> Result<(usize, usize), String> {
+    crate::display().and_then(|(func, slot)| detect(func).map(|_| (func, slot)))
 }
 
-/// 显示函数和槽由调用方给（高清帧引擎按游戏版本的指纹认得它们）：自己没找到（或者还没找）时用这一对。
+/// 显示函数和槽（找一次）。
+fn pair() -> Result<(usize, usize), String> {
+    PAIR.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(found).clone()
+}
+
+/// 显示函数和槽由调用方给（高清帧引擎按游戏版本的指纹认得它们）：自己没找到（或者还没找）时用这一对，同样先认布局。
 pub fn use_pair(func: usize, slot: usize) {
     let mut p = PAIR.lock().unwrap_or_else(|e| e.into_inner());
     if !matches!(*p, Some(Ok(_))) {
-        *p = Some(Ok((func, slot)));
+        *p = Some(detect(func).map(|_| (func, slot)));
     }
 }
 
@@ -429,12 +589,17 @@ pub enum Placed {
 impl std::fmt::Display for Placed {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match *self {
-            Placed::Now { slot, prev, game } => {
-                write!(f, "display slot {slot:#x} now calls this DLL's display hook, then {}", whom(prev, game))
-            }
+            Placed::Now { slot, prev, game } => write!(
+                f,
+                "display slot {slot:#x} now calls this DLL's display hook, then {}; display layout {}",
+                whom(prev, game),
+                layout_name()
+            ),
             Placed::Waiting { slot } => write!(
                 f,
-                "display slot {slot:#x}, hooked at this DLL's first frame once every mod has loaded (a \"display hook in\" line follows)"
+                "display slot {slot:#x}, hooked at this DLL's first frame once every mod has loaded (a \"display hook in\" line \
+                 follows); display layout {}",
+                layout_name()
             ),
         }
     }
@@ -466,8 +631,7 @@ pub fn add(id: &'static str, f: Dresser, log: Log) -> Result<Placed, String> {
 /// 每帧从这个 DLL 的客户端扩展 post_update 调（喂过 [`crate::clock`] 以后）：晚挂的 DLL 第一次调时换槽，之后看有没有被
 /// 跳过（见模块说明）。要记的行写进每个登记过的英雄的日志。
 pub fn tick() {
-    let pair = PAIR.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(crate::display).as_ref().ok().copied();
-    let Some((game, slot)) = pair else { return };
+    let Ok((game, slot)) = pair() else { return };
     let lines = unsafe { step(slot, game, crate::clock::screen_tick()) };
     if lines.is_empty() {
         return;
@@ -814,10 +978,12 @@ mod tests {
     fn one_walk_against_fifteen() {
         const SLOTS: usize = 128;
         let names: Vec<Vec<u8>> = (0..100).map(|i| format!("league_hero_{i:03}").into_bytes()).collect();
-        let mut mem = vec![0u8; SLOTS * ELEM + SLOTS + 16];
-        let ctrl = mem.as_mut_ptr() as usize + SLOTS * ELEM;
+        LAYOUT.store(L07, Ordering::Relaxed);
+        let size = ELEM.get();
+        let mut mem = vec![0u8; SLOTS * size + SLOTS + 16];
+        let ctrl = mem.as_mut_ptr() as usize + SLOTS * size;
         for i in 0..SLOTS {
-            let elem = ctrl - (i + 1) * ELEM;
+            let elem = ctrl - (i + 1) * size;
             unsafe { *(ctrl as *mut u8).add(i) = if i < names.len() { 0 } else { 0x80 } };
             if i < names.len() {
                 unsafe {
@@ -864,5 +1030,50 @@ mod tests {
     #[test]
     fn a_world_that_is_no_pointer_has_no_entities() {
         assert!(unsafe { ents(0) }.is_empty());
+    }
+
+    /// 0.8.0_beta1 的显示函数（rva 0x2731570）开头 0x150 字节：+0x40 `cmp qword [r8+0x190], 0`，+0x13f `imul r9, r9, 0x298`，
+    /// 紧接着 `cmp rcx, [r12+r9-0x298]`。
+    const DISPLAY_080: &str = concat!(
+        "4157415641554154565755534881ec88000000660f7f7c24700f29742460488b59184885db0f84200500004c8b296641",
+        "0f6f450066440fd7f841f7d74d8d75104983b890010000000f84b50400000f28f3498d809801000048894424584d8ba0",
+        "78010000498ba880010000660f76ff4c8964244048896c2438eb290f1f440000488b442430c740f800000000488b5c24",
+        "484c8b642440488b6c24384885db0f84a7040000664585ff7524660f1f44000066410f6f064981c500ffffff4983c610",
+        "66440fd7f84181f7ffff000074e2418d47fff3410fbccf4421f84189c7c1e1044c89ee4829ce48ffcb488d56f0488b4c",
+        "2458e839d1a9fd4889c148c1e939660f6ec1660f60c0f20f70c000660f70c044488b4ef031d24821e8f3410f6f0c0466",
+        "0f6fd1660f74d066440fd7c24585c0742ff3450fbcc84901c14921e949f7d94d69c9980200004b3b8c0c68fdffff7430",
+    );
+
+    fn unhex(s: &str) -> Vec<u8> {
+        (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect()
+    }
+
+    #[test]
+    fn the_layout_is_read_from_the_display_handler() {
+        assert_eq!(layout_of(&unhex(DISPLAY_080)), Ok(Layout::V08));
+        // 同样的代码换成 0.7 的数（元素数 +0x150、每格 0x1d0）
+        let old = DISPLAY_080.replace("4983b8900100", "4983b8500100").replace("4d69c998020000", "4d69c9d0010000").replace("68fdffff", "30feffff");
+        assert_eq!(layout_of(&unhex(&old)), Ok(Layout::V07));
+        // 一样都读不到：以前的版本照旧用 0.7 的
+        assert_eq!(layout_of(&[0xc3; 0x40]), Ok(Layout::V07));
+        // 一半是 0.8.0 的、一半是 0.7 的，或者别的数：认不得
+        let half = DISPLAY_080.replace("4d69c998020000", "4d69c9d0010000").replace("68fdffff", "30feffff");
+        assert!(layout_of(&unhex(&half)).is_err());
+        let other = DISPLAY_080.replace("4983b8900100", "4983b8a00100");
+        assert!(layout_of(&unhex(&other)).is_err());
+        // imul 后面没有拿 -每格大小 比键的，不算每格大小
+        let no_key = DISPLAY_080.replace("68fdffff", "00000000");
+        assert!(layout_of(&unhex(&no_key)).is_err());
+    }
+
+    #[test]
+    fn offsets_follow_the_layout() {
+        let _g = fresh();
+        let before = LAYOUT.load(Ordering::Relaxed);
+        LAYOUT.store(L08, Ordering::Relaxed);
+        assert_eq!((0x1000 + NAME_PTR, 0x1000 + ANIM_CAP, 0x1000 + SCALE, ELEM.get()), (0x10e0, 0x1108, 0x1274, 0x298));
+        LAYOUT.store(L07, Ordering::Relaxed);
+        assert_eq!((0x1000 + NAME_PTR, 0x1000 + ANIM_CAP, 0x1000 + SCALE, ELEM.get()), (0x1040, 0x1068, 0x11b4, 0x1d0));
+        LAYOUT.store(before, Ordering::Relaxed);
     }
 }

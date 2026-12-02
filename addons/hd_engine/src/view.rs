@@ -51,21 +51,13 @@ use super::build::Build;
 use super::hd::{self, Hero};
 use super::wlog;
 
-const TABLE: usize = 0x138;
-const TABLE_MASK: usize = 0x140;
-const TABLE_ITEMS: usize = 0x150;
-const ELEM: usize = 0x1d0;
-const VALUE: usize = 8;
-const NAME_PTR: usize = 0x40;
-const NAME_LEN_AT: usize = 0x48;
-/// The body's resource name String {cap, ptr, len} (the sprite set it is drawn with; league_viego_soul's RES_CAP).
-const RES_PTR: usize = 0x58;
-const RES_LEN_AT: usize = 0x60;
-const SCALE: usize = 0x1b4;
-/// The entity's buffs: {ptr, len} (0x28 bytes an entry, the name's String {cap, ptr, len} at +0).
-const BUFFS_PTR: usize = 0xb8;
-const BUFFS_LEN: usize = 0xc0;
-const BUFF_SIZE: usize = 0x28;
+// 显示世界和实体值的偏移（0.7 和 0.8.0 两套，按游戏的显示函数认出来的那套取）：game_places::hook。身体用哪套图的资源名
+// RES_PTR / RES_LEN_AT（league_viego_soul 的 RES_CAP 那个 String），绘制缩放 SCALE，buff 表（每个 0x28 字节，名字的 String
+// {cap, ptr, len} 在 +0）。
+use game_places::hook::{
+    BUFFS_LEN, BUFFS_PTR, BUFF_SIZE, ELEM, LIFT as POS_LIFT, NAME_LEN_AT, NAME_PTR, POS_X, POS_Y, RES_LEN_AT, RES_PTR, SCALE,
+    TABLE, TABLE_ITEMS, TABLE_MASK, VALUE,
+};
 /// Growth lines a session (one for each change of a growing hero's stacks on screen).
 const GROW_LINES: usize = 400;
 /// Draw-scale lines a session: the display update's "draw scale" (one per hero and base, [`note_scale`]) and "drawn as
@@ -380,7 +372,7 @@ unsafe fn shrink(world: usize) {
         if *(ctrl as *const u8).add(i) & 0x80 != 0 {
             continue; // empty or deleted
         }
-        let elem = ctrl - (i + 1) * ELEM;
+        let elem = ctrl - (i + 1) * ELEM.get();
         let v = elem + VALUE;
         let id = string_at(v + NAME_PTR, v + NAME_LEN_AT);
         let res = string_at(v + RES_PTR, v + RES_LEN_AT);
@@ -457,10 +449,8 @@ fn restore_tag() -> u64 {
 /// scale or restore command leaves unread ([`cmd_kind`]).
 const OURS_AT: usize = 0xc8;
 const OURS: u64 = 0x5846_4555_4741_454c; // "LEAGUEFX"
-/// The entity's position (x at +0x17c, y at +0x180 less +0x18c): the point the game scales its commands round.
-const POS_X: usize = 0x17c;
-const POS_Y: usize = 0x180;
-const POS_LIFT: usize = 0x18c;
+// The entity's position (POS_X, POS_Y less POS_LIFT: 0.7's +0x17c / +0x180 / +0x18c, 0.8.0's +0x23c / +0x240 / +0x24c):
+// the point the game scales its commands round.
 
 static ORIG_BODY: AtomicUsize = AtomicUsize::new(0);
 static GROW: AtomicUsize = AtomicUsize::new(0);
@@ -1498,14 +1488,15 @@ mod tests {
         }
         let ent: &'static mut [u8] = Box::leak(vec![0u8; 0x200].into_boxed_slice());
         let ((ip, il), (rp, rl)) = (leak(id), leak(res));
-        put(ent, NAME_PTR, ip);
-        put(ent, NAME_LEN_AT, il);
-        put(ent, RES_PTR, rp);
-        put(ent, RES_LEN_AT, rl);
-        put(ent, BUFFS_PTR, entries.as_ptr() as usize);
-        put(ent, BUFFS_LEN, buffs.len());
-        ent[POS_X..POS_X + 4].copy_from_slice(&x.to_le_bytes());
-        ent[POS_Y..POS_Y + 4].copy_from_slice(&y.to_le_bytes());
+        put(ent, NAME_PTR.get(), ip);
+        put(ent, NAME_LEN_AT.get(), il);
+        put(ent, RES_PTR.get(), rp);
+        put(ent, RES_LEN_AT.get(), rl);
+        put(ent, BUFFS_PTR.get(), entries.as_ptr() as usize);
+        put(ent, BUFFS_LEN.get(), buffs.len());
+        let (px, py) = (POS_X.get(), POS_Y.get());
+        ent[px..px + 4].copy_from_slice(&x.to_le_bytes());
+        ent[py..py + 4].copy_from_slice(&y.to_le_bytes());
         ent.as_ptr() as usize
     }
 

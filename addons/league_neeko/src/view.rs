@@ -15,10 +15,8 @@
 use std::sync::{Mutex, Once};
 
 use super::{souls, wlog, HERO};
-use game_places::hook::{Ent, ANIM_CAP, NAME_LEN_AT, NAME_PTR, VALUE};
-
-/// Strings {cap, ptr, len}: the body's resource name at +0x50.
-const RES_CAP: usize = 0x50;
+// Strings {cap, ptr, len}: the body's resource name (RES_CAP: 0.7's +0x50, 0.8.0's +0xf0; game_places::hook).
+use game_places::hook::{Ent, ANIM_CAP, NAME_LEN_AT, NAME_PTR, RES_CAP, VALUE};
 
 /// 她图里的这个动作队友图里没有时，按顺序换成第一个他有的（前缀 `hd_` / `lo_` 先带着找，再不带）。
 pub fn anim_for(cur: &str, tags: &[&str]) -> Option<String> {
