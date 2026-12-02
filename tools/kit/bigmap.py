@@ -85,6 +85,7 @@ ALLOWED_LEAVES = {"range", "growth_range", "speed", "width", "length", "radius",
 # The wall burst is part of Qiyana's terrain effect, not a unit-hit spark.
 # Keep the two R visuals together when building from the actual packaged art.
 QIYANA_R_SHEET = "league_qiyana_big"
+SINGED_POISON_SHEET = "league_singed_big"
 
 
 def qiyana_r_art(league):
@@ -128,6 +129,25 @@ def qiyana_r_art(league):
     png = io.BytesIO()
     output.save(png, "PNG", optimize=True)
     return {"#sheet.png": png.getvalue(), "#anim.fanim": json.dumps(doc, separators=(",", ":")).encode()}
+
+
+def singed_poison_art(league):
+    """Use the painted 1.3x trail with the matching League animation tracks."""
+    suffixes = ("#sheet.png", "#anim.fanim")
+    small = league / "effects"
+    if not all((small / (SINGED_POISON_SHEET + suffix)).is_file() for suffix in suffixes):
+        return {}
+    big = ROOT / "assets" / "source" / "singed" / "bigmap"
+    name = SINGED_POISON_SHEET + "#anim.fanim"
+
+    def timings(doc):
+        return {tag: [frame["duration"] for frame in track["frames"]]
+                for tag, track in doc["anims"].items()}
+
+    # Older League packs still use their matching art from the external manifest.
+    if timings(load(small / name)) != timings(load(big / name)):
+        return {}
+    return {suffix: (big / (SINGED_POISON_SHEET + suffix)).read_bytes() for suffix in suffixes}
 
 
 def is_num(v):
@@ -446,19 +466,22 @@ def build(a):
     # 特效图：做大图时用的原图要和这次要盖的一样，不一样就是后来又改过（重做 big_fx）
     fx_dir = Path(a.fx)
     stale, n_fx = [], 0
-    qiyana_art = qiyana_r_art(packs["league"])
-    for suffix, data in qiyana_art.items():
-        rel = f"fx/league/{QIYANA_R_SHEET}{suffix}"
-        dst = tmp / rel
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        dst.write_bytes(data)
-        tag = suffix.split(".")[0]
-        override[f"asset/league/effects/{QIYANA_R_SHEET}{tag}"] = {
-            "remapping": f"asset/{ID}/fx/league/{QIYANA_R_SHEET}{tag}", "type": "override",
-        }
-    n_fx += bool(qiyana_art)
+    league_art = {
+        QIYANA_R_SHEET: qiyana_r_art(packs["league"]),
+        SINGED_POISON_SHEET: singed_poison_art(packs["league"]),
+    }
+    for name, art in league_art.items():
+        for suffix, data in art.items():
+            dst = tmp / "fx" / "league" / (name + suffix)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(data)
+            tag = suffix.split(".")[0]
+            override[f"asset/league/effects/{name}{tag}"] = {
+                "remapping": f"asset/{ID}/fx/league/{name}{tag}", "type": "override",
+            }
+        n_fx += bool(art)
     for pack, name, rep in fx_entries(fx_dir, packs):
-        if pack == "league" and name == QIYANA_R_SHEET and qiyana_art:
+        if pack == "league" and league_art.get(name):
             continue
         parts = {}
         for x in ("#sheet.png", "#anim.fanim"):
