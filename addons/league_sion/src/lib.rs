@@ -13,7 +13,7 @@
 //! - **灵魂熔炉（被动）**：每击杀一个单位永久 +`k_u` 最大生命，英雄 +`k_c`（英雄联盟：小兵 4、英雄和大型野怪 15）；
 //!   技能击杀也算，阵亡后不丢（主包数据的版本只算普攻击杀，阵亡就没了）。
 //!
-//! - **亡灵不回城**（`zombie.rs`，0.1.1）：亡灵时 AI 要回城或撤退就改成普攻最近的敌人（用户：「塞恩的僵尸 死了还能跑回城的？」）。
+//! - **亡灵不回城**（`zombie.rs`）：能攻击就攻击，超出射程先靠近，没有可见敌人时向敌方水晶推进。
 //! - **大招的日志**（`ult.rs`，0.2.0，用户：「塞恩是不是也不太放大？」）：大招是主包的数据，本包只看他身上的标记记日志
 //!   （`ARMED` / `LAPSED` / `CHARGE` / `HIT` / `MISS`，每条命一行小结）；变亡灵时摘掉上膛标记（亡灵不该冲出去）。
 //! - **救人只救被硬控的**（0.3.0，2026-11-06 的日志：11 次冲撞全是「救人」）：游戏 0.7.0 起数据的 `AllyChampionInCC` 连施法
@@ -49,6 +49,8 @@ const VERSION: &str = match option_env!("ADDON_VERSION_league_sion") {
 /// 「不死」挂多久、多久续一次（一直挂着，复活用掉前不断）。
 pub const GUARD_T: usize = 30;
 pub const GUARD_EVERY: usize = 10;
+/// 亡灵倒下时挂的无「不死」短标记时长：触发引擎同步重算 `undying`，并在结算期间继续拦截回城。
+pub const FALL_T: usize = 2;
 
 /// 击杀记给倒下前多少 tick 内最后打他的敌方英雄（英雄联盟：10 秒，被小兵、防御塔补掉也算这个英雄的）。
 pub const CREDIT_T: usize = 600;
@@ -150,13 +152,24 @@ pub fn kill_hp(victim_is_champion: bool, p: &Params) -> usize {
     if victim_is_champion { p.k_c } else { p.k_u }
 }
 
-/// 名字是不是本包的「不死」（别的「不死」在身上时不触发复活）。
+/// 名字是不是本包给塞恩挂的亡灵状态标记（别的「不死」在身上时不触发复活，也不在此时补刀）。
 pub fn ours(name: &str) -> bool {
-    name == sn("p_guard") || name == sn("p_zombie")
+    name == sn("p_guard") || name == sn("p_zombie") || name == sn("p_fall")
 }
 
 pub fn other_undying(names_undying: &[(String, bool)]) -> bool {
     names_undying.iter().any(|(name, undying)| *undying && !ours(name))
+}
+
+/// 亡灵倒下这一击的固定伤害：倒下前已清护盾、把血量压到 1，并用忽略护盾和技能减伤的 `DotIgnoreShield`。
+/// 首次只需穿透 `damaged_reduce`（引擎下限 1%），避免大额过量伤害触发反甲或虚增伤害统计；若下一 tick 仍未倒下再抬高补刀。
+pub fn fall_damage(tries: usize, hp: usize, max: usize, damaged_reduce: usize) -> usize {
+    let min_lethal = 500usize.div_ceil(100usize.saturating_sub(damaged_reduce).max(1));
+    if tries <= 1 {
+        min_lethal
+    } else {
+        max.max(hp).saturating_add(1000).max(min_lethal)
+    }
 }
 
 /// The player whose champion `id` is (None: a tower, a minion, a monster).
@@ -164,41 +177,47 @@ fn player_of(sim: &StableSim<'_>, id: usize) -> Option<usize> {
     (0..sim.player_count()).filter_map(|i| sim.player_at(i)).find(|p| p.champion().is_some_and(|c| c.id() == id)).map(|p| p.id())
 }
 
-/// 倒下时算谁的击杀：最后打他的还在就是他；他在这期间死了又复活（新的实体），算他玩家现在的英雄；都没有就算最近的活着的
-/// 敌方英雄——从不算赛恩自己（0.1.4，11-02 的日志：42 次倒下里 8 次「killed by league_sion」，敌方丢了这个人头）。
+/// 用变亡灵时记录的玩家结算。复活可能更换实体，所以先取该玩家当前的英雄，再找当时的实体。
+/// 若原击杀英雄此时阵亡（实体已移除），绝不能改用别的活着敌方英雄或召唤物——否则 `deal_damage_typed`
+/// 会把那个英雄写进引擎的 `battle_states` 抢走原击杀者的人头；改用敌方防御塔 / 小兵 / 水晶补刀，
+/// 不覆盖 `battle_states`，原击杀者在 6 秒战斗记录窗口内仍能拿到击杀。
 fn killer(sim: &StableSim<'_>, me: usize, last: Option<usize>, player: Option<usize>) -> usize {
+    if let Some(c) = player.and_then(|p| sim.get_player(p)).and_then(|p| p.champion()) {
+        return c.id();
+    }
     if let Some(a) = last.filter(|&a| sim.get_entity(a).is_some()) {
         return a;
-    }
-    if let Some(c) = player.and_then(|p| sim.get_player(p)).and_then(|p| p.champion()).filter(|c| c.is_alive()) {
-        return c.id();
     }
     let Some(e) = sim.get_entity(me) else { return me };
     let (team, at) = (e.team(), e.pos());
     let foes: Vec<(usize, Option<EntityKindV1>, (u64, u64))> = (0..sim.entity_count())
         .filter_map(|i| sim.entity_at(i))
         .filter(|u| u.team() != team && u.is_alive())
-        .map(|u| (u.id(), if u.is_champion() { Some(EntityKindV1::Champion) } else { u.kind() }, u.pos()))
+        .map(|u| {
+            let kind = if u.is_champion() {
+                Some(EntityKindV1::Champion)
+            } else if u.is_tower() {
+                Some(EntityKindV1::Tower)
+            } else if u.is_minion() {
+                Some(EntityKindV1::Minion)
+            } else {
+                u.kind()
+            };
+            (u.id(), kind, u.pos())
+        })
         .collect();
     fallback_killer(me, at, &foes)
 }
 
-/// The killer when neither the last hitter nor his player's champion is there: the nearest living enemy champion, else
-/// the nearest living unit of the other side - a tower, a minion, a summon, the nexus (League's "executed"); Sion himself
-/// only when nothing at all stands. `foes`: (id, kind, where) of the living units not on his team; neutral monsters do
-/// not count. 0.1.5, the 11-03 night logs: `FALL #3: ... killed by league_sion#23` - the last hitter (Kalista) had died
-/// to the zombie and no enemy champion was alive, so the kill went to him.
+/// 原击杀者与当时的实体都不在场时的兜底攻击者：选最近的活着敌方防御塔、小兵或水晶（不选其他敌方英雄或召唤物，
+/// 避免覆盖引擎的 `battle_states` 抢走已阵亡原击杀者的人头，也不把被处决的击杀白送给无关英雄；中立野怪不算）；
+/// 只有这些全都没有时才退回赛恩自己。
 pub fn fallback_killer(me: usize, at: (u64, u64), foes: &[(usize, Option<EntityKindV1>, (u64, u64))]) -> usize {
     let d2 = |p: (u64, u64)| (p.0 as f64 - at.0 as f64).powi(2) + (p.1 as f64 - at.1 as f64).powi(2);
-    let nearest = |kinds: &[EntityKindV1]| {
-        foes.iter()
-            .filter(|f| f.1.is_some_and(|k| kinds.contains(&k)))
-            .min_by(|a, b| d2(a.2).total_cmp(&d2(b.2)))
-            .map(|f| f.0)
-    };
-    nearest(&[EntityKindV1::Champion])
-        .or_else(|| nearest(&[EntityKindV1::Tower, EntityKindV1::Minion, EntityKindV1::Summon, EntityKindV1::Nexus]))
-        .unwrap_or(me)
+    foes.iter()
+        .filter(|f| f.1.is_some_and(|k| matches!(k, EntityKindV1::Tower | EntityKindV1::Minion | EntityKindV1::Nexus)))
+        .min_by(|a, b| d2(a.2).total_cmp(&d2(b.2)))
+        .map_or(me, |f| f.0)
 }
 
 // ===================== 参数 =====================
@@ -253,6 +272,8 @@ struct Glory {
     ready: bool,
     /// 亡灵开始的 tick（不在亡灵状态时 None）。
     zombie: Option<usize>,
+    /// 已进入倒下结算（原因、已补刀次数；0 表示正在等外部「不死」结束）。
+    falling: Option<(&'static str, usize)>,
     /// 最后一个打他的（变亡灵前 `CREDIT_T` tick 内没有英雄打过他，击杀就记给它）。
     last_hit: Option<usize>,
     /// 最后一个打他的是英雄时，那个英雄的玩家。
@@ -500,21 +521,48 @@ impl Glory {
         }
     }
 
-    /// 亡灵倒下：摘掉 `p_zombie`（连带它的「不死」），由变亡灵时记下的那个人补最后一下（`credit`）。没倒下（「不死」
-    /// 这一 tick 还在）就留着亡灵状态，下一 tick 再来。
-    fn fall(&mut self, sim: &mut StableSim<'_>, me: usize, why: &str) {
+    /// 亡灵倒下：摘掉 `p_zombie` 后立刻挂一个无「不死」的短标记 `p_fall`，触发引擎同步重算缓存的 `undying`
+    /// （0.8.0 的 `entity_remove_buff` 只删列表、不置脏位也不调 `recalc_buffs`，单删 buff 会让 `undying` 永久卡在 true），
+    /// 并让 `zombie.rs` 在结算 / 等待外部「不死」期间继续拦截回城。
+    /// 若此时身上还有别人给的「不死」（凯尔 / 千珏 / 蛮王等），先不补刀、等其结束；否则清护盾、压到 1 血，
+    /// 用忽略护盾和技能减伤的固定伤害由原击杀者补最后一下。
+    fn fall(&mut self, sim: &mut StableSim<'_>, me: usize, why: &'static str) {
         sim.entity_remove_buff(me, &sn("p_zombie"));
-        let (hp, _) = sim.get_entity(me).map_or((0, 0), |e| e.hp());
+        sim.entity_remove_buff(me, &sn("p_guard"));
+        sim.entity_remove_buff(me, &sn("p_fall"));
+        sim.add_buff(me, &BuffV1::timed(&sn("p_fall"), FALL_T));
+
+        let current_buffs = buffs(sim, me);
+        let list: Vec<(String, bool)> = current_buffs.iter().map(|b| (b.name().to_string(), b.undying)).collect();
+        if other_undying(&list) {
+            let first_wait = self.falling.is_none();
+            self.falling = Some((why, 0));
+            if first_wait {
+                if let Some(k) = counted("fall_wait") {
+                    wlog(format!("{} FALL WAIT #{k}: {why}, held by another undying buff", head(sim, me)));
+                }
+            }
+            return;
+        }
+
+        let tries = self.falling.map_or(0, |(_, n)| n) + 1;
+        self.falling = Some((why, tries));
+        let (hp, max) = sim.get_entity(me).map_or((0, 0), |e| e.hp());
+        let reduce: usize = current_buffs.iter().map(|b| b.damaged_reduce).sum();
+        let dmg = fall_damage(tries, hp, max, reduce);
         let (id, player) = self.credit.map_or((None, None), |(a, p)| (Some(a), p));
         let killer = killer(sim, me, id, player);
-        sim.deal_damage_typed(killer, me, hp + 1000, DamageTypeV1::Fixed, AttackTypeV1::Skill);
-        let down = sim.get_entity(me).is_none_or(|e| !e.is_alive() || e.hp().0 == 0);
-        if down {
-            self.zombie = None;
-        }
-        if let Some(k) = counted("fall") {
-            wlog(format!("{} FALL #{k}: {why}, killed by {}{}", head(sim, me), who(sim, killer),
-                         if down { "" } else { " - still standing, again next tick" }));
+        sim.entity_clear_shield(me);
+        sim.entity_set_hp(me, 1);
+        sim.deal_damage_typed(killer, me, dmg, DamageTypeV1::Fixed, AttackTypeV1::DotIgnoreShield);
+
+        if tries == 1 {
+            if let Some(k) = counted("fall") {
+                wlog(format!("{} FALL #{k}: {why}, killed by {}", head(sim, me), who(sim, killer)));
+            }
+        } else if let Some(k) = counted("fall_retry") {
+            wlog(format!("{} FALL RETRY #{k} (try {tries}): {why}, killed by {}, hp {hp}/{max}",
+                         head(sim, me), who(sim, killer)));
         }
     }
 }
@@ -532,6 +580,7 @@ impl StablePassive for Glory {
         self.me = me;
         self.ready = true;
         self.zombie = None;
+        self.falling = None;
         self.last_hit = None;
         self.last_player = None;
         self.last_champ = None;
@@ -557,12 +606,19 @@ impl StablePassive for Glory {
         let (hp, max) = e.hp();
         let now = sim.tick();
         if let Some(t0) = self.zombie {
+            if let Some((why, _)) = self.falling {
+                self.fall(sim, me, why);
+                return;
+            }
             let k = now.saturating_sub(t0);
             if k >= self.p.z_t {
                 self.fall(sim, me, "the zombie's time is up");
             } else if hp <= 1 {
-                // 血被打光了（「不死」停在 1）：这里倒下
-                self.fall(sim, me, "the zombie's health ran out");
+                let list: Vec<(String, bool)> = buffs(sim, me).iter().map(|b| (b.name().to_string(), b.undying)).collect();
+                if !other_undying(&list) {
+                    // 血被打光了（「不死」停在 1）：这里倒下
+                    self.fall(sim, me, "the zombie's health ran out");
+                }
             } else {
                 // max / z_t a tick off what he has: untouched he reaches 1 at the end (zombie_hp), what the life steal
                 // brings back stays
@@ -591,12 +647,18 @@ impl StablePassive for Glory {
     }
 
     fn on_damaged(&mut self, sim: &mut StableSim<'_>, _: usize, _: usize, attacker: usize, damage: usize) {
-        if damage > 0 && attacker != self.me && sim.get_entity(attacker).is_some() {
-            self.last_hit = Some(attacker);
-            self.last_player = player_of(sim, attacker);
-            if self.last_player.is_some() {
-                self.last_champ = Some((attacker, sim.tick(), self.last_player));
-            }
+        // The first takedown owns the kill even when someone else finishes the zombie.
+        if self.zombie.is_some() || damage == 0 || attacker == self.me {
+            return;
+        }
+        let Some(att) = sim.get_entity(attacker) else { return };
+        if sim.get_entity(self.me).is_some_and(|me| att.team() == me.team()) {
+            return;
+        }
+        self.last_hit = Some(attacker);
+        self.last_player = player_of(sim, attacker);
+        if self.last_player.is_some() {
+            self.last_champ = Some((attacker, sim.tick(), self.last_player));
         }
     }
 
@@ -626,6 +688,7 @@ impl StablePassive for Glory {
 
     fn on_dead(&mut self, sim: &mut StableSim<'_>, _: usize) {
         self.zombie = None;
+        self.falling = None;
         self.ready = false;
         let me = self.me;
         self.r_life_line(sim, me, "dead");
@@ -691,6 +754,242 @@ mod tests {
     }
 
     #[test]
+    fn finishing_the_zombie_does_not_steal_credit_from_the_respawned_killer() {
+        use std::ffi::c_void;
+        use std::mem::size_of;
+
+        unsafe extern "C" fn entity_exists(_: *const c_void, entity: EntityHandleV1) -> bool {
+            matches!(entity.id(), Some(7..=9))
+        }
+        unsafe extern "C" fn player_exists(_: *const c_void, player: PlayerHandleV1) -> bool {
+            player.id() == Some(3)
+        }
+        unsafe extern "C" fn current_champion(_: *const c_void, _: PlayerHandleV1) -> EntityHandleV1 {
+            EntityHandleV1::from_id(8)
+        }
+
+        let mut table: SimVtableV1 = unsafe { std::mem::zeroed() };
+        table.size = size_of::<SimVtableV1>();
+        table.entity_is_valid = Some(entity_exists);
+        table.player_is_valid = Some(player_exists);
+        table.player_champion = Some(current_champion);
+        let mut context = SimCtxV1 {
+            size: size_of::<SimCtxV1>(),
+            sim: &table,
+            frame: std::ptr::null(),
+            state: std::ptr::dangling_mut(),
+        };
+        let mut sim = unsafe { StableSim::from_raw(&mut context) }.expect("test simulation");
+        let mut glory = Glory {
+            me: 10,
+            zombie: Some(1000),
+            last_hit: Some(7),
+            credit: Some((7, Some(3))),
+            ..Glory::default()
+        };
+        glory.on_damaged(&mut sim, 4, 10, 9, 500);
+
+        assert_eq!(glory.last_hit, Some(7));
+        assert_eq!(glory.credit, Some((7, Some(3))));
+        let (attacker, player) = glory.credit.unwrap();
+        assert_eq!(killer(&sim, 10, Some(attacker), player), 8);
+    }
+
+    #[test]
+    fn ally_damage_does_not_overwrite_credit() {
+        use std::ffi::c_void;
+        use std::mem::size_of;
+
+        unsafe extern "C" fn entity_exists(_: *const c_void, entity: EntityHandleV1) -> bool {
+            matches!(entity.id(), Some(10..=12))
+        }
+        unsafe extern "C" fn entity_team(_: *const c_void, entity: EntityHandleV1) -> usize {
+            match entity.id() {
+                Some(10) | Some(11) => 0, // Sion and an ally (e.g. berserked by Renata R)
+                _ => 1,
+            }
+        }
+        unsafe extern "C" fn player_count(_: *const c_void) -> usize { 2 }
+        unsafe extern "C" fn player_at(_: *const c_void, i: usize) -> PlayerHandleV1 {
+            PlayerHandleV1::from_id(i + 1)
+        }
+        unsafe extern "C" fn player_exists(_: *const c_void, p: PlayerHandleV1) -> bool {
+            matches!(p.id(), Some(1 | 2))
+        }
+        unsafe extern "C" fn player_champ(_: *const c_void, p: PlayerHandleV1) -> EntityHandleV1 {
+            match p.id() {
+                Some(1) => EntityHandleV1::from_id(11),
+                Some(2) => EntityHandleV1::from_id(12),
+                _ => EntityHandleV1::NULL,
+            }
+        }
+
+        let mut table: SimVtableV1 = unsafe { std::mem::zeroed() };
+        table.size = size_of::<SimVtableV1>();
+        table.entity_is_valid = Some(entity_exists);
+        table.entity_team = Some(entity_team);
+        table.player_count = Some(player_count);
+        table.player_at = Some(player_at);
+        table.player_is_valid = Some(player_exists);
+        table.player_champion = Some(player_champ);
+        let mut context = SimCtxV1 {
+            size: size_of::<SimCtxV1>(),
+            sim: &table,
+            frame: std::ptr::null(),
+            state: std::ptr::dangling_mut(),
+        };
+        let mut sim = unsafe { StableSim::from_raw(&mut context) }.expect("test simulation");
+        let mut glory = Glory { me: 10, ..Glory::default() };
+
+        glory.on_damaged(&mut sim, 0, 10, 12, 200);
+        assert_eq!(glory.last_hit, Some(12));
+        assert_eq!(glory.last_player, Some(2));
+        // Ally damage must be ignored
+        glory.on_damaged(&mut sim, 0, 10, 11, 500);
+        assert_eq!(glory.last_hit, Some(12));
+        assert_eq!(glory.last_player, Some(2));
+    }
+
+    #[test]
+    fn fall_refreshes_undying_cache_and_waits_for_external_undying() {
+        use std::ffi::c_void;
+        use std::mem::size_of;
+
+        struct MockState {
+            buffs: Vec<BuffV1>,
+            cached_undying: bool,
+            hp: usize,
+            max_hp: usize,
+            cleared_shields: usize,
+            damage_calls: Vec<(usize, usize, usize, u32, u32)>,
+        }
+
+        unsafe extern "C" fn entity_exists(_: *const c_void, e: EntityHandleV1) -> bool {
+            matches!(e.id(), Some(10 | 20))
+        }
+        unsafe extern "C" fn entity_hp(st: *const c_void, e: EntityHandleV1, hp: *mut usize, max: *mut usize) -> bool {
+            if e.id() != Some(10) {
+                return false;
+            }
+            let s = &*(st as *const MockState);
+            *hp = s.hp;
+            *max = s.max_hp;
+            true
+        }
+        unsafe extern "C" fn entity_buff_count(st: *const c_void, e: EntityHandleV1) -> usize {
+            if e.id() != Some(10) { return 0; }
+            (*(st as *const MockState)).buffs.len()
+        }
+        unsafe extern "C" fn entity_buff_at(st: *const c_void, e: EntityHandleV1, i: usize, out: *mut BuffV1) -> bool {
+            if e.id() != Some(10) { return false; }
+            let s = &*(st as *const MockState);
+            let Some(b) = s.buffs.get(i) else { return false };
+            *out = *b;
+            true
+        }
+        // Mirrors 0.8.0 engine bug: entity_remove_buff deletes without recomputing cached_undying!
+        unsafe extern "C" fn remove_buff(st: *mut c_void, e: EntityHandleV1, ptr: *const u8, len: usize) -> usize {
+            if e.id() != Some(10) { return 0; }
+            let name = std::str::from_utf8(std::slice::from_raw_parts(ptr, len)).unwrap_or("");
+            let s = &mut *(st as *mut MockState);
+            let before = s.buffs.len();
+            s.buffs.retain(|b| b.name() != name);
+            before - s.buffs.len()
+        }
+        // Mirrors 0.8.0 add_buff: appends buff AND synchronously recomputes cached_undying!
+        unsafe extern "C" fn add_buff(st: *mut c_void, target: usize, buff: *const BuffV1) {
+            if target != 10 { return; }
+            let s = &mut *(st as *mut MockState);
+            s.buffs.push(*buff);
+            s.cached_undying = s.buffs.iter().any(|b| b.undying);
+        }
+        unsafe extern "C" fn clear_shield(st: *mut c_void, e: EntityHandleV1) -> usize {
+            if e.id() != Some(10) { return 0; }
+            let s = &mut *(st as *mut MockState);
+            s.cleared_shields += 1;
+            1
+        }
+        unsafe extern "C" fn set_hp(st: *mut c_void, e: EntityHandleV1, hp: usize) -> bool {
+            if e.id() != Some(10) { return false; }
+            (*(st as *mut MockState)).hp = hp;
+            true
+        }
+        unsafe extern "C" fn deal_damage_typed(
+            st: *mut c_void,
+            att: usize,
+            tgt: usize,
+            amt: usize,
+            dtype: u32,
+            atype: u32,
+        ) -> bool {
+            let s = &mut *(st as *mut MockState);
+            assert!(!s.cached_undying, "cached undying must be false before fatal damage");
+            s.damage_calls.push((att, tgt, amt, dtype, atype));
+            true
+        }
+
+        let mut table: SimVtableV1 = unsafe { std::mem::zeroed() };
+        table.size = size_of::<SimVtableV1>();
+        table.entity_is_valid = Some(entity_exists);
+        table.entity_hp = Some(entity_hp);
+        table.entity_buff_count = Some(entity_buff_count);
+        table.entity_buff_at = Some(entity_buff_at);
+        table.entity_remove_buff = Some(remove_buff);
+        table.add_buff = Some(add_buff);
+        table.entity_clear_shield = Some(clear_shield);
+        table.entity_set_hp = Some(set_hp);
+        table.deal_damage_typed = Some(deal_damage_typed);
+
+        let mut z = BuffV1::timed(&sn("p_zombie"), 100);
+        z.undying = true;
+        let mut kayle_r = BuffV1::timed("league_kayle_r_guard", 30);
+        kayle_r.undying = true;
+        let mut state = MockState {
+            buffs: vec![z, kayle_r],
+            cached_undying: true,
+            hp: 500,
+            max_hp: 2000,
+            cleared_shields: 0,
+            damage_calls: Vec::new(),
+        };
+        let mut context = SimCtxV1 {
+            size: size_of::<SimCtxV1>(),
+            sim: &table,
+            frame: std::ptr::null(),
+            state: (&mut state as *mut MockState).cast(),
+        };
+        let mut sim = unsafe { StableSim::from_raw(&mut context) }.expect("test simulation");
+        let mut glory = Glory { me: 10, zombie: Some(100), credit: Some((20, None)), ..Glory::default() };
+
+        // While an external undying buff (Kayle R) is active, fall() strips p_zombie, adds p_fall, and waits.
+        glory.fall(&mut sim, 10, "the zombie's time is up");
+        assert!(state.damage_calls.is_empty());
+        assert_eq!(glory.falling, Some(("the zombie's time is up", 0)));
+        assert!(state.buffs.iter().any(|b| b.name() == sn("p_fall")));
+        assert!(!state.buffs.iter().any(|b| b.name() == sn("p_zombie")));
+
+        // Once external undying expires, fall() recomputes cached_undying=false via p_fall and executes cleanly.
+        state.buffs.retain(|b| b.name() != "league_kayle_r_guard");
+        glory.fall(&mut sim, 10, "the zombie's time is up");
+        assert!(!state.cached_undying);
+        assert_eq!(state.hp, 1);
+        assert_eq!(state.cleared_shields, 1);
+        assert_eq!(
+            state.damage_calls,
+            vec![(20, 10, 5, DamageTypeV1::Fixed.code(), AttackTypeV1::DotIgnoreShield.code())]
+        );
+    }
+
+    #[test]
+    fn fall_damage_penetrates_reduce_without_overkill_on_first_try() {
+        assert_eq!(fall_damage(1, 1, 2000, 0), 5);
+        assert_eq!(fall_damage(1, 1, 2000, 50), 10);
+        assert_eq!(fall_damage(1, 1, 2000, 99), 500);
+        assert_eq!(fall_damage(1, 1, 2000, 120), 500);
+        assert_eq!(fall_damage(2, 1, 2000, 0), 3000);
+    }
+
+    #[test]
     fn soul_furnace_by_victim() {
         let p = Params::default();
         assert_eq!(kill_hp(false, &p), 4);
@@ -702,6 +1001,7 @@ mod tests {
         let l = |v: &[(&str, bool)]| v.iter().map(|(n, u)| (n.to_string(), *u)).collect::<Vec<_>>();
         assert!(!other_undying(&l(&[("league_sion_p_guard", true)])));
         assert!(!other_undying(&l(&[("league_sion_p_guard", true), ("league_sion_k_hp", false)])));
+        assert!(!other_undying(&l(&[("league_sion_p_fall", false)])));
         assert!(other_undying(&l(&[("league_sion_p_guard", true), ("league_soraka_w_guard", true)])));
         assert!(other_undying(&l(&[("league_zilean_r_rune", true)])));
     }
@@ -713,22 +1013,21 @@ mod tests {
     }
 
     #[test]
-    fn the_zombie_never_credits_himself_while_an_enemy_unit_stands() {
+    fn fallback_killer_avoids_stealing_credit_with_other_champions_or_summons() {
         use EntityKindV1::*;
         let (me, at) = (23, (100_000, 100_000));
-        let champ = (21, Some(Champion), (180_000, 100_000));
+        let champ = (21, Some(Champion), (101_000, 100_000));
+        let summon = (22, Some(Summon), (102_000, 100_000));
         let minion = (634, Some(Minion), (110_000, 100_000));
         let tower = (2, Some(Tower), (105_000, 100_000));
         let nexus = (1, Some(Nexus), (400_000, 400_000));
         let camp = (900, Some(Jungle), (100_500, 100_000));
-        // an enemy champion first, even farther than the minions
-        assert_eq!(fallback_killer(me, at, &[minion, champ, tower, camp]), 21);
-        // the 11-03 night logs: the last hitter (Kalista) died to the zombie, no enemy champion alive - `killed by
-        // league_sion#23`; now the nearest tower / minion / summon / nexus, never a neutral monster
+        // Never pick another enemy champion or summon (both write battle_states and would steal a dead killer's kill)
+        assert_eq!(fallback_killer(me, at, &[minion, champ, summon, tower, camp]), 2);
         assert_eq!(fallback_killer(me, at, &[minion, tower, camp, nexus]), 2);
-        assert_eq!(fallback_killer(me, at, &[minion, camp]), 634);
-        assert_eq!(fallback_killer(me, at, &[camp, nexus]), 1);
-        assert_eq!(fallback_killer(me, at, &[camp]), me);
+        assert_eq!(fallback_killer(me, at, &[minion, champ, camp]), 634);
+        assert_eq!(fallback_killer(me, at, &[champ, summon, camp, nexus]), 1);
+        assert_eq!(fallback_killer(me, at, &[champ, summon, camp]), me);
         assert_eq!(fallback_killer(me, at, &[]), me);
     }
 
@@ -744,7 +1043,7 @@ mod tests {
 
     #[test]
     fn the_names_fit() {
-        for x in ["p_guard", "p_zombie", "k_hp", "p_rise", "vo_p", "r_arm", "r_cc", "r_this"] {
+        for x in ["p_guard", "p_zombie", "p_fall", "k_hp", "p_rise", "vo_p", "r_arm", "r_cc", "r_this"] {
             assert!(sn(x).len() <= BUFF_NAME_CAP);
         }
     }
