@@ -13,7 +13,7 @@
 //! - **灵魂熔炉（被动）**：每击杀一个单位永久 +`k_u` 最大生命，英雄 +`k_c`（英雄联盟：小兵 4、英雄和大型野怪 15）；
 //!   技能击杀也算，阵亡后不丢（主包数据的版本只算普攻击杀，阵亡就没了）。
 //!
-//! - **亡灵不回城**（`zombie.rs`，0.1.1）：亡灵时 AI 要回城或撤退就改成普攻最近的敌人（用户：「塞恩的僵尸 死了还能跑回城的？」）。
+//! - **亡灵不回城**（`zombie.rs`）：能攻击就攻击，超出射程先靠近，没有可见敌人时向敌方水晶推进。
 //! - **大招的日志**（`ult.rs`，0.2.0，用户：「塞恩是不是也不太放大？」）：大招是主包的数据，本包只看他身上的标记记日志
 //!   （`ARMED` / `LAPSED` / `CHARGE` / `HIT` / `MISS`，每条命一行小结）；变亡灵时摘掉上膛标记（亡灵不该冲出去）。
 //! - **救人只救被硬控的**（0.3.0，2026-11-06 的日志：11 次冲撞全是「救人」）：游戏 0.7.0 起数据的 `AllyChampionInCC` 连施法
@@ -164,14 +164,13 @@ fn player_of(sim: &StableSim<'_>, id: usize) -> Option<usize> {
     (0..sim.player_count()).filter_map(|i| sim.player_at(i)).find(|p| p.champion().is_some_and(|c| c.id() == id)).map(|p| p.id())
 }
 
-/// 倒下时算谁的击杀：最后打他的还在就是他；他在这期间死了又复活（新的实体），算他玩家现在的英雄；都没有就算最近的活着的
-/// 敌方英雄——从不算赛恩自己（0.1.4，11-02 的日志：42 次倒下里 8 次「killed by league_sion」，敌方丢了这个人头）。
+/// 用变亡灵时记录的玩家结算。复活可能更换实体，所以先取该玩家当前的英雄（阵亡也能拿击杀），再找当时的实体。
 fn killer(sim: &StableSim<'_>, me: usize, last: Option<usize>, player: Option<usize>) -> usize {
+    if let Some(c) = player.and_then(|p| sim.get_player(p)).and_then(|p| p.champion()) {
+        return c.id();
+    }
     if let Some(a) = last.filter(|&a| sim.get_entity(a).is_some()) {
         return a;
-    }
-    if let Some(c) = player.and_then(|p| sim.get_player(p)).and_then(|p| p.champion()).filter(|c| c.is_alive()) {
-        return c.id();
     }
     let Some(e) = sim.get_entity(me) else { return me };
     let (team, at) = (e.team(), e.pos());
@@ -591,7 +590,8 @@ impl StablePassive for Glory {
     }
 
     fn on_damaged(&mut self, sim: &mut StableSim<'_>, _: usize, _: usize, attacker: usize, damage: usize) {
-        if damage > 0 && attacker != self.me && sim.get_entity(attacker).is_some() {
+        // The first takedown owns the kill even when someone else finishes the zombie.
+        if self.zombie.is_none() && damage > 0 && attacker != self.me && sim.get_entity(attacker).is_some() {
             self.last_hit = Some(attacker);
             self.last_player = player_of(sim, attacker);
             if self.last_player.is_some() {
@@ -688,6 +688,48 @@ mod tests {
         // 没有英雄打过他
         assert_eq!(credit_for(None, Some((90, None)), 500), Some((90, None)));
         assert_eq!(credit_for(None, None, 500), None);
+    }
+
+    #[test]
+    fn finishing_the_zombie_does_not_steal_credit_from_the_respawned_killer() {
+        use std::ffi::c_void;
+        use std::mem::size_of;
+
+        unsafe extern "C" fn entity_exists(_: *const c_void, entity: EntityHandleV1) -> bool {
+            matches!(entity.id(), Some(7..=9))
+        }
+        unsafe extern "C" fn player_exists(_: *const c_void, player: PlayerHandleV1) -> bool {
+            player.id() == Some(3)
+        }
+        unsafe extern "C" fn current_champion(_: *const c_void, _: PlayerHandleV1) -> EntityHandleV1 {
+            EntityHandleV1::from_id(8)
+        }
+
+        let mut table: SimVtableV1 = unsafe { std::mem::zeroed() };
+        table.size = size_of::<SimVtableV1>();
+        table.entity_is_valid = Some(entity_exists);
+        table.player_is_valid = Some(player_exists);
+        table.player_champion = Some(current_champion);
+        let mut context = SimCtxV1 {
+            size: size_of::<SimCtxV1>(),
+            sim: &table,
+            frame: std::ptr::null(),
+            state: std::ptr::dangling_mut(),
+        };
+        let mut sim = unsafe { StableSim::from_raw(&mut context) }.expect("test simulation");
+        let mut glory = Glory {
+            me: 10,
+            zombie: Some(1000),
+            last_hit: Some(7),
+            credit: Some((7, Some(3))),
+            ..Glory::default()
+        };
+        glory.on_damaged(&mut sim, 4, 10, 9, 500);
+
+        assert_eq!(glory.last_hit, Some(7));
+        assert_eq!(glory.credit, Some((7, Some(3))));
+        let (attacker, player) = glory.credit.unwrap();
+        assert_eq!(killer(&sim, 10, Some(attacker), player), 8);
     }
 
     #[test]
