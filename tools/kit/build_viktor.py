@@ -88,8 +88,8 @@ P = {
     "ms": 920, "ms_g": 9,
     # attack (League 525 range); the bolt leaves the staff 8 px over the pivot
     "atk_range": 55000, "atk_dur": 28, "atk_cd": 90, "a_st": 10, "bolt_speed": 4500, "bolt_y": -3000,
-    # passive: the evolutions' levels and the probe
-    "lv_e": 3, "lv_q": 5, "lv_w": 7, "lv_r": 9, "pr_gap": 120, "pr_fast": 40, "pr_quiet": 900, "pr_twice": 30, "soak": 1000000,
+    # passive: the evolutions' levels and the probe (2x AD under 99% DR; small soak avoids huge live shields in 0.8.0 AI)
+    "lv_e": 3, "lv_q": 5, "lv_w": 7, "lv_r": 9, "pr_gap": 120, "pr_fast": 40, "pr_quiet": 900, "pr_twice": 30, "soak": 300,
     # skill: Q Siphon Power (League: 600 range, 45-135 + 40% AP, shield 2.5 s, next attack within 4 s -5..145 + 50% AP,
     # upgraded shield +60% and 30% move speed; cd 9-5 s)
     "q_cd": 480, "q_range": 60000, "q_anim": 24, "q_rel": 9, "q_speed": 5000, "q_dmg": 60, "q_ratio": 45,
@@ -225,13 +225,13 @@ def on_me(*effects):
     return around(1000, "AllyOnlySelf", effects)
 
 
-def unseen(*effects):
-    """Effects run at once but kept out of the 0.6.x AI's damage table: the AI reads the kit between ticks with
-    SwitchByBuff choosing by the caster's buffs, and `pr_go` lives only inside this Combine (added, read, removed in
-    one go - league_jinx's attack reads its `near` flag the same way). The level probe's self-hit (100 x a stat under a
-    99% cut) read as a 600000-900000 hit on every enemy near the hero, so lane AIs within 150000 recalled (LANERECALL-S1
-    nuke, game 0.6.4 trace, 2026-10-15)."""
-    return combine(flag("pr_go", 1), sw("pr_go", combine(*effects)), *rm("pr_go"))
+def unseen(*effects, tag="pr_go"):
+    """Effects run at once but kept out of the AI's static damage/shield/buff tables: the AI reads the kit between
+    ticks with SwitchByBuff choosing by the caster's buffs, and `tag` lives only inside this Combine (added, read,
+    removed in one go - league_jinx's attack reads its `near` flag the same way). Used for the level probe (so its
+    shields, 99% DR, undying and self-hit never leak into attack's AI tables) and for the R arming poll (so 0.8.0's
+    AddCasted estimator does not multiply the one-shot fire by 60x)."""
+    return combine(flag(tag, 1), sw(tag, combine(*effects)), *rm(tag))
 
 
 def casted(duration, period, *effects, kind="Heal"):
@@ -289,9 +289,10 @@ def build(p):
 
     # ------------------------------------------------------------------ passive: the evolutions by level
     def threshold(level):
-        """The probe hit is 100 x his attack once the 99% cut is applied (atk_g a level, no item he buys gives any):
-        the shield sits halfway between the level below and `level`."""
-        return int(round(100 * (p["atk"] + p["atk_g"] * (level - 1.5))))
+        """The probe hit is 2 x his attack once the 99% cut is applied (atk_g a level, no item he buys gives any):
+        the shield sits halfway between the level below and `level` (margin 7 shield, keeping live probe shields tiny
+        for 0.8.0 fight_check/fight_model)."""
+        return int(round(2 * (p["atk"] + p["atk_g"] * (level - 1.5))))
 
     stages = {"s1": "lv_e", "s2": "lv_q", "s3": "lv_w", "s4": "lv_r"}
 
@@ -300,15 +301,20 @@ def build(p):
         return [refresh("pr_red", 2, damaged_reduce=99, defence_penetration=100), refresh("pr_und", 2, undying=True)]
 
     def probe_pass(stage, then):
-        amp = combine(on_me(*guard(), shield(100, 0, 3), shield(p["soak"], 0, 1), flag("pr_amp", "shield")),
-                      unseen(on_me(casted(1, 1, true_self(9900)))),
-                      delayed(2, sw("pr_amp", then)))
-        test = combine(on_me(*guard(), shield(threshold(p[stages[stage]]), 0, 3), shield(p["soak"], 0, 1),
-                             flag("pr_lv", "shield")),
-                       unseen(on_me(casted(1, 1, attack(0, 1000000)))),
-                       delayed(2, sw("pr_lv", NONE, amp)))
+        test = unseen(
+            on_me(*guard(), shield(threshold(p[stages[stage]]), 0, 3), shield(p["soak"], 0, 1), flag("pr_lv", "shield")),
+            on_me(casted(1, 1, attack(0, 20000))),
+            delayed(2, sw("pr_lv", NONE, then)))
+        # Run the damage-amp guard before the AD test (true_self(450) under 99% DR deals 4 at amp=0 vs 9 at amp>=1,
+        # catching >=1% amp while staying inside the small soak shield), then wait 2 extra ticks for amp's 3-tick
+        # shield to expire before running `test`. Both sit inside unseen() so probe shields, 99% DR, undying and
+        # self-hits never leak into attack's AI tables while keeping `step` a single block for attack_self.py.
+        amp = unseen(
+            on_me(*guard(), shield(7, 0, 3), shield(p["soak"], 0, 1), flag("pr_amp", "shield")),
+            on_me(casted(1, 1, true_self(450))),
+            delayed(2, sw("pr_amp", delayed(2, test))))
         # a WithShield flag with no shield of his own: a shield is on him already (Q's), it would hold the probe's flag
-        return combine(flag("pr_sh", "shield"), delayed(2, sw("pr_sh", NONE, test)))
+        return combine(flag("pr_sh", "shield"), delayed(2, sw("pr_sh", NONE, amp)))
 
     def probe(stage):
         """Two passes pr_twice ticks apart must agree (league_evelynn's level gate); silent in a life's first re-read."""
@@ -432,13 +438,15 @@ def build(p):
 
     # armed: a poll on him every r_poll ticks fires it on a crowd-controlled champion in reach, with two champions
     # near (at one in his attack's reach), or at one in his attack's reach once r_hold ticks have passed; it lapses
-    # with a refund (a 3-tick ult_cooldown_mult 4900)
+    # with a refund (a 3-tick ult_cooldown_mult 4900). Wrapped in unseen(tag="r_go") so 0.8.0's AddCasted estimator
+    # does not multiply the one-shot fire(False) by ceil((r_arm - 2) / r_poll) = 60x while r_armed is active.
     near = pick(p["atk_range"] + 5000, "EnemyChampion", refresh("r_solo", 2))
-    look = sw("r_armed", combine(
+    look = sw("r_armed", unseen(
         *rm("r_solo", "r_cc"),
         pick(p["r_slot"], "EnemyChampionInCC", refresh("r_cc", 1), fire(False)),
         sw("r_cc", NONE, combine(count(), sw("u2", refresh("r_solo", 2), sw("r_wait", NONE, near)),
-                                 sw("r_solo", pick(p["atk_range"] + 5000, "EnemyChampion", fire(False)))))))
+                                 sw("r_solo", pick(p["atk_range"] + 5000, "EnemyChampion", fire(False))))),
+        tag="r_go"))
     arm = combine(refresh("r_armed", p["r_arm"]), refresh("r_wait", p["r_hold"]),
                   on_me(casted(p["r_arm"] - 2, p["r_poll"], look)),
                   # the refund reads the arm flag 3 ticks before the window ends, not 1: a flag of n ticks is seen on n - 1 of them, but read
