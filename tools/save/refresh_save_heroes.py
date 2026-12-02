@@ -237,7 +237,11 @@ def base_list(runs, body, defs, prefixes):
 
 
 def refreshed(defn, first, copy):
-    new = {k: v for k, v in defn.items() if k not in VIEW}
+    # "id" 放在最前面：游戏存的每份副本都是这样，entries() 也是靠它找副本的。mod 自己的文件键的顺序不一定这样
+    # （2026-12-02：Nilu 的王者整合包 0.5.129 里 nl_xiaoqiao 第一个键是 "skill"，照原样写进去以后找不回这份副本，
+    # 读回核对就拒绝写存档）。
+    new = {"id": defn["id"]} if "id" in defn else {}
+    new.update((k, v) for k, v in defn.items() if k not in VIEW and k != "id")
     for sec in PATCHED:
         if isinstance(copy.get(sec), dict) and isinstance(first.get(sec), dict):
             new[sec] = patched(new.get(sec, {}), first[sec], copy[sec])
