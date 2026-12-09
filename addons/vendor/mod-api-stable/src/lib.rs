@@ -79,7 +79,7 @@ pub use ai_ctx::{
 pub use client::{ClientCtxV1, ExtensionRegV1, ExtensionVtableV1, UiClickHandlerFn};
 pub use client_ctx::{
     SaveNamespaceStatus, StableChampionBrief, StableClient, StableInputEvent, StableModEvent, StableSpriteParams,
-    StableUiEvent,
+    StableManagerProfile, StableUiEvent,
 };
 pub use contract::contract_dump;
 pub use draw::DrawVtableV1;
@@ -127,6 +127,8 @@ pub use values::{
 pub use wrapper::{LogLevel, StableHost, StableMod};
 pub use values::{SimOriginKindV1, SimOriginV1};
 pub use values::{CooldownV1, EntityKindV1, SkillSlotV1};
+pub use values::{ManagerChangeReasonV1, ManagerChangeV1, ManagerContractDemandV1, ManagerMoveV1,
+    ManagerOfferV1, ManagerProfileV1, ManagerRenewalV1};
 
 /// Current ABI level of this crate. Bumped (+1) every time the host appends
 /// slots, fields, types, or enum codes to the contract. Level 1 is the initial contract.
@@ -199,7 +201,8 @@ pub use values::{CooldownV1, EntityKindV1, SkillSlotV1};
 /// Tank category can declare ABI level 11 as their minimum.
 ///
 /// Level 12 adds client readiness queries, caster-only effect range bonuses,
-/// and the server-session SoloRank setting document.
+/// the server-session SoloRank setting document, and manager career queries
+/// and replies to pending club offers.
 ///
 /// Level 13 appends `ClientSceneKindV1::MvpHighlight` — the set MVP highlight
 /// replay that plays right after a set ends, before the result screen

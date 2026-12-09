@@ -292,6 +292,8 @@ const NEAR: isize = 0x100_0000;
 
 /// 0.8.0_beta1 起：`entity_stat` 只是外壳（0x3a08800：`dec rdx`，调取实体的小函数 0x3a70b10——里面是同样的世界调用、
 /// 槽还是 0x208——再调按实体拷算好那块的 0x3a70e30），`entity_set_base_stat` 照旧自己做完（基础属性 +0x650，0.7.x 是 +0x5c8）。
+/// 0.8.0 正式版（2026-12-09）这几个函数挪了地方（外壳 0x3c23ee0、取实体 0x3bbefa0、拷那块 0x3bbf2c0、设基础属性 0x3c26970），
+/// 机器码和 beta1 的一个字节不差，槽、+0x650、+0x698 都没变。
 /// `called` 是外壳调的那几个函数开头的机器码。
 pub fn layout_split(called: &[&[u8]], setter: &[u8]) -> Option<Layout> {
     let get_slot = called.iter().find_map(|c| world_call(c).map(|w| w.0))?;

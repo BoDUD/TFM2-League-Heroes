@@ -28,11 +28,17 @@
 //!   +0x23c / +0x240 位置、+0x244 击飞、+0x24c 离地、+0x258 眩晕、+0x25c 定身、+0x274 缩放），朝向挪了 0xc8（+0x284）。
 //!   buff 一格还是 0x28 字节、名字的位置没变；挑动作的规矩也没变（击飞 / 眩晕画 `hit`，定身时以 `run` 结尾的画 `idle`），
 //!   前面多了女巫的蛤蟆（带 `witch_toad` buff 的单位只画蛤蟆的 idle / run / hit / dead）。
+//! - 0.8.0 正式版（2026-12-09，显示函数 0x384c810、挑动作 0x26c7800、实体更新 0x26c7500、实体渲染 0x3541b30、身体绘制
+//!   0x26c0020）：实体值和 beta1 一模一样（每格还是 0x298，名字 +0xe0 到缩放 +0x274、朝向 +0x284 一个没动），只是显示世界里
+//!   实体表整个往后挪了 0x18：控制字节指针 +0x190、掩码 +0x198、元素数 +0x1a8。
 //!
-//! 用哪套看游戏的显示函数（[`layout_of`]，找到显示函数和槽时认一次，[`pair`] / [`use_pair`]）：它开头判表空不空
-//! （`cmp qword [r8+元素数], 0`）、算格子地址（`imul r, r, 每格大小`，紧接着拿 `-每格大小` 比键）。读出 0.8.0 的
-//! （+0x190、0x298）就用 0.8.0 的；读出 0.7 的或者一样都没读到（以前的版本照旧）就用 0.7 的；读到别的数是认不得的新布局：
-//! 不挂钩子、不读实体（[`layout`] 是 None），英雄不变身，总比按错的偏移去读写强。
+//! 用哪套看游戏的显示函数（[`display_of`]，找到显示函数和槽时认一次，[`pair`] / [`use_pair`]）：它开头判表空不空
+//! （`cmp qword [r8+元素数], 0`）、算格子地址（`imul r, r, 每格大小`，紧接着拿 `-每格大小` 比键）。每格大小定实体值用哪套：
+//! 0x298 是 0.8.0 的；0x1d0 或者没读到（以前的版本照旧）是 0.7 的；别的数是认不得的新布局：不挂钩子、不读实体（[`layout`]
+//! 是 None），英雄不变身，总比按错的偏移去读写强。实体表在显示世界里的位置跟着读出来的元素数走（hashbrown 的表，控制字节
+//! 指针、掩码在元素数前面 0x18、0x10 字节，三个一起挪，[`TableOff`]）：0.8.0 的要在同一段代码里也看到从那两处取控制字节指针
+//! 和掩码才算数（beta1 +0x178 / +0x180 / +0x190，正式版 +0x190 / +0x198 / +0x1a8；下回游戏只挪了表也认得）；0.7 的照旧
+//! +0x138 / +0x140 / +0x150。
 //!
 //! 身体是怎么画的（0.7.3 的 EXE 反汇编，2026-11-21，查奎因后空翻、拉莫斯滚球时读的）：
 //! - 身体绘制（rva 0x2751f90，league.dll 也挂在这里）每帧拿实体值里的动画名和**动画时间**（+0x170，f32 秒）去取帧
@@ -82,10 +88,32 @@ impl std::ops::Add<Off> for usize {
     }
 }
 
-/// 显示世界里实体表：控制字节指针、掩码、元素数，每格大小。
-pub const TABLE: Off = Off { v07: 0x138, v08: 0x178 };
-pub const TABLE_MASK: Off = Off { v07: 0x140, v08: 0x180 };
-pub const TABLE_ITEMS: Off = Off { v07: 0x150, v08: 0x190 };
+/// 显示世界里实体表的一个字段（控制字节指针、掩码、元素数），按它在元素数前面多少字节记：表在显示世界里的位置是从显示
+/// 函数里读出来的（[`display_of`]），三个一起挪。照旧写 `world + TABLE`；要数时用 [`TableOff::get`]。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TableOff {
+    pub before_items: usize,
+}
+
+impl TableOff {
+    /// 现在认出来的表位置里的偏移（还没认、认不得时是 0.7 的：那时不该有人读实体）。
+    pub fn get(self) -> usize {
+        ITEMS_AT.load(Ordering::Relaxed) - self.before_items
+    }
+}
+
+impl std::ops::Add<TableOff> for usize {
+    type Output = usize;
+    fn add(self, o: TableOff) -> usize {
+        self + o.get()
+    }
+}
+
+/// 显示世界里实体表：控制字节指针、掩码、元素数（0.7 是 +0x138 / +0x140 / +0x150，0.8.0_beta1 +0x178 / +0x180 / +0x190，
+/// 0.8.0 正式版 +0x190 / +0x198 / +0x1a8），每格大小。
+pub const TABLE: TableOff = TableOff { before_items: 0x18 };
+pub const TABLE_MASK: TableOff = TableOff { before_items: 0x10 };
+pub const TABLE_ITEMS: TableOff = TableOff { before_items: 0 };
 pub const ELEM: Off = Off { v07: 0x1d0, v08: 0x298 };
 /// 值在格子里的位置（键是 8 字节实体号）。两套一样。
 pub const VALUE: usize = 8;
@@ -125,6 +153,10 @@ static LAYOUT: AtomicU8 = AtomicU8::new(0);
 const L07: u8 = 1;
 const L08: u8 = 2;
 const L_UNKNOWN: u8 = 3;
+/// 0.7 的实体表元素数在显示世界 +0x150（0.6.3 到 0.7.4 都是；还没认时也按它）。
+const ITEMS_07: usize = 0x150;
+/// 认出来的实体表元素数在显示世界里的位置（[`TableOff`] 按它算）。
+static ITEMS_AT: AtomicUsize = AtomicUsize::new(ITEMS_07);
 
 /// 显示世界 / 实体值的布局。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -144,9 +176,9 @@ impl Layout {
     }
 }
 
-/// 日志里写的布局名字（还没认 / 认不得：unknown）。
-pub fn layout_name() -> &'static str {
-    layout().map_or("unknown", Layout::name)
+/// 日志里写的布局名字和实体表在哪（还没认 / 认不得：unknown）。
+pub fn layout_name() -> String {
+    layout().map_or_else(|| "unknown".to_string(), |l| format!("{}, entity table +{:#x}", l.name(), TABLE.get()))
 }
 
 /// 这个 DLL 认出来的布局；还没找显示函数，或者认不得（这时不挂钩子，谁也别读实体）是 None。
@@ -161,10 +193,23 @@ pub fn layout() -> Option<Layout> {
 /// 显示函数开头这么多字节里找。
 pub const LAYOUT_SCAN: usize = 0x200;
 
-/// 从显示函数开头的机器码认布局：`cmp qword [r8+元素数], 0`（`49 83 b8 disp32 00`）读出表的元素数在哪，
-/// `imul r64, r64, imm32`（REX.W `69`、ModRM 两个寄存器）后面 16 个字节里有 `-imm32`（拿格子开头的键比）的读出每格大小。
+/// 从显示函数开头的机器码认布局，见 [`display_of`]。
 pub fn layout_of(code: &[u8]) -> Result<Layout, String> {
+    display_of(code).map(|(l, _)| l)
+}
+
+/// 从显示函数开头的机器码认布局和实体表在哪：`cmp qword [r8+元素数], 0`（`49 83 b8 disp32 00`）读出表的元素数在哪，
+/// `imul r64, r64, imm32`（REX.W `69`、ModRM 两个寄存器）后面 16 个字节里有 `-imm32`（拿格子开头的键比）的读出每格大小；
+/// 0.8.0 的还得有 `mov r64, [r8+元素数-0x18]` / `[r8+元素数-0x10]`（取控制字节指针和掩码）。返回 (布局, 元素数的位置)。
+pub fn display_of(code: &[u8]) -> Result<(Layout, usize), String> {
     let d32 = |i: usize| code.get(i..i + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
+    // 从 r8 取一个 qword：REX.W 带 B（r8），可带 R；8b；ModRM 是 mod 10、rm 000，后面 disp32
+    let loads = |at: usize| {
+        (0..code.len()).any(|i| {
+            code[i] & 0xfb == 0x49 && code.get(i + 1) == Some(&0x8b) && code.get(i + 2).is_some_and(|m| m & 0xc7 == 0x80)
+                && d32(i + 3) == Some(at as u32)
+        })
+    };
     let (mut items, mut elem) = (None, None);
     for i in 0..code.len() {
         if items.is_none() && code[i..].starts_with(&[0x49, 0x83, 0xb8]) && code.get(i + 7) == Some(&0) {
@@ -181,30 +226,35 @@ pub fn layout_of(code: &[u8]) -> Result<Layout, String> {
         }
     }
     match (items, elem) {
-        (Some(0x190), Some(0x298)) => Ok(Layout::V08),
-        (Some(0x150) | None, Some(0x1d0) | None) => Ok(Layout::V07),
+        (Some(n), Some(0x298)) if n >= 0x18 && loads(n - 0x18) && loads(n - 0x10) => Ok((Layout::V08, n)),
+        (Some(ITEMS_07) | None, Some(0x1d0) | None) => Ok((Layout::V07, ITEMS_07)),
         _ => Err(format!(
-            "unknown display layout: the table's item count at {items:x?}, entries of {elem:x?} bytes (0.7: +0x150 / 0x1d0, 0.8.0: +0x190 / 0x298)"
+            "unknown display layout: the table's item count at {items:x?}, entries of {elem:x?} bytes (0.7: +0x150 / 0x1d0, \
+             0.8.0: 0x298 with the table's pointer and mask read 0x18 / 0x10 before its item count - beta1 +0x190, 0.8.0 +0x1a8)"
         )),
     }
 }
 
-/// 认游戏的显示函数 `func`（进程里的地址）用的布局，记下来（[`layout`]、[`Off::get`] 从此用它）。
+/// 认游戏的显示函数 `func`（进程里的地址）用的布局和实体表的位置，记下来（[`layout`]、[`Off::get`]、[`TableOff::get`]
+/// 从此用它）。
 fn detect(func: usize) -> Result<Layout, String> {
     if !plausible(func) {
         return Err(format!("the display handler {func:#x} is no address"));
     }
     let code = unsafe { std::slice::from_raw_parts(func as *const u8, LAYOUT_SCAN) };
-    let r = layout_of(code);
+    let r = display_of(code);
+    if let Ok((_, items)) = r {
+        ITEMS_AT.store(items, Ordering::Relaxed);
+    }
     LAYOUT.store(
         match r {
-            Ok(Layout::V07) => L07,
-            Ok(Layout::V08) => L08,
+            Ok((Layout::V07, _)) => L07,
+            Ok((Layout::V08, _)) => L08,
             Err(_) => L_UNKNOWN,
         },
         Ordering::Relaxed,
     );
-    r
+    r.map(|(l, _)| l)
 }
 
 /// 实体表的一格：元素地址（键在开头）和实体号。值在 `elem + VALUE`。
@@ -1044,8 +1094,40 @@ mod tests {
         "0f6fd1660f74d066440fd7c24585c0742ff3450fbcc84901c14921e949f7d94d69c9980200004b3b8c0c68fdffff7430",
     );
 
+    /// 0.8.0 正式版的显示函数（rva 0x384c810）开头 0x150 字节：和 beta1 的只差表的三个位移（+0x40 `cmp qword [r8+0x1a8], 0`，
+    /// +0x5d `mov r12, [r8+0x190]`，+0x64 `mov rbp, [r8+0x198]`）、`lea rax, [r8+0x1b0]` 和一个 call 的位移。
+    const DISPLAY_080R: &str = concat!(
+        "4157415641554154565755534881ec88000000660f7f7c24700f29742460488b59184885db0f84200500004c8b296641",
+        "0f6f450066440fd7f841f7d74d8d75104983b8a8010000000f84b50400000f28f3498d80b001000048894424584d8ba0",
+        "90010000498ba898010000660f76ff4c8964244048896c2438eb290f1f440000488b442430c740f800000000488b5c24",
+        "484c8b642440488b6c24384885db0f84a7040000664585ff7524660f1f44000066410f6f064981c500ffffff4983c610",
+        "66440fd7f84181f7ffff000074e2418d47fff3410fbccf4421f84189c7c1e1044c89ee4829ce48ffcb488d56f0488b4c",
+        "2458e8497698fc4889c148c1e939660f6ec1660f60c0f20f70c000660f70c044488b4ef031d24821e8f3410f6f0c0466",
+        "0f6fd1660f74d066440fd7c24585c0742ff3450fbcc84901c14921e949f7d94d69c9980200004b3b8c0c68fdffff7430",
+    );
+
     fn unhex(s: &str) -> Vec<u8> {
         (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect()
+    }
+
+    #[test]
+    fn the_table_is_where_the_display_handler_reads_it() {
+        assert_eq!(display_of(&unhex(DISPLAY_080)), Ok((Layout::V08, 0x190)));
+        assert_eq!(display_of(&unhex(DISPLAY_080R)), Ok((Layout::V08, 0x1a8)));
+        assert_eq!(layout_of(&unhex(DISPLAY_080R)), Ok(Layout::V08));
+        // 三个一起再挪一次（下回只挪了表）：照样认
+        let moved = DISPLAY_080R.replace("4983b8a8010000", "4983b8e8010000").replace("4d8ba090010000", "4d8ba0d0010000")
+            .replace("498ba898010000", "498ba8d8010000");
+        assert_eq!(display_of(&unhex(&moved)), Ok((Layout::V08, 0x1e8)));
+        // 元素数挪了、取指针和掩码的没跟着挪，或者只跟了一个：认不得
+        let alone = DISPLAY_080R.replace("4983b8a8010000", "4983b8e8010000");
+        assert!(display_of(&unhex(&alone)).is_err());
+        let one = alone.replace("4d8ba090010000", "4d8ba0d0010000");
+        assert!(display_of(&unhex(&one)).is_err());
+        // 0.7 的照旧在 +0x150
+        let old = DISPLAY_080R.replace("4983b8a80100", "4983b8500100").replace("4d69c998020000", "4d69c9d0010000").replace("68fdffff", "30feffff");
+        assert_eq!(display_of(&unhex(&old)), Ok((Layout::V07, 0x150)));
+        assert_eq!(display_of(&[0xc3; 0x40]), Ok((Layout::V07, 0x150)));
     }
 
     #[test]
@@ -1069,11 +1151,19 @@ mod tests {
     #[test]
     fn offsets_follow_the_layout() {
         let _g = fresh();
-        let before = LAYOUT.load(Ordering::Relaxed);
+        let (before, items) = (LAYOUT.load(Ordering::Relaxed), ITEMS_AT.load(Ordering::Relaxed));
         LAYOUT.store(L08, Ordering::Relaxed);
         assert_eq!((0x1000 + NAME_PTR, 0x1000 + ANIM_CAP, 0x1000 + SCALE, ELEM.get()), (0x10e0, 0x1108, 0x1274, 0x298));
+        ITEMS_AT.store(0x1a8, Ordering::Relaxed);
+        assert_eq!((0x1000 + TABLE, 0x1000 + TABLE_MASK, 0x1000 + TABLE_ITEMS), (0x1190, 0x1198, 0x11a8));
+        assert_eq!(layout_name(), "0.8.0, entity table +0x190");
+        ITEMS_AT.store(0x190, Ordering::Relaxed);
+        assert_eq!((0x1000 + TABLE, 0x1000 + TABLE_MASK, 0x1000 + TABLE_ITEMS), (0x1178, 0x1180, 0x1190));
         LAYOUT.store(L07, Ordering::Relaxed);
+        ITEMS_AT.store(ITEMS_07, Ordering::Relaxed);
         assert_eq!((0x1000 + NAME_PTR, 0x1000 + ANIM_CAP, 0x1000 + SCALE, ELEM.get()), (0x1040, 0x1068, 0x11b4, 0x1d0));
+        assert_eq!((0x1000 + TABLE, 0x1000 + TABLE_MASK, 0x1000 + TABLE_ITEMS), (0x1138, 0x1140, 0x1150));
         LAYOUT.store(before, Ordering::Relaxed);
+        ITEMS_AT.store(items, Ordering::Relaxed);
     }
 }

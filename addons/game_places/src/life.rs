@@ -13,6 +13,8 @@
 //!   `call 取玩家`（0x3a70b60：从 [rcx] / [rcx+8] 取世界、`call [r8+0x158]`），再 `jmp` 到按玩家读字段的小函数：存活
 //!   `movzx eax, byte [rdx+0x918]`（0x3a71a80），剩余时间 `cmp dword [rdx+0x918], 1` + `jne` 落到 `mov rax, [rdx+0x920]`
 //!   （0x3a71dd0）。槽还是 0x158，标记 +0x918、值 +0x920（0.7.x 是 +0x8b8 / +0x8c0）。[`decode_at`] 两种都认。
+//! - 0.8.0 正式版（2026-12-09）：外壳和取玩家的函数一个字节都没变（外壳 0x3c268b0 / 0x3c24f20，取玩家 0x3bbeff0），只是
+//!   玩家身上的两个字段又往后挪了：标记 +0x9d8、值 +0x9e0（读的小函数 0x3bc0260 / 0x3bbff10）。照样从机器码里读出来，不用改。
 
 /// 从游戏的两个只读接口的机器码里读出来的布局。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -245,6 +247,12 @@ mod tests {
     const GET_PLAYER_080: &str = "554883ec30488d6c243048c745f8feffffff488b014c8b41084889c141ff9058010000904883c4305dc3";
     const RESPAWN_OF_080: &str = "4885d2740983ba1809000001750331c0c3488b8220090000c3";
     const ALIVE_OF_080: &str = "4885d274080fb68218090000c331c0c3";
+    // 0.8.0 (103,913,984 bytes, 2026-12-09): the shells (player_respawn_time 0x143c268b0, player_is_alive 0x143c24f20),
+    // get_player 0x143bbeff0 (beta1's bytes), the readers 0x143bc0260 / 0x143bbff10
+    const SHELL_RT_080R: &str = "564883ec204885d274204889ce48ffcae82b87f9ff4885c074104889f14889c24883c4205ee98699f9ff31c04883c4205ec3";
+    const SHELL_AL_080R: &str = "564883ec204885d274204889ce48ffcae8bba0f9ff4885c074104889f14889c24883c4205ee9c6aff9ff31c04883c4205ec3";
+    const RESPAWN_OF_080R: &str = "4885d2740983bad809000001750331c0c3488b82e0090000c3";
+    const ALIVE_OF_080R: &str = "4885d274080fb682d8090000c331c0c3";
 
     #[test]
     fn decodes_the_games_getters() {
@@ -285,6 +293,18 @@ mod tests {
         assert_eq!((0x3a09870 + al.0, 0x3a09870 + al.1), (0x3a70b60, 0x3a71a80));
         assert_eq!(decode_split(&hex(GET_PLAYER_080), &hex(RESPAWN_OF_080), &hex(ALIVE_OF_080)),
                    Some(LifeLayout { getp: 0x158, tag: 0x918, val: 0x920 }));
+    }
+
+    #[test]
+    fn the_0_8_0_release_fields_are_read_where_they_moved() {
+        assert_eq!(decode(&hex(SHELL_RT_080R), &hex(SHELL_AL_080R)), None);
+        let (rt, al) = (shell(&hex(SHELL_RT_080R)).unwrap(), shell(&hex(SHELL_AL_080R)).unwrap());
+        assert_eq!((0x3c268b0 + rt.0, 0x3c268b0 + rt.1), (0x3bbeff0, 0x3bc0260));
+        assert_eq!((0x3c24f20 + al.0, 0x3c24f20 + al.1), (0x3bbeff0, 0x3bbff10));
+        assert_eq!(decode_split(&hex(GET_PLAYER_080), &hex(RESPAWN_OF_080R), &hex(ALIVE_OF_080R)),
+                   Some(LifeLayout { getp: 0x158, tag: 0x9d8, val: 0x9e0 }));
+        // beta1 的读法配正式版的另一个：对不上，不认
+        assert_eq!(decode_split(&hex(GET_PLAYER_080), &hex(RESPAWN_OF_080), &hex(ALIVE_OF_080R)), None);
     }
 
     #[test]
