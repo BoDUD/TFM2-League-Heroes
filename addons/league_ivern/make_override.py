@@ -20,7 +20,11 @@ defaults in src/lib.rs's Params are P's numbers, and writes addons/league_ivern/
   * R (0.3.0): the drop's picture (view league_ivern_r_drop on the champion) is left out - the unit plays her own drop
     (the unit sheet's `drop` tag, D_DROP ticks, under an Animation CC) as soon as she is spawned, so the game never shows
     the picture and the unit at once (the user 2026-11-21: 「现在大招会召唤出来两个」); the passive plays the picture itself
-    only when no unit comes.
+    only when no unit comes;
+  * Passive (0.4.0): Friend of the Forest (src/grove.rs) - peaceful with non-epic jungle camps, HP channel plants a
+    growing grove that frees the whole camp on maturity or instantly with Smite, Lv5+ shares a Forest Gift orb; appends
+    the grove's view_buffs and view_effects from effects/league_ivern_grove (tools/art/fx_ivern_grove.py) and updates
+    the 5-language attack tooltips to describe both Friend of the Forest and Brushmaker.
 Every other champion stays untouched. Run it again whenever the main pack's Ivern changes (--check: compare only).
 """
 import argparse
@@ -37,34 +41,38 @@ import setup_ivern as setup  # noqa: E402
 
 MOD_ID = "league_ivern"
 HERO = "league_ivern"
+GROVE_ANIM = "asset/league_ivern/effects/league_ivern_grove"
 O, A, E = setup.O, setup.A, setup.E
 mag = setup.mag
-# lang -> the add-on's attack text
+# lang -> the add-on's attack text (0.4.0: Friend of the Forest + Brushmaker)
 NATIVE = {
     "zh-hans": {
-        "attack": "【附加包】扔出一颗种子。" + O + "揠苗助攻" + E + "：每次种豆得瓜都在脚下长出一片真正的草丛" + A + "{w_t}秒" + E +
-                  "，站在里面的队友攻击+{w_atk}%，雷恩加尔能从里面扑出去，奇亚娜能从里面拿草元素；他自己的普攻追加" +
-                  mag("w_dmg", "w_ratio") + "魔法伤害。",
+        "attack": "【附加包】" + O + "森林之友" + E + "：不伤害普通野怪，耗血种小树林成长后瞬间解救全营（惩戒可秒解，5级共享Buff）。" +
+                  O + "揠苗助攻" + E + "：种豆得瓜脚下长真草丛" + A + "{w_t}秒" + E +
+                  "（队友攻击+{w_atk}%，雷恩加尔/奇亚娜联动），普攻附" + mag("w_dmg", "w_ratio") + "魔伤。",
     },
     "zh-hant": {
-        "attack": "【附加包】扔出一顆種子。" + O + "茂林春生" + E + "：每次施放守護種子都在腳下長出一片真正的草叢" + A + "{w_t}秒" + E +
-                  "，站在裡面的隊友攻擊+{w_atk}%，雷葛爾能從裡面撲出去，琪亞娜能從裡面取得草元素；他自己的普攻追加" +
-                  mag("w_dmg", "w_ratio") + "魔法傷害。",
+        "attack": "【附加包】" + O + "森林之友" + E + "：不傷害普通野怪，耗血種小樹林成長後瞬間解救全營（重擊可秒解，5級共享Buff）。" +
+                  O + "茂林春生" + E + "：守護種子腳下長真草叢" + A + "{w_t}秒" + E +
+                  "（隊友攻擊+{w_atk}%，雷葛爾/琪亞娜聯動），普攻附" + mag("w_dmg", "w_ratio") + "魔傷。",
     },
     "en": {
-        "attack": "[Add-on] Throws a seed. " + O + "Brushmaker" + E + ": each Triggerseed grows a real brush at his feet for " +
-                  A + "{w_t}s" + E + ": allies standing in it gain +{w_atk}% attack, Rengar can pounce from it and Qiyana take "
-                  "grass from it; his own attacks deal " + mag("w_dmg", "w_ratio") + " magic damage more.",
+        "attack": "[Add-on] " + O + "Friend of the Forest" + E +
+                  ": spares non-epic camps, spending HP to grow a grove that frees them when mature (instant via Smite; Lv5+ shares buff). " +
+                  O + "Brushmaker" + E + ": Triggerseed grows real brush " + A + "{w_t}s" + E +
+                  " (+{w_atk}% ally atk; Rengar/Qiyana); attacks add " + mag("w_dmg", "w_ratio") + " magic.",
     },
     "ko": {
-        "attack": "[확장] 씨앗을 던진다. " + O + "수풀 가꾸기" + E + ": 보호의 씨앗마다 발밑에 진짜 수풀이 " + A + "{w_t}초" + E +
-                  " 자란다. 안에 선 아군 공격력 +{w_atk}%, 렝가는 그 안에서 도약하고 키아나는 풀숲 원소를 얻는다. 그의 기본 공격은 " +
-                  mag("w_dmg", "w_ratio") + " 마법 피해 추가.",
+        "attack": "[확장] " + O + "숲의 친구" + E +
+                  ": 에픽 외 정글 몬스터를 공격하지 않고 체력으로 작은 숲을 키워 해방(강타 즉시 해방, 5레벨 버프 공유). " +
+                  O + "수풀 가꾸기" + E + ": 보호의 씨앗마다 진짜 수풀 " + A + "{w_t}초" + E +
+                  "(아군 공격 +{w_atk}%, 렝가/키아나 연동), 기본 공격 " + mag("w_dmg", "w_ratio") + " 마법 피해.",
     },
     "ja": {
-        "attack": "【拡張】種を投げる。" + O + "シゲミヅクリ" + E + "：タネバクダンのたびに足元へ本物の茂みが" + A + "{w_t}秒" + E +
-                  "生え、中に立つ味方は攻撃力+{w_atk}%、レンガーはそこから飛びかかれ、キヤナは草むらのエレメントを得る。自身の通常攻撃は" +
-                  mag("w_dmg", "w_ratio") + "の魔法ダメージを追加。",
+        "attack": "【拡張】" + O + "モリノトモダチ" + E +
+                  "：通常モンスターを傷つけず体力で茂みを育て解放（スマイト即時解放、Lv5でバフ共有）。" +
+                  O + "シゲミヅクリ" + E + "：タネバクダンで本物の茂み" + A + "{w_t}秒" + E +
+                  "（味方攻撃+{w_atk}%、レンガー/キヤナ連携）、通常攻撃" + mag("w_dmg", "w_ratio") + "魔法。",
     },
 }
 
@@ -111,12 +119,18 @@ def walk(o):
 
 
 def consts(path):
-    """a src file's `pub const NAME: <type> = <value>;` - integers, floats written `30_000.0`, strings."""
+    """a src file's `pub const NAME: <type> = <value>;` - integers, simple products, floats written `30_000.0`, strings."""
     out = {}
     src = open(lp(path), encoding="utf-8").read()
     for name, kind, value in re.findall(r"pub const (\w+): (usize|u64|f64|&str) = ([^;]+);", src):
         value = value.strip()
-        out[name] = value.strip('"') if kind == "&str" else int(float(value.replace("_", "")))
+        if kind == "&str":
+            out[name] = value.strip('"')
+        else:
+            acc = 1.0
+            for part in value.replace("_", "").split("*"):
+                acc *= float(part.strip())
+            out[name] = int(acc)
     return out
 
 
@@ -173,6 +187,61 @@ def daisy(champion, c, p):
     byes[0]["effects"] = [sw(byes[0]["effects"][0])]
 
 
+def grove(champion, g):
+    """Passive Friend of the Forest (0.4.0): validate src/grove.rs's VFX/SFX names and append grove view_buffs & view_effects."""
+    fanim_path = os.path.join(ADDON, "effects", "league_ivern_grove#anim.fanim")
+    with open(lp(fanim_path), encoding="utf-8-sig") as f:
+        tags = set(json.load(f)["anims"])
+    buff_specs = [
+        ("V_GROW_1", "grove_1", -2),
+        ("V_GROW_2", "grove_2", -2),
+        ("V_GROW_3", "grove_3", -2),
+        ("V_READY", "grove_ready", -2),
+        ("V_CHANNEL", "channel", -1),
+    ]
+    fx_specs = [
+        ("FX_PLANT", "plant", 1),
+        ("FX_FREE", "free", 2),
+        ("FX_SMITE", "smite", 2),
+        ("FX_GIFT_RED", "gift_red", 1),
+        ("FX_GIFT_BLUE", "gift_blue", 1),
+        ("FX_GIFT_GREEN", "gift_green", 1),
+    ]
+    for key in ("SFX_PLANT", "SFX_FREE", "SFX_SMITE"):
+        if g.get(key) not in setup.SOUNDS:
+            sys.exit(f"src/grove.rs's {key} = {g.get(key)!r} is not in setup_ivern.SOUNDS")
+    existing_vb = {v["name"] for v in champion["view_buffs"]}
+    existing_ve = {v["name"] for v in champion["view_effects"]}
+    for key, tag, z in buff_specs:
+        name = g.get(key)
+        if not name or tag not in tags:
+            sys.exit(f"src/grove.rs {key} = {name!r} / tag {tag!r} missing from league_ivern_grove#anim.fanim")
+        if name in existing_vb:
+            sys.exit(f"grove view_buff {name!r} collides with kit view_buffs")
+        champion["view_buffs"].append({
+            "type": "Animated",
+            "name": name,
+            "anim": GROVE_ANIM,
+            "tag": tag,
+            "repeat": True,
+            "z": z,
+        })
+    for key, tag, z in fx_specs:
+        name = g.get(key)
+        if not name or tag not in tags:
+            sys.exit(f"src/grove.rs {key} = {name!r} / tag {tag!r} missing from league_ivern_grove#anim.fanim")
+        if name in existing_ve:
+            sys.exit(f"grove view_effect {name!r} collides with kit view_effects")
+        champion["view_effects"].append({
+            "type": "Animation",
+            "name": name,
+            "anim": GROVE_ANIM,
+            "tag": tag,
+            "z": z,
+            "is_follow": False,
+        })
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
@@ -193,6 +262,7 @@ def main():
         sys.exit("the copy's brush still gives the allies' bonus in data or lacks w_new: update this script")
     champion["attack"]["description"] = "#asset/base/text/champion?description." + MOD_ID + ".attack"
     daisy(champion, consts(os.path.join(ADDON, "src", "daisy.rs")), p)
+    grove(champion, consts(os.path.join(ADDON, "src", "grove.rs")))
     champion["ult"]["description"] = "#asset/base/text/champion?description." + MOD_ID + ".ult"
 
     values = setup.values(p)
