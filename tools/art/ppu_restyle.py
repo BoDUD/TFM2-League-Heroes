@@ -98,6 +98,11 @@ RESTYLE = {
                                      **{t: f"mordekaiser/palette_keys/mordekaiser_{t}"
                                         for t in ("attack", "skill", "skill2", "ult", "dead")}},
                         crisp=dict(contrast=1.0, keep="teal"),
+                        # 2026-12-09（「怎么铁男有模型缺失还有大规模不干净黑色素的地方？」「重做吧」）：他的原画是 PPU 5、
+                        # 线条很黑，按默认 40 % / 25 % 缩到 2.0，细锤柄每格都被涂成描边、再被 crisp 吃掉（只剩末端的环
+                        # 飘着），盔甲成片发黑（近黑占 52 %，原画 40 %）。只给他：近黑占 70 % 才涂描边、轮廓边上 55 %
+                        # （44 %，锤柄连着；对比图 D:/TFM2-Workshop/铁男高清帧_改前改后.png，用户「可以，装吧」）
+                        dark=0.7, edge_dark=0.55,
                         face_to=(-1, -42)),   # helmet and eyes ((1, -30) cropped his chest, 2026-10-20)
     # 「飞机像泽丽那样变大点」
     "corki": dict(grow=1.2, edge=1, ppu=2.2, crisp={}, face_to=(3, -33)),
@@ -648,7 +653,10 @@ RESTYLE = {
     # at the user's picks 「48」「PPU 1.75」, 3/4 only) with Codex's key poses after League's clips (his design head put
     # back), posed by tools/art/rig_yorick.py, so no proportion or density change here; the outer outline grown a square
     # like the others; the face point between his eyes (3 game px ahead of the standing point, 31 over the ground)
-    "yorick": dict(ppu=1.75, edge=1, face_to=(3, -31)),
+    # 2026-12-09 局内缩到 90%（「掘墓的体型在游戏里还是偏大」「90% 差不多吧」，hd.rs SIZES）：11.5 x 1.75 x (1 / 0.9 - 1)
+    # = 2.2 -> 往下挪 2 格，脸按 90% 从脚下算（3, -31 -> 3, -28）。当时挪的是仓库里现成的帧条（照亚恒的 drop_sq）：重跑这张
+    # 表会顺带多出 bp / idle_base 帧条、1x 待机补一列，和这次无关；有了 drop_sq，以后重跑也落在同一处
+    "yorick": dict(ppu=1.75, edge=1, drop_sq=2, face_to=(3, -28)),
     # league_ambessa (group J top): the design (Codex's step-1 A-1 with its head cut to 27 %: 117 x 96, 48 game px hair to
     # soles at the user's pick 「用这个」, 3/4 only) with Codex's key poses after League's clips (read at each body's own
     # scale, her design head put back), posed by tools/art/rig_ambessa.py, so no proportion or density change here; the
@@ -1855,6 +1863,8 @@ def restyle(hero, spec, write=True, only=None):
     reach = spec.get("reach") or float(np.abs(np.nonzero(op)[1] + 0.5 - first.shape[1] / 2).max())
     ring_tpl = ring_template(first, spec) if spec.get("ring") is not None else None
     out, notes = {}, []
+    # 缩小时涂描边的门槛（RESTYLE dark / edge_dark，只有给了的英雄才变）：一格里近黑占多少涂成描边、轮廓边上占多少
+    thr = dict(dark=spec.get("dark", 0.4), edge_dark=spec.get("edge_dark", 0.25))
     # coarse (league_nidalee's cougar): those tags' frames drawn `size` times as big on a grid of `grid` squares a game
     # pixel, the soles kept FEET under the pivot; brought to new_ppu after the crisp. was: (tag, i) -> (the frame as it
     # would have been, its pivot): the crisp palette, and each frame's soles put back on the row they had there (the
@@ -1878,9 +1888,9 @@ def restyle(hero, spec, write=True, only=None):
             content, pivot, note = restyle_frame(hero, tag, i, a, spec, ppu, tpl, neck_off, outline, reach, ring_tpl)
             e = spec.get("edge", 0)
             if co and tag.startswith(co["prefix"]):
-                c0, p0 = pixelate(content, new_ppu / ppu, pivot, outline, pal=shared)
+                c0, p0 = pixelate(content, new_ppu / ppu, pivot, outline, pal=shared, **thr)
                 was[(tag, i)] = (grow_edge(c0, e, outline), (p0[0] + e, p0[1] + e))
-                content, pivot = pixelate(content, co["grid"] * co["size"] / ppu, pivot, outline, pal=shared)
+                content, pivot = pixelate(content, co["grid"] * co["size"] / ppu, pivot, outline, pal=shared, **thr)
                 content = grow_edge(content, e, outline)
                 pivot = (pivot[0] + e, pivot[1] + e + FEET * co["grid"] * (co["size"] - 1))
                 res.append((content, pivot, ms))
@@ -1889,7 +1899,7 @@ def restyle(hero, spec, write=True, only=None):
             pivot0 = pivot
             if new_ppu != ppu:
                 content, pivot = pixelate(content, new_ppu / ppu, pivot, outline,
-                                          pal=None if (tag, i) in skip else shared)
+                                          pal=None if (tag, i) in skip else shared, **thr)
             before = content
             content = grow_edge(content, spec.get("edge", 0), outline)
             if spec.get("slits"):                          # narrow slits between parts kept open
@@ -1952,7 +1962,7 @@ def restyle(hero, spec, write=True, only=None):
                                   ring_tpl)[0:2]
                 x += W + 1
                 if new_ppu != ppu:
-                    c = pixelate(c[0], new_ppu / ppu, c[1], outline, pal=shared)
+                    c = pixelate(c[0], new_ppu / ppu, c[1], outline, pal=shared, **thr)
                 ref[t].append(grow_edge(c[0], spec.get("edge", 0), outline))
         if unnarrowed or was or ref:
             fit = []
@@ -1966,7 +1976,7 @@ def restyle(hero, spec, write=True, only=None):
                     c = restyle_frame(hero, t, i, unnarrowed[(t, i)], spec, ppu, tpl, neck_off, outline, reach,
                                       ring_tpl)[0:2]
                     if new_ppu != ppu:
-                        c = pixelate(c[0], new_ppu / ppu, c[1], outline, pal=shared)
+                        c = pixelate(c[0], new_ppu / ppu, c[1], outline, pal=shared, **thr)
                     fit.append(grow_edge(c[0], spec.get("edge", 0), outline))
                 else:
                     fit.append(out[t][i][0])

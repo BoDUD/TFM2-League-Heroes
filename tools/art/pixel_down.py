@@ -88,12 +88,14 @@ def scale_fx(a, k, pivot, mote=0):
     return out, (nx0, ny0)
 
 
-def pixelate(a, k, pivot, outline, pal=None):
+def pixelate(a, k, pivot, outline, pal=None, dark=0.4, edge_dark=0.25):
     """`a` (a dense frame, its pivot at `pivot` = (x, y)) brought to k times as many pixels a side (k < 1): squares of
     1/k dense pixels on a grid through the pivot. Each square: the mean of its opaque pixels snapped to the frame's own
     64 commonest colours (clean shading, no stray colours), clear where half or more is clear, the outline colour where
     40 % or more is near-black (eyes, lines) or, on the silhouette's edge, a quarter or more; single squares unlike all
     four neighbours take theirs. -> (frame, new pivot).
+    dark / edge_dark：这两个比例可以单独给（ppu_restyle 的 RESTYLE dark / edge_dark）。铁男的原画密、线条黑，按 40 % 缩
+    下来细锤柄整根被涂黑、盔甲成片发黑（用户 2026-12-09：「怎么铁男有模型缺失还有大规模不干净黑色素的地方？」）。
     k > 1 (a hero drawn coarser than the UI's UI_PPU: league_kalista 1.4, league_tahmkench 1.2, league_malzahar 1.38 x
     1.15): each square takes the dense pixel under its centre - averaging left squares with no pixel under them clear,
     an empty row and column every ~1 / (k - 1) squares (the BP cards: 「全是网格」, 2026-10-16)."""
@@ -120,8 +122,8 @@ def pixelate(a, k, pivot, outline, pal=None):
     rgb = np.stack([np.bincount(cell, weights=a[..., c_].ravel() * op, minlength=n) for c_ in range(3)], 1)
     rgb /= np.maximum(na, 1)[:, None]
     alpha = np.bincount(cell, weights=a[..., 3].ravel().astype(float), minlength=n) / np.maximum(na, 1)
-    dark = np.bincount(cell, weights=((a[..., :3].astype(int).sum(-1) < 70).ravel() * op), minlength=n)
-    dark = (dark / np.maximum(tot, 1)).reshape(Hn, Wn)
+    dark_share = np.bincount(cell, weights=((a[..., :3].astype(int).sum(-1) < 70).ravel() * op), minlength=n)
+    dark_share = (dark_share / np.maximum(tot, 1)).reshape(Hn, Wn)
     keep = ((na > 0) & (na * 2 >= tot)).reshape(Hn, Wn)
     if pal is None:
         pal = palette_of(a)
@@ -132,7 +134,7 @@ def pixelate(a, k, pivot, outline, pal=None):
     out[keep, :3] = col[keep]
     out[keep, 3] = np.clip(np.round(alpha.reshape(Hn, Wn)[keep]), 1, 255)
     edge = keep & ~ndimage.binary_erosion(keep, structure=CROSS)
-    m = keep & ((dark >= 0.4) | (edge & (dark >= 0.25)))
+    m = keep & ((dark_share >= dark) | (edge & (dark_share >= edge_dark)))
     out[m, :3] = outline
     return despeckle(out), (nx0, ny0)
 
