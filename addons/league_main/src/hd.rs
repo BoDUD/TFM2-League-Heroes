@@ -833,6 +833,11 @@ pub const HEROES: &[(&str, f32, &str)] = &[
 /// （旧模型 914，盖伦 1022，赵信 864，亚索 702）；115% = 44 高、845。高清帧往上挪 3 格（脚底在中心下 20.5 格：
 /// 20.5 × (1 - 1 / 1.15) = 2.7），他的原帧早不是 restyle 出的了，由 tools/art/lift_hd_strips.py 直接挪原帧，再
 /// ppu_hd.py、hero_reels.py。
+/// 约里克：90%（用户 2026-12-09：「掘墓的体型在游戏里还是偏大」，看了 85% 的对比图「缩的也太小了吧 90% 差不多吧」）。
+/// 待机第一帧铲尖到靴底 49 游戏像素、宽 43，实心 1375 平方游戏像素，和塞恩（1497）、厄加特（1340）一个块头；90% = 44 高、
+/// 39 宽、1114，和德莱厄斯（44 / 1220）差不多，比盖伦（42 / 1022）稍大（tools/art/review_scale.py 的对比图）。高清帧往下
+/// 挪 2 格（脚底在中心下 11.5 游戏像素：11.5 × 1.75 × (1 / 0.9 - 1) = 2.2），挪的是仓库里现成的帧条（RESTYLE yorick
+/// drop_sq），图集的 idle 先还原成 idle_base 再 ppu_hd.py，最后 hero_reels.py 把剪辑加回去。
 pub const SIZES: &[(&str, f32)] = &[("league_gragas", 1.00), ("league_zeri", 1.05), ("league_kassadin", 1.00),
                                     ("league_braum", 0.95), ("league_mordekaiser", 1.10),
                                     ("league_irelia", 1.05), ("league_soraka", 1.10), ("league_galio", 1.10), ("league_nilah", 0.90),
@@ -843,7 +848,7 @@ pub const SIZES: &[(&str, f32)] = &[("league_gragas", 1.00), ("league_zeri", 1.0
                                     ("league_ambessa", 0.85),
                                     ("league_zac", 0.85), ("league_talon", 0.90), ("league_zaahen", 0.85),
                                     ("league_belveth", 0.85), ("league_trundle", 0.85),
-                                    ("league_tryndamere", 1.15), ("league_qiyana", 0.93)];
+                                    ("league_tryndamere", 1.15), ("league_qiyana", 0.93), ("league_yorick", 0.90)];
 
 /// Heroes whose body grows with a stack: (id, the buff whose instances on him are the stacks, growth a stack).
 /// Cho'Gath's Feast (the user, 2026-10-19: 「变大可以无限 加生命」): every champion it eats is one more Permanent
@@ -1112,6 +1117,8 @@ pub const UI_SIZES: &[(&str, f32)] = &[
     // Yorick: 48 game px from his shovel's tip to his boots at PPU 1.75 (39 / 48); UI size and card value set with
     // bp_card_audit.py. 0.81 / -1 put the shovel's tip on the canvas top and hid 8.7 px of his legs under the name
     // (the user, 2026-10-25: 「约里克BP界面位置不对」): 0.76 / -11 - hood to boots on the card, the thin tip over the top
+    // 2026-12-09 局内缩到 90%（SIZES）：这里不动（选人格子只乘 UI_SIZES，不乘 SIZES）；高清帧下移了 2 格，卡片值
+    // -11 -> -12（bp_card_audit.py --mock：靴底离卡片底边和下移前一样）
     ("league_yorick", 0.76),
     // Ambessa: 48 game px from her hair to her soles at PPU 2.0 (39 / 48; the blades out to 59 px wide); UI size and card
     // value set with bp_card_audit.py. The card's -4 fitted the idle's raised blades and, with her 85 % (SIZES) in the
