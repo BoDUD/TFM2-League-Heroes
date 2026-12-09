@@ -37,7 +37,9 @@ R = "<#ef5350ff>"      # crowd control
 E = "<>"
 # champion_view: the face point between his eyes (ppu_restyle.py RESTYLE face_to) and the ban/pick card
 # (bp_card_audit.py with hd.rs UI_SIZES)
-VIEW = {"face": {"x": 3, "y": -31}, "center": {"x": 0, "y": -18}, "banpick_center": {"x": 0, "y": -11}}
+# 2026-12-09 局内缩到 85%（hd.rs SIZES，「掘墓的体型在游戏里还是偏大」）：脸按 85% 从脚下算（3, -31 -> 3, -26），
+# 高清帧下移 4 格后卡片值 -11 -> -13（靴底整个露在卡片上）
+VIEW = {"face": {"x": 3, "y": -26}, "center": {"x": 0, "y": -18}, "banpick_center": {"x": 0, "y": -13}}
 
 
 def phys(d, r):

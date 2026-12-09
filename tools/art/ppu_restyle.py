@@ -648,7 +648,10 @@ RESTYLE = {
     # at the user's picks 「48」「PPU 1.75」, 3/4 only) with Codex's key poses after League's clips (his design head put
     # back), posed by tools/art/rig_yorick.py, so no proportion or density change here; the outer outline grown a square
     # like the others; the face point between his eyes (3 game px ahead of the standing point, 31 over the ground)
-    "yorick": dict(ppu=1.75, edge=1, face_to=(3, -31)),
+    # 2026-12-09 局内缩到 85%（「掘墓的体型在游戏里还是偏大」，hd.rs SIZES）：11.5 x 1.75 x (1 / 0.85 - 1) = 3.6 -> 往下挪
+    # 4 格，脸按 85% 从脚下算（3, -31 -> 3, -26）。当时挪的是仓库里现成的帧条（照亚恒的 drop_sq）：重跑这张表会顺带多出
+    # bp / idle_base 帧条、1x 待机补一列，和这次无关；有了 drop_sq，以后重跑也落在同一处
+    "yorick": dict(ppu=1.75, edge=1, drop_sq=4, face_to=(3, -26)),
     # league_ambessa (group J top): the design (Codex's step-1 A-1 with its head cut to 27 %: 117 x 96, 48 game px hair to
     # soles at the user's pick 「用这个」, 3/4 only) with Codex's key poses after League's clips (read at each body's own
     # scale, her design head put back), posed by tools/art/rig_ambessa.py, so no proportion or density change here; the
