@@ -183,7 +183,7 @@ pub const CROWNS: &[(&str, i32)] = &[
     ("league_xinzhao", 30),
     ("league_yasuo", 28),
     ("league_yone", 30),
-    ("league_yorick", 21),
+    ("league_yorick", 22),
     ("league_yorick_maiden", 37),
     ("league_yorick_walker", 9),
     ("league_yunara", 29),

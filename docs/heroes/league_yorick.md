@@ -10,7 +10,7 @@
 | 所属的包 | 主包（mod_id `league`） |
 | 分路 | 上单 |
 | 分类 / 标签 | 近战（Melee） · AD / Melee / Tank |
-| 高清帧 | PPU 1.75（画成 85%） |
+| 高清帧 | PPU 1.75（画成 90%） |
 | 附加包 | [约里克附加包：真的暗灵缠身墙、坟和唤醒照英雄联盟、室女跟着他、雾行者和室女是真的单位](#附加包)（`league_yorick`） |
 
 ![约里克演示](../preview/league_yorick_showcase.gif)
