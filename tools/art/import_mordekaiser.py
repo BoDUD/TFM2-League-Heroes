@@ -17,6 +17,8 @@ Downloads, lossless). Kassadin's importer (tools/art/import_kassadin.py) does th
   * the line laid out from his position: every frame's left edge on the picture's left edge (the grasp leaves his
     hand), the picture as long as the line (LINE_W);
   * the realm vortex (the add-on's banish picture) looped over the realm's 7 s.
+    （2026-12-09 起 112 宽，用户：「特效的圈太小了吧」，单挑的两人站在上面。它的 1x 和 hd_ 帧由
+    tools/art/morde_realm_ring.py 从同一张原图按这个尺寸重做：重跑这个导入、densify_fx.py 以后都要再跑它。）
 Obliterate's pictures (q_slam, q_burst, q_hit, q_iso_hit) are drawn by tools/art/fx_mordekaiser_q.py instead (the user:
 「铁男1技能的特效感觉也不足」): Codex's (sheets 1, 3, 4, 5) were small for him, and its crack - a line picture turned
 with the cast - floated above the line on the red side.
@@ -76,7 +78,7 @@ BOXES = {
 # the biggest frame's size in game px: ("w" | "h", n) (the small ones a little over the prompt's, Kassadin's way)
 SIZE = {"a_hit": ("w", 14), "p_aura": ("w", 50), "p_hit": ("w", 12), "e_beam": ("w", 54), "e_hit": ("w", 16),
         "w_shield": ("h", 40),
-        "w_heal": ("h", 32), "r_cast": ("w", 40), "r_mark": ("w", 16), "r_realm": ("w", 46), "r_pull": ("w", 14),
+        "w_heal": ("h", 32), "r_cast": ("w", 40), "r_mark": ("w", 16), "r_realm": ("w", 112), "r_pull": ("w", 14),
         "r_win": ("h", 34), "r_curse": ("w", 10)}
 SYM = {"e_beam": "tb"}                               # every other one "lr"
 AXIS = {}
