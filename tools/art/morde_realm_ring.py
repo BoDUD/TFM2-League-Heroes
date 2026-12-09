@@ -12,6 +12,10 @@
 别的标签一个像素不动，整张图按原来的标签顺序重新排一遍（strips.write_sheet）。大地图版（league_bigmap）里有这张图的副本：
 改完要用 D:/TFM2-Workshop/rift_skill/fx_big.py 重做那份，再重建大地图 mod（漩涡不是技能范围，那边不放大，只换成新的）。
 
+这两个标签的高清帧原来是 fx_handmade.py 照 46 宽的 1x 手画的（11-14 第 2 批圆环），2026-12-09 用 --drop 从手画存档里拿掉了：
+现在由这里从原图取样，fx_handmade.py --check 不再管它们。CI 只装了 pillow 和 numpy（导入要 scipy），这里的 --check 不在 CI
+里：改了铁男的特效、重跑 import_mordekaiser.py 或 densify_fx.py 以后，在本地跑一遍。
+
     python tools/art/morde_realm_ring.py [--width N] [--out STEM]   # 写 league/effects/league_mordekaiser_big（或 STEM）
     python tools/art/morde_realm_ring.py --check                    # 图集里这四个标签和这样做出来的一样（不写）
 """
