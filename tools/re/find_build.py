@@ -57,6 +57,12 @@ the head of the newest older build that lists one (0.7.1's 0x2729d90).
 UI drawers at 0.7.3's spacing exactly, score 0, nothing close), the image node's setter by 0.7.3's head (0x2e89360 ->
 0x296b740). game_places with the signatures generated from 0.7.3 finds the same places at run time.
 
+0.8.0_beta1 -> 0.8.0（2026-12-09，同一个编译器）：按 beta1 的表全找到了，不用 --drawer。图鉴、BP 格、定位时刻间距 0 分；
+选人位 4 分、第二名 5 分分不开，但选中的 0x2e3b390 和图鉴一样「取动画 -> 取图 -> 设图片节点」、就在图鉴前面 0x5040 字节
+（beta1 是 0x5200），第二名不设图片节点；计分板头像 2 分，照旧在实体渲染里。弹道的两个绘制按开头相似度 0.92 / 0.91（下一名
+0.58 / 0.61），都读弹道表 +0x1c0。显示世界里实体表整个往后挪了 0x18（元素数 +0x190 -> +0x1a8），实体值没变：display_layout
+现在按每格大小定布局、表的位置从显示函数里读（要同时看到取控制字节指针和掩码的两条 mov，见 game_places/src/hook.rs display_of）。
+
 Then a match in game confirms it: league.log `game build: <name>`, the "lookup anim from rva" / "texture width
 asked from rva" lines of every screen. The structures (display world table, entity value fields, draw command
 layout) are NOT re-derived here: check them as build.rs's header describes when the code around them changes.
@@ -244,9 +250,11 @@ SCALE_AT = {"0.7": 0x1B4, "0.8.0": 0x274}
 
 
 def display_layout(e, f):
-    """The display handler's layout (game_places/src/hook.rs layout_of): `cmp qword [r8+items], 0` and the entry size
-    of `imul r, r, size` followed by a `-size` displacement (the key compare). 0.8.0: +0x190 / 0x298; 0.7: +0x150 /
-    0x1d0, or neither found."""
+    """The display handler's layout and where its entity table is (game_places/src/hook.rs display_of): `cmp qword
+    [r8+items], 0` and the entry size of `imul r, r, size` followed by a `-size` displacement (the key compare).
+    0.7: +0x150 / 0x1d0, or neither found. 0.8.0: entries of 0x298 bytes, and the same code reads the table's control
+    bytes and mask 0x18 / 0x10 before its item count (`mov r64, [r8+items-0x18]` / `[r8+items-0x10]`): beta1 +0x190,
+    the release +0x1a8. Returns (layout, item count offset)."""
     code = e.read(f, 0x200)
     items = elem = None
     for i in range(len(code) - 8):
@@ -256,10 +264,15 @@ def display_layout(e, f):
             imm = struct.unpack_from("<I", code, i + 3)[0]
             if 0 < imm < 0x10000 and struct.pack("<i", -imm) in code[i + 7:i + 7 + 20]:
                 elem = imm
-    if (items, elem) == (0x190, 0x298):
-        return "0.8.0"
+
+    def loads(at):
+        # mov r64, [r8+disp32]: REX.W with B (r8), 8b, ModRM mod 10 rm 000
+        return any(code[i] & 0xFB == 0x49 and code[i + 1] == 0x8B and code[i + 2] & 0xC7 == 0x80
+                   and struct.unpack_from("<I", code, i + 3)[0] == at for i in range(len(code) - 7))
+    if elem == 0x298 and items is not None and items >= 0x18 and loads(items - 0x18) and loads(items - 0x10):
+        return "0.8.0", items
     if items in (0x150, None) and elem in (0x1D0, None):
-        return "0.7"
+        return "0.7", 0x150
     sys.exit(f"the display handler {f:#x}: unknown layout (items +{items}, entries of {elem} bytes)")
 
 
@@ -432,7 +445,7 @@ def search(e, b, forced=None):
     # the entity render: the caller of the body draw that reads its scale soon after - not a local of its frame. The
     # scale's offset is the layout's: +0x1b4 to 0.7.4 (0.7.0: [r12+0x1b4], a SIB form), +0x274 from 0.8.0 (the display
     # handler's table tells the two apart: display_layout)
-    layout = display_layout(e, one("the display handler", e.find(wildcard(sig[b["display_fn"]], b["display_fn"]))))
+    layout, items = display_layout(e, one("the display handler", e.find(wildcard(sig[b["display_fn"]], b["display_fn"]))))
     scale = SCALE_AT[layout]
     renders = []
     for c in e.calls_to(body):
@@ -443,7 +456,7 @@ def search(e, b, forced=None):
     found["render_call"], found["render_scale"] = one(f"the entity render (movss [reg+{scale:#x}] after the body draw)",
                                                        renders)
     found["layout"] = layout
-    notes.append(f"display layout {layout} (scale at +{scale:#x})")
+    notes.append(f"display layout {layout} (scale at +{scale:#x}; the entity table's item count at +{items:#x})")
     # the scale and restore commands it wraps the body draw's commands in: their tags are the first two niche values it
     # writes after that read (0.6.5: 0x8000000000000011 / ...12; 0.7.0 ...12 / ...13 - a variant was added before them)
     tags = []

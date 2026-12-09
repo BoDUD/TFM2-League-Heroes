@@ -54,6 +54,23 @@ pub struct StableChampionBrief {
     pub growth: crate::StatV1,
 }
 
+/// Owned manager profile from the client snapshot. Dates use the same units as [`crate::ManagerProfileV1`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct StableManagerProfile {
+    pub id: usize,
+    pub name: String,
+    pub team_id: Option<usize>,
+    pub reputation: i32,
+    pub warnings: usize,
+    pub wins: usize,
+    pub losses: usize,
+    pub titles: usize,
+    pub salary: f64,
+    pub since: i32,
+    pub contract_until: Option<i32>,
+    pub player: bool,
+}
+
 /// Size-guarded view over the per-callback client context. Valid only inside
 /// the callback that received it.
 pub struct StableClient<'a> {
@@ -632,6 +649,61 @@ impl StableClient<'_> {
 
     // -- management data reads (InGame only) --
 
+    /// None means unsupported. An empty list means no profiles in the current snapshot.
+    pub fn manager_profiles(&self) -> Option<Vec<StableManagerProfile>> {
+        let f = slot!(self.data_table(), DataVtableV1, manager_profiles)?;
+        let profiles = read_manager_list(|out, cap| unsafe { f(self.state(), out, cap) });
+        Some(profiles.into_iter().map(|profile| StableManagerProfile {
+            id: profile.id,
+            name: unsafe { profile.name.as_str() }.to_owned(),
+            team_id: (profile.team_id != usize::MAX).then_some(profile.team_id),
+            reputation: profile.reputation,
+            warnings: profile.warnings,
+            wins: profile.wins,
+            losses: profile.losses,
+            titles: profile.titles,
+            salary: profile.salary,
+            since: profile.since,
+            contract_until: (profile.contract_until != i32::MIN).then_some(profile.contract_until),
+            player: profile.player,
+        }).collect())
+    }
+
+    /// None means unsupported. An empty list means no unanswered club offers.
+    pub fn manager_offers(&self) -> Option<Vec<crate::ManagerOfferV1>> {
+        let f = slot!(self.data_table(), DataVtableV1, manager_offers)?;
+        Some(read_manager_list(|out, cap| unsafe { f(self.state(), out, cap) }))
+    }
+
+    /// None means unsupported. Changes describe arrivals and departures at each club.
+    pub fn manager_changes(&self) -> Option<Vec<crate::ManagerChangeV1>> {
+        let f = slot!(self.data_table(), DataVtableV1, manager_changes)?;
+        Some(read_manager_list(|out, cap| unsafe { f(self.state(), out, cap) }))
+    }
+
+    /// None means unsupported. Some(None) means no current record.
+    pub fn manager_pending_move(&self) -> Option<Option<crate::ManagerMoveV1>> {
+        let f = slot!(self.data_table(), DataVtableV1, manager_pending_move)?;
+        let mut out = std::mem::MaybeUninit::uninit();
+        Some(unsafe { f(self.state(), out.as_mut_ptr()).then(|| out.assume_init()) })
+    }
+
+    /// None means unsupported. Some(None) means no current record.
+    pub fn manager_renewal(&self) -> Option<Option<crate::ManagerRenewalV1>> {
+        let f = slot!(self.data_table(), DataVtableV1, manager_renewal)?;
+        let mut out = std::mem::MaybeUninit::uninit();
+        Some(unsafe { f(self.state(), out.as_mut_ptr()).then(|| out.assume_init()) })
+    }
+
+    /// Queue the messenger's standard accept or decline action. None means
+    /// unsupported, Some(false) means not queued. Some(true) does not confirm
+    /// acceptance by the server. Observe the next career snapshot for the result.
+    pub fn answer_manager_offer(&mut self, offer: &crate::ManagerOfferV1, accept: bool) -> Option<bool> {
+        let f = slot!(self.net_table(), NetVtableV1, answer_manager_offer)?;
+        Some(unsafe { f(self.state(), offer.offer_index, offer.team_id, offer.created, accept) })
+    }
+
+
     pub fn player_team_id(&self) -> Option<usize> {
         let f = slot!(self.data_table(), DataVtableV1, player_team_id)?;
         let mut out = 0usize;
@@ -1058,6 +1130,17 @@ unsafe extern "C" fn click_trampoline(userdata: *mut c_void, ctx: *mut ClientCtx
         let data = unsafe { &*(userdata as *const HandlerData) };
         (data.handler)(&mut client);
     }));
+}
+
+fn read_manager_list<T>(read: impl Fn(*mut T, usize) -> usize) -> Vec<T> {
+    let total = read(std::ptr::null_mut(), 0);
+    let mut values = Vec::with_capacity(total);
+    if total != 0 {
+        let written = read(values.as_mut_ptr(), total).min(total);
+        // The host initializes up to the requested capacity before returning.
+        unsafe { values.set_len(written) };
+    }
+    values
 }
 
 fn read_two_call_bytes(call: impl Fn(*mut u8, usize, *mut usize) -> bool) -> Option<Vec<u8>> {

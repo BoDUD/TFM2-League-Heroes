@@ -28,6 +28,8 @@ use mod_api_stable::*;
 
 /// Daisy a unit of her own (0.2.0).
 pub mod daisy;
+/// 森林之友：和平刷野、小树林（小植被）成长解救、惩戒瞬解与 5 级森林馈赠共享（0.4.0）。
+pub mod grove;
 // 小菊落地那几帧的显示兜底（0.3.0）
 #[cfg(windows)]
 pub mod view;
@@ -202,6 +204,8 @@ struct Brushmaker {
     grown: usize,
     /// R: Daisy as a unit (0.2.0, src/daisy.rs).
     daisy: daisy::Daisy,
+    /// Passive: Friend of the Forest (0.4.0, src/grove.rs).
+    grove: grove::GrovePassive,
 }
 
 impl StablePassive for Brushmaker {
@@ -219,16 +223,25 @@ impl StablePassive for Brushmaker {
             wlog(format!("{} SPAWN: the add-on's Ivern (player {player}, team {team}), {:?}", head(sim, me), self.p));
         }
         self.daisy.spawned(sim, me);
+        self.grove.spawned(sim, me);
     }
 
     fn on_dead(&mut self, sim: &mut StableSim<'_>, player: usize) {
         self.daisy.dead(sim, player);
+        self.grove.dead(sim, player);
     }
 
     // While Daisy is a unit, what the engine tells his passive (summon.rs: do a summon's hits come here, and under whose
     // id?) - her punches heard here are counted for her third-punch slam
-    fn on_attack(&mut self, sim: &mut StableSim<'_>, _: usize, entity: usize, target: usize, damage: &mut usize) {
+    fn on_attack(&mut self, sim: &mut StableSim<'_>, player: usize, entity: usize, target: usize, damage: &mut usize) {
+        let me = sim.get_player(player).and_then(|p| p.champion()).map_or(entity, |e| e.id());
+        self.grove.on_attack(sim, me, entity, target, damage);
         self.daisy.hooked(sim, "on_attack", entity, target, Some(*damage));
+    }
+
+    fn on_damaged(&mut self, sim: &mut StableSim<'_>, player: usize, entity: usize, attacker: usize, damage: usize) {
+        let me = sim.get_player(player).and_then(|p| p.champion()).map_or(entity, |e| e.id());
+        self.grove.on_damaged(sim, me, entity, attacker, damage);
     }
 
     fn on_kill(&mut self, sim: &mut StableSim<'_>, _: usize, entity: usize, victim: usize) {
@@ -241,6 +254,7 @@ impl StablePassive for Brushmaker {
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _: u64, player: usize, me: usize) {
         self.daisy.update(sim, player, me);
+        self.grove.update(sim, player, me);
         let tick = sim.tick();
         let new = if has_buff(sim, me, &iv("w_new")) {
             sim.entity_remove_buff(me, &iv("w_new"));
@@ -291,7 +305,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     let _ = std::fs::rename(&*LOG_PATH, LOG_PATH.with_extension("prev.log"));
     let v = host.game_version();
     wlog(format!(
-        "=== {ID} v{VERSION} (Ivern: Brushmaker's brush a real brush - Rengar pounces from it, Qiyana takes grass from it; Daisy a unit of her own) loaded: game {}.{}.{} abi {} log={} ===",
+        "=== {ID} v{VERSION} (Ivern: Brushmaker's brush a real brush - Rengar pounces from it, Qiyana takes grass from it; Daisy a unit of her own; Friend of the Forest groves) loaded: game {}.{}.{} abi {} log={} ===",
         v.major,
         v.minor,
         v.patch,
@@ -299,10 +313,11 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
         LOG_PATH.display()
     ));
     daisy::register(module);
+    grove::register(module);
     #[cfg(windows)]
     view::install_once();
     module.add_native_passive(format!("{ID}:brush"), Brushmaker::default());
-    host.log(LogLevel::Info, "league_ivern loaded (Brushmaker's brush: Rengar and Qiyana read it; Daisy a unit).");
+    host.log(LogLevel::Info, "league_ivern loaded (Friend of the Forest groves; Brushmaker's brush: Rengar and Qiyana read it; Daisy a unit).");
 }
 
 #[cfg_attr(league_bundle, allow(dead_code))]

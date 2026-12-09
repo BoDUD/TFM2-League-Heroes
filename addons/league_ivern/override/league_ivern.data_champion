@@ -1964,6 +1964,54 @@
       "tag": "idle",
       "z": -1,
       "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "league_ivern_grove_plant",
+      "anim": "asset/league_ivern/effects/league_ivern_grove",
+      "tag": "plant",
+      "z": 1,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_ivern_grove_free",
+      "anim": "asset/league_ivern/effects/league_ivern_grove",
+      "tag": "free",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_ivern_grove_smite",
+      "anim": "asset/league_ivern/effects/league_ivern_grove",
+      "tag": "smite",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_ivern_grove_gift_r",
+      "anim": "asset/league_ivern/effects/league_ivern_grove",
+      "tag": "gift_red",
+      "z": 1,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_ivern_grove_gift_b",
+      "anim": "asset/league_ivern/effects/league_ivern_grove",
+      "tag": "gift_blue",
+      "z": 1,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_ivern_grove_gift_g",
+      "anim": "asset/league_ivern/effects/league_ivern_grove",
+      "tag": "gift_green",
+      "z": 1,
+      "is_follow": false
     }
   ],
   "view_buffs": [
@@ -2004,6 +2052,46 @@
       "name": "league_ivern_w_buff",
       "anim": "asset/league/effects/league_ivern_fx",
       "tag": "w_buff",
+      "repeat": true,
+      "z": -1
+    },
+    {
+      "type": "Animated",
+      "name": "league_ivern_grove_1",
+      "anim": "asset/league_ivern/effects/league_ivern_grove",
+      "tag": "grove_1",
+      "repeat": true,
+      "z": -2
+    },
+    {
+      "type": "Animated",
+      "name": "league_ivern_grove_2",
+      "anim": "asset/league_ivern/effects/league_ivern_grove",
+      "tag": "grove_2",
+      "repeat": true,
+      "z": -2
+    },
+    {
+      "type": "Animated",
+      "name": "league_ivern_grove_3",
+      "anim": "asset/league_ivern/effects/league_ivern_grove",
+      "tag": "grove_3",
+      "repeat": true,
+      "z": -2
+    },
+    {
+      "type": "Animated",
+      "name": "league_ivern_grove_ready",
+      "anim": "asset/league_ivern/effects/league_ivern_grove",
+      "tag": "grove_ready",
+      "repeat": true,
+      "z": -2
+    },
+    {
+      "type": "Animated",
+      "name": "league_ivern_grove_channel",
+      "anim": "asset/league_ivern/effects/league_ivern_grove",
+      "tag": "channel",
       "repeat": true,
       "z": -1
     }
