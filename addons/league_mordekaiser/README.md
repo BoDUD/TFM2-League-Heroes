@@ -1,4 +1,4 @@
-# 莫德凯撒附加包（测试版 v0.2.0）
+# 莫德凯撒附加包（测试版 v0.2.1）
 
 主包 `league` 保持纯数据。用户要了附加包；问到「R做不了独特空间吗？」，选了「放逐两人 + 附加包算单挑」，并且「嘲讽不做」（和英雄联盟一样）。这个附加包用原生代码做主包数据做不到的两件事：
 
@@ -87,4 +87,19 @@ tools/art/import_mordekaiser.py 用同样的 8 帧生成），领域还在就每
   `the_duel_table_is_sorted_and_has_him`、`every_puppet_has_its_three_views_in_the_copy`、
   `his_own_puppet_lasts_as_long_as_the_table_says`。他的图集重画以后重跑 `tools/art/morde_realm_self.py` 和
   `tools/kit/morde_duel_table.py`（最后一条测试会提醒）。
+
+## 0.2.1：领域的圈画大，两人站在圈里（2026-12-09）
+
+用户看了单挑预览：「特效的圈太小了吧？你不得调整一下吗」，又说「还有1.3倍技能你也要同时调整吧 大地图的」。
+
+- **圈**：漩涡（主包 `league_mordekaiser_big` 的 `r_realm` / `r_realm_loop`）从 46 游戏像素宽画成 112 宽。不是把旧图放大：
+  `tools/art/morde_realm_ring.py` 拿同一张 Codex 原图（`mordekaiser_fx_sheet10.png`）按新尺寸重新取样，1x 一份、高清
+  （每个游戏像素 2 x 2 个点）一份，清晰度和别的高清特效一样；圈的中线还在脚底。这张图上别的标签一个像素没动。
+  `tools/art/import_mordekaiser.py` 的尺寸也改成 112；重跑那个导入以后要再跑 `morde_realm_ring.py`
+  （`--check` 查图集里的漩涡是不是它做的）。
+- **间距**：`GAP` 7000 改成 18000：两人中心隔 36 个游戏像素（0.2.0 的两人几乎叠成一个）。测试
+  `both_puppets_stand_inside_the_ring`：圈每边比傀儡多出半个身子以上。
+- **大地图版**（`league_bigmap`）：漩涡不是技能范围，那边也不放大（傀儡是人的大小，大地图的普攻距离也不变），GAP 也不乘
+  1.3；大地图包里铁男这张特效图的副本（E、被动、Q 放大了 1.3 倍）换上新的圈，铁男的数据副本带上 0.2.0 的傀儡视图，
+  大地图包整个重建。
 

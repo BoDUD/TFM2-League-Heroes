@@ -263,8 +263,10 @@ pub fn parse_params(json: &str) -> Params {
 // league_mordekaiser_rp_<id>_<动作>，联盟包的英雄才有），右边播他自己翻过来的一份（rs_<动作>）。每一边上一段动作播完才接
 // 下一段：冷却好的技能先放（duel.rs 里有伤害的），再是到点的普攻（播动作这段时间攒下的几下一起打），都没有就待机。
 
-/// 傀儡站在漩涡中心左右各这么远（对手在左边朝右，他在右边朝左）：两人隔一个身位多一点。
-pub const GAP: u64 = 7_000;
+/// 傀儡站在漩涡中心左右各这么远（对手在左边朝右，他在右边朝左）：两人隔 36 个游戏像素，近战互砍够得着，身子不叠在一起
+/// （0.2.0 的 7000 两人几乎叠成一个）。漩涡 0.2.1 起 112 宽（tools/art/morde_realm_ring.py），两人都站在圈里。
+/// 不乘大地图的 1.3（sk）：傀儡是人的大小，普攻距离大地图也不放大，漩涡在大地图版里也不放大。
+pub const GAP: u64 = 18_000;
 /// 两边的技能第一次放的时候错开（tick）：冷却好的也不在第一 tick 一起放。
 pub const FIRST: [usize; 3] = [30, 60, 90];
 /// 没有傀儡（别的包、原版英雄）的那一边，动作按这么长算：待机、普攻、技能。
@@ -1024,6 +1026,20 @@ mod tests {
                 .sum();
             assert_eq!((secs * 60.0).round() as u32, ticks[k], "{tag}: {secs} s");
         }
+    }
+
+    /// 两人都站在领域的圈里：圈（r_realm_loop 的 1x 帧）每边比傀儡离中心的距离多出半个身子（20 游戏像素）以上，两人也不叠在
+    /// 一起（用户 2026-12-09：「特效的圈太小了吧？你不得调整一下吗」）。
+    #[test]
+    fn both_puppets_stand_inside_the_ring() {
+        let fanim = include_str!("../../../league/effects/league_mordekaiser_big#anim.fanim");
+        let at = fanim.find("\"r_realm_loop\"").expect("r_realm_loop");
+        let w = &fanim[at + fanim[at..].find("\"w\"").unwrap() + 3..];
+        let w = w.trim_start().trim_start_matches(':').trim_start();
+        let w: f64 = w[..w.find(|c: char| !(c.is_ascii_digit() || c == '.')).unwrap()].parse().unwrap();
+        let gap = GAP as f64 / 1000.0; // 一个游戏像素 1000
+        assert!(w / 2.0 >= gap + 20.0, "圈 {w} 宽，傀儡离中心 {gap}：站到圈外了");
+        assert!(gap >= 15.0, "两人只隔 {} 个游戏像素：叠在一起", 2.0 * gap);
     }
 
     #[test]
