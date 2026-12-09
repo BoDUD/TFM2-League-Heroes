@@ -3560,6 +3560,4158 @@
       "tag": "r_win",
       "z": 2,
       "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_aatrox_idle",
+      "anim": "asset/league/champions/league_aatrox",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_aatrox_attack",
+      "anim": "asset/league/champions/league_aatrox",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_aatrox_skill",
+      "anim": "asset/league/champions/league_aatrox",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ahri_idle",
+      "anim": "asset/league/champions/league_ahri",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ahri_attack",
+      "anim": "asset/league/champions/league_ahri",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ahri_skill",
+      "anim": "asset/league/champions/league_ahri",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_akali_idle",
+      "anim": "asset/league/champions/league_akali",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_akali_attack",
+      "anim": "asset/league/champions/league_akali",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_akali_skill",
+      "anim": "asset/league/champions/league_akali",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_akshan_idle",
+      "anim": "asset/league/champions/league_akshan",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_akshan_attack",
+      "anim": "asset/league/champions/league_akshan",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_akshan_skill",
+      "anim": "asset/league/champions/league_akshan",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_alistar_idle",
+      "anim": "asset/league/champions/league_alistar",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_alistar_attack",
+      "anim": "asset/league/champions/league_alistar",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_alistar_skill",
+      "anim": "asset/league/champions/league_alistar",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ambessa_idle",
+      "anim": "asset/league/champions/league_ambessa",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ambessa_attack",
+      "anim": "asset/league/champions/league_ambessa",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ambessa_skill",
+      "anim": "asset/league/champions/league_ambessa",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_amumu_idle",
+      "anim": "asset/league/champions/league_amumu",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_amumu_attack",
+      "anim": "asset/league/champions/league_amumu",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_amumu_skill",
+      "anim": "asset/league/champions/league_amumu",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_anivia_idle",
+      "anim": "asset/league/champions/league_anivia",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_anivia_attack",
+      "anim": "asset/league/champions/league_anivia",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_anivia_skill",
+      "anim": "asset/league/champions/league_anivia",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_annie_idle",
+      "anim": "asset/league/champions/league_annie",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_annie_attack",
+      "anim": "asset/league/champions/league_annie",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_annie_skill",
+      "anim": "asset/league/champions/league_annie",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ashe_idle",
+      "anim": "asset/league/champions/league_ashe",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ashe_attack",
+      "anim": "asset/league/champions/league_ashe",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ashe_skill",
+      "anim": "asset/league/champions/league_ashe",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_aurelionsol_idle",
+      "anim": "asset/league/champions/league_aurelionsol",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_aurelionsol_attack",
+      "anim": "asset/league/champions/league_aurelionsol",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_aurelionsol_skill",
+      "anim": "asset/league/champions/league_aurelionsol",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_aurora_idle",
+      "anim": "asset/league/champions/league_aurora",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_aurora_attack",
+      "anim": "asset/league/champions/league_aurora",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_aurora_skill",
+      "anim": "asset/league/champions/league_aurora",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_azir_idle",
+      "anim": "asset/league/champions/league_azir",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_azir_attack",
+      "anim": "asset/league/champions/league_azir",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_azir_skill",
+      "anim": "asset/league/champions/league_azir",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_bard_idle",
+      "anim": "asset/league/champions/league_bard",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_bard_attack",
+      "anim": "asset/league/champions/league_bard",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_bard_skill",
+      "anim": "asset/league/champions/league_bard",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_belveth_idle",
+      "anim": "asset/league/champions/league_belveth",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_belveth_attack",
+      "anim": "asset/league/champions/league_belveth",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_belveth_skill",
+      "anim": "asset/league/champions/league_belveth",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_blitzcrank_idle",
+      "anim": "asset/league/champions/league_blitzcrank",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_blitzcrank_attack",
+      "anim": "asset/league/champions/league_blitzcrank",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_blitzcrank_skill",
+      "anim": "asset/league/champions/league_blitzcrank",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_brand_idle",
+      "anim": "asset/league/champions/league_brand",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_brand_attack",
+      "anim": "asset/league/champions/league_brand",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_brand_skill",
+      "anim": "asset/league/champions/league_brand",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_braum_idle",
+      "anim": "asset/league/champions/league_braum",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_braum_attack",
+      "anim": "asset/league/champions/league_braum",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_braum_skill",
+      "anim": "asset/league/champions/league_braum",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_briar_idle",
+      "anim": "asset/league/champions/league_briar",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_briar_attack",
+      "anim": "asset/league/champions/league_briar",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_briar_skill",
+      "anim": "asset/league/champions/league_briar",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_caitlyn_idle",
+      "anim": "asset/league/champions/league_caitlyn",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_caitlyn_attack",
+      "anim": "asset/league/champions/league_caitlyn",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_caitlyn_skill",
+      "anim": "asset/league/champions/league_caitlyn",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_camille_idle",
+      "anim": "asset/league/champions/league_camille",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_camille_attack",
+      "anim": "asset/league/champions/league_camille",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_camille_skill",
+      "anim": "asset/league/champions/league_camille",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_cassiopeia_idle",
+      "anim": "asset/league/champions/league_cassiopeia",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_cassiopeia_attack",
+      "anim": "asset/league/champions/league_cassiopeia",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_cassiopeia_skill",
+      "anim": "asset/league/champions/league_cassiopeia",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_chogath_idle",
+      "anim": "asset/league/champions/league_chogath",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_chogath_attack",
+      "anim": "asset/league/champions/league_chogath",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_chogath_skill",
+      "anim": "asset/league/champions/league_chogath",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_corki_idle",
+      "anim": "asset/league/champions/league_corki",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_corki_attack",
+      "anim": "asset/league/champions/league_corki",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_corki_skill",
+      "anim": "asset/league/champions/league_corki",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_darius_idle",
+      "anim": "asset/league/champions/league_darius",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_darius_attack",
+      "anim": "asset/league/champions/league_darius",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_darius_skill",
+      "anim": "asset/league/champions/league_darius",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_diana_idle",
+      "anim": "asset/league/champions/league_diana",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_diana_attack",
+      "anim": "asset/league/champions/league_diana",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_diana_skill",
+      "anim": "asset/league/champions/league_diana",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_draven_idle",
+      "anim": "asset/league/champions/league_draven",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_draven_attack",
+      "anim": "asset/league/champions/league_draven",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_draven_skill",
+      "anim": "asset/league/champions/league_draven",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_drmundo_idle",
+      "anim": "asset/league/champions/league_drmundo",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_drmundo_attack",
+      "anim": "asset/league/champions/league_drmundo",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_drmundo_skill",
+      "anim": "asset/league/champions/league_drmundo",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ekko_idle",
+      "anim": "asset/league/champions/league_ekko",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ekko_attack",
+      "anim": "asset/league/champions/league_ekko",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ekko_skill",
+      "anim": "asset/league/champions/league_ekko",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_elise_idle",
+      "anim": "asset/league/champions/league_elise",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_elise_attack",
+      "anim": "asset/league/champions/league_elise",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_elise_skill",
+      "anim": "asset/league/champions/league_elise",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_evelynn_idle",
+      "anim": "asset/league/champions/league_evelynn",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_evelynn_attack",
+      "anim": "asset/league/champions/league_evelynn",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_evelynn_skill",
+      "anim": "asset/league/champions/league_evelynn",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ezreal_idle",
+      "anim": "asset/league/champions/league_ezreal",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ezreal_attack",
+      "anim": "asset/league/champions/league_ezreal",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ezreal_skill",
+      "anim": "asset/league/champions/league_ezreal",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_fiddlesticks_idle",
+      "anim": "asset/league/champions/league_fiddlesticks",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_fiddlesticks_attack",
+      "anim": "asset/league/champions/league_fiddlesticks",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_fiddlesticks_skill",
+      "anim": "asset/league/champions/league_fiddlesticks",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_fiora_idle",
+      "anim": "asset/league/champions/league_fiora",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_fiora_attack",
+      "anim": "asset/league/champions/league_fiora",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_fiora_skill",
+      "anim": "asset/league/champions/league_fiora",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_fizz_idle",
+      "anim": "asset/league/champions/league_fizz",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_fizz_attack",
+      "anim": "asset/league/champions/league_fizz",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_fizz_skill",
+      "anim": "asset/league/champions/league_fizz",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_galio_idle",
+      "anim": "asset/league/champions/league_galio",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_galio_attack",
+      "anim": "asset/league/champions/league_galio",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_galio_skill",
+      "anim": "asset/league/champions/league_galio",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_gangplank_idle",
+      "anim": "asset/league/champions/league_gangplank",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_gangplank_attack",
+      "anim": "asset/league/champions/league_gangplank",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_gangplank_skill",
+      "anim": "asset/league/champions/league_gangplank",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_garen_idle",
+      "anim": "asset/league/champions/league_garen",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_garen_attack",
+      "anim": "asset/league/champions/league_garen",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_garen_skill",
+      "anim": "asset/league/champions/league_garen",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_gnar_idle",
+      "anim": "asset/league/champions/league_gnar",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_gnar_attack",
+      "anim": "asset/league/champions/league_gnar",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_gnar_skill",
+      "anim": "asset/league/champions/league_gnar",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_gragas_idle",
+      "anim": "asset/league/champions/league_gragas",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_gragas_attack",
+      "anim": "asset/league/champions/league_gragas",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_gragas_skill",
+      "anim": "asset/league/champions/league_gragas",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_graves_idle",
+      "anim": "asset/league/champions/league_graves",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_graves_attack",
+      "anim": "asset/league/champions/league_graves",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_graves_skill",
+      "anim": "asset/league/champions/league_graves",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_gwen_idle",
+      "anim": "asset/league/champions/league_gwen",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_gwen_attack",
+      "anim": "asset/league/champions/league_gwen",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_gwen_skill",
+      "anim": "asset/league/champions/league_gwen",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_hecarim_idle",
+      "anim": "asset/league/champions/league_hecarim",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_hecarim_attack",
+      "anim": "asset/league/champions/league_hecarim",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_hecarim_skill",
+      "anim": "asset/league/champions/league_hecarim",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_heimerdinger_idle",
+      "anim": "asset/league/champions/league_heimerdinger",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_heimerdinger_attack",
+      "anim": "asset/league/champions/league_heimerdinger",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_heimerdinger_skill",
+      "anim": "asset/league/champions/league_heimerdinger",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_hwei_idle",
+      "anim": "asset/league/champions/league_hwei",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_hwei_attack",
+      "anim": "asset/league/champions/league_hwei",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_hwei_skill",
+      "anim": "asset/league/champions/league_hwei",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_illaoi_idle",
+      "anim": "asset/league/champions/league_illaoi",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_illaoi_attack",
+      "anim": "asset/league/champions/league_illaoi",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_illaoi_skill",
+      "anim": "asset/league/champions/league_illaoi",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_irelia_idle",
+      "anim": "asset/league/champions/league_irelia",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_irelia_attack",
+      "anim": "asset/league/champions/league_irelia",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_irelia_skill",
+      "anim": "asset/league/champions/league_irelia",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ivern_idle",
+      "anim": "asset/league/champions/league_ivern",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ivern_attack",
+      "anim": "asset/league/champions/league_ivern",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ivern_skill",
+      "anim": "asset/league/champions/league_ivern",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_janna_idle",
+      "anim": "asset/league/champions/league_janna",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_janna_attack",
+      "anim": "asset/league/champions/league_janna",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_janna_skill",
+      "anim": "asset/league/champions/league_janna",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_jarvaniv_idle",
+      "anim": "asset/league/champions/league_jarvaniv",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_jarvaniv_attack",
+      "anim": "asset/league/champions/league_jarvaniv",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_jarvaniv_skill",
+      "anim": "asset/league/champions/league_jarvaniv",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_jax_idle",
+      "anim": "asset/league/champions/league_jax",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_jax_attack",
+      "anim": "asset/league/champions/league_jax",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_jax_skill",
+      "anim": "asset/league/champions/league_jax",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_jayce_idle",
+      "anim": "asset/league/champions/league_jayce",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_jayce_attack",
+      "anim": "asset/league/champions/league_jayce",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_jayce_skill",
+      "anim": "asset/league/champions/league_jayce",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_jhin_idle",
+      "anim": "asset/league/champions/league_jhin",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_jhin_attack",
+      "anim": "asset/league/champions/league_jhin",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_jhin_skill",
+      "anim": "asset/league/champions/league_jhin",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_jinx_idle",
+      "anim": "asset/league/champions/league_jinx",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_jinx_attack",
+      "anim": "asset/league/champions/league_jinx",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_jinx_skill",
+      "anim": "asset/league/champions/league_jinx",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kaisa_idle",
+      "anim": "asset/league/champions/league_kaisa",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kaisa_attack",
+      "anim": "asset/league/champions/league_kaisa",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kaisa_skill",
+      "anim": "asset/league/champions/league_kaisa",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kalista_idle",
+      "anim": "asset/league/champions/league_kalista",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kalista_attack",
+      "anim": "asset/league/champions/league_kalista",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kalista_skill",
+      "anim": "asset/league/champions/league_kalista",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_karma_idle",
+      "anim": "asset/league/champions/league_karma",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_karma_attack",
+      "anim": "asset/league/champions/league_karma",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_karma_skill",
+      "anim": "asset/league/champions/league_karma",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_karthus_idle",
+      "anim": "asset/league/champions/league_karthus",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_karthus_attack",
+      "anim": "asset/league/champions/league_karthus",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_karthus_skill",
+      "anim": "asset/league/champions/league_karthus",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kassadin_idle",
+      "anim": "asset/league/champions/league_kassadin",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kassadin_attack",
+      "anim": "asset/league/champions/league_kassadin",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kassadin_skill",
+      "anim": "asset/league/champions/league_kassadin",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_katarina_idle",
+      "anim": "asset/league/champions/league_katarina",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_katarina_attack",
+      "anim": "asset/league/champions/league_katarina",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_katarina_skill",
+      "anim": "asset/league/champions/league_katarina",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kayle_idle",
+      "anim": "asset/league/champions/league_kayle",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kayle_attack",
+      "anim": "asset/league/champions/league_kayle",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kayle_skill",
+      "anim": "asset/league/champions/league_kayle",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kayn_idle",
+      "anim": "asset/league/champions/league_kayn",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kayn_attack",
+      "anim": "asset/league/champions/league_kayn",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kayn_skill",
+      "anim": "asset/league/champions/league_kayn",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kennen_idle",
+      "anim": "asset/league/champions/league_kennen",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kennen_attack",
+      "anim": "asset/league/champions/league_kennen",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kennen_skill",
+      "anim": "asset/league/champions/league_kennen",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_khazix_idle",
+      "anim": "asset/league/champions/league_khazix",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_khazix_attack",
+      "anim": "asset/league/champions/league_khazix",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_khazix_skill",
+      "anim": "asset/league/champions/league_khazix",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kindred_idle",
+      "anim": "asset/league/champions/league_kindred",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kindred_attack",
+      "anim": "asset/league/champions/league_kindred",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kindred_skill",
+      "anim": "asset/league/champions/league_kindred",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kled_idle",
+      "anim": "asset/league/champions/league_kled",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kled_attack",
+      "anim": "asset/league/champions/league_kled",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kled_skill",
+      "anim": "asset/league/champions/league_kled",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kogmaw_idle",
+      "anim": "asset/league/champions/league_kogmaw",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kogmaw_attack",
+      "anim": "asset/league/champions/league_kogmaw",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_kogmaw_skill",
+      "anim": "asset/league/champions/league_kogmaw",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ksante_idle",
+      "anim": "asset/league/champions/league_ksante",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ksante_attack",
+      "anim": "asset/league/champions/league_ksante",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ksante_skill",
+      "anim": "asset/league/champions/league_ksante",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_leblanc_idle",
+      "anim": "asset/league/champions/league_leblanc",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_leblanc_attack",
+      "anim": "asset/league/champions/league_leblanc",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_leblanc_skill",
+      "anim": "asset/league/champions/league_leblanc",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_leesin_idle",
+      "anim": "asset/league/champions/league_leesin",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_leesin_attack",
+      "anim": "asset/league/champions/league_leesin",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_leesin_skill",
+      "anim": "asset/league/champions/league_leesin",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_leona_idle",
+      "anim": "asset/league/champions/league_leona",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_leona_attack",
+      "anim": "asset/league/champions/league_leona",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_leona_skill",
+      "anim": "asset/league/champions/league_leona",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_lillia_idle",
+      "anim": "asset/league/champions/league_lillia",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_lillia_attack",
+      "anim": "asset/league/champions/league_lillia",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_lillia_skill",
+      "anim": "asset/league/champions/league_lillia",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_lissandra_idle",
+      "anim": "asset/league/champions/league_lissandra",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_lissandra_attack",
+      "anim": "asset/league/champions/league_lissandra",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_lissandra_skill",
+      "anim": "asset/league/champions/league_lissandra",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_locke_idle",
+      "anim": "asset/league/champions/league_locke",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_locke_attack",
+      "anim": "asset/league/champions/league_locke",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_locke_skill",
+      "anim": "asset/league/champions/league_locke",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_lucian_idle",
+      "anim": "asset/league/champions/league_lucian",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_lucian_attack",
+      "anim": "asset/league/champions/league_lucian",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_lucian_skill",
+      "anim": "asset/league/champions/league_lucian",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_lulu_idle",
+      "anim": "asset/league/champions/league_lulu",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_lulu_attack",
+      "anim": "asset/league/champions/league_lulu",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_lulu_skill",
+      "anim": "asset/league/champions/league_lulu",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_lux_idle",
+      "anim": "asset/league/champions/league_lux",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_lux_attack",
+      "anim": "asset/league/champions/league_lux",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_lux_skill",
+      "anim": "asset/league/champions/league_lux",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_malphite_idle",
+      "anim": "asset/league/champions/league_malphite",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_malphite_attack",
+      "anim": "asset/league/champions/league_malphite",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_malphite_skill",
+      "anim": "asset/league/champions/league_malphite",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_malzahar_idle",
+      "anim": "asset/league/champions/league_malzahar",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_malzahar_attack",
+      "anim": "asset/league/champions/league_malzahar",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_malzahar_skill",
+      "anim": "asset/league/champions/league_malzahar",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_maokai_idle",
+      "anim": "asset/league/champions/league_maokai",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_maokai_attack",
+      "anim": "asset/league/champions/league_maokai",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_maokai_skill",
+      "anim": "asset/league/champions/league_maokai",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_masteryi_idle",
+      "anim": "asset/league/champions/league_masteryi",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_masteryi_attack",
+      "anim": "asset/league/champions/league_masteryi",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_masteryi_skill",
+      "anim": "asset/league/champions/league_masteryi",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_mel_idle",
+      "anim": "asset/league/champions/league_mel",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_mel_attack",
+      "anim": "asset/league/champions/league_mel",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_mel_skill",
+      "anim": "asset/league/champions/league_mel",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_milio_idle",
+      "anim": "asset/league/champions/league_milio",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_milio_attack",
+      "anim": "asset/league/champions/league_milio",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_milio_skill",
+      "anim": "asset/league/champions/league_milio",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_missfortune_idle",
+      "anim": "asset/league/champions/league_missfortune",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_missfortune_attack",
+      "anim": "asset/league/champions/league_missfortune",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_missfortune_skill",
+      "anim": "asset/league/champions/league_missfortune",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_mordekaiser_idle",
+      "anim": "asset/league/champions/league_mordekaiser",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_mordekaiser_attack",
+      "anim": "asset/league/champions/league_mordekaiser",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_mordekaiser_skill",
+      "anim": "asset/league/champions/league_mordekaiser",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_morgana_idle",
+      "anim": "asset/league/champions/league_morgana",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_morgana_attack",
+      "anim": "asset/league/champions/league_morgana",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_morgana_skill",
+      "anim": "asset/league/champions/league_morgana",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_naafiri_idle",
+      "anim": "asset/league/champions/league_naafiri",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_naafiri_attack",
+      "anim": "asset/league/champions/league_naafiri",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_naafiri_skill",
+      "anim": "asset/league/champions/league_naafiri",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_nami_idle",
+      "anim": "asset/league/champions/league_nami",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_nami_attack",
+      "anim": "asset/league/champions/league_nami",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_nami_skill",
+      "anim": "asset/league/champions/league_nami",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_nasus_idle",
+      "anim": "asset/league/champions/league_nasus",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_nasus_attack",
+      "anim": "asset/league/champions/league_nasus",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_nasus_skill",
+      "anim": "asset/league/champions/league_nasus",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_nautilus_idle",
+      "anim": "asset/league/champions/league_nautilus",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_nautilus_attack",
+      "anim": "asset/league/champions/league_nautilus",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_nautilus_skill",
+      "anim": "asset/league/champions/league_nautilus",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_neeko_idle",
+      "anim": "asset/league/champions/league_neeko",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_neeko_attack",
+      "anim": "asset/league/champions/league_neeko",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_neeko_skill",
+      "anim": "asset/league/champions/league_neeko",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_nidalee_idle",
+      "anim": "asset/league/champions/league_nidalee",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_nidalee_attack",
+      "anim": "asset/league/champions/league_nidalee",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_nidalee_skill",
+      "anim": "asset/league/champions/league_nidalee",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_nilah_idle",
+      "anim": "asset/league/champions/league_nilah",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_nilah_attack",
+      "anim": "asset/league/champions/league_nilah",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_nilah_skill",
+      "anim": "asset/league/champions/league_nilah",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_nocturne_idle",
+      "anim": "asset/league/champions/league_nocturne",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_nocturne_attack",
+      "anim": "asset/league/champions/league_nocturne",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_nocturne_skill",
+      "anim": "asset/league/champions/league_nocturne",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_nunu_idle",
+      "anim": "asset/league/champions/league_nunu",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_nunu_attack",
+      "anim": "asset/league/champions/league_nunu",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_nunu_skill",
+      "anim": "asset/league/champions/league_nunu",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_olaf_idle",
+      "anim": "asset/league/champions/league_olaf",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_olaf_attack",
+      "anim": "asset/league/champions/league_olaf",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_olaf_skill",
+      "anim": "asset/league/champions/league_olaf",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_orianna_idle",
+      "anim": "asset/league/champions/league_orianna",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_orianna_attack",
+      "anim": "asset/league/champions/league_orianna",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_orianna_skill",
+      "anim": "asset/league/champions/league_orianna",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ornn_idle",
+      "anim": "asset/league/champions/league_ornn",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ornn_attack",
+      "anim": "asset/league/champions/league_ornn",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ornn_skill",
+      "anim": "asset/league/champions/league_ornn",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_pantheon_idle",
+      "anim": "asset/league/champions/league_pantheon",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_pantheon_attack",
+      "anim": "asset/league/champions/league_pantheon",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_pantheon_skill",
+      "anim": "asset/league/champions/league_pantheon",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_poppy_idle",
+      "anim": "asset/league/champions/league_poppy",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_poppy_attack",
+      "anim": "asset/league/champions/league_poppy",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_poppy_skill",
+      "anim": "asset/league/champions/league_poppy",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_pyke_idle",
+      "anim": "asset/league/champions/league_pyke",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_pyke_attack",
+      "anim": "asset/league/champions/league_pyke",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_pyke_skill",
+      "anim": "asset/league/champions/league_pyke",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_qiyana_idle",
+      "anim": "asset/league/champions/league_qiyana",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_qiyana_attack",
+      "anim": "asset/league/champions/league_qiyana",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_qiyana_skill",
+      "anim": "asset/league/champions/league_qiyana",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_quinn_idle",
+      "anim": "asset/league/champions/league_quinn",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_quinn_attack",
+      "anim": "asset/league/champions/league_quinn",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_quinn_skill",
+      "anim": "asset/league/champions/league_quinn",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_rakan_idle",
+      "anim": "asset/league/champions/league_rakan",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_rakan_attack",
+      "anim": "asset/league/champions/league_rakan",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_rakan_skill",
+      "anim": "asset/league/champions/league_rakan",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_rammus_idle",
+      "anim": "asset/league/champions/league_rammus",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_rammus_attack",
+      "anim": "asset/league/champions/league_rammus",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_rammus_skill",
+      "anim": "asset/league/champions/league_rammus",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_reksai_idle",
+      "anim": "asset/league/champions/league_reksai",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_reksai_attack",
+      "anim": "asset/league/champions/league_reksai",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_reksai_skill",
+      "anim": "asset/league/champions/league_reksai",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_rell_idle",
+      "anim": "asset/league/champions/league_rell",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_rell_attack",
+      "anim": "asset/league/champions/league_rell",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_rell_skill",
+      "anim": "asset/league/champions/league_rell",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_renata_idle",
+      "anim": "asset/league/champions/league_renata",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_renata_attack",
+      "anim": "asset/league/champions/league_renata",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_renata_skill",
+      "anim": "asset/league/champions/league_renata",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_renekton_idle",
+      "anim": "asset/league/champions/league_renekton",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_renekton_attack",
+      "anim": "asset/league/champions/league_renekton",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_renekton_skill",
+      "anim": "asset/league/champions/league_renekton",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_rengar_idle",
+      "anim": "asset/league/champions/league_rengar",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_rengar_attack",
+      "anim": "asset/league/champions/league_rengar",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_rengar_skill",
+      "anim": "asset/league/champions/league_rengar",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_riven_idle",
+      "anim": "asset/league/champions/league_riven",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_riven_attack",
+      "anim": "asset/league/champions/league_riven",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_riven_skill",
+      "anim": "asset/league/champions/league_riven",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_rumble_idle",
+      "anim": "asset/league/champions/league_rumble",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_rumble_attack",
+      "anim": "asset/league/champions/league_rumble",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_rumble_skill",
+      "anim": "asset/league/champions/league_rumble",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ryze_idle",
+      "anim": "asset/league/champions/league_ryze",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ryze_attack",
+      "anim": "asset/league/champions/league_ryze",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ryze_skill",
+      "anim": "asset/league/champions/league_ryze",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_samira_idle",
+      "anim": "asset/league/champions/league_samira",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_samira_attack",
+      "anim": "asset/league/champions/league_samira",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_samira_skill",
+      "anim": "asset/league/champions/league_samira",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_sejuani_idle",
+      "anim": "asset/league/champions/league_sejuani",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_sejuani_attack",
+      "anim": "asset/league/champions/league_sejuani",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_sejuani_skill",
+      "anim": "asset/league/champions/league_sejuani",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_senna_idle",
+      "anim": "asset/league/champions/league_senna",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_senna_attack",
+      "anim": "asset/league/champions/league_senna",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_senna_skill",
+      "anim": "asset/league/champions/league_senna",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_seraphine_idle",
+      "anim": "asset/league/champions/league_seraphine",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_seraphine_attack",
+      "anim": "asset/league/champions/league_seraphine",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_seraphine_skill",
+      "anim": "asset/league/champions/league_seraphine",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_sett_idle",
+      "anim": "asset/league/champions/league_sett",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_sett_attack",
+      "anim": "asset/league/champions/league_sett",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_sett_skill",
+      "anim": "asset/league/champions/league_sett",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_shaco_idle",
+      "anim": "asset/league/champions/league_shaco",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_shaco_attack",
+      "anim": "asset/league/champions/league_shaco",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_shaco_skill",
+      "anim": "asset/league/champions/league_shaco",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_shen_idle",
+      "anim": "asset/league/champions/league_shen",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_shen_attack",
+      "anim": "asset/league/champions/league_shen",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_shen_skill",
+      "anim": "asset/league/champions/league_shen",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_shyvana_idle",
+      "anim": "asset/league/champions/league_shyvana",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_shyvana_attack",
+      "anim": "asset/league/champions/league_shyvana",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_shyvana_skill",
+      "anim": "asset/league/champions/league_shyvana",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_singed_idle",
+      "anim": "asset/league/champions/league_singed",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_singed_attack",
+      "anim": "asset/league/champions/league_singed",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_singed_skill",
+      "anim": "asset/league/champions/league_singed",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_sion_idle",
+      "anim": "asset/league/champions/league_sion",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_sion_attack",
+      "anim": "asset/league/champions/league_sion",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_sion_skill",
+      "anim": "asset/league/champions/league_sion",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_sivir_idle",
+      "anim": "asset/league/champions/league_sivir",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_sivir_attack",
+      "anim": "asset/league/champions/league_sivir",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_sivir_skill",
+      "anim": "asset/league/champions/league_sivir",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_skarner_idle",
+      "anim": "asset/league/champions/league_skarner",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_skarner_attack",
+      "anim": "asset/league/champions/league_skarner",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_skarner_skill",
+      "anim": "asset/league/champions/league_skarner",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_smolder_idle",
+      "anim": "asset/league/champions/league_smolder",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_smolder_attack",
+      "anim": "asset/league/champions/league_smolder",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_smolder_skill",
+      "anim": "asset/league/champions/league_smolder",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_sona_idle",
+      "anim": "asset/league/champions/league_sona",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_sona_attack",
+      "anim": "asset/league/champions/league_sona",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_sona_skill",
+      "anim": "asset/league/champions/league_sona",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_soraka_idle",
+      "anim": "asset/league/champions/league_soraka",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_soraka_attack",
+      "anim": "asset/league/champions/league_soraka",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_soraka_skill",
+      "anim": "asset/league/champions/league_soraka",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_swain_idle",
+      "anim": "asset/league/champions/league_swain",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_swain_attack",
+      "anim": "asset/league/champions/league_swain",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_swain_skill",
+      "anim": "asset/league/champions/league_swain",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_sylas_idle",
+      "anim": "asset/league/champions/league_sylas",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_sylas_attack",
+      "anim": "asset/league/champions/league_sylas",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_sylas_skill",
+      "anim": "asset/league/champions/league_sylas",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_syndra_idle",
+      "anim": "asset/league/champions/league_syndra",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_syndra_attack",
+      "anim": "asset/league/champions/league_syndra",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_syndra_skill",
+      "anim": "asset/league/champions/league_syndra",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_tahmkench_idle",
+      "anim": "asset/league/champions/league_tahmkench",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_tahmkench_attack",
+      "anim": "asset/league/champions/league_tahmkench",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_tahmkench_skill",
+      "anim": "asset/league/champions/league_tahmkench",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_taliyah_idle",
+      "anim": "asset/league/champions/league_taliyah",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_taliyah_attack",
+      "anim": "asset/league/champions/league_taliyah",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_taliyah_skill",
+      "anim": "asset/league/champions/league_taliyah",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_talon_idle",
+      "anim": "asset/league/champions/league_talon",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_talon_attack",
+      "anim": "asset/league/champions/league_talon",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_talon_skill",
+      "anim": "asset/league/champions/league_talon",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_taric_idle",
+      "anim": "asset/league/champions/league_taric",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_taric_attack",
+      "anim": "asset/league/champions/league_taric",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_taric_skill",
+      "anim": "asset/league/champions/league_taric",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_teemo_idle",
+      "anim": "asset/league/champions/league_teemo",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_teemo_attack",
+      "anim": "asset/league/champions/league_teemo",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_teemo_skill",
+      "anim": "asset/league/champions/league_teemo",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_thresh_idle",
+      "anim": "asset/league/champions/league_thresh",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_thresh_attack",
+      "anim": "asset/league/champions/league_thresh",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_thresh_skill",
+      "anim": "asset/league/champions/league_thresh",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_tristana_idle",
+      "anim": "asset/league/champions/league_tristana",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_tristana_attack",
+      "anim": "asset/league/champions/league_tristana",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_tristana_skill",
+      "anim": "asset/league/champions/league_tristana",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_trundle_idle",
+      "anim": "asset/league/champions/league_trundle",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_trundle_attack",
+      "anim": "asset/league/champions/league_trundle",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_trundle_skill",
+      "anim": "asset/league/champions/league_trundle",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_tryndamere_idle",
+      "anim": "asset/league/champions/league_tryndamere",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_tryndamere_attack",
+      "anim": "asset/league/champions/league_tryndamere",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_tryndamere_skill",
+      "anim": "asset/league/champions/league_tryndamere",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_twistedfate_idle",
+      "anim": "asset/league/champions/league_twistedfate",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_twistedfate_attack",
+      "anim": "asset/league/champions/league_twistedfate",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_twistedfate_skill",
+      "anim": "asset/league/champions/league_twistedfate",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_twitch_idle",
+      "anim": "asset/league/champions/league_twitch",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_twitch_attack",
+      "anim": "asset/league/champions/league_twitch",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_twitch_skill",
+      "anim": "asset/league/champions/league_twitch",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_udyr_idle",
+      "anim": "asset/league/champions/league_udyr",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_udyr_attack",
+      "anim": "asset/league/champions/league_udyr",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_udyr_skill",
+      "anim": "asset/league/champions/league_udyr",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_urgot_idle",
+      "anim": "asset/league/champions/league_urgot",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_urgot_attack",
+      "anim": "asset/league/champions/league_urgot",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_urgot_skill",
+      "anim": "asset/league/champions/league_urgot",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_varus_idle",
+      "anim": "asset/league/champions/league_varus",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_varus_attack",
+      "anim": "asset/league/champions/league_varus",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_varus_skill",
+      "anim": "asset/league/champions/league_varus",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_vayne_idle",
+      "anim": "asset/league/champions/league_vayne",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_vayne_attack",
+      "anim": "asset/league/champions/league_vayne",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_vayne_skill",
+      "anim": "asset/league/champions/league_vayne",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_veigar_idle",
+      "anim": "asset/league/champions/league_veigar",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_veigar_attack",
+      "anim": "asset/league/champions/league_veigar",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_veigar_skill",
+      "anim": "asset/league/champions/league_veigar",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_velkoz_idle",
+      "anim": "asset/league/champions/league_velkoz",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_velkoz_attack",
+      "anim": "asset/league/champions/league_velkoz",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_velkoz_skill",
+      "anim": "asset/league/champions/league_velkoz",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_vex_idle",
+      "anim": "asset/league/champions/league_vex",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_vex_attack",
+      "anim": "asset/league/champions/league_vex",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_vex_skill",
+      "anim": "asset/league/champions/league_vex",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_vi_idle",
+      "anim": "asset/league/champions/league_vi",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_vi_attack",
+      "anim": "asset/league/champions/league_vi",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_vi_skill",
+      "anim": "asset/league/champions/league_vi",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_viego_idle",
+      "anim": "asset/league/champions/league_viego",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_viego_attack",
+      "anim": "asset/league/champions/league_viego",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_viego_skill",
+      "anim": "asset/league/champions/league_viego",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_viktor_idle",
+      "anim": "asset/league/champions/league_viktor",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_viktor_attack",
+      "anim": "asset/league/champions/league_viktor",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_viktor_skill",
+      "anim": "asset/league/champions/league_viktor",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_vladimir_idle",
+      "anim": "asset/league/champions/league_vladimir",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_vladimir_attack",
+      "anim": "asset/league/champions/league_vladimir",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_vladimir_skill",
+      "anim": "asset/league/champions/league_vladimir",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_volibear_idle",
+      "anim": "asset/league/champions/league_volibear",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_volibear_attack",
+      "anim": "asset/league/champions/league_volibear",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_volibear_skill",
+      "anim": "asset/league/champions/league_volibear",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_warwick_idle",
+      "anim": "asset/league/champions/league_warwick",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_warwick_attack",
+      "anim": "asset/league/champions/league_warwick",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_warwick_skill",
+      "anim": "asset/league/champions/league_warwick",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_wukong_idle",
+      "anim": "asset/league/champions/league_wukong",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_wukong_attack",
+      "anim": "asset/league/champions/league_wukong",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_wukong_skill",
+      "anim": "asset/league/champions/league_wukong",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_xayah_idle",
+      "anim": "asset/league/champions/league_xayah",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_xayah_attack",
+      "anim": "asset/league/champions/league_xayah",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_xayah_skill",
+      "anim": "asset/league/champions/league_xayah",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_xerath_idle",
+      "anim": "asset/league/champions/league_xerath",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_xerath_attack",
+      "anim": "asset/league/champions/league_xerath",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_xerath_skill",
+      "anim": "asset/league/champions/league_xerath",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_xinzhao_idle",
+      "anim": "asset/league/champions/league_xinzhao",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_xinzhao_attack",
+      "anim": "asset/league/champions/league_xinzhao",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_xinzhao_skill",
+      "anim": "asset/league/champions/league_xinzhao",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_yasuo_idle",
+      "anim": "asset/league/champions/league_yasuo",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_yasuo_attack",
+      "anim": "asset/league/champions/league_yasuo",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_yasuo_skill",
+      "anim": "asset/league/champions/league_yasuo",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_yone_idle",
+      "anim": "asset/league/champions/league_yone",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_yone_attack",
+      "anim": "asset/league/champions/league_yone",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_yone_skill",
+      "anim": "asset/league/champions/league_yone",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_yorick_idle",
+      "anim": "asset/league/champions/league_yorick",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_yorick_attack",
+      "anim": "asset/league/champions/league_yorick",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_yorick_skill",
+      "anim": "asset/league/champions/league_yorick",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_yunara_idle",
+      "anim": "asset/league/champions/league_yunara",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_yunara_attack",
+      "anim": "asset/league/champions/league_yunara",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_yunara_skill",
+      "anim": "asset/league/champions/league_yunara",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_yuumi_idle",
+      "anim": "asset/league/champions/league_yuumi",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_yuumi_attack",
+      "anim": "asset/league/champions/league_yuumi",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_yuumi_skill",
+      "anim": "asset/league/champions/league_yuumi",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_zaahen_idle",
+      "anim": "asset/league/champions/league_zaahen",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_zaahen_attack",
+      "anim": "asset/league/champions/league_zaahen",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_zaahen_skill",
+      "anim": "asset/league/champions/league_zaahen",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_zac_idle",
+      "anim": "asset/league/champions/league_zac",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_zac_attack",
+      "anim": "asset/league/champions/league_zac",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_zac_skill",
+      "anim": "asset/league/champions/league_zac",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_zed_idle",
+      "anim": "asset/league/champions/league_zed",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_zed_attack",
+      "anim": "asset/league/champions/league_zed",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_zed_skill",
+      "anim": "asset/league/champions/league_zed",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_zeri_idle",
+      "anim": "asset/league/champions/league_zeri",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_zeri_attack",
+      "anim": "asset/league/champions/league_zeri",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_zeri_skill",
+      "anim": "asset/league/champions/league_zeri",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ziggs_idle",
+      "anim": "asset/league/champions/league_ziggs",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ziggs_attack",
+      "anim": "asset/league/champions/league_ziggs",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_ziggs_skill",
+      "anim": "asset/league/champions/league_ziggs",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_zilean_idle",
+      "anim": "asset/league/champions/league_zilean",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_zilean_attack",
+      "anim": "asset/league/champions/league_zilean",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_zilean_skill",
+      "anim": "asset/league/champions/league_zilean",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_zoe_idle",
+      "anim": "asset/league/champions/league_zoe",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_zoe_attack",
+      "anim": "asset/league/champions/league_zoe",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_zoe_skill",
+      "anim": "asset/league/champions/league_zoe",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_zyra_idle",
+      "anim": "asset/league/champions/league_zyra",
+      "tag": "idle_base",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_zyra_attack",
+      "anim": "asset/league/champions/league_zyra",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rp_zyra_skill",
+      "anim": "asset/league/champions/league_zyra",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rs_idle",
+      "anim": "asset/league/effects/league_mordekaiser_realm_self",
+      "tag": "idle",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rs_attack",
+      "anim": "asset/league/effects/league_mordekaiser_realm_self",
+      "tag": "attack",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_mordekaiser_rs_skill",
+      "anim": "asset/league/effects/league_mordekaiser_realm_self",
+      "tag": "skill",
+      "z": 2,
+      "is_follow": false
     }
   ],
   "view_buffs": [

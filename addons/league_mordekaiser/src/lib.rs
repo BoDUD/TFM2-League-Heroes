@@ -40,6 +40,8 @@ use std::sync::{LazyLock, Mutex};
 use game_places::skill_scale::sk;
 use mod_api_stable::*;
 
+pub mod duel;
+
 const ID: &str = "league_mordekaiser";
 /// 附加包自己的版本（mod.mod_info）：编进 league_addons 时 CARGO_PKG_VERSION 是合集的，合集的 build.rs 把每个附加包的
 /// mod.mod_info 版本给它（ADDON_VERSION_<id>）。
@@ -254,6 +256,160 @@ pub fn parse_params(json: &str) -> Params {
     p
 }
 
+// ===================== 领域里看得见的单挑（0.2.0） =====================
+//
+// 用户 2026-12-09：「看得见的单挑：规则不变，别人照样碰不到他们。在漩涡那里把两人的样子画出来互相出手，动作和伤害跟着后台
+// 的结算走，伤害改成接近他们真实技能的数值」。两人照旧都被放逐；漩涡左边播对手自己图集里的动作（附加包副本的
+// league_mordekaiser_rp_<id>_<动作>，联盟包的英雄才有），右边播他自己翻过来的一份（rs_<动作>）。每一边上一段动作播完才接
+// 下一段：冷却好的技能先放（duel.rs 里有伤害的），再是到点的普攻（播动作这段时间攒下的几下一起打），都没有就待机。
+
+/// 傀儡站在漩涡中心左右各这么远（对手在左边朝右，他在右边朝左）：两人隔一个身位多一点。
+pub const GAP: u64 = 7_000;
+/// 两边的技能第一次放的时候错开（tick）：冷却好的也不在第一 tick 一起放。
+pub const FIRST: [usize; 3] = [30, 60, 90];
+/// 没有傀儡（别的包、原版英雄）的那一边，动作按这么长算：待机、普攻、技能。
+pub const NO_PUPPET: [u32; 3] = [60, 24, 30];
+
+/// 一边：上一段动作播到哪一 tick、下一下普攻是哪一 tick、三个技能各自哪一 tick 冷却好。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Side {
+    pub free: usize,
+    pub swing: usize,
+    pub ready: [usize; 3],
+}
+
+/// 一段动作：待机、普攻（这一段打几下普攻的伤害）、第几个技能。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Act {
+    Idle,
+    Attack(usize),
+    Skill(usize),
+}
+
+/// 这一 tick 这一边该播哪段：上一段没播完就 None；有伤害（`hits`）又冷却好的技能先放；普攻到点了就打，从 `swing` 起每
+/// `interval` 一下，攒了几下一起算；都没有就待机。
+pub fn next_act(side: &Side, t: usize, interval: usize, hits: [bool; 3]) -> Option<Act> {
+    if t < side.free {
+        return None;
+    }
+    if let Some(i) = (0..3).find(|&i| hits[i] && t >= side.ready[i]) {
+        return Some(Act::Skill(i));
+    }
+    if t >= side.swing {
+        return Some(Act::Attack(1 + (t - side.swing) / interval.max(1)));
+    }
+    Some(Act::Idle)
+}
+
+/// 一个技能放一次打出去的 (物理, 魔法, 真实)：`ad` / `ap` 施法者的攻击力和法强，`my_max` / `its_max` 两人的最大生命。
+pub fn slot_hit(sl: &duel::Slot, ad: usize, ap: usize, my_max: usize, its_max: usize) -> (usize, usize, usize) {
+    let part = |p: &duel::Part, stat: usize| {
+        p.base as usize + p.ratio as usize * stat / 100 + p.hp as usize * my_max / 100 + p.target_hp as usize * its_max / 100
+    };
+    (part(&sl.phys, ad), part(&sl.magic, ap), part(&sl.fixed, ad))
+}
+
+/// 单挑表里的这个英雄。
+pub fn duelist(id: &str) -> Option<&'static duel::Duelist> {
+    duel::DUELISTS.binary_search_by(|d| d.0.cmp(id)).ok().map(|i| &duel::DUELISTS[i])
+}
+
+/// 一个技能有没有伤害（没有伤害的不在单挑里放：盖伦 Q 那种强化普攻、德莱厄斯 E 的拉人）。
+pub fn hits(sl: &duel::Slot) -> bool {
+    [sl.phys, sl.magic, sl.fixed].iter().any(|p| p.base + p.ratio + p.hp + p.target_hp > 0)
+}
+
+/// 傀儡的特效名：他自己那份是 `rs_<动作>`（翻过来朝左），对手是 `rp_<id 去掉 league_>_<动作>`（附加包副本里登记的，
+/// tools/kit/build_mordekaiser.py）。
+pub fn puppet_look(him: bool, id: &str, act: Act) -> String {
+    let name = match act {
+        Act::Idle => "idle",
+        Act::Attack(_) => "attack",
+        Act::Skill(_) => "skill",
+    };
+    if him {
+        mk(&format!("rs_{name}"))
+    } else {
+        mk(&format!("rp_{}_{name}", id.trim_start_matches("league_")))
+    }
+}
+
+/// 领域里一边这一 tick 的动作（0.2.0）：轮到了就在漩涡旁边播傀儡、结算这段的伤害，记下这一边下一段的时间。`him`：他这
+/// 一边（不然是对手）；`morde`：他（傀儡的特效登记在他的数据里，都由他来播）；`st` / `my_max`：出手这一方的面板和最大
+/// 生命，`its_max`：挨打那一方的最大生命；`interval`：出手这一方的普攻间隔。
+#[allow(clippy::too_many_arguments)]
+fn duel_turn(sim: &mut StableSim<'_>, r: &mut Realm, him: bool, morde: usize, st: &StatV1, my_max: usize,
+             its_max: usize, interval: usize) {
+    let t = sim.tick();
+    let (from, to) = if him { (morde, r.target) } else { (r.target, morde) };
+    let row = if him { duelist(ID) } else { r.foe.and_then(duelist) };
+    let mut side = if him { r.mine } else { r.theirs };
+    // 他不放大招（他就在大招里）；对手三个技能都放；不在表里的只普攻
+    let hit = row.map_or([false; 3], |d| [hits(&d.2[0]), hits(&d.2[1]), !him && hits(&d.2[2])]);
+    let Some(act) = next_act(&side, t, interval, hit) else { return };
+    let ticks = row.and_then(|d| d.1).unwrap_or(NO_PUPPET);
+    let len = match act {
+        Act::Idle => ticks[0],
+        Act::Attack(_) => ticks[1],
+        Act::Skill(_) => ticks[2],
+    };
+    // 他在右边朝左，对手在左边朝右（他自己的图集；联盟包的英雄才有傀儡，别的只结算）
+    if him || row.is_some_and(|d| d.1.is_some()) {
+        let x = if him { r.at.0 + GAP } else { r.at.0.saturating_sub(GAP) };
+        let look = puppet_look(him, row.map_or("", |d| d.0), act);
+        sim.play_view_effect(&look, morde, &InputTargetV1::pos(x, r.at.1), 0, 0, 0);
+    }
+    side.free = t + (len as usize).max(1);
+    let alive = |sim: &StableSim<'_>| sim.get_entity(to).is_some_and(|e| e.is_alive());
+    match act {
+        Act::Idle => {}
+        Act::Attack(n) => {
+            // 他：攻击 + A_AP% 法强（黑暗起兮的普攻）；对手在表里只算攻击（技能另外放），不在表里照旧 + FOE_AP% 法强
+            // 代替技能。播一段动作这些时间里攒下的几下一起打
+            let ap = if him {
+                st.magic_power * A_AP / 100
+            } else if row.is_some() {
+                0
+            } else {
+                st.magic_power * FOE_AP / 100
+            };
+            for _ in 0..n {
+                if alive(sim) {
+                    sim.deal_damage(from, to, st.attack, ap, AttackTypeV1::BaseAttack);
+                }
+            }
+            side.swing += n * interval.max(1);
+            if him {
+                r.swings.0 += n;
+            } else {
+                r.swings.1 += n;
+            }
+        }
+        Act::Skill(i) => {
+            if let Some(d) = row {
+                let (phys, magic, fixed) = slot_hit(&d.2[i], st.attack, st.magic_power, my_max, its_max);
+                if phys + magic > 0 && alive(sim) {
+                    sim.deal_damage(from, to, phys, magic, AttackTypeV1::Skill);
+                }
+                if fixed > 0 && alive(sim) {
+                    sim.deal_damage_typed(from, to, fixed, DamageTypeV1::Fixed, AttackTypeV1::Skill);
+                }
+                side.ready[i] = t + d.2[i].cd as usize;
+            }
+            if him {
+                r.casts.0 += 1;
+            } else {
+                r.casts.1 += 1;
+            }
+        }
+    }
+    if him {
+        r.mine = side;
+    } else {
+        r.theirs = side;
+    }
+}
+
 // ===================== 每个莫德凯撒的状态 =====================
 
 #[derive(Clone, Copy, Debug)]
@@ -263,14 +419,23 @@ struct Realm {
     /// the tick his own banish is renewed next (R_STEP ticks at a time)
     renew: usize,
     steal: Steal,
-    /// the next tick each side swings (him, the cursed one) and his aura's next pulse
-    mine: usize,
-    theirs: usize,
+    /// 两边（他、被拖进来的）的动作和普攻、技能的时间（0.2.0：看得见的单挑），他光环的下一跳
+    mine: Side,
+    theirs: Side,
     aura: usize,
+    /// 对手在单挑表里的 id（duel.rs；不在表里的 None：普攻加 40% 法强代替技能，没有傀儡）
+    foe: Option<&'static str>,
+    /// 普攻打了几下、技能放了几次（他, 对手）
     swings: (usize, usize),
+    casts: (usize, usize),
     /// the vortex: where it stands and the tick its next turn starts (VORTEX_T a turn, only while the realm lasts)
     at: (u64, u64),
     vortex: usize,
+}
+
+/// 日志里这场单挑打了多少：普攻几下、技能几次（他 vs 对手）。
+fn tally(r: &Realm) -> String {
+    format!("{} swings + {} casts vs {} + {}", r.swings.0, r.casts.0, r.swings.1, r.casts.1)
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -432,8 +597,8 @@ impl Revenant {
                 with_state(sim, me, |s| s.realm = None);
                 let_out(sim, r.target);
                 self.out = Some((r.target, t));
-                wlog(format!("{} R LOST: he died in the realm ({} swings vs {}); {} back", head(sim, me), r.swings.0,
-                             r.swings.1, who(sim, r.target)));
+                wlog(format!("{} R LOST: he died in the realm ({}); {} back", head(sim, me), tally(&r),
+                             who(sim, r.target)));
             }
             (Some((ms, _, _)), None) => {
                 // the cursed one died in the realm: the heal, the stats kept longer, out now
@@ -445,12 +610,12 @@ impl Revenant {
                 sim.add_buff(me, &steal_buff(&mk("r_keep"), self.p.keep, r.steal, 1));
                 let_out(sim, me);
                 self.out = Some((me, t));
-                wlog(format!("{} R WON: {} died in the realm ({} swings vs {}) -> +{amount} hp, {:?} kept {} more ticks",
-                             head(sim, me), who(sim, r.target), r.swings.0, r.swings.1, r.steal, self.p.keep));
+                wlog(format!("{} R WON: {} died in the realm ({}) -> +{amount} hp, {:?} kept {} more ticks",
+                             head(sim, me), who(sim, r.target), tally(&r), r.steal, self.p.keep));
             }
             (Some(_), Some(_)) if t >= r.until => {
                 with_state(sim, me, |s| s.realm = None);
-                wlog(format!("{} R END: both out ({} swings vs {})", head(sim, me), r.swings.0, r.swings.1));
+                wlog(format!("{} R END: both out ({})", head(sim, me), tally(&r)));
             }
             (Some(_), Some(_)) if cut_short(t, r.until, targetable(sim, r.target)) => {
                 // the cursed one is targetable again before the realm's end: game 0.6.5 fixed a seal staying on a unit
@@ -461,7 +626,8 @@ impl Revenant {
                 sim.entity_remove_buff(r.target, &mk("r_curse"));
                 let_out(sim, me);
                 self.out = Some((me, t));
-                wlog(format!("{} R CUT: {} targetable again {} ticks into the realm (Tenacity?) - both out ({} swings                     vs {})", head(sim, me), who(sim, r.target), t + R_T - r.until, r.swings.0, r.swings.1));
+                wlog(format!("{} R CUT: {} targetable again {} ticks into the realm (Tenacity?) - both out ({})",
+                             head(sim, me), who(sim, r.target), t + R_T - r.until, tally(&r)));
             }
             (Some((ms, max, mi)), Some((ts, ti))) => {
                 let mut r = r;
@@ -478,21 +644,15 @@ impl Revenant {
                     sim.play_view_effect(&mk("r_realm_loop"), me, &InputTargetV1::pos(r.at.0, r.at.1), 0, 0, 0);
                     r.vortex = t + VORTEX_T;
                 }
-                if t >= r.mine {
-                    sim.deal_damage(me, r.target, ms.attack, ms.magic_power * A_AP / 100, AttackTypeV1::BaseAttack);
-                    r.mine = t + if mi > 0 { mi } else { SWING };
-                    r.swings.0 += 1;
-                }
-                if t >= r.aura {
+                // 看得见的单挑（0.2.0）：两边各自轮到就在漩涡旁边播傀儡、结算（duel_turn）；光环照旧每 P_PER 跳一下
+                let its_max = sim.get_entity(r.target).map_or(0, |e| e.hp().1);
+                duel_turn(sim, &mut r, true, me, &ms, max, its_max, if mi > 0 { mi } else { SWING });
+                if t >= r.aura && sim.get_entity(r.target).is_some_and(|e| e.is_alive()) {
                     sim.deal_damage(me, r.target, 0, P_DMG + ms.magic_power * P_AP / 100 + max * P_HP / 100,
                                     AttackTypeV1::Skill);
                     r.aura = t + P_PER;
                 }
-                if t >= r.theirs {
-                    sim.deal_damage(r.target, me, ts.attack, ts.magic_power * FOE_AP / 100, AttackTypeV1::BaseAttack);
-                    r.theirs = t + if ti > 0 { ti } else { SWING };
-                    r.swings.1 += 1;
-                }
+                duel_turn(sim, &mut r, false, me, &ts, its_max, max, if ti > 0 { ti } else { SWING });
                 with_state(sim, me, |s| s.realm = Some(r));
             }
         }
@@ -604,14 +764,29 @@ fn realm(sim: &mut StableSim<'_>, caster: usize, input: InputTargetV1) {
     // one turn at a time while the realm lasts
     let at = sim.get_entity(caster).map_or((0, 0), |e| e.pos());
     sim.play_view_effect(&mk("r_realm_loop"), caster, &InputTargetV1::pos(at.0, at.1), 0, 0, 0);
+    // 看得见的单挑（0.2.0）：两边的技能从各自真实的剩余冷却起算，再错开 FIRST；对手在单挑表里（duel.rs）才有技能和傀儡
+    let left = |id: usize, slot: SkillSlotV1| sim.get_entity(id).and_then(|e| e.cooldown(slot)).map_or(0, |c| c.remaining);
+    let side = |id: usize| Side {
+        free: t + 1,
+        swing: t + 1,
+        ready: [t + FIRST[0] + left(id, SkillSlotV1::Skill), t + FIRST[1] + left(id, SkillSlotV1::Skill2),
+                t + FIRST[2] + left(id, SkillSlotV1::Ult)],
+    };
+    let (mine, theirs) = (side(caster), side(target));
+    let foe = sim.get_entity(target).and_then(|e| e.name()).and_then(|n| duelist(&n)).map(|d| d.0);
     let into_me = sim.entity_banish(caster, caster, realm_step(t, t + R_T), "", "");
     let into_it = sim.entity_banish(caster, target, R_T, "", "");
     with_state(sim, caster, |s| {
-        s.realm = Some(Realm { target, until: t + R_T, renew: t + R_RENEW, steal, mine: t + 1, theirs: t + 1,
-                               aura: t + 1, swings: (0, 0), at, vortex: t + VORTEX_T });
+        s.realm = Some(Realm { target, until: t + R_T, renew: t + R_RENEW, steal, mine, theirs, aura: t + 1, foe,
+                               swings: (0, 0), casts: (0, 0), at, vortex: t + VORTEX_T });
     });
     let swapped = asked.is_some_and(|a| a != target);
-    wlog(format!("{} R REALM with {}{}: steals {:?}, both banished {R_T} ticks{}", head(sim, caster),
+    let duel = match foe.and_then(duelist) {
+        Some(d) if d.1.is_some() => "its puppet and skills",
+        Some(_) => "its skills, no puppet",
+        None => "attacks only, no puppet",
+    };
+    wlog(format!("{} R REALM with {}{}: steals {:?}, both banished {R_T} ticks{}, the duel: {duel}", head(sim, caster),
                  who(sim, target), if swapped { format!(" (the AI asked for {})", who(sim, asked.unwrap())) } else {
                      String::new() }, steal, if into_me && into_it { "" } else { " (entity_banish refused)" }));
 }
@@ -764,6 +939,91 @@ mod tests {
     fn params_parse() {
         let p = parse_params(r#"{"keep":900,"kill":150,"kill_ap":50,"w_cap":30,"w_dealt":45,"w_heal":40,"w_taken":15}"#);
         assert_eq!(p, Params::default());
+    }
+
+    #[test]
+    fn a_side_plays_one_piece_at_a_time_skills_first_then_the_swings_it_saved() {
+        let side = Side { free: 100, swing: 90, ready: [120, 200, 300] };
+        // 上一段还没播完
+        assert_eq!(next_act(&side, 99, 60, [true; 3]), None);
+        // 播完了：普攻 90 起每 60 一下，到 100 攒了 1 下
+        assert_eq!(next_act(&side, 100, 60, [true; 3]), Some(Act::Attack(1)));
+        // 到 155 攒了 2 下（90、150；技能没伤害、不放）
+        assert_eq!(next_act(&side, 155, 60, [false; 3]), Some(Act::Attack(2)));
+        // 技能冷却好了先放；没伤害的技能不放
+        assert_eq!(next_act(&side, 130, 60, [true; 3]), Some(Act::Skill(0)));
+        assert_eq!(next_act(&side, 130, 60, [false, true, true]), Some(Act::Attack(1)));
+        assert_eq!(next_act(&Side { swing: 400, ..side }, 210, 60, [false, true, true]), Some(Act::Skill(1)));
+        // 都没到：待机
+        assert_eq!(next_act(&Side { swing: 400, ..side }, 110, 60, [true; 3]), Some(Act::Idle));
+    }
+
+    #[test]
+    fn a_skill_hits_with_its_parts() {
+        let sl = duel::Slot {
+            cd: 300,
+            phys: duel::Part { base: 100, ratio: 50, hp: 0, target_hp: 10 },
+            magic: duel::Part { base: 40, ratio: 80, hp: 5, target_hp: 0 },
+            fixed: duel::Part { base: 0, ratio: 0, hp: 0, target_hp: 0 },
+        };
+        // 物理 100 + 50% x 200 + 10% x 3000；魔法 40 + 80% x 150 + 5% x 2000
+        assert_eq!(slot_hit(&sl, 200, 150, 2000, 3000), (100 + 100 + 300, 40 + 120 + 100, 0));
+        assert!(hits(&sl));
+        let none = duel::Slot { cd: 300, phys: sl.fixed, magic: sl.fixed, fixed: sl.fixed };
+        assert!(!hits(&none));
+    }
+
+    #[test]
+    fn the_duel_table_is_sorted_and_has_him() {
+        assert!(duel::DUELISTS.windows(2).all(|w| w[0].0 < w[1].0), "duel.rs must stay sorted (binary search)");
+        let me = duelist(ID).expect("his own row");
+        assert!(me.1.is_some(), "his own puppet's lengths");
+        assert!(hits(&me.2[0]) && hits(&me.2[1]), "his Q and E hit");
+        assert!(duel::DUELISTS.len() > 200 && duel::DUELISTS.iter().filter(|d| d.1.is_some()).count() > 150);
+        assert_eq!(puppet_look(false, "league_jinx", Act::Attack(1)), "league_mordekaiser_rp_jinx_attack");
+        assert_eq!(puppet_look(true, ID, Act::Idle), "league_mordekaiser_rs_idle");
+    }
+
+    /// 每个有傀儡的英雄在附加包副本里都有三条视图（make_override.py 从 build_mordekaiser.py 写出来），播他自己的图集、不跟着
+    /// 单位；他自己那份播翻过来的特效图。
+    #[test]
+    fn every_puppet_has_its_three_views_in_the_copy() {
+        let copy = include_str!("../override/league_mordekaiser.data_champion");
+        let compact: String = copy.split_whitespace().collect();
+        for d in duel::DUELISTS.iter().filter(|d| d.1.is_some()) {
+            for act in [Act::Idle, Act::Attack(1), Act::Skill(0)] {
+                let name = puppet_look(false, d.0, act);
+                let at = compact.find(&format!("\"name\":\"{name}\"")).unwrap_or_else(|| panic!("{name} not in the copy"));
+                let view = &compact[compact[..at].rfind('{').unwrap()..at + compact[at..].find('}').unwrap()];
+                assert!(view.contains(&format!("\"anim\":\"asset/league/champions/{}\"", d.0)), "{view}");
+                assert!(view.contains("\"is_follow\":false"), "{view}");
+            }
+        }
+        for act in [Act::Idle, Act::Attack(1), Act::Skill(0)] {
+            let name = puppet_look(true, ID, act);
+            assert!(compact.contains(&format!("\"name\":\"{name}\",\"anim\":\"asset/league/effects/league_mordekaiser_realm_self\"")),
+                    "{name}");
+        }
+    }
+
+    /// 他自己那份（翻过来的特效图）每段动作和他图集里一样长：附加包按表里的 tick 接下一段，长了短了都会叠影或断开。
+    #[test]
+    fn his_own_puppet_lasts_as_long_as_the_table_says() {
+        let fanim = include_str!("../../../league/effects/league_mordekaiser_realm_self#anim.fanim");
+        let anims: Vec<&str> = ["\"idle\"", "\"attack\"", "\"skill\""].to_vec();
+        let ticks = duelist(ID).and_then(|d| d.1).expect("his puppet");
+        for (k, tag) in anims.iter().enumerate() {
+            let start = fanim.find(&format!("{tag}:")).or_else(|| fanim.find(&format!("{tag} :"))).unwrap_or_else(|| panic!("{tag}"));
+            let end = fanim[start..].find(']').map(|e| start + e).unwrap();
+            let secs: f64 = fanim[start..end]
+                .match_indices("\"duration\"")
+                .map(|(i, _)| {
+                    let s = fanim[start + i + 10..].trim_start().trim_start_matches(':').trim_start();
+                    s[..s.find(|c: char| !(c.is_ascii_digit() || c == '.')).unwrap()].parse::<f64>().unwrap()
+                })
+                .sum();
+            assert_eq!((secs * 60.0).round() as u32, ticks[k], "{tag}: {secs} s");
+        }
     }
 
     #[test]

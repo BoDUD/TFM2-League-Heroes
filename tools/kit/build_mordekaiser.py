@@ -371,6 +371,15 @@ def build(p):
     views_e = [E("a_hit"), E("p_aura", BIG, -1), E("p_hit"), E("q_slam", BIG, 1, False), E("q_burst", BIG, 1, False), E("q_hit"),
                E("q_iso_hit"), E("e_hit"), E("w_shield"), E("w_heal"), E("r_cast", BIG, 2, False), E("r_mark"), E("r_realm", BIG, -1, False), E("r_realm_loop", BIG, -1, False),
                E("r_pull"), E("r_win")]
+    if native:
+        # 领域里看得见的单挑（附加包 0.2.0，用户 2026-12-09「在漩涡那里把两人的样子画出来互相出手」）：附加包在漩涡左边播对手
+        # 自己图集里的待机、普攻、技能（联盟包每个英雄一份，tools/kit/morde_duel_table.py 的 puppets；引擎在点上按他的大小画，
+        # league_main hd.rs puppet_sheets），右边播他自己翻过来的一份（tools/art/morde_realm_self.py）。都播在点上，不跟着单位
+        import morde_duel_table as duel  # noqa: E402
+        views_e += [{"type": "Animation", "name": n(f"rp_{hid[len('league_'):]}_{act}"), "anim": f"asset/league/champions/{hid}",
+                     "tag": tag, "z": 2, "is_follow": False} for hid, acts in duel.puppets() for act, tag in acts.items()]
+        views_e += [{"type": "Animation", "name": n(f"rs_{act}"), "anim": "asset/league/effects/league_mordekaiser_realm_self",
+                     "tag": act, "z": 2, "is_follow": False} for act in ("idle", "attack", "skill")]
     views_b = [B_("r_curse", FX, 3)]
     kit = {
         "id": ID, "category": "Melee", "tags": ["AP", "Magic", "Melee", "Shield", "CC"],

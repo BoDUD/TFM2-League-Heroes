@@ -883,7 +883,9 @@ unsafe fn shrink_sprites(out: usize, body: Option<&str>, what: Pic) {
             continue;
         };
         let (x, y) = (std::ptr::read_unaligned((c + 0x78) as *const f32), std::ptr::read_unaligned((c + 0x7c) as *const f32));
-        let k = 1.0 / hero.ppu;
+        // 按 PPU / 局内缩放缩（Hero::shown）：动画表放角点时就是用它除的（src/lookup.rs），只除 PPU 的话，局内画成 85%、
+        // 110% 的英雄的图在点上画出来会差这么多（2026-12-09 莫德凯撒领域里的傀儡：任何英雄的图集都可能在点上播）
+        let k = 1.0 / hero.shown();
         insert(out, i + 1, &restore_cmd(true));
         insert(out, i, &scale_cmd(k, x, y, true));
         i += 3;
