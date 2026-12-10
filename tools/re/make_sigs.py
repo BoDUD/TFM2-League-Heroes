@@ -125,7 +125,8 @@ def main():
            rs_pattern("EFFECT", "The view node draw (out Option<Vec>, node, ctx, -): its head - shared with other functions, the "
                       "one the body draw calls (league.dll's dense effects).", sig[b["effect_draw"]], b["effect_draw"]),
            rs_pattern("PROJ_RENDER", "The Animated projectiles' render (out Vec, system, projectiles, assets, id): its "
-                      "128-byte head, its own (league.dll's dense projectile pictures).", sig[b["proj_render"]],
+                      "128-byte head, its own (league.dll's dense projectile pictures); 0.8.0's starts with 5 pushes and "
+                      "`sub rsp, 0x40`, not PROLOGUE (prologue_len says what a hook can move).", sig[b["proj_render"]],
                       b["proj_render"]),
            rs_pattern("PROJ_RENDER3", "The ThreePhase projectiles' render (the same arguments): its 128-byte head.",
                       sig[b["proj_render3"]], b["proj_render3"]),

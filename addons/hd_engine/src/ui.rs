@@ -67,19 +67,9 @@ const REEL: usize = 1;
 /// rbp / r14 / rsi / rdi / rbx, sub rsp 0xc0 (13 bytes); 0.7.0's pushes r15 too, sub rsp 0xc8 (15); the image node's:
 /// push r15 / r14 / r12 / rsi / rdi / rbx, sub rsp 0x28 (13); 0.7.2's UV setter: push rsi, sub rsp 0x20, movabs rax,
 /// 0x8000000000000000 (15). A sink starting otherwise gets no hook (and the UI no UI sheets).
+/// 2026-12-10 起规则放在 game_places（`prologue_len`），src/lookup.rs 的钩子也按它搬函数头，多认了寄存器之间的 mov。
 pub fn prologue_len(code: &[u8]) -> Option<usize> {
-    let mut i = 0;
-    while i < 12 {
-        match code.get(i..)? {
-            [0x50..=0x57, ..] => i += 1,
-            [0x41, 0x50..=0x57, ..] => i += 2,
-            [0x48, 0x83, 0xec, _, ..] => i += 4,
-            [0x48, 0x81, 0xec, _, _, _, _, ..] => i += 7,
-            [0x48 | 0x49, 0xb8..=0xbf, _, _, _, _, _, _, _, _, ..] => i += 10,
-            _ => return None,
-        }
-    }
-    Some(i)
+    game_places::prologue_len(code)
 }
 /// which sink called [`swap`]: the draw command (name ptr in rdx, len in r8), the image node (&String in rdx), the UV
 /// setter (rdx = &draw command: its tag at +0, the name String {cap, ptr, len} at +8)

@@ -25,9 +25,11 @@ of its call sites - and finds every place again in the new EXE, the way 0.6.4 wa
    is for a human to confirm (`--drawer <k>=<call rva>` decides a drawer);
 6. the UI sheets' places (src/ui.rs): each drawer's own sheet lookup, the draw command made from a name, the image
    node's setter and the UV setter (whichever the encyclopedia and the pick slot call); 7. the view node draw
-   (src/view.rs effect_detour) among the body draw's callees;
-8. the hooks' assumptions asserted on the new EXE (the 12-byte prologue the hooks replace, the slot pointing at
-   the handler, the scale read, 0xd0-byte commands).
+   (src/view.rs effect_detour) among the body draw's callees; the two projectile renders (src/view.rs proj_detour) by
+   their vtables: the type name `derive(Debug)` prints, its Debug::fmt, the `dyn ProjectileViewSystem` vtable holding
+   that fmt, and in it the slot that draws a sprite (anim table + sheet) and returns a Vec (render_by_vtable);
+8. the hooks' assumptions asserted on the new EXE (the prologue the hooks move - the 12 bytes of pushes, or whole
+   instructions covering them, prologue_len -, the slot pointing at the handler, the scale read, 0xd0-byte commands).
 
 0.6.5 -> 0.7.0 (2026-10-28) was the first update built by another compiler: no lookup head in common (step 1 then takes
 the lookups by their shape), the body draw's size asks through other registers (step 3 by their spacing alone), the
@@ -62,6 +64,13 @@ UI drawers at 0.7.3's spacing exactly, score 0, nothing close), the image node's
 （beta1 是 0x5200），第二名不设图片节点；计分板头像 2 分，照旧在实体渲染里。弹道的两个绘制按开头相似度 0.92 / 0.91（下一名
 0.58 / 0.61），都读弹道表 +0x1c0。显示世界里实体表整个往后挪了 0x18（元素数 +0x190 -> +0x1a8），实体值没变：display_layout
 现在按每格大小定布局、表的位置从显示函数里读（要同时看到取控制字节指针和掩码的两条 mov，见 game_places/src/hook.rs display_of）。
+
+0.8.0 的弹道绘制（2026-12-10，用户：「金克丝 剑魔 什么的都变大了」「我说的技能特效变大」）：按开头相似度认出来的 Animated
+弹道绘制 0x29baa60 是错的，它是 bomber_ult.rs 里一个长得一样的 render；真的在 0x268d510（302 字节：5 个 push、sub rsp
+0x40、mov rsi, rcx，画图交给 animated.rs:114 的公用函数），老开头对不上，league.dll 0.9.142 到 0.9.152 在 0.8.0 下一张弹道图
+都没缩。第 8 步现在按 vtable 认两个 render：类型名 "AnimatedProjectileSystem" / "ThreePhaseProjectileSystem" 被它的
+Debug::fmt lea 到，fmt 在 dyn ProjectileViewSystem 表的第 4 槽，render 是表里那个开头能搬、自己或经一层调用查动画表和贴图、
+写出空 Vec {0, 8, 0} 的槽（第 9 槽；ThreePhase 的正是一直在用的 0x2691f30）。开头匹配只作后备，两者不一致时打印出来。
 
 Then a match in game confirms it: league.log `game build: <name>`, the "lookup anim from rva" / "texture width
 asked from rva" lines of every screen. The structures (display world table, entity value fields, draw command
@@ -286,7 +295,9 @@ def is_call_reg(e, rva):
 def prologue_len(code):
     """The length of a push / `sub rsp` prologue at the start of `code` once it covers the 12 bytes a hook overwrites
     (push r64: 50..57 or 41 50..57; sub rsp, imm8 / imm32: 48 83 ec ib / 48 81 ec id; movabs r64, imm64: 48 / 49
-    b8..bf, 0.7.2's UV setter), else None - src/ui.rs runs those whole instructions from its trampoline."""
+    b8..bf, 0.7.2's UV setter; mov r64, r64 between registers: 48 / 49 / 4c / 4d 89 with modrm's mod bits 11 - 0.8.0's
+    Animated projectile render: 5 pushes, sub rsp 0x40, mov rsi, rcx = 14 bytes), else None - src/ui.rs and
+    src/lookup.rs run those whole instructions from their trampolines (game_places::prologue_len, the same rule)."""
     i = 0
     while i < 12:
         b = code[i:i + 3]
@@ -300,6 +311,8 @@ def prologue_len(code):
             i += 7
         elif len(b) >= 2 and b[0] in (0x48, 0x49) and 0xB8 <= b[1] <= 0xBF:
             i += 10
+        elif len(b) == 3 and b[0] in (0x48, 0x49, 0x4c, 0x4d) and b[1] == 0x89 and b[2] >= 0xC0:
+            i += 3
         else:
             return None
     return i if i <= len(code) else None
@@ -620,22 +633,41 @@ def search(e, b, forced=None):
     found["effect_draw"] = eff[0] if len(eff) == 1 else 0
     if not found["effect_draw"]:
         notes.append(f"the view node draw: {len(eff)} candidates called by the body draw - effect_draw 0 (not hooked)")
-    # 8. the Animated and ThreePhase projectiles' renders (src/view.rs proj_detour): by the listed 128-byte heads, each
-    # its own function's; else (0.8.0_beta1: another stack size, the list's field +0x180 -> +0x1c0, other registers) the
-    # function closest to the listed head, instruction by instruction, among those with the same pushes that look the
-    # anim table and the sheet up once each - only when it is clearly the closest (CONFIRM BY EYE: the score is printed);
-    # else not known (0: the effect sheets with projectile pictures stay at 1x)
-    for k, what in (("proj_render", "the Animated projectiles' render"), ("proj_render3", "the ThreePhase projectiles' render")):
-        hits = [f for f in e.find(wildcard(sig[b[k]], b[k])) if e.read(f, 12) == PROLOGUE] if b.get(k) in sig else []
+    # 8. the Animated and ThreePhase projectiles' renders (src/view.rs proj_detour), each by its vtable (render_by_vtable):
+    # `derive(Debug)` names the type ("AnimatedProjectileSystem" / "ThreePhaseProjectileSystem" in .rdata), its Debug::fmt
+    # `lea`s that name, the `dyn ProjectileViewSystem` vtable holds the fmt (slot 4 in 0.8.0) and the render in another
+    # slot: the one whose head a hook can move, that looks the anim table and the sheet up (itself or through one callee)
+    # and writes the empty Vec {0, 8, 0} it returns for a projectile that is gone. 2026-12-10: the head match used before
+    # (the listed 128-byte head, else its likeness among the 8-push functions looking both up) took bomber_ult.rs's
+    # look-alike render for 0.8.0's Animated one (0x29baa60: the old head byte for byte but for `cmp [r8+0x1d8]`), while
+    # the real one (0x268d510, 302 bytes: 5 pushes, sub rsp 0x40, the drawing in animated.rs:114's shared function) had
+    # lost that head - league.dll 0.9.142 - 0.9.152 shrank no projectile picture on 0.8.0. The head match stays as the
+    # fallback (CONFIRM BY EYE), and a disagreement between the two is printed.
+    for k, what, type_name in (("proj_render", "the Animated projectiles' render", "AnimatedProjectileSystem"),
+                               ("proj_render3", "the ThreePhase projectiles' render", "ThreePhaseProjectileSystem")):
+        by_vt, vt_notes = render_by_vtable(e, type_name, found["anim"], found["sheet"])
+        hits = [f for f in e.find(wildcard(sig[b[k]], b[k])) if prologue_len(e.read(f, 24) or b"") is not None] \
+            if b.get(k) in sig else []
+        likeness = None
         if not hits and b.get(k) in sig:
-            near = closest_head(e, sig[b[k]], b[k], found)
-            if near:
-                hits = [near[0]]
-                notes.append(f"{what} found by its head's likeness (CONFIRM BY EYE): {near[0]:#x} score {near[1]:.2f}, "
-                             f"next best {near[2]:.2f}")
-        found[k] = hits[0] if len(hits) == 1 else 0
-        if not found[k]:
-            notes.append(f"{what}: {len(hits)} candidates - {k} 0 (not hooked)")
+            likeness = closest_head(e, sig[b[k]], b[k], found)
+            if likeness:
+                hits = [likeness[0]]
+        if len(by_vt) == 1:
+            found[k] = by_vt[0]
+            agree = "" if not hits or hits == by_vt else \
+                f" (the listed head finds {', '.join(f'{h:#x}' for h in hits)} instead: the vtable decides)"
+            notes.append(f"{what} by its vtable: {by_vt[0]:#x}{agree}")
+        else:
+            notes.extend(vt_notes)
+            found[k] = hits[0] if len(hits) == 1 else 0
+            if found[k] and likeness:
+                notes.append(f"{what} by its head's likeness only ({len(by_vt)} vtable candidates, CONFIRM BY EYE): "
+                             f"{found[k]:#x} score {likeness[1]:.2f}, next best {likeness[2]:.2f}")
+            elif found[k]:
+                notes.append(f"{what} by its listed head only ({len(by_vt)} vtable candidates, CONFIRM BY EYE): {found[k]:#x}")
+            else:
+                notes.append(f"{what}: {len(by_vt)} vtable candidates, {len(hits)} by its head - {k} 0 (not hooked)")
     return found, notes, ui_rows
 
 
@@ -662,9 +694,116 @@ def closest_head(e, old, old_rva, found):
     return None
 
 
+# mov qword ptr [reg+8], 8 (REX 48 / 49, c7, modrm 40..47, disp8 8, imm32 8): the empty Vec {0, 8, 0} a projectile
+# render writes when its projectile is gone (8 = the dangling pointer of an empty Vec of 8-aligned elements)
+EMPTY_VEC = re.compile(rb"[\x48\x49]\xc7[\x40-\x47]\x08\x08\x00\x00\x00")
+
+
+def lea_sites(e, targets):
+    """Every `lea r64, [rip + disp32]` in .text whose target is one of `targets` (rvas): target -> [instruction rvas]."""
+    t = e.text
+    out = {}
+    for m in re.finditer(rb"[\x48\x4c]\x8d[\x05\x0d\x15\x1d\x25\x2d\x35\x3d]", t):
+        o = m.start()
+        if o + 7 > len(t):
+            continue
+        tgt = e.text_rva + o + 7 + struct.unpack_from("<i", t, o + 3)[0]
+        if tgt in targets:
+            out.setdefault(tgt, []).append(e.text_rva + o)
+    return out
+
+
+def render_by_vtable(e, type_name, anim, sheet):
+    """The projectile system's `ProjectileViewSystem::render` by its vtable: `derive(Debug)` prints `type_name`, so its
+    Debug::fmt `lea`s that string (in .rdata); the `dyn ProjectileViewSystem` vtable (drop, size, align, then the methods)
+    holds the fmt in one slot and the render in another. The fmt's start is its pdata entry, or (a fmt with no entry: a
+    `lea` and a jump to write_str) the nearest address up to 0x400 bytes before the `lea` that some .rdata qword points at;
+    every .rdata qword pointing at the fmt is a slot, the Rust vtable header (drop in .text, size < 0x10000, align a power
+    of two) is looked for up to 12 slots before it, and the table runs on while its qwords point into .text (methods) or
+    .rdata (a supertrait's table), 16 slots at most. A method is the render when a hook can move its head (prologue_len),
+    it calls the anim lookup and the sheet lookup (itself or through one direct callee) and writes an empty Vec
+    (EMPTY_VEC). -> ([render rvas], notes); one rva when the rule is sharp (0.8.0: Animated 0x268d510 in slot 9 of
+    0x4af0fd8, ThreePhase 0x2691f30 in slot 9 of 0x4af1140, the Sprite / TrailSprite systems draw no anim table)."""
+    notes = []
+    va, vs, ro, rs = e.secs[".rdata"]
+    rdata = e.data[ro:ro + min(vs, rs)]
+    tva, tvs, _, trs = e.secs[".text"]
+
+    def in_text(a):
+        return tva <= a < tva + max(tvs, trs)
+
+    def in_rdata(a):
+        return va <= a < va + max(vs, rs)
+
+    names = {va + m.start() for m in re.finditer(re.escape(type_name.encode()), rdata)}
+    sites = [s for v in lea_sites(e, names).values() for s in v]
+    notes.append(f"{type_name}: {len(names)} strings in .rdata, lea'd at {', '.join(f'{s:#x}' for s in sites) or '-'}")
+    n = len(rdata) // 8
+    qwords = [(va + 8 * k, q - e.base) for k, (q,) in enumerate(struct.iter_unpack("<Q", rdata[:n * 8]))
+              if e.base <= q < e.base + len(e.data)]
+    fmts = set()
+    for site in sites:
+        fn = e.func_of(site)
+        if fn:
+            fmts.add(fn[0])
+        else:
+            below = [a for _, a in qwords if site - 0x400 <= a <= site]
+            if below:
+                fmts.add(max(below))
+    slots_of_fmt = [(L, a) for L, a in qwords if a in fmts]
+    notes.append(f"  Debug::fmt at {', '.join(f'{f:#x}' for f in sorted(fmts)) or '-'}, pointed at from "
+                 f"{', '.join(f'{L:#x}' for L, _ in slots_of_fmt) or '-'}")
+    renders, seen = [], set()
+    for L, _ in slots_of_fmt:
+        for k in range(0, 12):
+            vt = L - 8 * k
+            d, sz, al = struct.unpack_from("<QQQ", e.data, ro + vt - va)
+            df = e.func_of(d - e.base) if e.base <= d < e.base + len(e.data) else None
+            if not (df and df[0] == d - e.base and sz < 0x10000 and al in (1, 2, 4, 8, 16)):
+                continue
+            if vt in seen:
+                break
+            seen.add(vt)
+            methods = []
+            j = 3
+            while j < 16:
+                q = struct.unpack_from("<Q", e.data, ro + vt + 8 * j - va)[0] - e.base
+                if in_text(q):
+                    methods.append((j, q))
+                elif not in_rdata(q):
+                    break
+                j += 1
+            notes.append(f"  vtable {vt:#x} (fmt in slot {k}, size {sz:#x}): methods "
+                         f"{', '.join(f'{j}:{a:#x}' for j, a in methods)}")
+            for j, a in methods:
+                fn = e.func_of(a)
+                head = e.read(a, 24)
+                if not (fn and fn[0] == a) or head is None or prologue_len(head) is None:
+                    continue
+                code = e.read(a, fn[1] - a)
+                direct = {i.operands[0].imm for i in e.md.disasm(code, a)
+                          if i.mnemonic == "call" and i.operands[0].type == X86.X86_OP_IMM}
+                reach = set(direct)
+                for c in direct:
+                    cf = e.func_of(c)
+                    if cf and cf[0] == c:
+                        reach.update(i.operands[0].imm for i in e.md.disasm(e.read(c, cf[1] - c), c)
+                                     if i.mnemonic == "call" and i.operands[0].type == X86.X86_OP_IMM)
+                empty = EMPTY_VEC.search(code) is not None
+                ok = anim in reach and sheet in reach and empty
+                notes.append(f"    slot {j} {a:#x} ({fn[1] - fn[0]} bytes, head {prologue_len(head)}): anim "
+                             f"{anim in reach}, sheet {sheet in reach}, empty Vec {empty}{' -> the render' if ok else ''}")
+                if ok:
+                    renders.append(a)
+            break
+    return renders, notes
+
+
 def check(e, f):
     for k in ("anim", "sheet", "body_draw"):
         assert e.read(f[k], 12) == PROLOGUE and e.read(f[k] + 12, 3) == b"\x48\x81\xec", f"{k}: not the 12-byte prologue"
+    for k in ("proj_render", "proj_render3"):
+        assert not f[k] or prologue_len(e.read(f[k], 24)) is not None, f"{k}: not a prologue the hook can move"
     assert struct.unpack("<Q", e.read(f["display_slot"], 8))[0] == e.base + f["display_fn"]
     assert e.call_target(f["render_call"]) == f["body_draw"]
     assert e.read(f["cmd_grow"] + 0x21, 9) == bytes.fromhex("48c7442428d0000000")
@@ -714,8 +853,8 @@ def rust(e, f):
            f"    ({f['cmd_grow']:#x}, &[\n{hexes(e.read(f['cmd_grow'], 48))}\n    ]),"]
     if f["effect_draw"]:
         out += ["    // the view node draw", f"    ({f['effect_draw']:#x}, &[\n{hexes(e.read(f['effect_draw'], 24))}\n    ]),"]
-    for k, what in (("proj_render", "the Animated projectiles' render (128 bytes: 64 match more than one function)"),
-                    ("proj_render3", "the ThreePhase projectiles' render")):
+    for k, what in (("proj_render", "the Animated projectiles' render (its 128-byte head; found by its vtable, step 8)"),
+                    ("proj_render3", "the ThreePhase projectiles' render (its 128-byte head; found by its vtable)")):
         if f[k]:
             out += [f"    // {what}", f"    ({f[k]:#x}, &[\n{hexes(e.read(f[k], 128))}\n    ]),"]
     out += [f"    // the entity render's call of the body draw, its read of the scale (+{SCALE_AT[f['layout']]:#x} round the body draw's commands)",
