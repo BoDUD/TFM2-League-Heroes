@@ -431,6 +431,28 @@ fn command_tags(w: &[u8]) -> Option<(u64, u64)> {
     }
 }
 
+/// 钩子要搬走的函数头有多长：从入口起一条条整指令地数，凑够跳转要盖住的 12 字节为止。只认搬到别处照样能跑的几种
+/// 指令：push r64（50..57、41 50..57）、sub rsp imm8 / imm32（48 83 ec ib / 48 81 ec id）、movabs r64, imm64
+///（48 / 49 b8..bf）、寄存器之间的 mov r64, r64（48 / 49 / 4c / 4d 89，modrm 的 mod 位是 11）。两个资源查找和多数被挂
+/// 的函数正好是那 8 个 push（12 字节）；0.8.0 的 Animated 投射物 render 是 5 个 push、sub rsp 0x40、mov rsi, rcx
+///（14 字节，2026-12-10）。别的开头返回 None，不挂：比如已经被哪个 DLL 换成 movabs rax + jmp rax 的入口（movabs 后面
+/// 跟的 ff e0 不认）。hd_engine 的 src/lookup.rs（挂钩）和 src/ui.rs（界面取图的跳板）都用这一条规则。
+pub fn prologue_len(code: &[u8]) -> Option<usize> {
+    let mut i = 0;
+    while i < 12 {
+        match code.get(i..)? {
+            [0x50..=0x57, ..] => i += 1,
+            [0x41, 0x50..=0x57, ..] => i += 2,
+            [0x48, 0x83, 0xec, _, ..] => i += 4,
+            [0x48, 0x81, 0xec, _, _, _, _, ..] => i += 7,
+            [0x48 | 0x49, 0xb8..=0xbf, _, _, _, _, _, _, _, _, ..] => i += 10,
+            [0x48 | 0x49 | 0x4c | 0x4d, 0x89, 0xc0..=0xff, ..] => i += 3,
+            _ => return None,
+        }
+    }
+    Some(i)
+}
+
 /// Finds every place of [`Places`] in `img` by the patterns of [`sigs`] (find_build.py's steps without a disassembler).
 pub fn resolve(img: &Image) -> Result<Places, String> {
     resolve_with(img, None)
@@ -782,10 +804,11 @@ pub fn resolve_with(img: &Image, display: Option<(usize, usize)>) -> Result<Plac
         })
     };
     // 8. the projectile pictures' renders (league.dll's dense projectile pictures, optional): each by its 128-byte head,
-    // which only it has (2026-11-09: 64 bytes matched more than one), with the hooks' prologue
+    // which only it has (2026-11-09: 64 bytes matched more than one), with a prologue the hooks can move
+    //（2026-12-10：0.8.0 的 Animated render 开头是 5 个 push、sub rsp 0x40、mov rsi, rcx，不是那 12 字节，见 prologue_len）
     let proj = |what: &str, p: &Pattern, notes: &mut Vec<String>| -> usize {
         let found: Vec<usize> =
-            img.find(p).into_iter().filter(|f| img.read(*f, PROLOGUE.len()) == Some(PROLOGUE)).collect();
+            img.find(p).into_iter().filter(|f| img.read(*f, 24).and_then(prologue_len).is_some()).collect();
         one(what, &found).unwrap_or_else(|e| {
             notes.push(format!("{e} (its dense effect sheets stay at 1x)"));
             0
@@ -925,5 +948,26 @@ mod tests {
         w[21] = 0x15; // not a pair
         assert_eq!(command_tags(&w), None);
         assert_eq!(command_tags(&[0x90; 30]), None);
+    }
+}
+
+#[cfg(test)]
+mod prologue_tests {
+    use super::prologue_len;
+
+    #[test]
+    fn a_prologue_is_whole_instructions_covering_the_jump() {
+        // 0.8.0 的 Animated 投射物 render：push r15 / r14 / rsi / rdi / rbx，sub rsp 0x40，mov rsi, rcx
+        assert_eq!(prologue_len(&[0x41, 0x57, 0x41, 0x56, 0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x40, 0x48, 0x89, 0xce, 0x49, 0x83]),
+                   Some(14));
+        // 那 8 个 push
+        assert_eq!(prologue_len(&[0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x53, 0x48, 0x81, 0xec]),
+                   Some(12));
+        // 已经被换成 movabs rax, 跳板; jmp rax 的入口
+        assert_eq!(prologue_len(&[0x48, 0xb8, 1, 2, 3, 4, 5, 6, 7, 8, 0xff, 0xe0, 0x90, 0x90]), None);
+        // mov 的目标是内存（mov [rax], rcx）就不是能搬的头
+        assert_eq!(prologue_len(&[0x41, 0x57, 0x48, 0x89, 0x08, 0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x40, 0x48, 0x89, 0xce]), None);
+        // 不够长
+        assert_eq!(prologue_len(&[0x41, 0x57, 0x41, 0x56, 0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x40]), None);
     }
 }

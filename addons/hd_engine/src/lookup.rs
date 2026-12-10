@@ -1,7 +1,8 @@
 //! 按名字取资源的两个函数上的钩子（游戏 0.6.5）：0x20f5f0 取 `<路径>#anim` 动画表，0x16cca0 取 `<路径>#sheet` 贴图
 //! （0.6.4 时是 0x20fb50 / 0x16cf80，0.6.3 时 0x20fc10 / 0x16d040；地址都在 src/build.rs，下面的注释里是 0.6.4 的）。
 //! 入口那 12 个字节（push rbp … push rbx）换成 `mov rax, 跳板; jmp rax`；跳板把栈顶的地址（返回地址在那里）放进 r9
-//! 交给本包的函数，原函数照常执行（原来的 12 个字节 + 跳回入口 + 12）。
+//! 交给本包的函数，原函数照常执行（原来的函数头 + 跳回它后面；函数头是凑够 12 字节的整条指令，这两个查找和多数钩子正好
+//! 是那 8 个 push，0.8.0 的 Animated 投射物 render 是 14 字节，见 game_places::prologue_len）。
 //!
 //! 用户：「选完英雄的一瞬间 脸部还是会回到之前那样」「还有头像也没变」「被宝石打中后模型突然变小」——卡牌、图鉴、头像、
 //! 选人槽位、战场上眩晕时的画法各走各的代码，逐处改名字、改缩放改不完。所以在这两处一次做完（0.4.0 起）：
@@ -736,8 +737,9 @@ unsafe fn size_stubs() -> Option<(usize, usize)> {
 }
 
 /// At `page`: the entry stub (`mov r9, rsp; mov rax, detour; jmp rax`; without the `mov r9, rsp` when `keep_r9`: a
-/// function that reads its 4th argument) and the original (12 bytes + jmp back).
-fn stubs(page: usize, func: usize, detour: usize, keep_r9: bool) -> (Vec<u8>, usize, usize) {
+/// function that reads its 4th argument) and the original (`head`, the function's first whole instructions covering the
+/// 12 bytes the jump takes, then a jump back to what follows them).
+fn stubs(page: usize, func: usize, detour: usize, keep_r9: bool, head: &[u8]) -> (Vec<u8>, usize, usize) {
     let mut c = Vec::new();
     let entry = page;
     if !keep_r9 {
@@ -750,9 +752,9 @@ fn stubs(page: usize, func: usize, detour: usize, keep_r9: bool) -> (Vec<u8>, us
         c.push(0xcc);
     }
     let orig = page + c.len();
-    c.extend_from_slice(&PROLOGUE);
+    c.extend_from_slice(head);
     c.extend_from_slice(&[0xff, 0x25, 0, 0, 0, 0]); // jmp [rip + 0]
-    c.extend_from_slice(&(func + PROLOGUE.len()).to_le_bytes());
+    c.extend_from_slice(&(func + head.len()).to_le_bytes());
     while c.len() % 16 != 0 {
         c.push(0xcc);
     }
@@ -769,14 +771,18 @@ pub(crate) unsafe fn hook_keeping_r9(func: usize, detour: usize, orig_slot: &Ato
 }
 
 unsafe fn hook_with(func: usize, detour: usize, orig_slot: &AtomicUsize, keep_r9: bool) -> Result<(), String> {
-    if read(func, PROLOGUE.len()).as_deref() != Some(&PROLOGUE[..]) {
-        return Err(format!("{func:#x}: not the game's own prologue"));
-    }
+    // 搬走的函数头：整条整条的 push / sub rsp / movabs / 寄存器间 mov，凑够跳转要盖的 12 字节（多数函数正好是那 8 个
+    // push；0.8.0 的 Animated 投射物 render 是 5 个 push、sub rsp 0x40、mov rsi, rcx 共 14 字节）。别的开头不挂，包括
+    // 已经被哪个 DLL 换成 movabs rax + jmp rax 的入口
+    let head = read(func, 24).ok_or_else(|| format!("{func:#x}: unreadable"))?;
+    let n = game_places::prologue_len(&head)
+        .ok_or_else(|| format!("{func:#x}: not a prologue the hook can move ({:02x?})", &head[..12]))?;
+    let head = &head[..n];
     let page = VirtualAlloc(std::ptr::null_mut(), 0x1000, 0x3000, 0x40) as usize;
     if page == 0 {
         return Err("VirtualAlloc failed".into());
     }
-    let (code, entry, orig) = stubs(page, func, detour, keep_r9);
+    let (code, entry, orig) = stubs(page, func, detour, keep_r9, head);
     std::ptr::copy_nonoverlapping(code.as_ptr(), page as *mut u8, code.len());
     orig_slot.store(orig, Ordering::Release);
     let mut jump = vec![0x48, 0xb8];
@@ -832,13 +838,20 @@ pub fn install_once(b: &'static Build) -> bool {
 mod tests {
     #[test]
     fn stubs_dump() {
-        let (code, entry, orig) = super::stubs(0x20000, 0x140000000 + 0x20fb50, 0x7ff6_0000_1234, false);
+        let (code, entry, orig) = super::stubs(0x20000, 0x140000000 + 0x20fb50, 0x7ff6_0000_1234, false, &super::PROLOGUE);
         assert_eq!(entry, 0x20000);
         let hex: String = code.iter().map(|b| format!("{b:02x}")).collect();
         println!("STUBS {hex} {:#x}", orig - entry);
         // keeping r9: the entry is just mov rax, detour; jmp rax
-        let (code, ..) = super::stubs(0x20000, 0x140000000 + 0x20fb50, 0x7ff6_0000_1234, true);
+        let (code, ..) = super::stubs(0x20000, 0x140000000 + 0x20fb50, 0x7ff6_0000_1234, true, &super::PROLOGUE);
         assert_eq!(&code[..2], &[0x48, 0xb8]);
+        // 0.8.0 的 Animated 投射物 render：搬 14 字节的头，跳回入口 + 14
+        let head = [0x41, 0x57, 0x41, 0x56, 0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x40, 0x48, 0x89, 0xce];
+        let (code, entry, orig) = super::stubs(0x20000, 0x140000000 + 0x268d510, 0x7ff6_0000_1234, true, &head);
+        let o = orig - entry;
+        assert_eq!(&code[o..o + 14], &head);
+        assert_eq!(&code[o + 14..o + 20], &[0xff, 0x25, 0, 0, 0, 0]);
+        assert_eq!(&code[o + 20..o + 28], &(0x140000000u64 + 0x268d510 + 14).to_le_bytes());
     }
 
     fn frames(v: &[[f32; 5]]) -> Vec<u8> {
