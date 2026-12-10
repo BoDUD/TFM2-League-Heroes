@@ -15,10 +15,12 @@ Wukong, Tahm Kench, Sylas, Azir, Cho'Gath and Aurelion Sol were the versions of 
 basic attack in three of the seven lists.
 
 What. The installed definition of a champion is its mod's champion/<id>.data_champion, or the file an "override"
-entry of any mod's mod.override_info remaps it to (the add-ons' copies); the local mods folder only (the Workshop
-copies of our mods are older and lose to it), and of it only the mods the game loads (config/game/mods.json's
-enabled_mods and what they depend on, 2026-11-29); two mods overriding one champion: the one that depends on the other
-(the big-map mod league_bigmap, tools/kit/bigmap.py, over the add-ons). For every champion whose id starts with a prefix, a copy that differs
+entry of any mod's mod.override_info remaps it to (the add-ons' copies), with every "merge" entry of a loaded mod that
+targets that file folded into it the way the game does (objects key by key, anything else replaced by the source's;
+the big-map mod league_bigmap, tools/kit/bigmap.py, since 2026-12-11 - a merge whose target is not there is skipped,
+as the game skips it); the local mods folder only (the Workshop copies of our mods are older and lose to it), and of
+it only the mods the game loads (config/game/mods.json's enabled_mods and what they depend on, 2026-11-29); two mods
+overriding one champion: the one that depends on the other wins. For every champion whose id starts with a prefix, a copy that differs
 from it (a value of the installed JSON the copy lacks or has otherwise, or a non-default value the copy has that the
 installed JSON leaves out) becomes the installed JSON without view_projectiles / view_effects / view_buffs, with the
 career's balance patches kept. Some rulesets are the career's unpatched start (checked on 11-01: their stat and growth
@@ -38,6 +40,7 @@ Cloud: if Steam reports a conflict at the next start, keep the local file.
 """
 import argparse
 import collections
+import copy
 import glob
 import gzip
 import json
@@ -152,25 +155,51 @@ def depends_on(infos, a, b):
     return False
 
 
+def merged(target, source):
+    """游戏套用 "merge" 条的规则：两边都是对象就逐键合并（源里多的键加进去），别的（列表、数、字串、null）整个换成源的。"""
+    if isinstance(target, dict) and isinstance(source, dict):
+        out = dict(target)
+        for k, v in source.items():
+            out[k] = merged(target[k], v) if k in target else copy.deepcopy(v)
+        return out
+    return copy.deepcopy(source)
+
+
 def installed(mods):
-    """{id: (file, JSON)}: each loaded mod's champion files, an override remapping of one replacing it. Only the mods
-    the game loads count (loaded_folders: a disabled mod's files are not in the game). Two mods overriding one
-    champion: the one depending on the other wins - the big-map mod league_bigmap over the add-ons' copies."""
+    """{id: (file, JSON)}: each loaded mod's champion files, an override remapping of one replacing it, a merge entry
+    aimed at that file folded into it. Only the mods the game loads count (loaded_folders: a disabled mod's files are
+    not in the game). Two mods overriding one champion: the one depending on the other wins. A merge whose target
+    file is not there (its pack not installed or not loaded) is skipped, as the game skips it."""
     infos = mod_infos(mods)
     loaded = loaded_folders(mods, infos)
 
     def on(path):
         return loaded is None or os.path.relpath(path, mods).replace("\\", "/").split("/")[0] in loaded
 
+    def present(asset, exts):
+        """the loaded mods' files behind an asset key (asset/<mod>/<path>)"""
+        found = [h for ext in exts for h in glob.glob(os.path.join(mods, *asset.split("/")[1:]) + ext)]
+        return [h for h in found if on(h)]
+
     files = {}
     for p in glob.glob(f"{mods}/*/champion/*.data_champion"):
         if on(p):
             files.setdefault(os.path.basename(p).split(".")[0], []).append(p)
     over = collections.defaultdict(list)
+    merges = collections.defaultdict(list)                  # 目标文件 -> [(override_info, 源文件)]
     for info in glob.glob(f"{mods}/*/mod.override_info"):
         if not on(info):
             continue
         for asset, v in json.loads(open(info, encoding="utf-8-sig").read()).items():
+            if v.get("type") == "merge":
+                target = present(asset, (".data_champion",))
+                if not target:
+                    continue                                 # 目标不在：游戏跳过这条
+                src = present(v["remapping"], (".json", ".data_champion"))
+                if len(target) != 1 or len(src) != 1:
+                    sys.exit(f"{info}: {asset} <- {v['remapping']}: target {target}, source {src}")
+                merges[os.path.normcase(target[0])].append((info, src[0]))
+                continue
             if v.get("type") != "override" or "/champion/" not in asset:
                 continue
             hits = glob.glob(os.path.join(mods, *v["remapping"].split("/")[1:]) + ".data_champion")
@@ -186,7 +215,15 @@ def installed(mods):
             pick = top if len(top) == 1 else pick
         if len(pick) != 1:
             sys.exit(f"{cid}: {len(pick)} candidate definitions: {pick}")
-        out[cid] = (pick[0], json.loads(open(pick[0], "rb").read().decode("utf-8-sig")))
+        f = pick[0]
+        hero = json.loads(open(f, "rb").read().decode("utf-8-sig"))
+        folded = merges.get(os.path.normcase(f), [])
+        if len(folded) > 1:
+            sys.exit(f"{cid}: {len(folded)} merges into {f}: {folded}")
+        for _, src in folded:
+            hero = merged(hero, json.loads(open(src, "rb").read().decode("utf-8-sig")))
+            f = src
+        out[cid] = (f, hero)
     return out
 
 
