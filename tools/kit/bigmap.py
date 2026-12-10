@@ -9,25 +9,32 @@
 原版小地图只有 0.65 倍。
 
 mod 里有什么：
-- override/<包>/<英雄>.data_champion：英雄数据的大地图版。三个技能（skill、skill2、ult）的施放距离、弹道飞多远多快、宽度、
+- merge/<包>/<英雄>.json：英雄数据的大地图版，完整一份，和原文件只差在下面这些数。三个技能（skill、skill2、ult）的施放距离、弹道飞多远多快、宽度、
   范围半径、冲刺 / 位移 / 击退 / 拉人的距离和速度乘 1.3（速度跟着乘，时间不变）；按「整张图」写的数（>= 90 万）按两张图的
   边长之比放大；普攻里和技能一模一样的整段（守望块）跟着乘；被动参数里分成距离 / 速度的那些乘（bigmap_params.json 的 scale）。
   普攻、移速、伤害、时间、buff 不动。
+  故意不用 .data_champion 后缀：游戏把每个 mod 文件夹里所有 .data_champion 文件都登记成英雄（不管 override_info 怎么写，
+  同名的后登记的顶掉先登记的），0.1.x 就是这样把没装、没开的包（比如渊契）的英雄副本漏成一堆没名字的黑英雄的。
+  .json 是引擎自己认的普通资源类型，不登记英雄，没人去读它，合并时游戏从磁盘读它的字节。
 - 每个带附加包被动（有 passive_ref）的地方，params 里多一个 "rift_skill": 130（百分比）。附加包代码（game_places::skill_scale）
   看到它，才把代码里写死的技能距离也乘 1.3：这一局用的英雄数据是哪一版，代码就跟哪一版（开着 mod 打旧生涯也对得上）。
   被动参数只能是整数：游戏按 i64 读，11-29 第一版的 "rift_skill": 1.3 让 216 个英雄文件和刷过的存档都读不进去。
   build 和 check 都查每个被动参数是不是整数。
 - fx/<包>/<图集>#sheet.png、#anim.fanim：表示技能范围的特效图的 1.3 倍版（D:/TFM2-Workshop/rift_skill/big_fx，fx_big.py 做的，
   每张都核对过做它时用的原图和这次要盖的是同一张）。
-- mod.override_info：asset/<包>/champion/<英雄> 和这些特效图换成上面那些；附加包盖过的英雄，它换成的那个
-  asset/league_addons/override/<英雄> 也一起换（mod 列表里排在附加包前后都一样）。
-- mod.mod_info：数据 mod（没有代码），依赖 base、league、league_addons。
+- mod.override_info：每个英雄一条 "type": "merge"，源是上面那份 .json，目标是游戏里真正用的那个英雄资源——附加包盖过的英雄是
+  asset/league_addons/override/<英雄>（合集那份；主包那份加载时被它顶掉，而且合集改过结构的那 9 个英雄主包那份多出来的键合并
+  不掉），其它英雄是 asset/<包>/champion/<英雄>。游戏加载完所有 mod 后一次性套用 override_info（和 mod 的顺序无关）：合并就是把
+  源 JSON 深合并进目标（两边都是对象就逐键合并，别的整个换成源的）再重新解析；目标不存在（那个包没装、没开）这一条就跳过，
+  日志里一行 warn，什么都不会多出来。所以装了哪些包就只放大哪些包的英雄。特效图还是 "type": "override" 的换路径：游戏只查
+  源在不在，包没装时那条换路径挂着，没人用。
+- mod.mod_info：数据 mod（没有代码），依赖 base、league、league_addons；tft、ragnarok、abysspact 可装可不装。
 
 已经开着的生涯：存档里每个英雄有一份副本，游戏不会再读改过的英雄文件（tools/save/refresh_save_heroes.py 的说明）。开着这个
 mod 新开生涯才是大地图版；本机的生涯用 refresh_save_heroes.py 刷一遍。
 
     python -I tools/kit/bigmap.py build OUT --pack league=DIR --pack league_addons=DIR [--pack tft=DIR] [--pack ragnarok=DIR]
-                                         [--pack abysspact=DIR] [--fx D:/TFM2-Workshop/rift_skill/big_fx] [--version 0.1.0]
+                                         [--pack abysspact=DIR] [--fx D:/TFM2-Workshop/rift_skill/big_fx] [--version 0.2.0]
         DIR 是装好的（或者打包出来的）那个 mod 的文件夹：mods/league、assemble.py 拼的合集、mods/tft……
     python -I tools/kit/bigmap.py check       仓库里我们每个英雄的被动参数都分过类（CI 跑这个）
     python -I tools/kit/bigmap.py selftest    改写规则自查
@@ -56,6 +63,8 @@ MAP_WIDE = 900_000                 # 原版地图边长 96 万：这么大的数
 MAP_RATIO = 1_937_454 / 960_000    # 大地图边长 / 原版边长
 MARKER = "rift_skill"              # 被动参数里的标记：附加包代码看到它才把写死的距离也乘
 MARKER_VALUE = round(K * 100)      # 百分比的整数：被动参数只能是整数（游戏按 i64 读）
+MERGE_DIR = "merge"                # 英雄大地图版在 mod 里的文件夹；后缀见文件头：不能是 .data_champion
+SOURCE_EXT = ".json"
 SHARED_MIN = 300                   # 普攻里和技能一模一样的整段，至少这么长（紧凑 JSON 字符数）才算「同一段技能机制」
 
 # 每种效果节点里要乘的数（其余一律不动：伤害、时间、tick、y_offset 这些）
@@ -447,6 +456,13 @@ def pack_heroes(name, d):
     return out
 
 
+def hero_entries(key, target, source):
+    """一个英雄在 mod.override_info 里的那条：把大地图版合并进游戏真正用的那个英雄资源。合集盖过的英雄只合并进合集那份
+    （主包那份加载时被它顶掉；合集改过结构的 9 个英雄，主包那份多出来的键合并不掉）；别的英雄合并进包里那份。
+    目标不在（包没装、没开）游戏就跳过这条，不会多出英雄。"""
+    return {target or key: {"remapping": source, "type": "merge"}}
+
+
 def fx_entries(fx_dir, packs):
     """big_fx 里做好的大图集，只要这次给了的包：[(包, 图集名, manifest 那条)]。"""
     man = load(fx_dir / "manifest.json")
@@ -491,14 +507,11 @@ def build(a):
         if bad:
             problems.append(f"{key} ({f}): " + "; ".join(bad[:5]))
             continue
-        rel = f"override/{pack}/{hero_id}"
-        dst = tmp / (rel + ".data_champion")
+        rel = f"{MERGE_DIR}/{pack}/{hero_id}"
+        dst = tmp / (rel + SOURCE_EXT)
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_bytes(big_raw)
-        entry = {"remapping": f"asset/{ID}/{rel}", "type": "override"}
-        override[key] = entry
-        if target:                                         # 合集的英雄副本：它换成的路径也换
-            override[target] = dict(entry)
+        override.update(hero_entries(key, target, f"asset/{ID}/{rel}"))
         total.update(hits)
         n_heroes += 1
     if problems:
@@ -564,9 +577,11 @@ def build(a):
         "dependencies": deps,
         "description": ("For Rin's big Summoner's Rift map: our heroes' skill ranges, areas, projectiles and dashes x1.3, "
                         "and the pictures that show a skill's range 1.3x bigger. Needs League of Legends Heroes and its "
-                        "Add-ons, below them in the mod list. Takes effect in a new career (a running career keeps its "
+                        "Add-ons; TFT, Ragnarok and Abyss Pact heroes get it too when those packs are installed, packs "
+                        "you do not have are left alone. Takes effect in a new career (a running career keeps its "
                         "heroes). 在 Rin 的召唤师峡谷大地图上用：我们英雄的技能距离、范围、弹道和冲刺 x1.3，表示技能范围的特效图"
-                        "也放大 1.3 倍。需要英雄联盟英雄包和附加包，排在它们下面；新开的生涯才生效（开着的生涯还是原来的英雄）。"),
+                        "也放大 1.3 倍。需要英雄联盟英雄包和附加包；装了云顶、终末、渊契包的话它们的英雄也一起放大，没装的包不受"
+                        "影响。新开的生涯才生效（开着的生涯还是原来的英雄）。"),
         "mod_id": ID,
         "name": NAME,
         "version": a.version,
@@ -575,7 +590,7 @@ def build(a):
         f.write(json.dumps(info, ensure_ascii=False, indent=2) + "\n")
     os.replace(tmp, out)
     print(f"{out}: {n_heroes} heroes ({', '.join(f'{p} {sum(1 for k in heroes if heroes[k][0] == p)}' for p in packs)}), "
-          f"{n_fx} effect sheets, {len(override)} remaps"
+          f"{n_fx} effect sheets, {n_heroes} merges + {len(override) - n_heroes} remaps"
           + (f"; {len(stale)} stale sheets left at 1x: {', '.join(stale[:8])}" if stale else ""))
     print("  scaled: " + ", ".join(f"{k} {n}" for k, n in total.most_common()))
 
@@ -691,6 +706,13 @@ def selftest(_a=None):
         assert b3["skill"]["effect"]["effects"][0] == b3["attack"]["effect"]["effects"][0]
         assert not check_big(hero3, b3), check_big(hero3, b3)
         assert MARKER not in json.dumps(b3), "没有被动的英雄不加标记"
+        # override_info 里的条目：合集盖过的英雄只合并进合集那份，别的合并进包里那份；都是 merge，不是换路径
+        src = f"asset/{ID}/{MERGE_DIR}/league/league_test"
+        assert hero_entries("asset/league/champion/league_test", None, src) == \
+            {"asset/league/champion/league_test": {"remapping": src, "type": "merge"}}
+        assert hero_entries("asset/league/champion/league_test", "asset/league_addons/override/league_test", src) == \
+            {"asset/league_addons/override/league_test": {"remapping": src, "type": "merge"}}, "合集盖过的只合并进合集那份"
+        assert SOURCE_EXT != ".data_champion", "源文件不能让游戏登记成英雄"
     finally:
         _TABLE = saved
     print(f"bigmap selftest OK ({sum(hits.values())} numbers in the test hero)")
@@ -704,7 +726,7 @@ def main():
     b.add_argument("out")
     b.add_argument("--pack", action="append", default=[], help="NAME=DIR, NAME one of " + ", ".join(PACKS))
     b.add_argument("--fx", default=str(DEFAULT_FX))
-    b.add_argument("--version", default="0.1.0")
+    b.add_argument("--version", default="0.2.0")
     b.add_argument("--allow-stale", action="store_true")
     sub.add_parser("check")
     sub.add_parser("selftest")
