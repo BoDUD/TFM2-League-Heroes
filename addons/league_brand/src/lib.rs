@@ -72,7 +72,7 @@ static BLAZES: LazyLock<Mutex<HashMap<u64, usize>>> = LazyLock::new(|| Mutex::ne
 /// The simulation number on Brand `id` (0: none).
 fn sim_no(sim: &StableSim<'_>, id: usize) -> u64 {
     sim.get_entity(id).map_or(0, |e| {
-        (0..e.buff_count()).filter_map(|i| e.buff_at(i)).find_map(|b| parse_tag(b.name())).unwrap_or(0)
+        e.find_buff(|b| parse_tag(b.name())).unwrap_or(0)
     })
 }
 
@@ -203,7 +203,7 @@ pub fn within(a: (u64, u64), b: (u64, u64), r: u64) -> bool {
 }
 
 fn has_buff(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| b.name() == name))
 }
 
 fn flag(sim: &mut StableSim<'_>, id: usize, name: &str, ticks: usize) {

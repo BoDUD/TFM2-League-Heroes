@@ -233,7 +233,7 @@ fn pos(e: &StableEntity<'_, '_>) -> Pt {
 }
 
 fn has_buff(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name)
+    e.any_buff(|b| b.name() == name)
 }
 
 /// Tibbers the unit from Annie's numbers now (`stat`, her health cap `max_hp`).

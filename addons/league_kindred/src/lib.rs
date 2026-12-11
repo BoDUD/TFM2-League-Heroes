@@ -257,11 +257,11 @@ fn controlled(e: &StableEntity<'_, '_>) -> bool {
 }
 
 fn undying(e: &StableEntity<'_, '_>) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.undying)
+    e.any_buff(|b| b.undying)
 }
 
 fn has_buff(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name)
+    e.any_buff(|b| b.name() == name)
 }
 
 /// 她（或救的人）死在放出后第 `after` tick：法阵第一次给不死之前（引导里）还是之后（0.1.3：以前以法阵落下的 `R_AT` 为界、

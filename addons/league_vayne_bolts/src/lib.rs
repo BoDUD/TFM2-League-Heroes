@@ -594,7 +594,7 @@ fn target_of(input: &InputTargetV1) -> Option<usize> {
 fn condemn(sim: &mut StableSim<'_>, vayne: usize, input: InputTargetV1) {
     let Some(target) = target_of(&input) else { return };
     let Some((at, body, immune)) = sim.get_entity(target).filter(|e| e.is_alive() && e.is_targetable()).map(|e| {
-        let immune = (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.cc_immune);
+        let immune = e.any_buff(|b| b.cc_immune);
         ((e.pos().0 as f64, e.pos().1 as f64), e.radius() as f64, immune)
     }) else {
         return;
@@ -674,7 +674,7 @@ fn pin(sim: &mut StableSim<'_>, vayne: usize, input: InputTargetV1) {
     }
     let Some((at, hold, immune)) = sim.get_entity(target).filter(|e| e.is_alive()).map(|e| {
         let hold = (0..e.buff_count()).filter_map(|i| e.buff_at(i)).find(|b| b.name() == PIN).map(|b| b.duration_tick);
-        let immune = (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.cc_immune);
+        let immune = e.any_buff(|b| b.cc_immune);
         ((e.pos().0 as f64, e.pos().1 as f64), hold, immune)
     }) else {
         return;

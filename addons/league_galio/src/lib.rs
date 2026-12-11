@@ -587,7 +587,7 @@ impl Colossus {
     fn channel(&mut self, sim: &mut StableSim<'_>, me: usize, now: usize, at: (f64, f64)) {
         let Some(e) = sim.get_entity(me) else { return };
         let r_ch = gl("r_ch");
-        let on = (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == r_ch);
+        let on = e.any_buff(|b| b.name() == r_ch);
         let held = channel_held(&e);
         let kinds = cc_kinds(&e);
         drop(e);
@@ -700,8 +700,7 @@ impl StablePassive for Colossus {
         // flight still flew his corpse onto the ally): r_ch off his body, the data's check at the channel's end finds
         // nothing; whether the host took it off a dying unit goes in the line (the flight and the landing are gated as well)
         let r_ch = gl("r_ch");
-        let carries = |sim: &StableSim<'_>| sim.get_entity(me).is_some_and(|e| (0..e.buff_count())
-            .filter_map(|i| e.buff_at(i)).any(|b| b.name() == r_ch));
+        let carries = |sim: &StableSim<'_>| sim.get_entity(me).is_some_and(|e| e.any_buff(|b| b.name() == r_ch));
         let had = carries(sim);
         let off = if had { sim.entity_remove_buff(me, &r_ch) } else { 0 };
         let stays = had && carries(sim);

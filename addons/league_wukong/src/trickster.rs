@@ -88,7 +88,7 @@ impl StablePlayerAi for Trickster {
             }
             // unlocked first: a skill2 pressed before it unlocks stops the game's AI
             let w_ready = e.cooldown(SkillSlotV1::Skill2).is_some_and(|c| c.unlocked && (c.remaining == 0 || c.charges > 0));
-            let spinning = (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == R_ON);
+            let spinning = e.any_buff(|b| b.name() == R_ON);
             let (id, team, me) = (e.id(), e.team(), pt(&e));
             let (mut foes, mut towers) = (Vec::new(), Vec::new());
             for i in 0..sim.entity_count() {

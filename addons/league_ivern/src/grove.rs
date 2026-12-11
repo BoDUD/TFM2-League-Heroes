@@ -334,7 +334,7 @@ fn clear_only_our_anim_cc(sim: &mut StableSim<'_>, id: usize) {
 }
 
 fn has_buff_on(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name)
+    e.any_buff(|b| b.name() == name)
 }
 
 fn refresh_timed(sim: &mut StableSim<'_>, id: usize, name: &str, ticks: usize) {

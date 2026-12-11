@@ -1271,18 +1271,29 @@ fn busy(e: &StableEntity<'_, '_>) -> bool {
 
 /// 身上的 buff 看一遍：骑没骑在队友身上（`YUUMI_RIDE`），buff 一共加了多少普攻距离（the attack range her buffs add）。
 /// decide 原来为这两样每次 think 扫四遍（骑乘一遍、加的距离三遍；2026-11-22 过日采样里占本包的一半）。
+/// 提速第 7 轮（2026-12-11）：buff 就在游戏写出来的地方看，不再每个搬出来一份（一个 280 字节；那次过日采样里本包每次
+/// think 的这一遍，搬动占了四成）。
 fn ride_and_range(e: &StableEntity<'_, '_>) -> (bool, f64) {
-    ride_and_range_of((0..e.buff_count()).filter_map(|i| e.buff_at(i)))
+    let mut seen = ride_and_range_none();
+    e.each_buff(|b| seen = ride_and_range_with(seen, b));
+    seen
 }
 
-/// [`ride_and_range`] 的计算：距离按 buff 的顺序加，起点和标准库的 `sum()` 一样（结果和原来 `.map(..).sum()` 逐位相同）。
+/// 一个 buff 都还没看：距离的起点和标准库的 `sum()` 一样（结果和原来 `.map(..).sum()` 逐位相同）。
+fn ride_and_range_none() -> (bool, f64) {
+    (false, std::iter::empty::<f64>().sum::<f64>())
+}
+
+/// 多看一个 buff：距离按 buff 的顺序加。
+fn ride_and_range_with((riding, range): (bool, f64), b: &BuffV1) -> (bool, f64) {
+    (riding | (name_of(b) == YUUMI_RIDE.as_bytes()), range + b.range as f64)
+}
+
+/// [`ride_and_range`] 的计算，给一串 buff 用。
+// 合集里只有测试用它（decide 用 ride_and_range）
+#[cfg_attr(league_bundle, allow(dead_code))]
 pub fn ride_and_range_of(buffs: impl Iterator<Item = BuffV1>) -> (bool, f64) {
-    let (mut riding, mut range) = (false, std::iter::empty::<f64>().sum::<f64>());
-    for b in buffs {
-        riding |= name_of(&b) == YUUMI_RIDE.as_bytes();
-        range += b.range as f64;
-    }
-    (riding, range)
+    buffs.fold(ride_and_range_none(), |seen, b| ride_and_range_with(seen, &b))
 }
 
 /// buff 的名字（字节）：比的都是 ASCII 常量，不用每个 buff 都做一遍 UTF-8 检查（2026-11-22 过日采样）。
@@ -1291,22 +1302,33 @@ fn name_of(b: &BuffV1) -> &[u8] {
 }
 
 fn has_buff(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| name_of(&b) == name.as_bytes())
+    e.any_buff(|b| name_of(&b) == name.as_bytes())
 }
 
 /// The biggest `ult_cooldown_mult` on him (the data's refund buff carries 300 or more: `REFUND_MULT`).
 fn ult_cut_mult(e: &StableEntity<'_, '_>) -> i32 {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).map(|b| b.ult_cooldown_mult).max().unwrap_or(0)
+    let mut most: Option<i32> = None;
+    e.each_buff(|b| most = most.max(Some(b.ult_cooldown_mult)));
+    most.unwrap_or(0)
 }
 
 /// 莎弥拉现在的评价（1..6 = E..S，0 = 没有）。
 fn samira_grade(e: &StableEntity<'_, '_>) -> usize {
-    grade_in((0..e.buff_count()).filter_map(|i| e.buff_at(i)))
+    let mut best: Option<usize> = None;
+    e.each_buff(|b| best = best.max(grade_of(b)));
+    best.map_or(0, |i| i + 1)
+}
+
+/// 这个 buff 是第几档评价（0..6 = E..S；不是评价就没有）。
+fn grade_of(b: &BuffV1) -> Option<usize> {
+    SAMIRA_GRADES.iter().position(|g| name_of(b) == g.as_bytes())
 }
 
 /// 这些 buff 里最高的评价（1..6 = E..S，0 = 没有）：一遍看完取最大（原来从 S 往下每档各扫一遍身上的 buff）。
+// 合集里只有测试用它（decide 用 samira_grade）
+#[cfg_attr(league_bundle, allow(dead_code))]
 pub fn grade_in(buffs: impl Iterator<Item = BuffV1>) -> usize {
-    buffs.filter_map(|b| SAMIRA_GRADES.iter().position(|g| name_of(&b) == g.as_bytes())).max().map_or(0, |i| i + 1)
+    buffs.filter_map(|b| grade_of(&b)).max().map_or(0, |i| i + 1)
 }
 
 fn grade_name(g: usize) -> &'static str {
@@ -1458,6 +1480,48 @@ struct Seen {
     foe_cds: Vec<(usize, [usize; 3])>,
 }
 
+thread_local! {
+    /// 这条线程上一次 think 用完的场面：里面那几块内存下一次接着用（提速第 7 轮，2026-12-11：原来每次 think 新要四五块、
+    /// 不够长再换大的、用完还掉，十几条线程一起找系统要内存）。只是内存，里面的东西每次都清掉重填。
+    static SPARE: std::cell::RefCell<Seen> = std::cell::RefCell::new(Seen::default());
+}
+
+impl Seen {
+    /// 一份空的场面，用上这条线程留着的那几块内存。
+    fn empty() -> Seen {
+        let mut seen =
+            SPARE.try_with(|s| s.try_borrow_mut().map(|mut s| std::mem::take(&mut *s)).unwrap_or_default()).unwrap_or_default();
+        seen.towers.clear();
+        seen.forget_units();
+        seen
+    }
+
+    /// 看到的英雄都不算了（塔留着）。
+    fn forget_units(&mut self) {
+        self.allies.clear();
+        self.enemies.clear();
+        self.held.clear();
+        self.foe_cds.clear();
+    }
+
+    fn room(&self) -> usize {
+        self.allies.capacity() + self.enemies.capacity() + self.held.capacity() + self.towers.capacity() + self.foe_cds.capacity()
+    }
+}
+
+impl Drop for Seen {
+    /// 用完了：内存比这条线程留着的那份多，就换它留着。
+    fn drop(&mut self) {
+        let _ = SPARE.try_with(|s| {
+            if let Ok(mut s) = s.try_borrow_mut() {
+                if s.room() < self.room() {
+                    std::mem::swap(&mut *s, self);
+                }
+            }
+        });
+    }
+}
+
 /// 一个英雄算进场面（`look` 的两种找法共用）。
 fn see(sim: &StableSim<'_>, e: &StableEntity<'_, '_>, team: usize, watch_casts: bool, seen: &mut Seen) {
     let u = Unit { id: e.id(), at: at(e), hp: hp_share(e.hp()) };
@@ -1540,43 +1604,48 @@ impl UltPress {
                 .map(|e| (e.id(), at(&e)))
                 .collect()
         });
-        let mut seen = Seen {
-            towers: towers.iter().filter(|(id, _)| sim.get_entity(*id).is_some_and(|e| e.is_alive())).map(|t| t.1).collect(),
-            ..Seen::default()
-        };
+        let mut seen = Seen::empty();
+        seen.towers.extend(towers.iter().filter(|(id, _)| sim.get_entity(*id).is_some_and(|e| e.is_alive())).map(|t| t.1));
         // the champions in the entity table's order: the slots they were in, while each still holds the same champion
         // and every player's champion is one of them; else a whole scan. A respawn is a new entity in whatever slot is
         // free, and the table moves entities about (the verify builds of 2026-10-18: sorted by entity id, then kept in
         // the order of the last whole scan, they came out in another order than the table's)
-        let mut champs = Vec::with_capacity(self.champ_at.len());
-        for &(i, id) in &self.champ_at {
-            match sim.entity_at(i) {
-                Some(e) if e.id() == id => champs.push(e),
-                _ => break,
+        // 提速第 7 轮：记着的位置一边核一边就看（原来先把英雄收进一个新列表、核完了再看）；有一个对不上，或者核完发现
+        // 有玩家的英雄不在里面，刚看的都不算，整表重看。看一个英雄只是读它、往 seen 里记，所以得到的场面和原来一样。
+        let mut known = !self.champ_at.is_empty();
+        if known {
+            for &(i, id) in &self.champ_at {
+                match sim.entity_at(i) {
+                    Some(e) if e.id() == id => {
+                        if e.is_alive() && e.id() != mid && e.is_targetable() {
+                            see(sim, &e, team, watch_casts, &mut seen);
+                        }
+                    }
+                    _ => {
+                        known = false;
+                        break;
+                    }
+                }
             }
+            known = known
+                && (0..sim.player_count())
+                    .filter_map(|i| sim.player_at(i).and_then(|p| p.champion()))
+                    .all(|c| self.champ_at.iter().any(|&(_, id)| id == c.id()));
         }
-        let known = !self.champ_at.is_empty()
-            && champs.len() == self.champ_at.len()
-            && (0..sim.player_count())
-                .filter_map(|i| sim.player_at(i).and_then(|p| p.champion()))
-                .all(|c| self.champ_at.iter().any(|&(_, id)| id == c.id()));
         if !known {
-            champs.clear();
+            seen.forget_units();
             self.champ_at.clear();
             for i in 0..sim.entity_count() {
                 let Some(e) = sim.entity_at(i) else { continue };
                 if e.is_champion() {
                     self.champ_at.push((i, e.id()));
-                    champs.push(e);
+                    if e.is_alive() && e.id() != mid && e.is_targetable() {
+                        see(sim, &e, team, watch_casts, &mut seen);
+                    }
                 }
             }
             #[cfg(ult_press_verify)]
             verify::scanned();
-        }
-        for e in &champs {
-            if e.is_alive() && e.id() != mid && e.is_targetable() {
-                see(sim, e, team, watch_casts, &mut seen);
-            }
         }
         seen
     }
@@ -1948,7 +2017,7 @@ impl UltPress {
                 }
                 entry.0 = cds;
             }
-            let Seen { allies, enemies, held, towers, .. } = seen;
+            let (allies, enemies, held, towers) = (&seen.allies, &seen.enemies, &seen.held, &seen.towers);
             let fresh: Vec<usize> = self
                 .foe_cds
                 .iter()
@@ -2283,6 +2352,308 @@ mod tests {
                 assert_eq!(name_of(b) == want.as_bytes(), b.name() == want, "{:?} vs {want}", b.name());
             }
         }
+    }
+
+    // ---- 假的游戏：一张单位表，给 look_fast 用 ----
+    #[derive(Clone, Default)]
+    struct FakeUnit {
+        id: usize,
+        champion: bool,
+        tower: bool,
+        team: usize,
+        alive: bool,
+        targetable: bool,
+        /// 对面看不看得见它
+        shown: bool,
+        at: (u64, u64),
+        hp: (usize, usize),
+        stunned: bool,
+        cds: [usize; 3],
+    }
+
+    #[derive(Default)]
+    struct FakeWorld {
+        tick: usize,
+        /// 游戏自己的先后（不按编号）
+        units: Vec<FakeUnit>,
+        /// 每个玩家的英雄（单位编号）
+        champs: Vec<Option<usize>>,
+        /// 问过几次「是不是英雄」：只有整表看的时候才问
+        kind_asks: std::cell::Cell<usize>,
+    }
+
+    mod fake {
+        use super::{FakeUnit, FakeWorld};
+        use mod_api_stable::*;
+        use std::ffi::c_void;
+
+        unsafe fn world<'a>(s: *const c_void) -> &'a FakeWorld {
+            &*(s as *const FakeWorld)
+        }
+        unsafe fn unit<'a>(s: *const c_void, h: EntityHandleV1) -> Option<&'a FakeUnit> {
+            let id = h.id()?;
+            world(s).units.iter().find(|u| u.id == id)
+        }
+        pub unsafe extern "C" fn tick(s: *const c_void) -> usize {
+            world(s).tick
+        }
+        pub unsafe extern "C" fn seed(_: *const c_void) -> u64 {
+            77
+        }
+        pub unsafe extern "C" fn entity_count(s: *const c_void) -> usize {
+            world(s).units.len()
+        }
+        pub unsafe extern "C" fn entity_at(s: *const c_void, i: usize) -> EntityHandleV1 {
+            world(s).units.get(i).map_or(EntityHandleV1::NULL, |u| EntityHandleV1::from_id(u.id))
+        }
+        pub unsafe extern "C" fn valid(s: *const c_void, h: EntityHandleV1) -> bool {
+            unit(s, h).is_some()
+        }
+        pub unsafe extern "C" fn team(s: *const c_void, h: EntityHandleV1) -> usize {
+            unit(s, h).map_or(0, |u| u.team)
+        }
+        pub unsafe extern "C" fn alive(s: *const c_void, h: EntityHandleV1) -> bool {
+            unit(s, h).is_some_and(|u| u.alive)
+        }
+        pub unsafe extern "C" fn champion(s: *const c_void, h: EntityHandleV1) -> bool {
+            let w = world(s);
+            w.kind_asks.set(w.kind_asks.get() + 1);
+            unit(s, h).is_some_and(|u| u.champion)
+        }
+        pub unsafe extern "C" fn tower(s: *const c_void, h: EntityHandleV1) -> bool {
+            unit(s, h).is_some_and(|u| u.tower)
+        }
+        pub unsafe extern "C" fn targetable(s: *const c_void, h: EntityHandleV1) -> bool {
+            unit(s, h).is_some_and(|u| u.targetable)
+        }
+        pub unsafe extern "C" fn pos(s: *const c_void, h: EntityHandleV1, x: *mut u64, y: *mut u64) -> bool {
+            let Some(u) = unit(s, h) else { return false };
+            (*x, *y) = u.at;
+            true
+        }
+        pub unsafe extern "C" fn hp(s: *const c_void, h: EntityHandleV1, now: *mut usize, max: *mut usize) -> bool {
+            let Some(u) = unit(s, h) else { return false };
+            (*now, *max) = u.hp;
+            true
+        }
+        pub unsafe extern "C" fn visible(s: *const c_void, team: usize, id: usize) -> bool {
+            world(s).units.iter().find(|u| u.id == id).is_some_and(|u| u.team == team || u.shown)
+        }
+        pub unsafe extern "C" fn cc_count(s: *const c_void, h: EntityHandleV1) -> usize {
+            unit(s, h).map_or(0, |u| u.stunned as usize)
+        }
+        pub unsafe extern "C" fn cc_at(s: *const c_void, h: EntityHandleV1, i: usize, out: *mut CcV1) -> bool {
+            if i != 0 || !unit(s, h).is_some_and(|u| u.stunned) {
+                return false;
+            }
+            (*out).kind = CcKindV1::Stun.code();
+            true
+        }
+        pub unsafe extern "C" fn cooldown(s: *const c_void, h: EntityHandleV1, slot: u32, out: *mut CooldownV1) -> bool {
+            let Some(u) = unit(s, h).filter(|u| u.champion) else { return false };
+            let at = [SkillSlotV1::Skill, SkillSlotV1::Skill2, SkillSlotV1::Ult].iter().position(|k| k.code() == slot);
+            (*out).remaining = at.map_or(0, |i| u.cds[i]);
+            true
+        }
+        pub unsafe extern "C" fn player_count(s: *const c_void) -> usize {
+            world(s).champs.len()
+        }
+        pub unsafe extern "C" fn player_at(s: *const c_void, i: usize) -> PlayerHandleV1 {
+            if i < world(s).champs.len() {
+                PlayerHandleV1::from_id(i)
+            } else {
+                PlayerHandleV1::NULL
+            }
+        }
+        pub unsafe extern "C" fn player_valid(s: *const c_void, h: PlayerHandleV1) -> bool {
+            h.id().is_some_and(|i| i < world(s).champs.len())
+        }
+        pub unsafe extern "C" fn player_champion(s: *const c_void, h: PlayerHandleV1) -> EntityHandleV1 {
+            let c = h.id().and_then(|i| world(s).champs.get(i).copied().flatten());
+            c.map_or(EntityHandleV1::NULL, EntityHandleV1::from_id)
+        }
+    }
+
+    fn in_world<R>(w: &FakeWorld, f: impl FnOnce(&StableSim<'_>) -> R) -> R {
+        let mut vt: SimVtableV1 = unsafe { std::mem::zeroed() };
+        vt.size = std::mem::size_of::<SimVtableV1>();
+        vt.tick = Some(fake::tick);
+        vt.seed = Some(fake::seed);
+        vt.entity_count = Some(fake::entity_count);
+        vt.entity_at = Some(fake::entity_at);
+        vt.entity_is_valid = Some(fake::valid);
+        vt.entity_team = Some(fake::team);
+        vt.entity_is_alive = Some(fake::alive);
+        vt.entity_is_champion = Some(fake::champion);
+        vt.entity_is_tower = Some(fake::tower);
+        vt.entity_is_targetable = Some(fake::targetable);
+        vt.entity_pos = Some(fake::pos);
+        vt.entity_hp = Some(fake::hp);
+        vt.is_visible = Some(fake::visible);
+        vt.entity_cc_count = Some(fake::cc_count);
+        vt.entity_cc_at = Some(fake::cc_at);
+        vt.entity_cooldown = Some(fake::cooldown);
+        vt.player_count = Some(fake::player_count);
+        vt.player_at = Some(fake::player_at);
+        vt.player_is_valid = Some(fake::player_valid);
+        vt.player_champion = Some(fake::player_champion);
+        let mut ctx = SimCtxV1 {
+            size: std::mem::size_of::<SimCtxV1>(),
+            sim: &vt,
+            frame: std::ptr::null(),
+            state: w as *const FakeWorld as *mut std::ffi::c_void,
+        };
+        let sim = unsafe { StableSim::from_raw(&mut ctx) }.expect("a simulation context");
+        f(&sim)
+    }
+
+    /// 提速第 7 轮之前的 look_fast，原样留着对照：先把记着的位置上的英雄收进一个列表，核完了再一个个看。
+    fn look_was(old: &mut UltPress, sim: &StableSim<'_>, mid: usize, team: usize, watch_casts: bool) -> Seen {
+        let towers = old.towers.get_or_insert_with(|| {
+            (0..sim.entity_count())
+                .filter_map(|i| sim.entity_at(i))
+                .filter(|e| e.is_tower() && e.team() != team)
+                .map(|e| (e.id(), at(&e)))
+                .collect()
+        });
+        let mut seen = Seen::default();
+        seen.towers = towers.iter().filter(|(id, _)| sim.get_entity(*id).is_some_and(|e| e.is_alive())).map(|t| t.1).collect();
+        let mut champs = Vec::with_capacity(old.champ_at.len());
+        for &(i, id) in &old.champ_at {
+            match sim.entity_at(i) {
+                Some(e) if e.id() == id => champs.push(e),
+                _ => break,
+            }
+        }
+        let known = !old.champ_at.is_empty()
+            && champs.len() == old.champ_at.len()
+            && (0..sim.player_count())
+                .filter_map(|i| sim.player_at(i).and_then(|p| p.champion()))
+                .all(|c| old.champ_at.iter().any(|&(_, id)| id == c.id()));
+        if !known {
+            champs.clear();
+            old.champ_at.clear();
+            for i in 0..sim.entity_count() {
+                let Some(e) = sim.entity_at(i) else { continue };
+                if e.is_champion() {
+                    old.champ_at.push((i, e.id()));
+                    champs.push(e);
+                }
+            }
+        }
+        for e in &champs {
+            if e.is_alive() && e.id() != mid && e.is_targetable() {
+                see(sim, e, team, watch_casts, &mut seen);
+            }
+        }
+        seen
+    }
+
+    /// 提速第 7 轮：look_fast 不再把英雄先收进一个新列表、场面用的几块内存接着用。得到的场面、记下的位置、什么时候整表
+    /// 重看，都和原来一样——位置没变、英雄阵亡复活成新单位、表里的位置挪了、多出不属于玩家的英雄、玩家换了英雄都过一遍。
+    #[test]
+    fn the_scene_is_the_one_the_old_look_saw() {
+        let unit = |id: usize, team: usize| FakeUnit {
+            id,
+            team,
+            alive: true,
+            targetable: true,
+            shown: true,
+            at: (id as u64 * 1_000, 500 + id as u64),
+            hp: (100 + id, 400),
+            ..FakeUnit::default()
+        };
+        let mut w = FakeWorld::default();
+        for id in 1..=6 {
+            w.units.push(FakeUnit { tower: true, ..unit(id, (id > 3) as usize) });
+        }
+        for id in 7..=20 {
+            w.units.push(unit(id, id % 2));
+        }
+        for id in 30..=39 {
+            w.units.push(FakeUnit { champion: true, ..unit(id, (id >= 35) as usize) });
+            w.champs.push(Some(id));
+        }
+        // 游戏自己的先后不按编号
+        w.units.reverse();
+        w.units.swap(3, 17);
+        // 每个英雄有自己的一份钩子；一半还要看对面的冷却（希维尔）
+        let eyes = [(30, 0, false), (33, 0, true), (35, 1, false), (39, 1, true)];
+        let mut hooks: Vec<(UltPress, UltPress)> = eyes.iter().map(|_| (UltPress::default(), UltPress::default())).collect();
+        let mut scans = Vec::new();
+        let look = |w: &FakeWorld, hooks: &mut Vec<(UltPress, UltPress)>, scans: &mut Vec<usize>| {
+            in_world(w, |sim| {
+                let mut scanned = 0;
+                for (&(mid, team, casts), (new, old)) in eyes.iter().zip(hooks.iter_mut()) {
+                    let was = look_was(old, sim, mid, team, casts);
+                    let asks = w.kind_asks.get();
+                    let now = new.look_fast(sim, mid, team, casts);
+                    scanned += (w.kind_asks.get() > asks) as usize;
+                    assert_eq!(now, was, "tick {} seen by #{mid}", w.tick);
+                    assert_eq!(new.champ_at, old.champ_at, "tick {} seen by #{mid}", w.tick);
+                    assert_eq!(new.towers, old.towers);
+                    assert!(!now.allies.is_empty() && !now.towers.is_empty());
+                }
+                scans.push(scanned);
+            });
+        };
+        let at = |w: &mut FakeWorld, id: usize| w.units.iter().position(|u| u.id == id).expect("the unit");
+        // 1：第一次，整表看；2：位置没变
+        w.tick = 1;
+        look(&w, &mut hooks, &mut scans);
+        w.tick = 2;
+        look(&w, &mut hooks, &mut scans);
+        // 3：死了的、选不中的、对面看不见的、被控住的、技能在冷却的
+        w.tick = 3;
+        for (id, change) in [(36, 0), (37, 1), (38, 2), (39, 3), (31, 3), (35, 4)] {
+            let i = at(&mut w, id);
+            let u = &mut w.units[i];
+            match change {
+                0 => u.alive = false,
+                1 => u.targetable = false,
+                2 => u.shown = false,
+                3 => u.stunned = true,
+                _ => u.cds = [5, 0, 9],
+            }
+        }
+        look(&w, &mut hooks, &mut scans);
+        // 4：36 号阵亡、复活成 60 号：记着的位置走到一半对不上（前面几个已经看过，要作废）
+        w.tick = 4;
+        let i = at(&mut w, 36);
+        w.units.remove(i);
+        w.units.insert(2, FakeUnit { champion: true, ..unit(60, 1) });
+        w.champs[6] = Some(60);
+        look(&w, &mut hooks, &mut scans);
+        // 5：编号最小的小兵没了，英雄在表里的位置全挪了一格
+        w.tick = 5;
+        let i = at(&mut w, 7);
+        w.units.remove(i);
+        look(&w, &mut hooks, &mut scans);
+        // 6：多了一个不属于任何玩家的英雄（分身）：位置都还对，不整表看，这一次两种找法都看不到它
+        w.tick = 6;
+        w.units.push(FakeUnit { champion: true, ..unit(70, 0) });
+        look(&w, &mut hooks, &mut scans);
+        // 7：一座塔倒了
+        w.tick = 7;
+        let i = at(&mut w, 4);
+        w.units[i].alive = false;
+        look(&w, &mut hooks, &mut scans);
+        // 8：2 号玩家换成了新单位 80 号，原来的 32 号还在：位置全对得上，核到最后才发现有玩家的英雄不在里面
+        w.tick = 8;
+        w.units.insert(0, FakeUnit { champion: true, ..unit(80, 0) });
+        w.champs[2] = Some(80);
+        look(&w, &mut hooks, &mut scans);
+        // 9：80 号没了（表里最后一个）：最后一个位置才对不上
+        w.tick = 9;
+        let i = at(&mut w, 80);
+        w.units.remove(i);
+        w.champs[2] = Some(32);
+        look(&w, &mut hooks, &mut scans);
+        // 10：没变
+        w.tick = 10;
+        look(&w, &mut hooks, &mut scans);
+        let all = eyes.len();
+        assert_eq!(scans, [all, 0, 0, all, all, 0, 0, all, all, 0], "which looks went through the whole table");
     }
 
     #[test]

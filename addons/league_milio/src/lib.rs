@@ -160,7 +160,7 @@ fn marks(e: &StableEntity<'_, '_>, name: &str) -> usize {
 }
 
 fn undying(e: &StableEntity<'_, '_>) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.undying)
+    e.any_buff(|b| b.undying)
 }
 
 /// The number the passive hung on Milio when he spawned in this sim (0: none).

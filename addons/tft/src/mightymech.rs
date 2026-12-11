@@ -197,8 +197,7 @@ pub const SIM_TAG: &str = "tft_mightymech_sim:";
 /// The simulation number hung on this unit (0: none).
 fn sim_no(sim: &StableSim<'_>, id: usize) -> u64 {
     sim.get_entity(id).map_or(0, |e| {
-        (0..e.buff_count()).filter_map(|i| e.buff_at(i))
-            .find_map(|b| b.name().strip_prefix(SIM_TAG).and_then(|v| v.parse().ok()))
+        e.find_buff(|b| b.name().strip_prefix(SIM_TAG).and_then(|v| v.parse().ok()))
             .unwrap_or(0)
     })
 }
@@ -287,7 +286,7 @@ fn put(sim: &mut StableSim<'_>, id: usize, buff: &BuffV1) {
 }
 
 fn has(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| b.name() == name))
 }
 
 /// Live, targetable champions: (id, where, health per mille, ally).

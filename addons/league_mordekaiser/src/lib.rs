@@ -743,7 +743,7 @@ fn realm(sim: &mut StableSim<'_>, caster: usize, input: InputTargetV1) {
         let (x, y) = u.pos();
         let s = u.stat();
         let c = (u.id(), (x as f64, y as f64), s.attack + s.magic_power);
-        if (0..u.buff_count()).filter_map(|i| u.buff_at(i)).any(|b| b.cc_immune) {
+        if u.any_buff(|b| b.cc_immune) {
             immune.push(c);
         } else {
             champs.push(c);

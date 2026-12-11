@@ -178,7 +178,7 @@ impl StableEffectType for Cc {
         }
         let target = input.target_id;
         let Some(t) = sim.get_entity(target).filter(|e| e.is_alive() && e.is_champion()) else { return };
-        let immune = (0..t.buff_count()).filter_map(|i| t.buff_at(i)).any(|b| b.cc_immune);
+        let immune = t.any_buff(|b| b.cc_immune);
         if immune {
             if let Some(k) = counted("immune") {
                 wlog(format!("{} TRIUMPH none: #{target} was immune to the crowd control #{k}", head(sim, caster)));

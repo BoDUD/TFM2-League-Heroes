@@ -115,7 +115,7 @@ pub fn oni_buff(bonus: usize) -> BuffV1 {
 // ===================== 游戏里 =====================
 
 fn has_buff(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name)
+    e.any_buff(|b| b.name() == name)
 }
 
 /// 等着掷回去的冈格尼尔：哪一拍掷、掷向谁、到了打多少。

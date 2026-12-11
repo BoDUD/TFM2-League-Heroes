@@ -164,7 +164,7 @@ pub fn prey(at: Pt, foes: &[(usize, Pt, usize)]) -> Option<(usize, Pt)> {
 }
 
 fn has_buff(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name)
+    e.any_buff(|b| b.name() == name)
 }
 
 fn hard_cc(e: &StableEntity<'_, '_>) -> bool {

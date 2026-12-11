@@ -322,7 +322,7 @@ pub fn should_travel(me: Pt, hp_pct: usize, far: Pt, foes: &[Pt]) -> Option<&'st
 fn has_buff(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
     // 一个个看、找到就停，按字节比（原来先把身上所有 buff 收进一个 Vec 再逐个做 UTF-8 检查；2026-11-22 过日采样）
     sim.get_entity(id).is_some_and(|e| {
-        (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| &b.name_buf[..b.name_len.min(BUFF_NAME_CAP)] == name.as_bytes())
+        e.any_buff(|b| &b.name_buf[..b.name_len.min(BUFF_NAME_CAP)] == name.as_bytes())
     })
 }
 

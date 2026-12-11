@@ -221,7 +221,7 @@ fn hard_cc(e: &StableEntity<'_, '_>) -> bool {
 }
 
 fn has_buff(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name)
+    e.any_buff(|b| b.name() == name)
 }
 
 fn read_allies(sim: &StableSim<'_>, me: usize) -> Option<(Pt, Vec<Ally>)> {

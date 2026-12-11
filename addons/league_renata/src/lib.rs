@@ -309,7 +309,7 @@ pub fn swung(was: (usize, usize, usize, usize), now: (usize, usize, usize, usize
 /// every player every tick of every simulation; collecting the buffs into a Vec first was about half of all the time
 /// league_addons took in the game's background simulations (2026-10-19 profile, 「游戏卡顿的原因是什么」).
 fn any_buff(sim: &StableSim<'_>, id: usize, f: impl Fn(&BuffV1) -> bool) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| f(&b)))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| f(&b)))
 }
 
 fn has_buff(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
@@ -453,7 +453,7 @@ impl Burn {
 /// 他身上的烧的状态（名字和解析出来的）。
 fn burn_of(sim: &StableSim<'_>, id: usize) -> Option<(String, Burn)> {
     sim.get_entity(id).and_then(|e| {
-        (0..e.buff_count()).filter_map(|i| e.buff_at(i)).find_map(|b| Burn::parse(b.name()).map(|p| (b.name().to_string(), p)))
+        e.find_buff(|b| Burn::parse(b.name()).map(|p| (b.name().to_string(), p)))
     })
 }
 

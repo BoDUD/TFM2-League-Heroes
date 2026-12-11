@@ -271,7 +271,7 @@ fn dist2(a: (u64, u64), b: (u64, u64)) -> u64 {
 }
 
 fn has(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| named(&b, name))
+    e.any_buff(|b| named(&b, name))
 }
 
 /// 和 `b.name() == name` 一样，只是直接比原始名字字节（不是合法 UTF-8 时 name() 是空串，所以找空串时照原来比）。

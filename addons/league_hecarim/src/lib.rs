@@ -136,7 +136,7 @@ pub fn stacks_before(history: &VecDeque<(usize, usize)>, jump: usize) -> usize {
 }
 
 fn has_buff(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name)
+    e.any_buff(|b| b.name() == name)
 }
 
 // ===================== 被动 =====================

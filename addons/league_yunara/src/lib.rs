@@ -351,7 +351,7 @@ struct Faith {
 }
 
 fn ent_has(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name)
+    e.any_buff(|b| b.name() == name)
 }
 
 fn has_buff(sim: &StableSim<'_>, id: usize, name: &str) -> bool {

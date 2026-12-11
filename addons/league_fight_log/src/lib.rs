@@ -718,12 +718,14 @@ fn watch(sim: &StableSim<'_>) {
 }
 
 /// SDK 一帧单位名单的用法（0.1.3，11-27 过日提速：游戏的 entity_at 每次从头数，合集改成同一帧查表），跟在 SUM 后面。
-/// mismatches 不是 0 就说明「接着上一帧修补名单」和游戏自己数的对不上过，那条线程已经改回完整数。
+/// mismatches 不是 0 就说明「接着上一帧修补名单」和游戏自己数的对不上过（一条线程累计 8 次才改回完整数，提速第 7 轮；
+/// 原来一次就改）。最后一个数是修补凑够了个数、后面却还有有效编号而没用的次数：游戏正在移除一个单位的那会儿，12-11
+/// 查出来对不上就是这么来的，所以这个数有、mismatches 是 0 才对。
 pub fn perf_line(s: mod_api_stable::EntityListStats) -> String {
     format!(
         concat!(
             "PERF entity list: {} lookups, lists repaired {} / counted the game's way {}, checked {}, mismatches {}; ",
-            "new lists {}, rebuilt for a new frame {} / a new count {}"
+            "new lists {}, rebuilt for a new frame {} / a new count {}; repairs dropped for a unit past the count {}"
         ),
         s.lookups,
         s.repaired,
@@ -732,7 +734,8 @@ pub fn perf_line(s: mod_api_stable::EntityListStats) -> String {
         s.mismatches,
         s.new_lists,
         s.for_frame,
-        s.for_count
+        s.for_count,
+        s.beyond
     )
 }
 

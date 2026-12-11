@@ -441,7 +441,7 @@ impl Rebirth {
         let Some(e) = sim.get_entity(me) else { return };
         let now_at = e.pos();
         let on: Vec<u32> = (0..e.cc_count()).filter_map(|i| e.cc_at(i)).filter(|c| c.tick > 0).map(|c| c.kind).collect();
-        let formed = (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == FORM);
+        let formed = e.any_buff(|b| b.name() == FORM);
         let missing = egg_cc_missing(&on);
         // the form gone before the hatch (removed by someone, or the data's own one ran out): back on for what is left
         if !formed {

@@ -219,7 +219,7 @@ pub fn pick_hop(me: (f64, f64), ad: usize, c: &Unit, units: &[Unit], p: &Params)
 // ===================== 小工具 =====================
 
 fn has_buff(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| b.name() == name))
 }
 
 fn timed(sim: &mut StableSim<'_>, id: usize, name: &str, ticks: usize) {

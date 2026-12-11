@@ -192,7 +192,7 @@ impl Grit {
 }
 
 fn has_buff(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name)
+    e.any_buff(|b| b.name() == name)
 }
 
 #[derive(Clone, Default)]
@@ -301,7 +301,7 @@ fn sides(sim: &mut StableSim<'_>, sett: usize, _: InputTargetV1) {
         .filter(|u| u.team() != team && u.is_alive() && u.is_targetable() && !u.is_tower()
             && !matches!(u.kind(), Some(EntityKindV1::Tower | EntityKindV1::Nexus)))
         .filter(|u| in_reach(sim.distance_sq(sett, u.id()), body, u.radius()))
-        .filter(|u| !(0..u.buff_count()).filter_map(|i| u.buff_at(i)).any(|b| b.cc_immune))
+        .filter(|u| !u.any_buff(|b| b.cc_immune))
         .map(|u| (u.id(), u.pos(), u.is_champion()))
         .collect();
     let spots: Vec<(u64, u64)> = foes.iter().map(|f| f.1).collect();

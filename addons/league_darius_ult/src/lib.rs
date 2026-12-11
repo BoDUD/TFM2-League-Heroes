@@ -389,7 +389,7 @@ impl StablePlayerAi for UltAi {
 // ===================== 被动：自己的人头也刷新 =====================
 
 fn has_buff(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| b.name() == name))
 }
 
 #[derive(Clone, Default)]
@@ -437,7 +437,7 @@ impl StablePassive for OwnKill {
             let team = sim.get_entity(me).map_or(usize::MAX, |e| e.team());
             self.target = (0..sim.entity_count())
                 .filter_map(|i| sim.entity_at(i))
-                .find(|e| e.is_champion() && e.team() != team && (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == MARK))
+                .find(|e| e.is_champion() && e.team() != team && e.any_buff(|b| b.name() == MARK))
                 .map(|e| e.id());
             if let Some(x) = self.target {
                 wlog(format!("{} R CAST seen {} ticks ago, R's target #{x} marked", head(sim, me), tick - t0));

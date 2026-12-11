@@ -237,7 +237,7 @@ impl Voice {
 // ===================== 游戏里 =====================
 
 fn has_buff(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name)
+    e.any_buff(|b| b.name() == name)
 }
 
 /// 等着下一拍核对的一下：打的是谁、打之前的护盾、哪一拍打的。

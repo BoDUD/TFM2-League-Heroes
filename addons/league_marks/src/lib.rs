@@ -135,7 +135,7 @@ fn head(sim: &StableSim<'_>, id: usize) -> String {
 }
 
 fn has(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| name_of(&b) == name.as_bytes())
+    e.any_buff(|b| name_of(&b) == name.as_bytes())
 }
 
 /// buff 名的字节（比的都是非空 ASCII 常量：不用每个 buff 都做一遍 UTF-8 检查，2026-11-22 过日采样）。

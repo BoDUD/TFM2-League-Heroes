@@ -555,7 +555,7 @@ fn counted() -> Option<usize> {
 }
 
 fn has(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name)
+    e.any_buff(|b| b.name() == name)
 }
 
 /// The AI's order as a walk ([`Want`]): an attack or a skill on a unit becomes where it stands and her reach to it.

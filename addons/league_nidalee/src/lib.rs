@@ -245,7 +245,7 @@ pub fn brush_speed(p: &Params, alive: bool, left: usize, foe_near: bool) -> usiz
 }
 
 fn has_buff(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| b.name() == name))
 }
 
 /// 场上的敌方单位（不算塔）。

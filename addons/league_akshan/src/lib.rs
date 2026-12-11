@@ -275,7 +275,7 @@ fn on_screen(sim: &StableSim<'_>) -> Option<(u64, u64)> {
 }
 
 fn has_buff(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| &b.name_buf[..b.name_len.min(BUFF_NAME_CAP)] == name.as_bytes()))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| &b.name_buf[..b.name_len.min(BUFF_NAME_CAP)] == name.as_bytes()))
 }
 
 fn count_buff(sim: &StableSim<'_>, id: usize, name: &str) -> usize {
@@ -551,7 +551,7 @@ fn lock_name(id: usize) -> String {
 
 fn locked_id(sim: &StableSim<'_>, me: usize) -> Option<usize> {
     let e = sim.get_entity(me)?;
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).find_map(|b| {
+    e.find_buff(|b| {
         b.name().strip_prefix(R_LOCK)?.strip_prefix(':')?.parse().ok()
     })
 }

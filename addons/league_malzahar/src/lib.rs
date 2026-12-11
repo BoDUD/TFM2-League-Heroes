@@ -279,8 +279,7 @@ pub const SIM_TAG: &str = "league_malzahar_sim:";
 /// 挂在这个单位身上的模拟编号（还没挂：0）。
 fn sim_no(sim: &StableSim<'_>, id: usize) -> u64 {
     sim.get_entity(id).map_or(0, |e| {
-        (0..e.buff_count()).filter_map(|i| e.buff_at(i))
-            .find_map(|b| b.name().strip_prefix(SIM_TAG).and_then(|v| v.parse().ok()))
+        e.find_buff(|b| b.name().strip_prefix(SIM_TAG).and_then(|v| v.parse().ok()))
             .unwrap_or(0)
     })
 }
@@ -322,7 +321,7 @@ fn pos(e: &StableEntity<'_, '_>) -> Pt {
 }
 
 fn has(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name)
+    e.any_buff(|b| b.name() == name)
 }
 
 /// A voidling from his numbers now (`stat`, his health cap `max_hp`): its attack stat his ability power, each bite

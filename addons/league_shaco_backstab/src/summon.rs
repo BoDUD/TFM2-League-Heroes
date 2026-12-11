@@ -204,14 +204,14 @@ pub fn parse_handoff(prefix: &str, name: &str) -> Option<usize> {
 pub fn take_handoff(sim: &mut StableSim<'_>, me: usize, prefix: &str) -> Option<usize> {
     let (name, id) = {
         let e = sim.get_entity(me)?;
-        (0..e.buff_count()).filter_map(|i| e.buff_at(i)).find_map(|b| Some((b.name().to_string(), parse_handoff(prefix, b.name())?)))?
+        e.find_buff(|b| Some((b.name().to_string(), parse_handoff(prefix, b.name())?)))?
     };
     sim.entity_remove_buff(me, &name);
     Some(id)
 }
 
 pub fn has_buff(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name)
+    e.any_buff(|b| b.name() == name)
 }
 
 // ===================== 身边有谁、敌方的钱 =====================

@@ -201,7 +201,7 @@ fn parse_tag_bytes(name: &[u8]) -> Option<u64> {
 
 fn tag_on(sim: &StableSim<'_>, id: usize) -> Option<u64> {
     let e = sim.get_entity(id)?;
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).find_map(|b| parse_tag_bytes(name_of(&b)))
+    e.find_buff(|b| parse_tag_bytes(name_of(&b)))
 }
 
 /// 挂编号的地方：两边的水晶（整局都在）；(水晶, 防御塔)，水晶不收 buff 时才挂到塔上。
@@ -938,7 +938,7 @@ impl Sim {
             let level = p.level();
             let Some(me) = p.champion() else { continue };
             let id = me.id();
-            let cougar = (0..me.buff_count()).filter_map(|i| me.buff_at(i)).any(|b| name_of(&b) == COUGAR.as_bytes());
+            let cougar = me.any_buff(|b| name_of(&b) == COUGAR.as_bytes());
             if !cougar {
                 continue;
             }

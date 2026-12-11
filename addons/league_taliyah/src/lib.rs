@@ -556,7 +556,7 @@ pub fn snap(pred: (u64, u64), found: &[(u64, u64)], taken: &[(u64, u64)], tol: u
 // ===================== 被动 =====================
 
 fn has(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| b.name() == name))
 }
 
 /// 横墙还没铺下的一段：第几段、算出来的墙心、该铺下的 tick。
@@ -652,7 +652,7 @@ impl Weave {
         (0..sim.entity_count())
             .filter_map(|i| sim.entity_at(i))
             .filter(|e| e.is_alive() && e.team() != team && matches!(e.kind(), Some(EntityKindV1::Champion)))
-            .filter(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == aim))
+            .filter(|e| e.any_buff(|b| b.name() == aim))
             .map(|e| (e.id(), e.pos()))
             .min_by_key(|&(_, q)| q.0.abs_diff(me.0).max(q.1.abs_diff(me.1)))
     }

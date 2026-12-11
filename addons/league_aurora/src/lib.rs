@@ -384,7 +384,7 @@ impl StablePassive for Veil {
         }
         let (hp, max) = e.hp();
         let (level, ap) = (e.level(), e.stat().magic_power);
-        let fresh = (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == spirit::NEW_SPIRIT);
+        let fresh = e.any_buff(|b| b.name() == spirit::NEW_SPIRIT);
         let low = is_low(&self.p, hp, max);
         if low {
             sim.entity_remove_buff(me, LOW);

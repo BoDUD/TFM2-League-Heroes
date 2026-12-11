@@ -104,10 +104,37 @@ pub fn odd_wanted(layers: usize) -> bool {
     layers % 2 == 1
 }
 
+/// buff 是不是叫 `name`（比字节，不做 UTF-8 检查）。
+fn named(b: &BuffV1, name: &str) -> bool {
+    &b.name_buf[..b.name_len.min(BUFF_NAME_CAP)] == name.as_bytes()
+}
+
 fn buffs_named(sim: &StableSim<'_>, id: usize, name: &str) -> Vec<BuffV1> {
-    sim.get_entity(id).map_or_else(Vec::new, |e| {
-        (0..e.buff_count()).filter_map(|i| e.buff_at(i)).filter(|b| &b.name_buf[..b.name_len.min(BUFF_NAME_CAP)] == name.as_bytes()).collect()
-    })
+    let mut out = Vec::new();
+    if let Some(e) = sim.get_entity(id) {
+        e.each_buff(|b| {
+            if named(b, name) {
+                out.push(*b);
+            }
+        });
+    }
+    out
+}
+
+/// 她身上的黑雾和记着的一层不差：个数、先后、每层的数值都一样。平时每 tick 都是这样，那就没有丢的也没有新的，
+/// 不用把几十上百层抄出来再一层层配对（提速第 7 轮；2026-12-11 的过日采样里这个被动占全部 CPU 的 1%，一大半是每 tick
+/// 抄这一份时要内存、搬内存）。
+fn same_as_kept(e: &StableEntity<'_, '_>, kept: &[BuffV1]) -> bool {
+    let mut layers = 0;
+    let differs = e.find_buff(|b| {
+        if !named(b, MIST) {
+            return None;
+        }
+        let same = kept.get(layers).is_some_and(|k| k == b);
+        layers += 1;
+        (!same).then_some(())
+    });
+    differs.is_none() && layers == kept.len()
 }
 
 // ===================== 被动 =====================
@@ -131,6 +158,9 @@ impl StablePassive for Keep {
         if alive != self.was_alive {
             wlog(format!("{} {} with {} Mist kept", head(sim, me), if alive { "ALIVE" } else { "DEAD" }, self.kept.len()));
             self.was_alive = alive;
+        }
+        if same_as_kept(&e, &self.kept) {
+            return;
         }
         let have = buffs_named(sim, me, MIST);
         let gone = missing(&self.kept, &have);
@@ -217,6 +247,70 @@ mod tests {
         assert_eq!(back[0].name(), MIST);
         // only the crit layer the body lacks comes back
         assert_eq!(missing(&kept, &[mist(0), mist(0), mist(0), mist(1)]), vec![mist(1)]);
+    }
+
+    /// 假的游戏：只有 1 号单位和她身上的 buff。
+    fn on_body<R>(buffs: &[BuffV1], f: impl FnOnce(&StableSim<'_>) -> R) -> R {
+        use std::ffi::c_void;
+        unsafe extern "C" fn valid(_: *const c_void, h: EntityHandleV1) -> bool {
+            h.id() == Some(1)
+        }
+        unsafe fn body<'a>(s: *const c_void) -> &'a [BuffV1] {
+            let buffs: &&[BuffV1] = &*(s as *const &[BuffV1]);
+            buffs
+        }
+        unsafe extern "C" fn count(s: *const c_void, _: EntityHandleV1) -> usize {
+            body(s).len()
+        }
+        unsafe extern "C" fn buff(s: *const c_void, _: EntityHandleV1, i: usize, out: *mut BuffV1) -> bool {
+            let Some(b) = body(s).get(i) else { return false };
+            *out = *b;
+            true
+        }
+        let mut vt: SimVtableV1 = unsafe { std::mem::zeroed() };
+        vt.size = std::mem::size_of::<SimVtableV1>();
+        vt.entity_is_valid = Some(valid);
+        vt.entity_buff_count = Some(count);
+        vt.entity_buff_at = Some(buff);
+        let mut ctx = SimCtxV1 {
+            size: std::mem::size_of::<SimCtxV1>(),
+            sim: &vt,
+            frame: std::ptr::null(),
+            state: &buffs as *const &[BuffV1] as *mut c_void,
+        };
+        let sim = unsafe { StableSim::from_raw(&mut ctx) }.expect("a simulation context");
+        f(&sim)
+    }
+
+    /// 提速第 7 轮：身上的黑雾和记着的一层不差时被动直接走。走的时候原来那套（抄出来、配对）也是什么都不做。
+    #[test]
+    fn the_layers_as_kept_need_no_pairing() {
+        let other = BuffV1::named("league_senna_m_odd");
+        let kept = vec![mist(0), mist(1), mist(0)];
+        let bodies: Vec<(Vec<BuffV1>, bool)> = vec![
+            (vec![mist(0), mist(1), mist(0)], true),
+            // 别的 buff 夹在中间不算
+            (vec![other, mist(0), other, mist(1), mist(0), other], true),
+            // 先后不一样：不走捷径（配对的结果还是一层不丢）
+            (vec![mist(0), mist(0), mist(1)], false),
+            (vec![mist(0), mist(1)], false),
+            (vec![mist(0), mist(1), mist(0), mist(0)], false),
+            (vec![mist(0), mist(1), mist(1)], false),
+            (vec![], false),
+            (vec![other], false),
+        ];
+        for (body, same) in &bodies {
+            on_body(body, |sim| {
+                let e = sim.get_entity(1).expect("her");
+                assert_eq!(same_as_kept(&e, &kept), *same, "{} buffs on her", body.len());
+                let have = buffs_named(sim, 1, MIST);
+                assert_eq!(have.len(), body.iter().filter(|b| b.name() == MIST).count());
+                if *same {
+                    assert!(missing(&kept, &have).is_empty() && have.len() == kept.len(), "the old way does nothing either");
+                }
+            });
+        }
+        on_body(&[other], |sim| assert!(same_as_kept(&sim.get_entity(1).expect("her"), &[]), "no Mist yet, none on her"));
     }
 
     #[test]

@@ -419,7 +419,7 @@ impl Possess {
         // a held body that is no stuck cast: Guardian Angel's stasis (a 241-tick Animation) or a banish (Mordekaiser's
         // realm) - the guard fired on every revive and cut it short, and lifted the realm's lock (the 2026-10-30 log)
         let held = !e.is_targetable()
-            || (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == stuck::STASIS);
+            || e.any_buff(|b| b.name() == stuck::STASIS);
         let (force, anim) = (has(CcKindV1::ForceMove), has(CcKindV1::Animation) && !held);
         let ccs: Vec<String> = (0..e.cc_count())
             .filter_map(|i| e.cc_at(i))

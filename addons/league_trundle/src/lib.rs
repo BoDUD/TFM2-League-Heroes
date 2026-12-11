@@ -281,7 +281,7 @@ pub fn ghost_of(buffs: impl IntoIterator<Item = BuffV1>) -> Option<String> {
 }
 
 fn has(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name)
+    e.any_buff(|b| b.name() == name)
 }
 
 /// What a buff on him or a unit holds (a stat change on top of the base).
@@ -346,7 +346,7 @@ struct Troll {
 impl Troll {
     /// 冰面跟着他走：身上挂着 w_on 就算在冰面上。
     fn on_domain(&self, sim: &StableSim<'_>, me: usize) -> bool {
-        sim.get_entity(me).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == W_ON))
+        sim.get_entity(me).is_some_and(|e| e.any_buff(|b| b.name() == W_ON))
     }
 
     /// A heal on him (amplified on the domain), counted into last_hp so the amplifier does not take it twice.

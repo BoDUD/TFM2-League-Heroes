@@ -311,11 +311,11 @@ pub fn own_step_needed(cur: Pt, end: Pt, step: f64) -> bool {
 }
 
 fn has_buff(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| b.name() == name))
 }
 
 fn cc_immune(sim: &StableSim<'_>, id: usize) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.cc_immune))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| b.cc_immune))
 }
 
 /// 身上有没有强制位移（宿主正在挪它）。

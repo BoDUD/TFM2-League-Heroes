@@ -227,7 +227,7 @@ impl StablePlayerAi for Condemn {
                     }
                     _ => (0.0, 0.0),
                 };
-                let immune = (0..u.buff_count()).filter_map(|i| u.buff_at(i)).any(|b| b.cc_immune);
+                let immune = u.any_buff(|b| b.cc_immune);
                 names.insert(u.id(), u.name().unwrap_or_default());
                 let (hp, max) = u.hp();
                 seen.push((Foe { id: u.id(), at, r: u.radius() as f64, vel, hp, max, shield: u.shield(), armor: u.stat().defence },

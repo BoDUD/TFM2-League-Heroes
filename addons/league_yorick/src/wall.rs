@@ -211,7 +211,7 @@ fn ignore_wall(e: &StableEntity<'_, '_>) -> Option<String> {
 }
 
 fn immune(e: &StableEntity<'_, '_>) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.cc_immune)
+    e.any_buff(|b| b.cc_immune)
 }
 
 impl Walls {
