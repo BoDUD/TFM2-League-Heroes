@@ -977,9 +977,7 @@ fn friends_of(us: &[Unit], team: usize, me: usize) -> Vec<(f64, f64)> {
 /// 这次 E 冲着谁去（`decide` 记在她身上的标记）。
 fn planned_target(sim: &StableSim<'_>, id: usize) -> Option<usize> {
     let e = sim.get_entity(id)?;
-    (0..e.buff_count())
-        .filter_map(|i| e.buff_at(i))
-        .find_map(|b| b.name().strip_prefix(TARGET).and_then(|t| t.parse::<usize>().ok()))
+    e.find_buff(|b| b.name().strip_prefix(TARGET).and_then(|t| t.parse::<usize>().ok()))
 }
 
 /// 这场对局的墙：峡谷（塔、基地站在 1000000 以外）上是峡谷的，否则按场上活着的单位判断是哪张图。

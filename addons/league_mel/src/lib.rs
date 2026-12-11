@@ -229,7 +229,7 @@ pub fn holds_execute(name: &str, undying: bool) -> bool {
 
 /// 他身上有真的「不死」吗（`holds_execute`）。
 pub fn cannot_die(e: &StableEntity<'_, '_>) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| holds_execute(b.name(), b.undying))
+    e.any_buff(|b| holds_execute(b.name(), b.undying))
 }
 
 /// 这一下为什么不处决（None：处决）：杀不死（0.1.5，11-06 的日志：千珏的法阵里她 1 血，141 tick 被处决了 17 次，每次都

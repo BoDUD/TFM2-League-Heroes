@@ -171,7 +171,7 @@ pub fn unpushed(moved: f64) -> bool {
 
 /// 身上有免控的 buff（主包的击退、眩晕本来就推不动、晕不了他）。
 fn cc_immune(sim: &StableSim<'_>, id: usize) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.cc_immune))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| b.cc_immune))
 }
 
 fn hema_buff(ticks: usize) -> BuffV1 {

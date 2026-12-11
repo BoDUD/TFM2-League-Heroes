@@ -212,7 +212,7 @@ fn read(sim: &StableSim<'_>, me: usize) -> Option<(Me, Vec<Unit>)> {
     if !e.is_alive() || (0..e.cc_count()).any(|i| e.cc_at(i).is_some_and(|c| STOP.iter().any(|k| k.code() == c.kind))) {
         return None;
     }
-    let has = |name: &str| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name);
+    let has = |name: &str| e.any_buff(|b| b.name() == name);
     let (x, y) = e.pos();
     let team = e.team();
     let m = Me { at: (x as f64, y as f64), r: e.radius() as f64, q_ready: ready(&e, SkillSlotV1::Skill),

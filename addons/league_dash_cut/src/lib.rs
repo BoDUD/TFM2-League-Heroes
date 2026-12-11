@@ -141,7 +141,7 @@ fn origin(sim: &StableSim<'_>) -> Origin {
 
 fn tag_on(sim: &StableSim<'_>, id: usize) -> Option<u64> {
     let e = sim.get_entity(id)?;
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).find_map(|b| parse_tag(b.name()))
+    e.find_buff(|b| parse_tag(b.name()))
 }
 
 /// 活着的建筑（游戏把水晶和防御塔列在一起）。
@@ -237,7 +237,7 @@ fn cc_bits(e: &StableEntity<'_, '_>) -> u32 {
 }
 
 fn immune(e: &StableEntity<'_, '_>) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.cc_immune)
+    e.any_buff(|b| b.cc_immune)
 }
 
 fn head(sim: &StableSim<'_>) -> String {

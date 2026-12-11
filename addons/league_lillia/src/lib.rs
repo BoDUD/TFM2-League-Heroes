@@ -298,7 +298,7 @@ struct Dream {
 
 fn has_buff(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
     sim.get_entity(id)
-        .map_or(false, |e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name))
+        .map_or(false, |e| e.any_buff(|b| b.name() == name))
 }
 
 fn guard_of(sim: &StableSim<'_>, id: usize) -> usize {

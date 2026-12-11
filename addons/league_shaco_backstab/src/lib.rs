@@ -279,7 +279,7 @@ fn pos(e: &StableEntity<'_, '_>) -> Pt {
 }
 
 fn has_buff(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name)
+    e.any_buff(|b| b.name() == name)
 }
 
 // ===================== 幻像：纯函数 =====================
@@ -416,7 +416,7 @@ fn burst(sim: &mut StableSim<'_>, me: usize, at: Pt, why: &str) {
         .filter(|u| u.team() != team && u.is_alive() && u.is_targetable() && summon::hittable(u))
         .filter(|u| len(sub(pos(u), at)) <= sk(BOOM_R))
         .map(|u| (u.id(), pos(&u), u.is_champion(),
-                  (0..u.buff_count()).filter_map(|i| u.buff_at(i)).any(|b| b.cc_immune)
+                  u.any_buff(|b| b.cc_immune)
                       || matches!(u.kind(), Some(EntityKindV1::Epic | EntityKindV1::Serpen)),
                   u.name().unwrap_or_default()))
         .collect();

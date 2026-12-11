@@ -234,7 +234,7 @@ fn count_team_kills(sim: &StableSim<'_>, team: usize) -> usize {
 
 fn soul_of(sim: &StableSim<'_>, id: usize) -> Option<(String, (usize, usize))> {
     let e = sim.get_entity(id)?;
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).find_map(|b| {
+    e.find_buff(|b| {
         let name = b.name().to_string();
         parse_soul(&name).map(|s| (name, s))
     })

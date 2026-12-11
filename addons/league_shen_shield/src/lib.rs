@@ -122,7 +122,7 @@ pub fn amount(p: &Params, shen_max_hp: usize) -> usize {
 
 /// 身上有没有护盾画面（[`MARK`]）：按字节比，不用每个 buff 都做一遍 UTF-8 检查（2026-11-22 过日采样）。
 fn has_mark(u: &StableEntity<'_, '_>) -> bool {
-    (0..u.buff_count()).filter_map(|i| u.buff_at(i)).any(|b| &b.name_buf[..b.name_len.min(BUFF_NAME_CAP)] == MARK.as_bytes())
+    u.any_buff(|b| &b.name_buf[..b.name_len.min(BUFF_NAME_CAP)] == MARK.as_bytes())
 }
 
 /// The allies marked now and not on the last tick, by entity id from the smallest (0.1.2: the difference of two HashSets

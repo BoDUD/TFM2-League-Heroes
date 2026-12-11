@@ -70,7 +70,7 @@ pub fn pct(hp: usize, max: usize) -> usize {
 }
 
 fn has(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name)
+    e.any_buff(|b| b.name() == name)
 }
 
 fn dist(a: (u64, u64), b: (u64, u64)) -> f64 {

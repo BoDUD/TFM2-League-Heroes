@@ -524,11 +524,11 @@ pub fn bounces_in(p: &Params, z: Pt, l1: Pt, edge: f64) -> Option<(Pt, Pt)> {
 // ===================== 小工具 =====================
 
 fn has(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| &b.name_buf[..b.name_len.min(BUFF_NAME_CAP)] == name.as_bytes()))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| &b.name_buf[..b.name_len.min(BUFF_NAME_CAP)] == name.as_bytes()))
 }
 
 fn cc_immune(sim: &StableSim<'_>, id: usize) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.cc_immune))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| b.cc_immune))
 }
 
 fn is_tower(sim: &StableSim<'_>, id: usize) -> bool {

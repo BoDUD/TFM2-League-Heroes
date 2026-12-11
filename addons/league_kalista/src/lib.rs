@@ -707,7 +707,7 @@ pub fn rip_timer(rip: Option<(usize, bool)>, aimed: bool, tick: usize) -> Option
 }
 
 fn ent_has(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| &b.name_buf[..b.name_len.min(BUFF_NAME_CAP)] == name.as_bytes())
+    e.any_buff(|b| &b.name_buf[..b.name_len.min(BUFF_NAME_CAP)] == name.as_bytes())
 }
 
 fn has_buff(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
@@ -1016,7 +1016,7 @@ impl Oath {
             // 选不中的、挂着不死的（阿克尚复活前停在 1 血）拔了也杀不死（2026-11-01 复查：对 1 血的阿克尚报了 33 次）；别的
             // 附加包的被动护身（*_p_guard / *_rv_guard）不算，撕裂照样拔、他们死进被动里（0.2.2）
             if !e.is_alive() || !e.is_targetable()
-                || (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| holds_execute(b.name(), b.undying))
+                || e.any_buff(|b| holds_execute(b.name(), b.undying))
             {
                 return None;
             }

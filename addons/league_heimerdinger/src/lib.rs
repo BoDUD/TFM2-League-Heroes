@@ -469,8 +469,7 @@ pub const SIM_TAG: &str = "league_heimerdinger_sim:";
 
 fn sim_no(sim: &StableSim<'_>, id: usize) -> u64 {
     sim.get_entity(id).map_or(0, |e| {
-        (0..e.buff_count()).filter_map(|i| e.buff_at(i))
-            .find_map(|b| b.name().strip_prefix(SIM_TAG).and_then(|v| v.parse().ok()))
+        e.find_buff(|b| b.name().strip_prefix(SIM_TAG).and_then(|v| v.parse().ok()))
             .unwrap_or(0)
     })
 }

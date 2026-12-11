@@ -82,7 +82,7 @@ impl SimTag {
 
     /// The number on a unit (0: none).
     fn on(&self, e: &StableEntity<'_, '_>) -> u64 {
-        (0..e.buff_count()).filter_map(|i| e.buff_at(i)).find_map(|b| self.parse(b.name())).unwrap_or(0)
+        e.find_buff(|b| self.parse(b.name())).unwrap_or(0)
     }
 
     /// The number hung on `id` itself (0: none - not hung, or no such unit).

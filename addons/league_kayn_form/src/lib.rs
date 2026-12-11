@@ -260,7 +260,7 @@ fn has_buff(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
 /// 身上有没有这几个 buff 里的任何一个：扫一遍。
 fn has_any(sim: &StableSim<'_>, id: usize, names: &[&str]) -> bool {
     sim.get_entity(id).is_some_and(|e| {
-        (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| names.iter().any(|n| name_of(&b) == n.as_bytes()))
+        e.any_buff(|b| names.iter().any(|n| name_of(&b) == n.as_bytes()))
     })
 }
 

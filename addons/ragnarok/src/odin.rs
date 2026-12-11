@@ -188,7 +188,7 @@ impl Voice {
 // ===================== 游戏里 =====================
 
 fn has_buff(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name)
+    e.any_buff(|b| b.name() == name)
 }
 
 /// 正在唱的波命湧出：下一下在哪一拍、第几下、一共回多少。

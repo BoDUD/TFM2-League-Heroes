@@ -144,7 +144,7 @@ fn read(sim: &StableSim<'_>, me: usize) -> Option<(Me, Vec<Foe>)> {
     let team = e.team();
     let m = Me { at: (x as f64, y as f64), r: e.radius() as f64, q_ready: ready(&e, SkillSlotV1::Skill),
                  e_ready: ready(&e, SkillSlotV1::Skill2),
-                 upgraded: (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == upg) };
+                 upgraded: e.any_buff(|b| b.name() == upg) };
     let mut foes = Vec::new();
     for i in 0..sim.entity_count() {
         let Some(u) = sim.entity_at(i) else { continue };

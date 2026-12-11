@@ -245,7 +245,7 @@ pub fn executes(hp: usize, max: usize) -> bool {
 // ===================== 小工具 =====================
 
 fn has_buff(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| b.name() == name))
 }
 
 fn pos(sim: &StableSim<'_>, id: usize) -> Option<(f64, f64)> {

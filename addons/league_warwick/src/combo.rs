@@ -185,7 +185,7 @@ fn read(sim: &StableSim<'_>, me: usize) -> Option<(Me, Vec<Unit>)> {
     let m = Me { at: (x as f64, y as f64), r: e.radius() as f64, hp: if max > 0 { hp as f64 / max as f64 } else { 1.0 },
                  q_ready: ready(&e, SkillSlotV1::Skill), e_ready: ready(&e, SkillSlotV1::Skill2),
                  r_ready: ready(&e, SkillSlotV1::Ult),
-                 e_on: (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == e_on), since_r };
+                 e_on: e.any_buff(|b| b.name() == e_on), since_r };
     let mut foes = Vec::new();
     for i in 0..sim.entity_count() {
         let Some(u) = sim.entity_at(i) else { continue };

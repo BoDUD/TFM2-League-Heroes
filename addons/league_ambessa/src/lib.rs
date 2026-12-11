@@ -275,11 +275,11 @@ pub fn blink_spot(from: (u64, u64), to: (u64, u64), gap: u64) -> (u64, u64) {
 }
 
 fn has(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| b.name() == name))
 }
 
 fn cc_immune(sim: &StableSim<'_>, id: usize) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.cc_immune))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| b.cc_immune))
 }
 
 /// The living enemies of `team` carrying `mark` (any unit: the sweep and the line hit minions and monsters too).

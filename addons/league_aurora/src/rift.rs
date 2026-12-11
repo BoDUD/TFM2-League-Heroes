@@ -343,7 +343,7 @@ fn has_cc(sim: &StableSim<'_>, id: usize, kinds: &[CcKindV1]) -> bool {
 }
 
 fn has_buff(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| b.name() == name))
 }
 
 /// At the border, may she cross now: not held, and no forced move but her own hop (an enemy's knockback or pull carries
@@ -385,8 +385,7 @@ pub fn update(slot: &mut Option<Rift>, sim: &mut StableSim<'_>, me: usize, p: &P
     let now = sim.tick();
     let (alive, here, team, level, fresh) = {
         let Some(e) = sim.get_entity(me) else { return };
-        let fresh = (0..e.buff_count()).filter_map(|i| e.buff_at(i))
-            .find_map(|b| parse_at(b.name(), NEW).map(|c| (b.name().to_string(), c)));
+        let fresh = e.find_buff(|b| parse_at(b.name(), NEW).map(|c| (b.name().to_string(), c)));
         (e.is_alive(), pt(e.pos()), e.team(), e.level(), fresh)
     };
     if let Some((name, c)) = fresh {

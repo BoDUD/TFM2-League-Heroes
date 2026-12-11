@@ -334,7 +334,7 @@ fn pos(sim: &StableSim<'_>, id: usize) -> Option<Pt> {
 }
 
 fn has_buff(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| b.name() == name))
 }
 
 /// 他身上本包关心的几个 buff（一次扫完）。
@@ -794,7 +794,7 @@ impl Open {
             if !has_buff(&sim, me.id(), BALL) {
                 return None;
             }
-            let at = (0..me.buff_count()).filter_map(|i| me.buff_at(i)).find_map(|b| at_of(b.name()))?;
+            let at = me.find_buff(|b| at_of(b.name()))?;
             let ok = sim.get_entity(at).is_some_and(|u| u.is_alive() && u.is_targetable()) && sim.is_visible(me.team(), at);
             if !ok {
                 return None;

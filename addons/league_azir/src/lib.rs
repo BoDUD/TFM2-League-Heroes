@@ -486,8 +486,7 @@ pub fn borrowed(tags: impl IntoIterator<Item = u64>) -> u64 {
 
 /// The number hung on a unit (0: none).
 fn tag_on(e: &StableEntity<'_, '_>) -> u64 {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i))
-        .find_map(|b| b.name().strip_prefix(SIM_TAG).and_then(|v| v.parse().ok()))
+    e.find_buff(|b| b.name().strip_prefix(SIM_TAG).and_then(|v| v.parse().ok()))
         .unwrap_or(0)
 }
 
@@ -1216,7 +1215,7 @@ fn flying(u: &StableEntity<'_, '_>) -> bool {
 }
 
 fn immune(u: &StableEntity<'_, '_>) -> bool {
-    (0..u.buff_count()).filter_map(|i| u.buff_at(i)).any(|b| b.cc_immune)
+    u.any_buff(|b| b.cc_immune)
 }
 
 
@@ -1903,7 +1902,7 @@ impl StableEffectType for QFly {
         let Some(dest) = spot_of(sim, &input) else { return };
         let (ap, none, moving) = {
             let Some(e) = sim.get_entity(me) else { return };
-            let has = |name: &str| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name);
+            let has = |name: &str| e.any_buff(|b| b.name() == name);
             let none = has(&az("qn"));
             let moving: Vec<usize> = (0..SLOTS.len()).filter(|&k| !none && has(&az(&format!("m{}", SLOTS[k])))).collect();
             (e.stat().magic_power, none, moving)

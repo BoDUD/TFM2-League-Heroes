@@ -114,7 +114,7 @@ fn at_input(at: Pt) -> InputTargetV1 {
 }
 
 fn has_buff(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name)
+    e.any_buff(|b| b.name() == name)
 }
 
 /// Daisy the unit from Ivern's numbers now (`stat`, his health cap `max_hp`).
@@ -233,7 +233,7 @@ impl StableEffectType for DaisyFx {
 /// shockwave and the hit on him, the slam's sound. -> whether he was knocked up.
 fn slam(sim: &mut StableSim<'_>, me: usize, target: usize, ap: usize) -> bool {
     let Some((alive, unmoved)) = sim.get_entity(target).map(|u| {
-        (u.is_alive(), (0..u.buff_count()).filter_map(|i| u.buff_at(i)).any(|b| b.cc_immune)
+        (u.is_alive(), u.any_buff(|b| b.cc_immune)
             || matches!(u.kind(), Some(EntityKindV1::Epic | EntityKindV1::Serpen)))
     }) else {
         return false;

@@ -85,7 +85,7 @@ pub fn next_stack(now: usize) -> (usize, bool) {
 }
 
 fn has(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| b.name() == name))
 }
 
 fn target_of(input: InputTargetV1) -> Option<usize> {

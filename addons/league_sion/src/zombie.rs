@@ -126,7 +126,7 @@ impl StablePlayerAi for Zombie {
             let e = sim.get_player(player)?.champion().filter(|e| e.is_alive())?;
             let zombie = sn("p_zombie");
             let fall = sn("p_fall");
-            if !(0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| {
+            if !e.any_buff(|b| {
                 let n = b.name();
                 n == zombie || n == fall
             }) {

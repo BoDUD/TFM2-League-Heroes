@@ -196,7 +196,7 @@ pub fn regen_step(p: &Params, max_hp: usize, stacks: usize, carry: u64) -> (usiz
 }
 
 fn has_buff(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| b.name() == name))
 }
 
 /// 他身上金刚不坏有几层（最高一层还在就是几层：低层总比高层留得久）。
@@ -429,7 +429,7 @@ fn pulse(sim: &mut StableSim<'_>, me: usize, team: usize, at: Pt, damage: usize,
         .filter(|u| u.team() != team && u.is_alive() && u.is_targetable() && summon::hittable(u))
         .filter(|u| dist(summon::at_of(u), at) <= sk(SPIN_R))
         .map(|u| (u.id(), (0..u.cc_count()).filter_map(|i| u.cc_at(i)).any(|c| c.kind == CcKindV1::Airborne.code()),
-                  (0..u.buff_count()).filter_map(|i| u.buff_at(i)).any(|b| b.cc_immune)
+                  u.any_buff(|b| b.cc_immune)
                       || matches!(u.kind(), Some(EntityKindV1::Epic | EntityKindV1::Serpen))))
         .collect();
     let (mut ups, mut aloft) = (0, 0);
@@ -583,7 +583,7 @@ impl StoneSkin {
     fn unit_tick(&mut self, sim: &mut StableSim<'_>, player: usize, me: usize) {
         let tick = sim.tick();
         let Some((team, here, hp, attack, spinning)) = sim.get_entity(me).map(|e| {
-            (e.team(), summon::at_of(&e), e.hp().0, e.stat().attack, (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == R_ON))
+            (e.team(), summon::at_of(&e), e.hp().0, e.stat().attack, e.any_buff(|b| b.name() == R_ON))
         }) else {
             return;
         };

@@ -234,8 +234,7 @@ pub const SIM_TAG: &str = "league_qiyana_sim:";
 
 pub(crate) fn sim_no(sim: &StableSim<'_>, id: usize) -> u64 {
     sim.get_entity(id).map_or(0, |e| {
-        (0..e.buff_count()).filter_map(|i| e.buff_at(i))
-            .find_map(|b| b.name().strip_prefix(SIM_TAG).and_then(|v| v.parse().ok()))
+        e.find_buff(|b| b.name().strip_prefix(SIM_TAG).and_then(|v| v.parse().ok()))
             .unwrap_or(0)
     })
 }
@@ -292,7 +291,7 @@ pub(crate) fn alive_at(sim: &StableSim<'_>, id: usize) -> Option<Pt> {
 }
 
 pub(crate) fn has_buff(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| b.name() == name))
 }
 
 /// 这个 buff 还剩多少 tick（没有为 None）。
@@ -359,7 +358,7 @@ pub(crate) fn foe_of(sim: &StableSim<'_>, id: usize) -> Option<Foe> {
         monster: matches!(e.kind(), Some(EntityKindV1::Jungle | EntityKindV1::Epic | EntityKindV1::Serpen)),
         hp,
         max,
-        immune: (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.cc_immune),
+        immune: e.any_buff(|b| b.cc_immune),
     })
 }
 

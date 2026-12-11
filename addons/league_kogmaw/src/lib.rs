@@ -267,7 +267,7 @@ fn origin(sim: &StableSim<'_>) -> Origin {
 
 fn tag_on(sim: &StableSim<'_>, id: usize) -> Option<u64> {
     let e = sim.get_entity(id)?;
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).find_map(|b| parse_tag(b.name()))
+    e.find_buff(|b| parse_tag(b.name()))
 }
 
 /// The living nexuses and the living towers.

@@ -110,7 +110,7 @@ impl StableMatchHook for Cap {
                 let (hp, max) = e.hp();
                 capped(hp, max).map(|cap| (e, hp, max, cap))
             })
-            .filter(|(e, ..)| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| is_all_out(&b)))
+            .filter(|(e, ..)| e.any_buff(|b| is_all_out(&b)))
             .map(|(e, hp, max, cap)| (e.id(), hp, max, cap))
             .collect();
         for (id, hp, max, cap) in over {

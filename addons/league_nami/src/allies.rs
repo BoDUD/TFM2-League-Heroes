@@ -150,9 +150,7 @@ pub fn orders_of(sim_no: u64, champion: usize) -> Orders {
 
 /// 她身上挂的编号（0：没有）。
 pub fn sim_tag(e: &StableEntity<'_, '_>) -> u64 {
-    (0..e.buff_count())
-        .filter_map(|i| e.buff_at(i))
-        .find_map(|b| b.name().strip_prefix(SIM_TAG).and_then(|v| v.parse().ok()))
+    e.find_buff(|b| b.name().strip_prefix(SIM_TAG).and_then(|v| v.parse().ok()))
         .unwrap_or(0)
 }
 

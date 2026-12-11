@@ -623,6 +623,39 @@ impl StableEntity<'_, '_> {
         }
     }
 
+    /// 身上的 buff 按顺序一个个给 `pick` 看，第一个给出东西的就是结果：和
+    /// `(0..e.buff_count()).filter_map(|i| e.buff_at(i)).find_map(pick)` 一样，只是 buff 读进同一块地方、按引用给出去。
+    /// `buff_at` 把 BuffV1（0x118 字节）按值交出来，每个 buff 要搬一两遍：2026-12-11 的过日采样里合集有 1.9% 的 CPU 在搬
+    /// 它（合集提速第 7 轮加的，官方 SDK 里没有；重新拷官方 SDK 时这三个函数和 StableEntityView 里同名的三个要留着）。
+    pub fn find_buff<R>(&self, mut pick: impl FnMut(&BuffV1) -> Option<R>) -> Option<R> {
+        let n = self.buff_count();
+        let f = slot!(self.sim.sim(), SimVtableV1, entity_buff_at)?;
+        let mut out = std::mem::MaybeUninit::<BuffV1>::uninit();
+        for index in 0..n {
+            if unsafe { f(self.sim.state(), self.handle, index, out.as_mut_ptr()) } {
+                // SAFETY: 返回 true 时 out 已被写满（见 buff_at）
+                if let Some(found) = pick(unsafe { out.assume_init_ref() }) {
+                    return Some(found);
+                }
+            }
+        }
+        None
+    }
+
+    /// 身上有没有 `hit` 认的 buff：和 `(0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(hit)` 一样，不搬 buff
+    /// （见 [`StableEntity::find_buff`]）。
+    pub fn any_buff(&self, mut hit: impl FnMut(&BuffV1) -> bool) -> bool {
+        self.find_buff(|b| hit(b).then_some(())).is_some()
+    }
+
+    /// 身上的 buff 按顺序都给 `see` 看一遍，不搬 buff（见 [`StableEntity::find_buff`]）。
+    pub fn each_buff(&self, mut see: impl FnMut(&BuffV1)) {
+        self.find_buff(|b| {
+            see(b);
+            None::<()>
+        });
+    }
+
     pub fn cc_at(&self, index: usize) -> Option<CcV1> {
         let f = slot!(self.sim.sim(), SimVtableV1, entity_cc_at)?;
         let mut out = CcV1::default();
@@ -647,6 +680,14 @@ impl StableEntity<'_, '_> {
     /// Entity display/champion name.
     pub fn name(&self) -> Option<String> {
         let f = slot!(self.sim.sim(), SimVtableV1, entity_name)?;
+        // 合集自己改的（提速第 7 轮，重新拷官方 SDK 时留着）：先拿栈上一小块去要。游戏每次都把完整的长度写进 len、往缓冲区里
+        // 抄 min(容量, 长度) 个字节（0.8.0 EXE 的 0x3c23d10），名字不超过这一小块就一次拿全，不用先问长度再要一遍。
+        // 这一次没要到（哪个版本的游戏嫌缓冲区小也算），就照官方原来的两步走。
+        let mut small = [0u8; 64];
+        let mut len = 0usize;
+        if unsafe { f(self.sim.state(), self.handle, small.as_mut_ptr(), small.len(), &mut len) } && len <= small.len() {
+            return String::from_utf8(small[..len].to_vec()).ok();
+        }
         let mut len = 0usize;
         if !unsafe { f(self.sim.state(), self.handle, std::ptr::null_mut(), 0, &mut len) } {
             return None;
@@ -731,10 +772,40 @@ impl<'a> StableEntityView<'a> {
         unsafe { f(self.raw.state, index, &mut out) }.then_some(out)
     }
 
+    /// 和 [`StableEntity::find_buff`] 一样的三个（合集提速第 7 轮加）。这边的 `buff_at` 每次先把 BuffV1 置成默认值，
+    /// 这里也每个 buff 置一次，只省掉搬。
+    pub fn find_buff<R>(&self, mut pick: impl FnMut(&BuffV1) -> Option<R>) -> Option<R> {
+        let n = self.buff_count();
+        let f = slot!(self.raw.vtable, EntityViewVtableV1, buff_at)?;
+        let mut out = BuffV1::default();
+        for index in 0..n {
+            if index > 0 {
+                out = BuffV1::default();
+            }
+            if unsafe { f(self.raw.state, index, &mut out) } {
+                if let Some(found) = pick(&out) {
+                    return Some(found);
+                }
+            }
+        }
+        None
+    }
+
+    pub fn any_buff(&self, mut hit: impl FnMut(&BuffV1) -> bool) -> bool {
+        self.find_buff(|b| hit(b).then_some(())).is_some()
+    }
+
+    pub fn each_buff(&self, mut see: impl FnMut(&BuffV1)) {
+        self.find_buff(|b| {
+            see(b);
+            None::<()>
+        });
+    }
+
     /// True while a stat buff with this name is on the entity — the usual
     /// way a mod marks a state such as "empowered".
     pub fn has_buff(&self, name: &str) -> bool {
-        (0..self.buff_count()).filter_map(|i| self.buff_at(i)).any(|b| b.name() == name)
+        self.any_buff(|b| b.name() == name)
     }
 
     pub fn cc_at(&self, index: usize) -> Option<CcV1> {
@@ -846,5 +917,172 @@ impl<'s, 'a> StablePlayer<'s, 'a> {
                 String::from_utf8(buf).ok()
             })
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::Cell;
+    use std::ffi::c_void;
+    use std::mem::zeroed;
+
+    /// 假的游戏：只有 3 号单位，它身上的 buff，一共读过几个；它的名字，问过几次，缓冲区小了给不给。
+    #[derive(Default)]
+    struct World {
+        buffs: Vec<BuffV1>,
+        reads: Cell<usize>,
+        name: Vec<u8>,
+        name_asks: Cell<usize>,
+        /// 缓冲区装不下整个名字就说没有（0.8.0 的游戏不这样，它抄装得下的那一段）
+        wants_room: bool,
+    }
+
+    unsafe extern "C" fn name(s: *const c_void, h: EntityHandleV1, buf: *mut u8, cap: usize, len: *mut usize) -> bool {
+        let w = &*(s as *const World);
+        w.name_asks.set(w.name_asks.get() + 1);
+        if h.id() != Some(3) {
+            return false;
+        }
+        if !len.is_null() {
+            *len = w.name.len();
+        }
+        if buf.is_null() || cap == 0 {
+            return true;
+        }
+        if w.wants_room && cap < w.name.len() {
+            return false;
+        }
+        std::ptr::copy_nonoverlapping(w.name.as_ptr(), buf, cap.min(w.name.len()));
+        true
+    }
+
+    /// 官方 SDK 原来的两步：先问长度，再要一遍。
+    fn name_in_two_steps(e: &StableEntity<'_, '_>) -> Option<String> {
+        let f = slot!(e.sim.sim(), SimVtableV1, entity_name)?;
+        let mut len = 0usize;
+        if !unsafe { f(e.sim.state(), e.handle, std::ptr::null_mut(), 0, &mut len) } {
+            return None;
+        }
+        let mut buf = vec![0u8; len];
+        let mut full = 0usize;
+        if !unsafe { f(e.sim.state(), e.handle, buf.as_mut_ptr(), buf.len(), &mut full) } {
+            return None;
+        }
+        buf.truncate(full.min(len));
+        String::from_utf8(buf).ok()
+    }
+
+    unsafe extern "C" fn valid(_: *const c_void, h: EntityHandleV1) -> bool {
+        h.id() == Some(3)
+    }
+
+    unsafe extern "C" fn count(s: *const c_void, h: EntityHandleV1) -> usize {
+        if h.id() == Some(3) {
+            (*(s as *const World)).buffs.len()
+        } else {
+            0
+        }
+    }
+
+    unsafe extern "C" fn buff(s: *const c_void, h: EntityHandleV1, i: usize, out: *mut BuffV1) -> bool {
+        let w = &*(s as *const World);
+        let Some(b) = w.buffs.get(i).filter(|_| h.id() == Some(3)) else { return false };
+        w.reads.set(w.reads.get() + 1);
+        *out = *b;
+        true
+    }
+
+    fn with_sim<R>(world: &World, reads_buffs: bool, f: impl FnOnce(&StableSim<'_>) -> R) -> R {
+        let mut vt: SimVtableV1 = unsafe { zeroed() };
+        vt.size = size_of::<SimVtableV1>();
+        vt.entity_is_valid = Some(valid);
+        vt.entity_buff_count = Some(count);
+        vt.entity_name = Some(name);
+        if reads_buffs {
+            vt.entity_buff_at = Some(buff);
+        }
+        let mut ctx =
+            SimCtxV1 { size: size_of::<SimCtxV1>(), sim: &vt, frame: std::ptr::null(), state: world as *const World as *mut c_void };
+        let sim = unsafe { StableSim::from_raw(&mut ctx) }.expect("a simulation context");
+        f(&sim)
+    }
+
+    /// 合集提速第 7 轮：find_buff / any_buff / each_buff 和原来 `(0..buff_count()).filter_map(buff_at)` 的写法给出一样的
+    /// 结果，读到同一个 buff 就停。
+    #[test]
+    fn the_borrowing_buff_walks_match_the_old_chains() {
+        let names = ["a", "mark", "b", "mark", "c"];
+        let world = World { buffs: names.iter().map(|n| BuffV1::named(n)).collect(), ..World::default() };
+        with_sim(&world, true, |sim| {
+            let e = sim.get_entity(3).expect("unit 3");
+            let old: Vec<String> = (0..e.buff_count()).filter_map(|i| e.buff_at(i)).map(|b| b.name().to_string()).collect();
+            let mut seen = Vec::new();
+            e.each_buff(|b| seen.push(b.name().to_string()));
+            assert_eq!(seen, old);
+            assert_eq!(seen, names);
+            for want in ["a", "mark", "c", "none"] {
+                let r0 = world.reads.get();
+                let was = (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == want);
+                let r1 = world.reads.get();
+                assert_eq!(e.any_buff(|b| b.name() == want), was);
+                assert_eq!(world.reads.get() - r1, r1 - r0, "it stops at the same buff: {want}");
+                let at = (0..e.buff_count()).filter_map(|i| e.buff_at(i)).position(|b| b.name() == want);
+                let mut k = 0;
+                let found = e.find_buff(|b| {
+                    k += 1;
+                    (b.name() == want).then_some(k - 1)
+                });
+                assert_eq!(found, at);
+            }
+            assert!(sim.get_entity(4).is_none());
+        });
+        // 没有读 buff 接口的老版本游戏：当作身上没有 buff
+        with_sim(&world, false, |sim| {
+            let e = sim.get_entity(3).expect("unit 3");
+            assert!(!e.any_buff(|_| true));
+            assert!(e.find_buff(|_| Some(1)).is_none());
+            assert!(!(0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|_| true));
+        });
+    }
+
+    /// 合集提速第 7 轮：name() 先拿一小块缓冲区去要，给出的和官方原来「先问长度再要一遍」的一样；短名字只问游戏一次。
+    #[test]
+    fn a_name_is_read_in_one_ask_and_is_the_same_name() {
+        let long = "长".repeat(40);
+        let names: Vec<Vec<u8>> = vec![
+            b"".to_vec(),
+            b"league_karthus".to_vec(),
+            "卡尔萨斯".as_bytes().to_vec(),
+            vec![b'x'; 63],
+            vec![b'x'; 64],
+            vec![b'x'; 65],
+            long.as_bytes().to_vec(),
+            // 不是 UTF-8：两种读法都说没有名字
+            vec![0xff, 0xfe, b'a'],
+            vec![0xff; 100],
+        ];
+        for wants_room in [false, true] {
+            for n in &names {
+                let world = World { name: n.clone(), wants_room, ..World::default() };
+                with_sim(&world, true, |sim| {
+                    let e = sim.get_entity(3).expect("unit 3");
+                    let was = name_in_two_steps(&e);
+                    assert_eq!(was, String::from_utf8(n.clone()).ok());
+                    let asked = world.name_asks.get();
+                    assert_eq!(e.name(), was, "{} bytes, wants room {wants_room}", n.len());
+                    let asks = world.name_asks.get() - asked;
+                    assert_eq!(asks, if n.len() <= 64 { 1 } else { 3 }, "{} bytes", n.len());
+                });
+            }
+        }
+        // 没有这个单位：两种读法都是 None
+        let world = World { name: b"x".to_vec(), ..World::default() };
+        with_sim(&world, true, |sim| {
+            let e = sim.get_entity(3).expect("unit 3");
+            let gone = StableEntity { sim: e.sim, handle: EntityHandleV1::from_id(4) };
+            assert_eq!(gone.name(), None);
+            assert_eq!(name_in_two_steps(&gone), None);
+        });
     }
 }

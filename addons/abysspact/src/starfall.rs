@@ -280,7 +280,7 @@ impl StarfallPassive {
         let center = (0..sim.entity_count())
             .filter_map(|i| sim.entity_at(i))
             .filter(|e| e.team() != team)
-            .find(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == R_CENTER))
+            .find(|e| e.any_buff(|b| b.name() == R_CENTER))
             .map(|e| (e.id(), e.pos()));
         let Some((cid, center)) = center else { return };
         sim.entity_remove_buff(cid, R_CENTER);

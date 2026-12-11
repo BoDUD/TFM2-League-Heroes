@@ -415,7 +415,7 @@ pub fn parse_follow(name: &str) -> Option<(usize, (f64, f64), f64)> {
 
 fn follow_of(sim: &StableSim<'_>, lee: usize) -> Option<(usize, (f64, f64), f64)> {
     let me = sim.get_entity(lee)?;
-    (0..me.buff_count()).filter_map(|i| me.buff_at(i)).find_map(|b| parse_follow(b.name()))
+    me.find_buff(|b| parse_follow(b.name()))
 }
 
 fn nearest(p: (f64, f64), foes: &[(f64, f64)]) -> f64 {
@@ -731,9 +731,7 @@ fn kick_check(sim: &mut StableSim<'_>, lee: usize, input: InputTargetV1) {
     let (x, y) = me.pos();
     let here = (x as f64, y as f64);
     let toward = (input.x as f64, input.y as f64);
-    let target_id = (0..me.buff_count())
-        .filter_map(|i| me.buff_at(i))
-        .find_map(|b| b.name().strip_prefix(TARGET).and_then(|id| id.parse::<usize>().ok()));
+    let target_id = me.find_buff(|b| b.name().strip_prefix(TARGET).and_then(|id| id.parse::<usize>().ok()));
     let Some(t) = target_id.and_then(|id| sim.get_entity(id)) else { return };
     let (tx, ty) = t.pos();
     let target = (tx as f64, ty as f64);

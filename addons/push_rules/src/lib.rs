@@ -87,7 +87,7 @@ pub fn mark_dashing(sim: &mut StableSim<'_>, id: usize) {
 
 /// 挂着冲刺的标记（我们代码在挪他）。
 pub fn dashing_marked(u: &StableEntity<'_, '_>) -> bool {
-    (0..u.buff_count()).filter_map(|i| u.buff_at(i)).any(|b| b.name() == DASHING)
+    u.any_buff(|b| b.name() == DASHING)
 }
 
 /// 打断冲刺的控制。英雄联盟里眩晕、击飞、嘲讽、恐惧、魅惑会打断冲刺，定身不会（冲刺照走完）；被别人击退、拉扯
@@ -118,7 +118,7 @@ pub fn mark_force_dash(sim: &mut StableSim<'_>, id: usize, speed: u64, ticks: us
 
 /// 他身上强制位移冲刺的标记里的速度（没有：None）。
 pub fn force_dash_speed(u: &StableEntity<'_, '_>) -> Option<u64> {
-    (0..u.buff_count()).filter_map(|i| u.buff_at(i)).find_map(|b| b.name().strip_prefix(FORCE_DASH).and_then(|v| v.parse().ok()))
+    u.find_buff(|b| b.name().strip_prefix(FORCE_DASH).and_then(|v| v.parse().ok()))
 }
 
 /// 停下 `id` 自己那一下强制位移冲刺（速度 `speed`）。游戏只能一次清掉身上全部的控制：清完把别的（眩晕、别人的击退、

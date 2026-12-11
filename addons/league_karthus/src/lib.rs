@@ -57,6 +57,7 @@
 //!
 //! 日志：`%APPDATA%\TeamSamoyed\TeamfightManager2\data\league_karthus.log`，每次启动游戏重写。
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fs::OpenOptions;
 use std::io::Write;
@@ -314,9 +315,27 @@ pub fn parse_tag(buff: &str) -> Option<u64> {
     buff.strip_prefix(SIM_TAG).and_then(|v| v.parse().ok())
 }
 
+/// `name` 是不是编号 `no` 的 buff 名，[`sim_tag`] 写出来的那样（「+7」「007」[`parse_tag`] 也认成 7，名字却不是同一个）。
+fn is_sim_tag(name: &str, no: u64) -> bool {
+    let mut digits = [0u8; 20];
+    let mut from = digits.len();
+    let mut left = no;
+    loop {
+        from -= 1;
+        digits[from] = b'0' + (left % 10) as u8;
+        left /= 10;
+        if left == 0 {
+            break;
+        }
+    }
+    name.strip_prefix(SIM_TAG).is_some_and(|d| d.as_bytes() == &digits[from..])
+}
+
 /// The simulation number on unit `id` - his living body, or his corpse in the SDK (the game clears a corpse's buffs) (0: none).
+/// 比赛钩子改从 [`Seen`] 拿（提速第 7 轮），这个照字面读的留给测试对答案。
+#[cfg(test)]
 fn tag_of(sim: &StableSim<'_>, id: usize) -> u64 {
-    sim.get_entity(id).map_or(0, |e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).find_map(|b| parse_tag(b.name())).unwrap_or(0))
+    sim.get_entity(id).map_or(0, |e| e.find_buff(|b| parse_tag(b.name())).unwrap_or(0))
 }
 
 /// Unit `id` carries the buff `name` - the exact name (a nexus also carries league_eggs' `league_eggs_sim:<n>`).
@@ -383,12 +402,85 @@ pub const CUTS_MOST: usize = 256;
 /// A note `c` is this simulation's: a building it names carries the note's number, the exact tag (0.5.6; another simulation's
 /// building with the same entity id carries its own number, or none) - or, in the SDK, where a corpse keeps its buffs, the body
 /// it is about does (0.5.5 went by that alone, and in the game never owned a note: the corpse's buffs are cleared at death).
+/// 比赛钩子用 [`Seen::owns`] 算同一个答案（提速第 7 轮），这个照字面读的留给测试对答案。
+#[cfg(test)]
 fn owns(sim: &StableSim<'_>, c: &Cut) -> bool {
     if c.sim == 0 {
         return false;
     }
     let tag = sim_tag(c.sim);
     c.anchors.iter().any(|&a| carries(sim, a, &tag)) || tag_of(sim, c.body) == c.sim
+}
+
+/// 一次 [`cut_respawns`] 里从各个单位身上读到的编号，每个单位的 buff 只读一遍（提速第 7 轮，2026-12-11）。
+///
+/// 打完的比赛留下的记录没人删，它们指的都是那两座水晶；原来每条记录每 tick 都把水晶的 buff 从头读一遍，还是拿着
+/// [`CUTS`] 的锁读的：2026-12-11 的过日采样里这一处占全部 CPU 的 4.7%，别的线程等这把锁又是 1.2%，开得越久记录越多越慢。
+#[derive(Default)]
+struct Seen {
+    /// 读过的单位，和它身上第一个本包编号（`tag_of` 的答案，没有是 0）
+    units: Vec<(usize, u64)>,
+    /// （单位，它挂着的编号）：只记名字和 [`sim_tag`] 写的一模一样的（`carries` 比的是整个名字）
+    hung: Vec<(usize, u64)>,
+}
+
+impl Seen {
+    fn clear(&mut self) {
+        self.units.clear();
+        self.hung.clear();
+    }
+
+    /// 读单位 `id` 身上本包的编号；这一次里读过就不再读。
+    fn read(&mut self, sim: &StableSim<'_>, id: usize) {
+        if self.units.iter().any(|&(u, _)| u == id) {
+            return;
+        }
+        let mut first = None;
+        if let Some(e) = sim.get_entity(id) {
+            for b in (0..e.buff_count()).filter_map(|i| e.buff_at(i)) {
+                let name = b.name();
+                if let Some(no) = parse_tag(name) {
+                    first.get_or_insert(no);
+                    if is_sim_tag(name, no) {
+                        self.hung.push((id, no));
+                    }
+                }
+            }
+        }
+        self.units.push((id, first.unwrap_or(0)));
+    }
+
+    /// 编号 `no` 的记录（建筑 `anchors`、尸体 `body`）是不是这份模拟的：和 `owns` 一个答案，先看建筑，都没挂才读尸体。
+    fn owns_of(&mut self, sim: &StableSim<'_>, no: u64, anchors: &[usize], body: usize) -> bool {
+        if no == 0 {
+            return false;
+        }
+        for &a in anchors {
+            self.read(sim, a);
+        }
+        if anchors.iter().any(|&a| self.hung.contains(&(a, no))) {
+            return true;
+        }
+        self.read(sim, body);
+        self.units.contains(&(body, no))
+    }
+
+    fn owns(&mut self, sim: &StableSim<'_>, c: &Cut) -> bool {
+        self.owns_of(sim, c.sim, &c.anchors, c.body)
+    }
+}
+
+/// [`cut_respawns`] 每 tick 用的几张表，每条线程留一份（省得每 tick 重新要内存）。
+#[derive(Default)]
+struct Scratch {
+    seen: Seen,
+    /// 这一 tick 要认是谁的那些记录：编号、尸体、它的建筑在 `spots` 里从哪到哪
+    asks: Vec<(u64, usize, usize, usize)>,
+    spots: Vec<usize>,
+}
+
+thread_local! {
+    static SCRATCH: RefCell<Scratch> = RefCell::new(Scratch::default());
 }
 
 /// The note of `sim`'s Karthus of `player` goes into `cuts` (the one of his last death, if still there, gives way); past
@@ -445,6 +537,12 @@ pub enum Step {
     Cut { want: u64, left: u64 },
 }
 
+/// [`step`] 在 `now` 这一 tick 会不会问记录 `c` 是谁的（`dead`：这份模拟里那个玩家现在阵亡着）。不问的记录它什么都不做，
+/// 问了不是这份模拟的也什么都不做：[`cut_respawns`] 先用这个挑出要认的记录（提速第 7 轮）。
+fn asks_whose(c: &Cut, now: usize, dead: &dyn Fn() -> bool) -> bool {
+    now >= c.at && (!note_open(c.at, c.back, now) || dead())
+}
+
 /// What a match tick at `now` does with note `c`: `mine` says whether it is this simulation's (asked only when it matters: it
 /// reads the buildings), `dead_left` the player's respawn ticks left when he is dead in this simulation (None: alive, no such
 /// player). The first tick this simulation sees him dead sets the note's `back`.
@@ -469,22 +567,55 @@ fn step(c: &mut Cut, now: usize, mine: &dyn Fn(&Cut) -> bool, dead_left: &dyn Fn
     cut_to(back, now, left).map_or(Step::Skip, |want| Step::Cut { want, left })
 }
 
-/// 扣这份模拟里到了的复活时间。每局每 tick 都叫：没有记录时一读就走。只碰这份模拟自己的记录（[`owns`]：建筑上的编号，
-/// 0.5.6），关了的（`note_open`，按这份模拟的 tick）就删。
+/// 扣这份模拟里到了的复活时间。每局每 tick 都叫：没有记录时一读就走。只碰这份模拟自己的记录（[`Seen::owns`]：建筑上的
+/// 编号，0.5.6），关了的（`note_open`，按这份模拟的 tick）就删。
+///
+/// 提速第 7 轮（2026-12-11）分三步，做的事和原来一条条现读一样：拿着锁把这一 tick 要认的记录抄下来（不读 buff）；放开锁读它们提到的建筑和
+/// 尸体，每个单位一遍；有这份模拟的记录才再拿锁照旧过一遍，是谁的从刚读的里面查。一条都不是这份模拟的就到此为止
+/// （`step` 对不问的、问了不是自己的记录什么都不做）。
 fn cut_respawns(sim: &StableSim<'_>) {
     if CUTS_N.load(Ordering::Relaxed) == 0 {
         return;
     }
     let now = sim.tick();
+    let dead_left = |player: usize| sim.get_player(player).filter(|p| !p.is_alive()).map(|p| p.respawn_time() as u64);
     let mut lines = Vec::new();
-    {
+    SCRATCH.with(|scratch| {
+        // 借不到只可能是这个函数自己重入了（游戏的读函数不回头调 mod）：那就用一份新的
+        let mut spare = Scratch::default();
+        let mut held = scratch.try_borrow_mut();
+        let Scratch { seen, asks, spots } = match held.as_mut() {
+            Ok(h) => &mut **h,
+            Err(_) => &mut spare,
+        };
+        seen.clear();
+        asks.clear();
+        spots.clear();
+        {
+            let cuts = CUTS.lock().unwrap_or_else(|e| e.into_inner());
+            for c in cuts.iter() {
+                // the player first (one call): the number on the buildings is read only when he is dead here or the note is done
+                if c.sim != 0 && asks_whose(c, now, &|| dead_left(c.player).is_some()) {
+                    let from = spots.len();
+                    spots.extend_from_slice(&c.anchors);
+                    asks.push((c.sim, c.body, from, spots.len()));
+                }
+            }
+        }
+        let mut mine = false;
+        for &(no, body, from, to) in asks.iter() {
+            mine |= seen.owns_of(sim, no, &spots[from..to], body);
+        }
+        if !mine {
+            return;
+        }
+        // 两次拿锁之间别的线程新记的记录，提到的单位这里可能还没读：`Seen::owns` 现读
+        let seen = RefCell::new(seen);
         let mut cuts = CUTS.lock().unwrap_or_else(|e| e.into_inner());
         let mut i = 0;
         while i < cuts.len() {
             let player = cuts[i].player;
-            // the player first (one call): the number on the buildings is read only when he is dead here or the note is done
-            let dead_left = || sim.get_player(player).filter(|p| !p.is_alive()).map(|p| p.respawn_time() as u64);
-            match step(&mut cuts[i], now, &|c| owns(sim, c), &dead_left) {
+            match step(&mut cuts[i], now, &|c| seen.borrow_mut().owns(sim, c), &|| dead_left(player)) {
                 Step::Skip => i += 1,
                 Step::Drop => {
                     // its death is over (cut, and he is back by `back`) or he was never seen dead in time: a later death of
@@ -511,7 +642,7 @@ fn cut_respawns(sim: &StableSim<'_>) {
             }
         }
         CUTS_N.store(cuts.len(), Ordering::Relaxed);
-    }
+    });
     for l in lines {
         if let Some(k) = counted("respawn") {
             wlog(format!("{l} #{k}"));
@@ -1345,11 +1476,11 @@ fn busy(e: &StableEntity<'_, '_>) -> bool {
 /// 已经死了的人：灵体（`p_spirit`），0.5.1 起也算倒下前的 `p_fall`。谁都不选他，他自己也不下命令。
 fn spirit_on(e: &StableEntity<'_, '_>) -> bool {
     let (spirit, fall) = (sn("p_spirit"), sn("p_fall"));
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == spirit || b.name() == fall)
+    e.any_buff(|b| b.name() == spirit || b.name() == fall)
 }
 
 fn has_buff(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name)
+    e.any_buff(|b| b.name() == name)
 }
 
 /// 这一格现在能按：解锁了，冷却好了（引擎的「输入合法」不看冷却，league_pyke 的教训）。
@@ -1367,9 +1498,7 @@ fn at(e: &StableEntity<'_, '_>) -> (f64, f64) {
 
 /// 灵体倒下的地方（0.5.7：身体等在泉水里，倒下的地方挂在他身上，[`SPOT_TAG`]）；没挂就是身体站的地方。
 fn spot_of(e: &StableEntity<'_, '_>) -> (f64, f64) {
-    (0..e.buff_count())
-        .filter_map(|i| e.buff_at(i))
-        .find_map(|b| parse_spot(b.name()))
+    e.find_buff(|b| parse_spot(b.name()))
         .map_or_else(|| at(e), |p| (p.0 as f64, p.1 as f64))
 }
 
@@ -1897,6 +2026,11 @@ mod tests {
 
     type World = std::collections::BTreeMap<usize, Unit>;
 
+    thread_local! {
+        /// 这条线程上假的游戏一共给出过几个 buff
+        static READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
     fn unit(kind: EntityKindV1, names: &[&str]) -> Unit {
         Unit { kind, alive: true, buffs: names.iter().map(|n| BuffV1::named(n)).collect(), deaf: false }
     }
@@ -1931,6 +2065,7 @@ mod tests {
         }
         unsafe extern "C" fn buff(s: *const c_void, h: EntityHandleV1, i: usize, out: *mut BuffV1) -> bool {
             let Some(b) = one(s, h).and_then(|u| u.buffs.get(i).copied()) else { return false };
+            READS.with(|r| r.set(r.get() + 1));
             *out = b;
             true
         }
@@ -1987,6 +2122,121 @@ mod tests {
         assert!(with_sim(&mut other, |s| !owns(s, &note(7, 1))), "another add-on's number");
         assert_eq!(parse_tag(&sim_tag(u64::MAX)), Some(u64::MAX));
         assert!(sim_tag(u64::MAX).len() <= BUFF_NAME_CAP);
+    }
+
+    /// 提速第 7 轮：比赛钩子从 `Seen` 拿答案——和照字面读的 `owns` 处处一样（写法不规整的名字也一样），每个单位的 buff 只读一遍。
+    #[test]
+    fn seen_owns_what_the_plain_reading_owns() {
+        let (t7, t8) = (sim_tag(7), sim_tag(8));
+        let fall = sn("p_fall");
+        let worlds = [
+            World::from([(1, unit(EntityKindV1::Nexus, &[t7.as_str()])), (5, unit(EntityKindV1::Champion, &[]))]),
+            World::from([
+                (1, unit(EntityKindV1::Nexus, &["league_eggs_sim:7", t8.as_str()])),
+                (2, unit(EntityKindV1::Nexus, &[t7.as_str(), t8.as_str()])),
+            ]),
+            // 认得成 7、名字却不是 sim_tag(7) 的：建筑上不算；尸体上只看认出来的第一个数（这里是 8）
+            World::from([
+                (1, unit(EntityKindV1::Nexus, &["league_karthus_sim:+7", "league_karthus_sim:007"])),
+                (5, unit(EntityKindV1::Champion, &[fall.as_str(), "league_karthus_sim:08", t7.as_str()])),
+            ]),
+            World::from([(5, unit(EntityKindV1::Champion, &["league_karthus_sim:0", t7.as_str()]))]),
+            World::from([(5, unit(EntityKindV1::Champion, &["league_mordekaiser_sim:7"]))]),
+            World::new(),
+        ];
+        let mut notes = Vec::new();
+        for no in [0, 7, 8, 9] {
+            for anchors in [vec![], vec![1], vec![1, 2], vec![2, 9], vec![5]] {
+                for body in [5, 1, 9] {
+                    notes.push(Cut { anchors: anchors.clone(), body, ..note(no, 1) });
+                }
+            }
+        }
+        let mut owned = 0;
+        for mut world in worlds {
+            with_sim(&mut world, |s| {
+                // 一张表认到底（一个 tick 里就是这么用的）
+                let mut seen = Seen::default();
+                for c in &notes {
+                    assert_eq!(seen.owns(s, c), owns(s, c), "note {} on {:?}, body {}", c.sim, c.anchors, c.body);
+                    owned += owns(s, c) as usize;
+                }
+                let before = READS.with(|r| r.get());
+                for c in &notes {
+                    seen.owns(s, c);
+                }
+                assert_eq!(READS.with(|r| r.get()), before, "every unit's buffs were read once already");
+            });
+        }
+        assert!(owned > 20, "the worlds do own notes: {owned}");
+        assert!(is_sim_tag(&sim_tag(0), 0) && is_sim_tag(&sim_tag(10), 10) && is_sim_tag(&sim_tag(u64::MAX), u64::MAX));
+        assert!(!is_sim_tag("league_karthus_sim:+7", 7) && !is_sim_tag("league_karthus_sim:07", 7));
+        assert!(!is_sim_tag(&sim_tag(7), 70) && !is_sim_tag(&sim_tag(70), 7) && !is_sim_tag("league_karthus_sim:", 0));
+        assert!(!is_sim_tag("league_eggs_sim:7", 7));
+    }
+
+    /// 提速第 7 轮：`asks_whose` 说的就是 `step` 会不会问「是谁的」；不问、或者问了不是自己的，`step` 不碰那条记录。
+    #[test]
+    fn step_asks_whose_exactly_when_asks_whose_says_so() {
+        let mut asked_some = 0;
+        for at in [0usize, 100] {
+            for back in [None, Some(150usize), Some(400)] {
+                for now in [0usize, 99, 100, 101, 149, 150, 100 + CUT_WAIT, 101 + CUT_WAIT, 399, 400, 5_000] {
+                    for left in [None, Some(0u64), Some(900)] {
+                        let mut c = Cut { back, ..note(7, at) };
+                        let asked = std::cell::Cell::new(false);
+                        let got = step(
+                            &mut c,
+                            now,
+                            &|_| {
+                                asked.set(true);
+                                false
+                            },
+                            &|| left,
+                        );
+                        let says = asks_whose(&Cut { back, ..note(7, at) }, now, &|| left.is_some());
+                        assert_eq!(asked.get(), says, "at {at}, back {back:?}, now {now}, left {left:?}");
+                        assert_eq!((got, c.back), (Step::Skip, back), "another simulation's note is left alone");
+                        asked_some += says as usize;
+                    }
+                }
+            }
+        }
+        assert!(asked_some > 50);
+    }
+
+    /// 提速第 7 轮：整个 `cut_respawns` 走一遍。别的模拟留下的 40 条记录原样留着，这份模拟关了的那条删掉；水晶和尸体的 buff
+    /// 一共只读一遍（原来每条记录读一遍）。
+    #[test]
+    fn a_match_tick_reads_each_unit_once() {
+        let (mine, other) = (9_000_001u64, 9_000_002u64);
+        let tag = sim_tag(mine);
+        let mut world = World::from([
+            (1, unit(EntityKindV1::Nexus, &["league_eggs_sim:1", tag.as_str()])),
+            (2, unit(EntityKindV1::Nexus, &["league_eggs_sim:1"])),
+            (5, unit(EntityKindV1::Champion, &["some_rune"])),
+        ]);
+        // 关了的记录（`back` 已过）、日志说过了：`step` 只问是谁的，是自己的就删
+        let done = |sim: u64, player: usize| Cut { anchors: vec![1, 2], player, back: Some(0), told: true, ..note(sim, 0) };
+        {
+            let mut cuts = CUTS.lock().unwrap_or_else(|e| e.into_inner());
+            for p in 0..40 {
+                add_cut(&mut cuts, done(other, 100 + p));
+            }
+            add_cut(&mut cuts, done(mine, 100));
+            CUTS_N.store(cuts.len(), Ordering::Relaxed);
+        }
+        let before = READS.with(|r| r.get());
+        with_sim(&mut world, |s| cut_respawns(s));
+        assert_eq!(READS.with(|r| r.get()) - before, 4, "2 buffs on nexus #1, 1 on #2, 1 on the corpse: once each");
+        // 没有这份模拟的记录了：下一 tick 抄完、读完就走，不再拿第二次锁
+        with_sim(&mut world, |s| cut_respawns(s));
+        assert_eq!(READS.with(|r| r.get()) - before, 8);
+        let mut cuts = CUTS.lock().unwrap_or_else(|e| e.into_inner());
+        assert!(!cuts.iter().any(|c| c.sim == mine), "its own done note went");
+        assert_eq!(cuts.iter().filter(|c| c.sim == other).count(), 40, "another simulation's notes stay");
+        cuts.retain(|c| c.sim != other);
+        CUTS_N.store(cuts.len(), Ordering::Relaxed);
     }
 
     /// 0.5.6: the number goes on the living nexuses - on the living towers only when no nexus takes it - once each, and on

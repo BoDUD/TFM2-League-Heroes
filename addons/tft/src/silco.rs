@@ -313,7 +313,7 @@ pub fn in_circle(at: (u64, u64), r: u64, unit_at: (u64, u64), unit_r: u64) -> bo
 // ===================== 模拟里的小工具 =====================
 
 fn has(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| b.name() == name))
 }
 
 fn ap_of(sim: &StableSim<'_>, me: usize) -> usize {

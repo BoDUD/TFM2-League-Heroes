@@ -163,7 +163,7 @@ fn champion(sim: &StableSim<'_>, id: usize) -> bool {
 }
 
 fn has(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
-    sim.get_entity(id).is_some_and(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name))
+    sim.get_entity(id).is_some_and(|e| e.any_buff(|b| b.name() == name))
 }
 
 // ===================== R 的传染 =====================
@@ -224,7 +224,7 @@ fn chain(sim: &mut StableSim<'_>, caster: usize, from: usize) -> usize {
                 id: e.id(),
                 at: (ex as f64, ey as f64),
                 body: if body > 0 { body as f64 } else { BODY },
-                infected: (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == INF),
+                infected: e.any_buff(|b| b.name() == INF),
             }
         })
         .collect();

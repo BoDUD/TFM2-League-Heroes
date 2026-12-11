@@ -285,7 +285,7 @@ impl Voice {
 // ===================== 游戏里 =====================
 
 fn has_buff(e: &StableEntity<'_, '_>, name: &str) -> bool {
-    (0..e.buff_count()).filter_map(|i| e.buff_at(i)).any(|b| b.name() == name)
+    e.any_buff(|b| b.name() == name)
 }
 
 #[derive(Clone, Default)]
