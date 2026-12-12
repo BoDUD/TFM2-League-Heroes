@@ -13,11 +13,15 @@
 //! src/ui.rs（league.dll 0.7.140 起）：BP 格子、图鉴 / 头像、选人位、选中特写、记分板头像改画每个英雄自己的小图集（打包时
 //! 生成，只有界面画的帧）——一屏画全部英雄的界面不再把整张战斗图集塞进游戏 256 MiB 的图片缓存（「BP界面非常的卡」）。
 //!
+//! src/icon.rs（2026-12-12）：别的模组用 SDK 的 `set_champion_icon` 按大于 2 倍截我们英雄的头像时（Rin 大地图的战前配置
+//! 面板传 4 倍，露出来的是胸口），改按游戏自己的 2 倍截——脸的偏移是按 2 倍量的。主换界面表里那一格，一个进程一次。
+//!
 //! 日志：引擎写进调它的 DLL 给的回调（league.dll 的 league.log、tft.dll 的 tft.log）；挂钩、取表、缩放的行都在主的日志里，
 //! 客只写一行交给了谁、交了几个英雄。
 
 pub mod build;
 pub mod hd;
+mod icon;
 pub mod share;
 #[cfg(windows)]
 mod lookup;
@@ -115,6 +119,8 @@ fn install() -> Result<(), String> {
         return Err("the resource lookups could not be hooked (not the game's own code there any more)".into());
     }
     view::install_once(b);
+    // 别的模组借 SDK 截我们英雄的头像：大于 2 倍的改按 2 倍截（src/icon.rs）
+    icon::install_once(b);
     Ok(())
 }
 

@@ -862,6 +862,47 @@ pub fn display_in(img: &Image) -> Result<(usize, usize), String> {
     Ok((f, s))
 }
 
+/// SDK 界面表（`UiVtableV1`）里 `set_champion_icon` 那一格在表里的偏移（ABI 定的，0xb0）。
+pub const ICON_SLOT: usize = std::mem::offset_of!(mod_api_stable::UiVtableV1, set_champion_icon);
+
+/// 游戏给模组的界面表（SDK 的 `UiVtableV1`）里 `set_champion_icon` 那一格：(槽的 rva, 游戏那个函数的 rva)。
+///
+/// 表是 .rdata 里一块：头 8 字节是表的大小（0.8.0 是 0xb8，ABI 往后加格子会变大），后面每格一个函数指针（都在 .text 里，
+/// 空着的格子是 0）。0.8.0 里这个形状的表有两张（0x4b4f380 是界面表，0x4b540b8 是别的），所以再看那一格指的函数：游戏的
+/// 这个函数按英雄名字自己取 idle 动画表和图，直接 call 了 `anim`、`sheet` 两个查找（hd_engine 挂钩的那两个，rva）。
+/// 那一格已经被别的 DLL 换掉时（指向 .text 外面）这张表认不出来，就是找不到。
+pub fn champion_icon_in(img: &Image, anim: usize, sheet: usize) -> Result<(usize, usize), String> {
+    let text = img.base + img.text_rva as u64..img.base + (img.text_rva + img.text.len()) as u64;
+    let qword = |b: &[u8]| u64::from_le_bytes(b.try_into().unwrap());
+    let mut found = Vec::new();
+    for (k, c) in img.rdata.chunks_exact(8).enumerate() {
+        let size = qword(c) as usize;
+        if !(ICON_SLOT + 8..=0x400).contains(&size) || size % 8 != 0 {
+            continue;
+        }
+        let Some(table) = img.rdata.get(8 * k..8 * k + size) else { continue };
+        let slots: Vec<u64> = table[8..].chunks_exact(8).map(qword).collect();
+        if !slots.iter().all(|p| *p == 0 || text.contains(p)) {
+            continue;
+        }
+        let f = slots[(ICON_SLOT - 8) / 8];
+        if f == 0 {
+            continue;
+        }
+        let f = (f - img.base) as usize;
+        let Some((start, end)) = img.func_of(f).filter(|r| r.0 == f) else { continue };
+        let calls = img.calls_in(start, end);
+        if calls.contains(&anim) && calls.contains(&sheet) {
+            found.push((img.rdata_rva + 8 * k + ICON_SLOT, f));
+        }
+    }
+    match found[..] {
+        [hit] => Ok(hit),
+        [] => Err("the SDK's set_champion_icon: no UI table whose icon slot calls both lookups".into()),
+        _ => Err(format!("the SDK's set_champion_icon: {} UI tables ({:#x?})", found.len(), found)),
+    }
+}
+
 /// 进程环境变量：`<exe 映像大小>:<函数 rva>:<槽 rva>`，第一个找到的 DLL 写，别的 DLL 读（槽一被换就搜不到原指针了）。
 pub const ENV: &str = "LEAGUE_DISPLAY_PLACES";
 
@@ -948,6 +989,43 @@ mod tests {
         w[21] = 0x15; // not a pair
         assert_eq!(command_tags(&w), None);
         assert_eq!(command_tags(&[0x90; 30]), None);
+    }
+
+    #[test]
+    fn the_icon_slot_is_the_one_whose_function_calls_both_lookups() {
+        assert_eq!(ICON_SLOT, 0xb0);
+        // .text：0x1000 起 4 个函数，每个 0x40 字节；0x1000 是 anim、0x1040 是 sheet，0x1080 调两个，0x10c0 只调 anim
+        let (base, text_rva, rdata_rva) = (0x1_4000_0000u64, 0x1000usize, 0x9000usize);
+        let mut text = vec![0xccu8; 0x100];
+        let call = |text: &mut Vec<u8>, at: usize, to: usize| {
+            text[at - text_rva] = 0xe8;
+            let rel = (to as i64 - (at as i64 + 5)) as i32;
+            text[at - text_rva + 1..at - text_rva + 5].copy_from_slice(&rel.to_le_bytes());
+        };
+        call(&mut text, 0x1090, 0x1000);
+        call(&mut text, 0x10a0, 0x1040);
+        call(&mut text, 0x10d0, 0x1000);
+        // .rdata：两张 0xb8 的表，第一张的图标格指 0x10c0（只调 anim），第二张指 0x1080；再一张大小对但格子不在 .text
+        let table = |icon: usize| {
+            let mut t = 0xb8u64.to_le_bytes().to_vec();
+            for k in 0..22 {
+                let f = if k == (ICON_SLOT - 8) / 8 { icon } else { 0x1000 + 0x40 * (k % 4) };
+                t.extend_from_slice(&(base + f as u64).to_le_bytes());
+            }
+            t
+        };
+        let mut rdata = vec![0u8; 0x10];
+        rdata.extend(table(0x10c0));
+        rdata.extend(table(0x1080));
+        let mut bad = table(0x1080);
+        bad[16..24].copy_from_slice(&0x7ff0_0000_0000u64.to_le_bytes());
+        rdata.extend(bad);
+        let funcs = vec![(0x1000, 0x1040), (0x1040, 0x1080), (0x1080, 0x10c0), (0x10c0, 0x1100)];
+        let img = Image { base, text_rva, text: &text, rdata_rva, rdata: &rdata, funcs };
+        let second = rdata_rva + 0x10 + 0xb8;
+        assert_eq!(champion_icon_in(&img, 0x1000, 0x1040), Ok((second + ICON_SLOT, 0x1080)));
+        // 没有哪一格的函数两个查找都调：找不到
+        assert!(champion_icon_in(&img, 0x1000, 0x10c0).is_err());
     }
 }
 
