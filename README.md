@@ -38,6 +38,11 @@
 
 ## 最近的改动
 
+2026-12-12（小龙、赛恩的测试不再写进玩家 data 里的日志；看日志时用户：「Elemental Drakes & Baron 这个mod我没装啊」）：
+
+- 原因：小龙日志里「Elemental Drakes & Baron 开着」「纳什男爵 0:04 就出来了」那几行是 `league_dragons` 的测试写的（比赛编号 77；有个测试故意在假水晶上挂那个 mod 的 `sed_timer1:…`）。日志路径在第一次写的时候才定下来，测试里只有一部分先调 `log_to_temp()` 把路径指到临时文件夹，没调的先写，整批就进了 `%APPDATA%\TeamSamoyed\TeamfightManager2\data\league_dragons.log`（跑一次 `cargo test -p league_dragons` 写进去 500 多行）。`league_sion` 的测试也往 `data/league_sion.log` 后面追加两行假的 `FALL`。
+- 改法：两个包的 `log_path()` 在测试里一律返回临时文件夹（和 `league_aphelios` 一样的写法），`log_to_temp()` 删掉。只改测试，装着的 DLL 不变，不用重装。
+
 2026-12-12（别的模组借 SDK 截我们英雄的头像：Rin 大地图「战前配置」露出来的是胸口；用户：「我们的英雄现在和大地图战前配置这里不兼容 你看露出来的不是头部 而是身体 需要调整一下吧」，看了对照图：「我们做兼容吧」）：
 
 - 原因（0.8.0 的 EXE 和 Rin 的 DLL 读出来的）：战前配置的阵容头像是 SDK 的 `set_champion_icon`（界面表 +0xb0）截的，48 x 48、4 倍。游戏截头像：idle 第一帧，窗口 = 宽高 ÷ 倍数，窗口中心 = 帧中心 + 脸的偏移（champion_view 的 face）÷ 倍数。face 是按游戏自己用的 2 倍量的，4 倍时中心只挪了一半：原版英雄大头小人，还在脸上；我们的英雄四五头身，落到胸口。face 不能改，游戏自己的头像按 2 倍截。
