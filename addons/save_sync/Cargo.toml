@@ -1,0 +1,12 @@
+[package]
+name = "save_sync"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# 生涯存档里我们英雄的拷贝跟大地图 mod 的开关对齐（README.md）。league_addons.dll 链接它，游戏启动时在后台跑；
+# save_sync_cli 是同一套代码的命令行版，拿真存档核对、手动刷用。
+
+[[bin]]
+name = "save_sync_cli"
+path = "src/bin/save_sync_cli.rs"
