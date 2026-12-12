@@ -870,7 +870,8 @@ mod tests {
         let k3 = b"hd_idle".to_vec();
         let f1 = frames(&[[0.0, 0.0, 10.0, 20.0, 0.1]]);
         let f3 = frames(&[[30.0, 60.0, 30.0, 60.0, 0.1]]);
-        let hero = super::Hero { id: "league_test", ppu: 3.0, size: 1.0, tags: vec!["idle".into()], lo: false, ui: 1.5 };
+        let hero = super::Hero { id: "league_test", ppu: 3.0, size: 1.0, tags: vec!["idle".into()], lo: false, ui: 1.5,
+                                 idle: None };
         unsafe {
             let put = |b: usize, key: &Vec<u8>, fr: &Vec<u8>| {
                 let w = |o: usize, v: usize| std::ptr::write_unaligned((b + o) as *mut usize, v);
@@ -970,7 +971,8 @@ mod tests {
         let keys: Vec<Vec<u8>> = ["idle", "bp", "hd_idle", "hd_bp", "lo_idle", "lo_bp"].iter().map(|k| k.as_bytes().to_vec()).collect();
         let fr: Vec<Vec<u8>> = (0..6).map(|k| frames(&vec![[3.0 * k as f32, 0.0, 6.0, 6.0, 0.1]; 1 + k % 2])).collect();
         let mut mem = vec![0u8; 8 * super::BUCKET + 8 + 16];
-        let hero = super::Hero { id: "league_test", ppu: 2.0, size: 1.0, tags: vec!["idle".into(), "bp".into()], lo: true, ui: 1.5 };
+        let hero = super::Hero { id: "league_test", ppu: 2.0, size: 1.0, tags: vec!["idle".into(), "bp".into()], lo: true, ui: 1.5,
+                                 idle: None };
         unsafe {
             let ctrl = 8 * super::BUCKET;
             mem[ctrl..].fill(0x80);

@@ -1301,6 +1301,23 @@ mod tests {
     }
 
     #[test]
+    fn the_sdk_icon_slot_of_the_listed_build_is_found() {
+        // 0.8.0：界面表 0x4b4f380（大小 0xb8），+0xb0 那一格指 set_champion_icon 0x3c113a0；同形状的 0x4b540b8 不是
+        let path = std::env::var("TFM2_EXE")
+            .unwrap_or_else(|_| r"D:/steam/steamapps/common/Teamfight Manager2/TeamfightManager2.exe".into());
+        let Ok(data) = std::fs::read(&path) else { return };
+        let img = game_places::Image::from_file(&data).unwrap();
+        let Ok(b) = detect(|rva, n| img.read(rva, n).map(|x| x.to_vec())) else { return };
+        if b.name != BUILDS[0].name {
+            return; // 别的版本：没有记下来的地址可比
+        }
+        let t0 = std::time::Instant::now();
+        let found = game_places::champion_icon_in(&img, b.anim, b.sheet);
+        eprintln!("found in {:?}: {found:x?}", t0.elapsed());
+        assert_eq!(found, Ok((0x4b4f380 + game_places::ICON_SLOT, 0x3c113a0)));
+    }
+
+    #[test]
     fn each_ui_drawer_asks_for_its_sheet_between_its_anim_lookup_and_its_size_asks() {
         for b in BUILDS {
             assert_eq!(b.ui_sheet_ret.len(), b.ui_anim_ret.len(), "{}", b.name);
