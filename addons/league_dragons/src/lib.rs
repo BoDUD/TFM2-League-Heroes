@@ -73,6 +73,8 @@ pub mod words;
 pub mod skin;
 pub mod portrait;
 pub mod hd;
+// 小地图上两个坑的刷新倒计时：坑里的怪还活着就不画（Rin 的峡谷上第一只男爵活着时游戏在倒数 6:00）
+pub mod pit_timer;
 // 玩家可调的持续时间（settings.ini）
 pub mod settings;
 
@@ -2250,6 +2252,8 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     let _ = &module;
     // the display hook (one a DLL, shared with Neeko, Viego...): the bodies by element
     skin::install_once();
+    // 同一个显示钩子：小地图上坑里的怪活着时不画它的刷新倒计时（src/pit_timer.rs）
+    pit_timer::install_once();
     // the players' durations (settings.ini in this mod's folder), read once before any match
     wlog(settings::init(settings::dll_dir()));
     host.log(LogLevel::Info, "league_dragons loaded (League's drakes, soul, Elder Dragon and Baron).");
