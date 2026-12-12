@@ -121,6 +121,9 @@ def scan():
 
 
 def main():
+    # CI 的 Windows 机器输出是 cp1252，中文一打印就报错退出（2026-12-12 #887 的 CI 就挂在这）
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--scan", action="store_true")
