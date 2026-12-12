@@ -62,6 +62,8 @@ OUT = os.path.join(REPO, "league", "champion", "league_trundle.data_champion")
 ID = "league_trundle"
 FX = "asset/league/effects/league_trundle_fx"
 BIG = "asset/league/effects/league_trundle_big"
+# W 的两张图（tools/art/fx_trundle_w.py 代码画的）：domain 冻地那一下和之后 8 秒的冰面，aura 他身上的加速红烟
+W_FX = "asset/league/effects/league_trundle_w"
 
 # League's Trundle (16.21): 650 +110 hp, 68 AD +4, 37 armour +3.9, 32 mr +2.05, 350 move, 175 range, 0.67 attack speed.
 # Passive: a unit dying near him heals 2-7% of its max hp. Q: 20-100 + 15-35% AD, a 75% slow, he gains 20-40 AD and the
@@ -265,9 +267,12 @@ def build(p):
 
     # ------------------------------------------------------------------ passive: W Frozen Domain (on the controller)
     def w_cast():
-        # 冰面跟着他走，照隔壁 OPPI 的做法（用户 2026-11-20：「你W看隔壁OPPI怎么做的 我们做的明显不对」）：`w_on` 自己带
-        # 攻速、移速、回血，冰面是挂在 `w_on` 上的画面（w_aura），他走到哪跟到哪；冻地那一下只播一次小冰花（w_hop）。
-        # 以前附加包把冰面钉在冻住的地方、主包冻地时还另播一个不跟人的大冰圈（w_domain），他一走开地上就是两块冰。
+        # 加成跟着他走，照隔壁 OPPI 的做法（用户 2026-11-20：「你W看隔壁OPPI怎么做的 我们做的明显不对」）：`w_on` 自己带
+        # 攻速、移速、回血，他走到哪带到哪。以前附加包把冰面钉在冻住的地方、主包冻地时还另播一个不跟人的大冰圈
+        # （w_domain），他一走开地上就是两块冰。
+        # 画面照英雄联盟（用户 2026-12-13：「巨魔的W加速特效有点怪 能做成LOL那种感觉吗」）：以前 `w_on` 上挂的是一块不透明的
+        # 冰盘、垫在他脚下跟着滑。现在冻地那一下（w_hop）是一整块冰面，冲出去、留在冻住的地方 8 秒再化掉（只是画面，地上
+        # 只有这一块）；`w_on` 上挂的是英雄联盟那种红色加速烟，他走到哪跟到哪。
         dom = dict(attack_speed_mult=p["w_as"], move_speed_mult=p["w_ms"], hp_regen=p["w_regen"])
         return combine(*rm("w_go"), refresh("w_cd", p["w_cd"]), refresh("w_on", p["w_t"], **dom),
                        anim("w", p["w_dur"]), sfx("w"), voice("vo_w", p), on_me(view("w_hop")))
@@ -353,10 +358,10 @@ def build(p):
                                                    "z": z, "is_follow": follow}
     B_ = lambda name, anim_=FX, z=3, tag=None: {"type": "Animated", "name": n(name), "anim": anim_, "tag": tag or name,
                                                 "repeat": True, "z": z}
-    views_e = [E("a_hit"), E("p_heal"), E("q_hit"), E("w_hop", FX, -1, False),
+    views_e = [E("a_hit"), E("p_heal"), E("q_hit"), dict(E("w_hop", W_FX, -1, False), tag="domain"),
                E("e_pillar", BIG, 1, False), E("e_hit"), E("r_hit"), E("r_tick"), E("r_chain")]
-    # 冰面挂在 w_on 上、跟着他走（两版一样）
-    views_b = [B_("w_on", FX, -1, "w_aura"), B_("q_slow", FX, -1, "slow"), B_("e_slow", FX, -1, "slow"),
+    # 加速红烟挂在 w_on 上、跟着他走；冰面在冻地那一下（w_hop），留在原地（两版一样）
+    views_b = [B_("w_on", W_FX, -1, "aura"), B_("q_slow", FX, -1, "slow"), B_("e_slow", FX, -1, "slow"),
                B_("q_take" if native else "q_ad", FX, 3, "q_buff")]
     if native:
         views_b += [B_("q_lose", FX, 3, "q_sap"), B_("r_drain", FX, 3, "r_sap")]

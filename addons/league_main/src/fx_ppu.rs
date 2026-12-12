@@ -6,7 +6,7 @@
 //! effects, buffs and projectiles alike, so hd.rs lists them in EFFECTS, DRAWN_EFFECTS and full_effects() (dense
 //! only where the buff and projectile pictures are shrunk too: hd_engine Table::full_effects).
 
-/// (sheet, PPU, its .fanim) - 384 sheets
+/// (sheet, PPU, its .fanim) - 385 sheets
 pub const SHEETS: &[(&str, f32, &str)] = &[
     ("league_aatrox_big", 2.0, include_str!("../../../league/effects/league_aatrox_big#anim.fanim")),
     ("league_aatrox_fx", 2.0, include_str!("../../../league/effects/league_aatrox_fx#anim.fanim")),
@@ -319,6 +319,7 @@ pub const SHEETS: &[(&str, f32, &str)] = &[
     ("league_tristana_sym", 2.0, include_str!("../../../league/effects/league_tristana_sym#anim.fanim")),
     ("league_trundle_big", 2.0, include_str!("../../../league/effects/league_trundle_big#anim.fanim")),
     ("league_trundle_fx", 2.0, include_str!("../../../league/effects/league_trundle_fx#anim.fanim")),
+    ("league_trundle_w", 2.0, include_str!("../../../league/effects/league_trundle_w#anim.fanim")),
     ("league_tryndamere_big", 2.0, include_str!("../../../league/effects/league_tryndamere_big#anim.fanim")),
     ("league_tryndamere_fx", 2.0, include_str!("../../../league/effects/league_tryndamere_fx#anim.fanim")),
     ("league_tryndamere_sym", 2.0, include_str!("../../../league/effects/league_tryndamere_sym#anim.fanim")),
