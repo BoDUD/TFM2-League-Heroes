@@ -2724,8 +2724,8 @@
     {
       "type": "Animation",
       "name": "league_trundle_w_hop",
-      "anim": "asset/league/effects/league_trundle_fx",
-      "tag": "w_hop",
+      "anim": "asset/league/effects/league_trundle_w",
+      "tag": "domain",
       "z": -1,
       "is_follow": false
     },
@@ -2774,8 +2774,8 @@
     {
       "type": "Animated",
       "name": "league_trundle_w_on",
-      "anim": "asset/league/effects/league_trundle_fx",
-      "tag": "w_aura",
+      "anim": "asset/league/effects/league_trundle_w",
+      "tag": "aura",
       "repeat": true,
       "z": -1
     },
