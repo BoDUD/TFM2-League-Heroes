@@ -192,7 +192,7 @@ pub const HEROES: &[(&str, f32, &str)] = &[
     // Codex's step-1 takes and its key poses at the user's 1.5 squares a game pixel (60 game rows fists to soles: 「40」
     // 「PPU 1.5」; 3/4 only; league_udyr's view hook swaps in the stance's idle / run / hit / dead), so no SIZES row
     ("league_udyr", 1.5, include_str!("../../../league/champions/league_udyr#anim.fanim")),
-    // Qiyana: four-head proportions, PPU 3, with a separate UI size for the 39-frame reel.
+    // Qiyana: the hand-on-hip pixel design, PPU 3, with a separate UI size for the 39-frame reel.
     ("league_qiyana", 3.0, include_str!("../../../league/champions/league_qiyana#anim.fanim")),
     // Hwei: posed by tools/art/rig_hwei.py on Codex's step-1 take A-1 and its key poses (the design's head and brush put
     // back, the legs drawn again at the design's chibi length) at the user's 1.5 squares a game pixel (60 game rows hair

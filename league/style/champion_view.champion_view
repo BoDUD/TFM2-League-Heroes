@@ -2010,11 +2010,11 @@
     },
     "league_qiyana": {
       "face": {
-        "x": 0,
+        "x": -1,
         "y": -32
       },
       "center": {
-        "x": -5,
+        "x": 0,
         "y": -9
       },
       "banpick_center": {
