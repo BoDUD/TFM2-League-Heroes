@@ -32,7 +32,7 @@ Kit (the user's pick, 2026-10-18: layout A with the add-on league_wukong - 「�
           none was out (2026-10-29 morning) is gone again: 「有分身的时候 分身会开大 没分身的时候本体开大」.
   ult     R Cyclone: the slot only arms it (league_kayle R: the AI casts an `EnemyChampion` ult on the approach) - a
           3-tick action adds `r_armed` (r_arm ticks; unused, a 3-tick ult_cooldown_mult refunds it). While armed every
-          attack looks for an enemy champion within r_rad: one is enough (League spins in a duel too) -> the spin. The spin: `CasterAnimation spin` for r_t, a pulse every
+          attack looks for an enemy champion within r_rad: one is enough (League spins in a duel too) -> the spin. The spin: `CasterAnimation spin_loop` for r_t, a pulse every
           r_every ticks (league_garen E: each pulse damages everyone within r_rad, r_dmg + r_ratio% AD + r_hp% of a
           champion's max health); the first pulse knocks up r_up ticks. He spins where he stands while an enemy
           champion is within r_rad and dashes at r_speed (`MoveTo`: to where it stood, within a pulse) to one within
@@ -45,7 +45,9 @@ Kit (the user's pick, 2026-10-18: layout A with the add-on league_wukong - 「�
           (r_two_t from the cast, after r_gap): the next attack with an enemy champion within r_rad spins again
           (League's second cast within 8 s).
 Timings from the strips (tools/art/rig_wukong.py MS): the attack's and the crushing blow's hits on their frame 3 (170 ms,
-8 ticks after the 2-tick decision), E 300 ms (4 frames), W 200 ms, the spin a 240 ms loop held r_t.
+8 ticks after the 2-tick decision), E 300 ms (4 frames), W 200 ms, the spin a 304 ms loop held r_t.
+2026-12-12：转圈的动作改叫 `spin_loop`（上面写的 `spin` 都是它）。游戏只循环播名字以 idle / run / loop 结尾的动作，`spin`
+播完一圈就停在最后一帧——10 月那两次「定格」「本体不转」其实都是这个，当时只查到冲刺那一层。
 """
 import argparse
 import json
@@ -60,6 +62,10 @@ OUT = os.path.join(REPO, "league", "champion", "league_wukong.data_champion")
 ID = "league_wukong"
 FX = "asset/league/effects/league_wukong_fx"
 BIG = "asset/league/effects/league_wukong_big"
+# 大招转圈用的动作。名字得以 loop 结尾游戏才循环着播（tools/art/loop_tags.py 给他补的标签，帧就是 spin 的）：原来直接用
+# `spin`，一圈 0.304 秒，转完一圈就定在最后一帧，剩下一秒多只有特效在动（用户 2026-12-12：「猴子放大时候模型为什么不
+# 转动 只有特效 本体和分身的模型都不转动」）。附加包给分身的强制动作用同一个名字（addons/league_wukong 的 SPIN_ANIM）。
+SPIN = "spin_loop"
 
 # Numbers = the 10-min classic-SDK simulations (jungle against demon, circus_blade, hunter, inquisitor and ninja, three
 # lineups, both sides, 8 seeds a batch, 2026-10-18, placeholder timings): the draft (attack 84, Q 40%, E 60%, R 1% max
@@ -274,12 +280,12 @@ def build(p, native=False):
         # 本体不转」); no dash that would end past the spin
         pulses.append(delayed(t, around(p["r_rad"], "EnemyWithoutTower", hit),
                               around(p["r_rad"], "EnemyChampion", [attack(0, 0, p["r_hp"])] + ([stone] if k % 2 == 0 else [])),
-                              sfx("r_whoosh"), rings([sw("r_on", anim("spin", p["r_t"] - t))], t + dash_t < p["r_t"])))
+                              sfx("r_whoosh"), rings([sw("r_on", anim(SPIN, p["r_t"] - t))], t + dash_t < p["r_t"])))
     spin = combine(
         sw("r_two", combine(*rm("r_two")), combine(*rm("r_armed"), flag("r_two", p["r_two_t"]))),
         *rm("r_on", "r_gap", "r_ck"), flag("r_on", p["r_t"]), flag("r_gap", p["r_gap"]),
-        anim("spin", p["r_t"]), sfx("r_cast"), *pulses,
-        delayed(p["r_t"], {"type": "RemoveCasterAnimation", "name": "spin"}))
+        anim(SPIN, p["r_t"]), sfx("r_cast"), *pulses,
+        delayed(p["r_t"], {"type": "RemoveCasterAnimation", "name": SPIN}))
 
     # ------------------------------------------------------------------ attack: swing / Crushing Blow / the spin
     swing = combine(sfx("a_swing"), delayed(p["a_hit"], attack(0, 100), view("a_hit"), tsfx("a_hit"), twin))

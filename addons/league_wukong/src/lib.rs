@@ -20,7 +20,8 @@
 //!   （[`clone_spec`]：按他自己的图画；移速 1，站着不动；攻击、防御照他此刻的，生命上限照他的、当前生命设成他当时的；每
 //!   `W_COOL` tick 打 `W_REACH` 内的敌人一下，每下 `W_HIT_AD`% 攻击力——都是主包分身的数字，make_override.py 对照检查），活
 //!   `W_LIFE` tick；成功了给他挂 `W_UNIT`——副本里分身那块地的每一下、每一格的转棒都先看它：有，就不放数据的分身（AI 估伤害
-//!   时没有这个标记，看到的还是原来那一支）。他转大招（`r_on`）时被动让单位也转：给它强制动作 `spin`，每 `SPIN_EVERY` tick
+//!   时没有这个标记，看到的还是原来那一支）。他转大招（`r_on`）时被动让单位也转：给它强制动作 `spin_loop`（[`SPIN_ANIM`]），每
+//!   `SPIN_EVERY` tick
 //!   在它身边 `SPIN_R` 内造成 `SPIN_HIT` + `SPIN_HIT_AD`% 攻击力的物理伤害，每次转的第一下把还没被击飞的敌人击飞 `SPIN_UP`
 //!   tick（英雄联盟：已经被他击飞的人分身不再击飞）。
 //! - 退路：宿主没有这个接口、生成失败、给的 id 读不成单位、单位 6 tick 内就没了、或者日志旁边的 `league_wukong.cfg` 写了
@@ -288,7 +289,7 @@ pub const W_LANDS: usize = 11;
 /// It does not walk (League's clone is static; the main pack's stands at the anchor): a move speed of 1, never 0
 /// (summon.rs's `still`: the engine might divide by it).
 pub const W_SPEED: usize = 1;
-/// While he spins (R: `r_on` on him) the unit spins too: his `spin` forced on it for `SPIN_T` (r_t), and every
+/// While he spins (R: `r_on` on him) the unit spins too: his `spin_loop` forced on it for `SPIN_T` (r_t), and every
 /// `SPIN_EVERY` ticks (w_slot) a pulse round it: `SPIN_HIT` + `SPIN_HIT_AD` % of his attack (r_dmg / r_ratio at w_spin %),
 /// physical, to every enemy but towers within `SPIN_R` (r_rad); the first pulse of a spin knocks up `SPIN_UP` ticks (r_up)
 /// those not in the air already (League: "won't knock up enemies if they were already knocked up by Wukong").
@@ -298,7 +299,11 @@ pub const SPIN_HIT: usize = 5;
 pub const SPIN_HIT_AD: usize = 17;
 pub const SPIN_R: f64 = 28_000.0;
 pub const SPIN_UP: u64 = 36;
-pub const SPIN_ANIM: &str = "spin";
+/// 分身跟着转时给它的强制动作。名字得以 loop 结尾：游戏只循环着播名字以 idle / run / loop 结尾的动作，别的播完一遍就定在
+/// 最后一帧。0.2.2 以前用的是 `spin`（一圈 0.304 秒），分身转一圈就定住（用户 2026-12-12：「本体和分身的模型都不转动」）。
+/// `spin_loop` 是 tools/art/loop_tags.py 给他补的标签，帧就是 `spin` 的；主包数据里本体转圈用同一个名字
+/// （tools/kit/build_wukong.py 的 SPIN，make_override.py 对照检查）。
+pub const SPIN_ANIM: &str = "spin_loop";
 pub const SPIN_VIEW: &str = "league_wukong_r_hit";
 /// Ticks the flag outlasts the clone's time; ticks the handoff stays; looks a handed-over id may take to read as a unit.
 const FLAG_MORE: usize = 30;
@@ -449,7 +454,7 @@ fn pulse(sim: &mut StableSim<'_>, me: usize, team: usize, at: Pt, damage: usize,
     (hit.len(), ups, aloft)
 }
 
-/// What a unit's crowd control reads back as: `Animation 119 spin, Stun 20`.
+/// What a unit's crowd control reads back as: `Animation 119 spin_loop, Stun 20`.
 fn ccs_text(sim: &StableSim<'_>, id: usize) -> String {
     let Some(e) = sim.get_entity(id) else { return "no entity".to_string() };
     let v: Vec<String> = (0..e.cc_count()).filter_map(|i| e.cc_at(i)).take(6).map(|c| match CcKindV1::from_code(c.kind) {
@@ -539,7 +544,7 @@ impl StoneSkin {
         }
     }
 
-    /// The unit's spin with his: his `spin` forced on it as his starts, a pulse every `SPIN_EVERY` ticks while it lasts.
+    /// The unit's spin with his: his `spin_loop` forced on it as his starts, a pulse every `SPIN_EVERY` ticks while it lasts.
     fn spin(&mut self, sim: &mut StableSim<'_>, me: usize, live: &mut Live, spinning: bool, attack: usize, team: usize) {
         let (tick, id, n) = (sim.tick(), live.unit.id, live.unit.n);
         if spinning && !live.spinning {
@@ -859,6 +864,31 @@ mod tests {
         assert!(copy.contains("\"hp_regen\": 0"), "the copy's stacks still regenerate in data");
     }
 
+    /// 转圈的动作得是游戏会循环着播的：名字以 loop 结尾，他的图里三套（1x、hd_、lo_）都有，帧和 `spin` 的一样；本体转圈
+    /// （主包数据和副本）用的也是这个名字，一处 `spin` 都不剩。
+    #[test]
+    fn the_spin_is_an_animation_the_game_loops() {
+        assert!(SPIN_ANIM.ends_with("loop"), "the game plays {SPIN_ANIM} once and holds its last frame");
+        let fanim = include_str!("../../../league/champions/league_wukong#anim.fanim");
+        let frames = |tag: &str| {
+            let head = format!("\"{tag}\":{{\"frames\":[");
+            let at = fanim.find(&head).unwrap_or_else(|| panic!("no {tag} in his sheet"));
+            let rest = &fanim[at + head.len()..];
+            rest[..rest.find(']').expect("the frames' end")].to_string()
+        };
+        for p in ["", "hd_", "lo_"] {
+            let (looped, once) = (frames(&format!("{p}{SPIN_ANIM}")), frames(&format!("{p}spin")));
+            assert!(looped.matches("duration").count() > 1, "{p}{SPIN_ANIM} is a single frame");
+            assert_eq!(looped, once, "{p}{SPIN_ANIM} is not {p}spin's frames");
+        }
+        let main = include_str!("../../../league/champion/league_wukong.data_champion");
+        let copy = include_str!("../override/league_wukong.data_champion");
+        for (what, data) in [("the main pack", main), ("the copy", copy)] {
+            assert_eq!(data.matches("\"name\": \"spin\"").count(), 0, "{what} still forces `spin`, which the game does not loop");
+            assert_eq!(data.matches(&format!("\"name\": \"{SPIN_ANIM}\"")).count(), 16, "{what}: his spin's animation");
+        }
+    }
+
     #[test]
     fn the_copy_leaves_the_clone_s_pictures_to_the_add_on() {
         let copy = include_str!("../override/league_wukong.data_champion").replace('\r', "");
@@ -1051,7 +1081,7 @@ mod tests {
         run(&mut w, &mut me, 3);
         let posed: Vec<(u64, String)> = w.units[clone].ccs.iter().filter(|c| c.0.kind == CcKindV1::Animation.code())
             .map(|c| (c.1, c.0.name().to_string())).collect();
-        assert!(posed.len() == 1 && posed[0].1 == "spin" && posed[0].0 > 100, "{posed:?}");
+        assert!(posed.len() == 1 && posed[0].1 == SPIN_ANIM && posed[0].0 > 100, "{posed:?}");
         assert_eq!(airborne(&w, GAREN), 1);
         let pulses = |w: &World| w.dealt(0, DamageTypeV1::Ad).iter().filter(|d| **d == (GAREN, 22)).count();
         assert_eq!(pulses(&w), 1);
@@ -1168,8 +1198,8 @@ mod tests {
             "LOOK #", "reads back as name 'league_wukong' kind summon team 0 champion=false", "health to his own 600: set",
             "DRESS #", "a tick on, its health 600/1000 (asked 600)",
             " of 240 ticks, at (", "near it: champion #1 league_garen",
-            "SPIN #", "his R with the clone out, spin 1 - 'spin' forced on it for 119 ticks; its crowd control reads back as: \
-             Animation 119 spin",
+            "SPIN #", "his R with the clone out, spin 1 - 'spin_loop' forced on it for 119 ticks; its crowd control reads back \
+             as: Animation 119 spin_loop",
             "PULSE #", "22 physical to 1 enemies within 28000 of it at (300000,300000); the spin's first: knocked up 1 for 36 ticks, \
              0 in the air already",
             "SPIN END #", "OVER #", "KILLED after ", "it spun 1 times: 3 pulses, 3 hits, 1 knocked up", "p1 gold +30",

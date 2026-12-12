@@ -1188,6 +1188,16 @@ dashes only when no champion is within the spin's radius, with `MoveTo` (to wher
 within one pulse: a `MoveToTarget` after a runner went on past the spin's end), restarts the spin
 only where a dash ends while the spin lasts, and takes it off at the spin's end: dashes on 10% of the
 spin's ticks. league_garen E still dashes every pulse.
+**What both reports really were (2026-12-12, read from the 0.8.0 EXE): `spin` is not a name the game loops.** The user
+again: 「猴子放大时候模型为什么不转动 只有特效 本体和分身的模型都不转动」. His `spin` is 8 frames, 0.304 s, and the forced
+animation lasts 120 ticks: it turned once and held its last frame for 1.7 s, dash or no dash (his clone, a unit under one
+119-tick forced `spin`, did the same). The spin is now `spin_loop`: `tools/art/loop_tags.py` lays that tag and its hd_ /
+lo_ twins in his sheet with `spin`'s own frames (no pixel changes, the packed sheet is the same), the kit
+(`build_wukong.py` SPIN) and the add-on (`SPIN_ANIM`) force it, and `spin` stays for the hero copies in old saves.
+**A forced animation held longer than its own frames needs a looping name.** `python tools/art/loop_tags.py --scan` lists
+the kits where it has none (20 more on 2026-12-12: league_garen `spin`, league_katarina `ult`, league_missfortune `ult`,
+league_nunu `ult` ...); a kit that starts the animation again every few ticks may still turn - none of them checked in
+game.
 **An add-on's `entity_set_pos` is not drawn; a forced move is (league_quinn E, 2026-11-21, read from the display hook's
 log).** The vault back after her kick was 20 per-tick `entity_set_pos` steps of 2400. On screen she stayed on the kick's spot
 through the whole 36-tick flip in 11 of 13 flips (`moved 0.0 on screen`, the body's position at +0x17c / +0x180 of the
@@ -1214,6 +1224,9 @@ business (`b_run` loops, `skill_roll` or `e_flip_3` do not). 67 dash + multi-fra
 kits (a dash of 8+ ticks, a forced animation of 3+ frames and 10+ ticks: league_volibear Q's run, league_vi R,
 league_nocturne R ...) - whether a forced animation's time runs during a `ForceMove` is still not measured (the
 league_wukong / league_garen notes above are inferences); league_quinn's `FLIP raw` lines log time and speed per frame.
+Read again in the 0.8.0 EXE (2026-12-12): the body draw (rva 0x26c0020) sets the loop flag for the name `run`, for a name
+ending in `idle`, `run` or `loop`, and for the whole names `ult_carry` and `skill2_hold`; the frame picker (0x2730500)
+takes the time modulo the tag's total duration with the flag, and without it walks the frames and stays on the last.
 Make the spin reach past the cast distance. The AI starts an action at `range` plus both units'
 radii (league_garen E, range 28000, began with its target about 45 px away, centre to centre), so
 a 30000 spin missed whoever stood at its edge and players still called the skill useless, though
@@ -1374,8 +1387,8 @@ from 85000 away and her lane partner stands beside her.
 **Knock them away, then channel a heal (league_janna R, Monsoon).** A `RangeEffect` around her on
 `EnemyWithoutTower` with `Knockback {speed: 2000, tick: 15}` pushes every enemy in it straight away from
 her *(measured in the simulation: from 28000 to 70000 and from 22000 to 39000 units)*. The channel is a
-200-tick caster buff and `CasterAnimation ult_loop` for as long (the forced tag loops, like league_garen's
-400 ms spin for 3 s), and four `Delayed` heal pulses 60 ticks apart, each first a
+200-tick caster buff and `CasterAnimation ult_loop` for as long (the forced tag loops because its name ends in
+`loop`), and four `Delayed` heal pulses 60 ticks apart, each first a
 `RandomTarget {range: 1, casting_target: AllyChampionInCC}` that finds only herself, and only while she
 is crowd-controlled (it removes the buff and the animation), then `SwitchByBuff` on the buff, which her
 death clears as well. Keep every pulse inside the buff: the first draft's fourth pulse came at tick 202
