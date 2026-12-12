@@ -15,10 +15,6 @@ const CAST: [&str; 10] = [
     "league_darius", "league_viego", "league_syndra", "league_caitlyn", "league_lux",
 ];
 
-fn log_to_temp() {
-    std::env::set_var("LEAGUE_DRAGONS_LOG", std::env::temp_dir().join("league_dragons_test.log"));
-}
-
 fn tick(w: &mut World) {
     mock::with_sim(w, |sim| Dragons.on_match_tick(sim, 0));
     w.tick += 1;
@@ -92,7 +88,6 @@ fn ent(w: &World, p: usize) -> usize {
 /// state record and the events on the nexuses.
 #[test]
 fn a_whole_match_on_a_mock() {
-    log_to_temp();
     let seed = seed_for(Element::Infernal, 7_000);
     let o = rules::order(seed);
     let mut w = World::new(seed, SimOriginKindV1::ServerPresim, CAST);
@@ -257,7 +252,6 @@ fn a_whole_match_on_a_mock() {
 /// no longer kept up) and for everyone after 120 s (no more minion boosts).
 #[test]
 fn the_hand_of_baron_ends_on_death_and_on_time() {
-    log_to_temp();
     let mut w = World::new(81, SimOriginKindV1::ServerPresim, CAST);
     start(&mut w);
     tick(&mut w);
@@ -302,7 +296,6 @@ fn the_hand_of_baron_ends_on_death_and_on_time() {
 /// stacks and its own record - and the same element order.
 #[test]
 fn twin_presims_keep_their_own_drakes() {
-    log_to_temp();
     let seed = 91_337;
     let base = World::new(seed, SimOriginKindV1::ServerPresim, CAST);
     let (mut a, mut b) = (base.clone(), base.clone());
@@ -342,7 +335,6 @@ fn twin_presims_keep_their_own_drakes() {
 /// The Workshop mod's records on the nexus: nothing applied, one CONFLICT, the record and the event say so.
 #[test]
 fn the_workshop_mod_makes_it_stand_aside() {
-    log_to_temp();
     let mut w = World::new(5_150, SimOriginKindV1::ServerPresim, CAST);
     start(&mut w);
     tick(&mut w);
@@ -371,7 +363,6 @@ fn soul_match(seed: u64, soul: Element) -> World {
 }
 
 fn soul_world(seed: u64, soul: Element, kind: SimOriginKindV1) -> World {
-    log_to_temp();
     let mut w = World::new(seed, kind, CAST);
     start(&mut w);
     tick(&mut w);
@@ -489,7 +480,6 @@ fn elder_match(seed: u64) -> World {
 }
 
 fn elder_world(seed: u64, kind: SimOriginKindV1) -> World {
-    log_to_temp();
     let mut w = World::new(seed, kind, CAST);
     start(&mut w);
     tick(&mut w);
@@ -550,7 +540,6 @@ fn a_hit_of_someone_else_is_no_holders_hit() {
 /// No statistics slot: the capture comes from the native buff the game hung, the holders' hits from their cooldowns.
 #[test]
 fn without_statistics_it_reads_the_native_buff_and_the_cooldowns() {
-    log_to_temp();
     let mut w = World::new(51, SimOriginKindV1::ServerPresim, CAST);
     w.no_stats = true;
     start(&mut w);
@@ -583,7 +572,6 @@ fn without_statistics_it_reads_the_native_buff_and_the_cooldowns() {
 /// Nobody can be told (no statistics, no native buff, the same number of champions near): no reward.
 #[test]
 fn a_kill_nobody_can_be_told_gives_nothing() {
-    log_to_temp();
     let mut w = World::new(52, SimOriginKindV1::ServerPresim, CAST);
     w.no_stats = true;
     start(&mut w);
@@ -598,7 +586,6 @@ fn a_kill_nobody_can_be_told_gives_nothing() {
 /// Its state lost (the book evicted it): rebuilt from the record on the nexus - the stacks and the soul stay.
 #[test]
 fn a_lost_state_comes_back_from_the_nexus_record() {
-    log_to_temp();
     let mut w = World::new(61, SimOriginKindV1::ServerPresim, CAST);
     start(&mut w);
     tick(&mut w);
@@ -629,7 +616,6 @@ fn a_lost_state_comes_back_from_the_nexus_record() {
 #[test]
 fn the_screen_feed_gets_each_event_once() {
     let _g = GLOBALS.lock().unwrap_or_else(|e| e.into_inner());
-    log_to_temp();
     feed::clear();
     let seed = 71;
     let o = rules::order(seed);
@@ -794,7 +780,6 @@ fn the_screens_match_gets_its_effects_where_they_happen() {
 /// of every piece of terrain), two drakes at the dragon pit taken, one a team - the rift has turned `element`. `live`:
 /// run on until its terrain is in effect.
 fn rift_world(element: Element, kind: SimOriginKindV1, live: bool) -> World {
-    log_to_temp();
     let seed = seed_for(element, 20_000);
     let mut w = World::new(seed, kind, CAST);
     w.units[0].at = rift::NEXUS[0];
@@ -1152,7 +1137,6 @@ fn statistics_numbers_parse() {
 /// 纳什男爵。
 #[test]
 fn the_maps_own_grubs_and_herald_are_neither_baron_nor_a_drake() {
-    log_to_temp();
     let mut w = World::new(82, SimOriginKindV1::ServerPresim, CAST);
     start(&mut w);
     tick(&mut w);
@@ -1209,7 +1193,6 @@ fn seed_first(e: Element, from: u64) -> u64 {
 /// 低于 20% 后 0.5 秒才斩，纳什男爵之手 180 秒、+12 攻击力 +20 法强（20:00 以前拿下），小兵受到的伤害 -50%。
 #[test]
 fn the_rift_runs_on_the_leagues_numbers() {
-    log_to_temp();
     let seed = seed_for(Element::Infernal, 9_000);
     let o = rules::order(seed);
     let mut w = World::new(seed, SimOriginKindV1::ServerPresim, CAST);
@@ -1286,7 +1269,6 @@ fn the_rift_runs_on_the_leagues_numbers() {
 /// 远古积怨按身边的人和屠龙者层数减伤；炼金科技亚龙越残血攻速越快。
 #[test]
 fn the_drakes_fight_like_the_leagues() {
-    log_to_temp();
     let seed = seed_first(Element::Hextech, 3_000);
     let mut w = World::new(seed, SimOriginKindV1::ServerPresim, CAST);
     w.attack_interval = 60;
@@ -1365,7 +1347,6 @@ fn the_drakes_fight_like_the_leagues() {
 /// 峡谷上的云端亚龙照英雄联盟只在脱战时加移速：5 秒没打人、没挨打挂上，挨打就拿掉。
 #[test]
 fn the_rifts_cloud_drake_is_out_of_combat_speed() {
-    log_to_temp();
     let seed = seed_first(Element::Cloud, 5_000);
     let mut w = World::new(seed, SimOriginKindV1::ServerPresim, CAST);
     on_the_rift(&mut w);

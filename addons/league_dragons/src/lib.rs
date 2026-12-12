@@ -124,6 +124,10 @@ static LOG_LOCK: Mutex<()> = Mutex::new(());
 static LOG_FILE: Mutex<Option<std::fs::File>> = Mutex::new(None);
 
 fn log_path() -> PathBuf {
+    // 测试跑的是假比赛（假冲突、0:04 的大龙），日志只写临时文件夹，不能混进玩家 data 里的日志
+    if cfg!(test) {
+        return std::env::temp_dir().join("league_dragons_test.log");
+    }
     if let Some(path) = std::env::var_os("LEAGUE_DRAGONS_LOG") {
         return PathBuf::from(path);
     }

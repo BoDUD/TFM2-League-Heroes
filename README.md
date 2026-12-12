@@ -44,6 +44,11 @@
 - 改法（hd_engine `src/icon.rs`，`game_places::champion_icon_in`）：高清帧引擎的主把界面表里头像那一格换成自己的函数：要的是登记过的英雄（我们各个包的）、倍数大于 2 时改按 2 倍截，头和肩膀，和游戏自己的头像一样；帧窄得填不满对方要的框时放大到正好填满，不超过对方要的倍数。别的英雄、2 倍及以下的原样交给游戏。界面表按形状找（大小 + 一排 .text 里的函数），0.8.0 里同形状的有两张，按那一格的函数直接调了两个资源查找来认。只换表里的格子，游戏代码不动；日志（league.log）里每个改过的英雄一行。
 - league.dll 0.9.155（主包 0.486.0）、tft.dll 0.76.5（tft 0.81.5）、ragnarok 0.14.6、abysspact 0.4.9、league_dragons 0.6.4：嵌着 hd_engine 的都重编（谁先加载谁当主）。
 
+2026-12-12（小龙、赛恩的测试不再写进玩家 data 里的日志；看日志时用户：「Elemental Drakes & Baron 这个mod我没装啊」）：
+
+- 原因：小龙日志里「Elemental Drakes & Baron 开着」「纳什男爵 0:04 就出来了」那几行是 `league_dragons` 的测试写的（比赛编号 77；有个测试故意在假水晶上挂那个 mod 的 `sed_timer1:…`）。日志路径在第一次写的时候才定下来，测试里只有一部分先调 `log_to_temp()` 把路径指到临时文件夹，没调的先写，整批就进了 `%APPDATA%\TeamSamoyed\TeamfightManager2\data\league_dragons.log`（跑一次 `cargo test -p league_dragons` 写进去 500 多行）。`league_sion` 的测试也往 `data/league_sion.log` 后面追加两行假的 `FALL`。
+- 改法：两个包的 `log_path()` 在测试里一律返回临时文件夹（和 `league_aphelios` 一样的写法），`log_to_temp()` 删掉。只改测试，装着的 DLL 不变，不用重装。
+
 2026-12-11（大地图 mod 按装了的包自动生效；用户：「要根据玩家订阅的英雄自动判断啊 现在还是有bug的 比如玩家没订阅的英雄就会乱显示」「不上传工坊」「测完后没问题再上传的准备」）：
 
 - 原因（0.8.0 的 EXE 读出来的）：游戏把每个 mod 文件夹里所有 `.data_champion` 文件都登记成英雄，不管 `mod.override_info` 怎么写，同名的后登记的顶掉先登记的（日志里的 `Duplicate data mod champion`）。0.1.x 的 `league_bigmap` 带着五个包每个英雄的放大版副本，渊契这种没装、没开的包，它的副本照样登记——就是那堆没名字的黑英雄。
