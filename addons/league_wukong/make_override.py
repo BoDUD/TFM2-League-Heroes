@@ -171,6 +171,9 @@ def unit(champion, c, p):
     views = {v["name"] for v in champion["view_effects"]}
     if c["SPIN_VIEW"] not in views:
         sys.exit(f"src/lib.rs's SPIN_VIEW = {c['SPIN_VIEW']} is no view effect of Wukong")
+    # 分身转圈用的动作就是本体的那个，名字还得是游戏会循环着播的（不以 loop 结尾的转完一圈就定在最后一帧）
+    if c["SPIN_ANIM"] != kit.SPIN or not kit.SPIN.endswith("loop"):
+        sys.exit(f"src/lib.rs's SPIN_ANIM = {c['SPIN_ANIM']} is not the kit's looping spin ({kit.SPIN})")
     if c["UNIT_NAME"] != HERO:
         sys.exit("the clone's unit name is not the hero's id: the game would not draw it from his sheet")
     buffs = {x["buff_state"]["name"] for x in walk(champion) if isinstance(x.get("buff_state"), dict)}

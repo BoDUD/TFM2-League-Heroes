@@ -332,7 +332,7 @@
                       },
                       {
                         "type": "CasterAnimation",
-                        "name": "spin",
+                        "name": "spin_loop",
                         "tick": 120
                       },
                       {
@@ -922,7 +922,7 @@
                                               "buff_name": "league_wukong_r_on",
                                               "effect_buff": {
                                                 "type": "CasterAnimation",
-                                                "name": "spin",
+                                                "name": "spin_loop",
                                                 "tick": 119
                                               },
                                               "effect_none": {
@@ -987,7 +987,7 @@
                                                       "buff_name": "league_wukong_r_on",
                                                       "effect_buff": {
                                                         "type": "CasterAnimation",
-                                                        "name": "spin",
+                                                        "name": "spin_loop",
                                                         "tick": 119
                                                       },
                                                       "effect_none": {
@@ -1123,7 +1123,7 @@
                                               "buff_name": "league_wukong_r_on",
                                               "effect_buff": {
                                                 "type": "CasterAnimation",
-                                                "name": "spin",
+                                                "name": "spin_loop",
                                                 "tick": 104
                                               },
                                               "effect_none": {
@@ -1188,7 +1188,7 @@
                                                       "buff_name": "league_wukong_r_on",
                                                       "effect_buff": {
                                                         "type": "CasterAnimation",
-                                                        "name": "spin",
+                                                        "name": "spin_loop",
                                                         "tick": 104
                                                       },
                                                       "effect_none": {
@@ -1786,7 +1786,7 @@
                                               "buff_name": "league_wukong_r_on",
                                               "effect_buff": {
                                                 "type": "CasterAnimation",
-                                                "name": "spin",
+                                                "name": "spin_loop",
                                                 "tick": 89
                                               },
                                               "effect_none": {
@@ -1851,7 +1851,7 @@
                                                       "buff_name": "league_wukong_r_on",
                                                       "effect_buff": {
                                                         "type": "CasterAnimation",
-                                                        "name": "spin",
+                                                        "name": "spin_loop",
                                                         "tick": 89
                                                       },
                                                       "effect_none": {
@@ -1987,7 +1987,7 @@
                                               "buff_name": "league_wukong_r_on",
                                               "effect_buff": {
                                                 "type": "CasterAnimation",
-                                                "name": "spin",
+                                                "name": "spin_loop",
                                                 "tick": 74
                                               },
                                               "effect_none": {
@@ -2052,7 +2052,7 @@
                                                       "buff_name": "league_wukong_r_on",
                                                       "effect_buff": {
                                                         "type": "CasterAnimation",
-                                                        "name": "spin",
+                                                        "name": "spin_loop",
                                                         "tick": 74
                                                       },
                                                       "effect_none": {
@@ -2650,7 +2650,7 @@
                                               "buff_name": "league_wukong_r_on",
                                               "effect_buff": {
                                                 "type": "CasterAnimation",
-                                                "name": "spin",
+                                                "name": "spin_loop",
                                                 "tick": 59
                                               },
                                               "effect_none": {
@@ -2715,7 +2715,7 @@
                                                       "buff_name": "league_wukong_r_on",
                                                       "effect_buff": {
                                                         "type": "CasterAnimation",
-                                                        "name": "spin",
+                                                        "name": "spin_loop",
                                                         "tick": 59
                                                       },
                                                       "effect_none": {
@@ -2851,7 +2851,7 @@
                                               "buff_name": "league_wukong_r_on",
                                               "effect_buff": {
                                                 "type": "CasterAnimation",
-                                                "name": "spin",
+                                                "name": "spin_loop",
                                                 "tick": 44
                                               },
                                               "effect_none": {
@@ -2916,7 +2916,7 @@
                                                       "buff_name": "league_wukong_r_on",
                                                       "effect_buff": {
                                                         "type": "CasterAnimation",
-                                                        "name": "spin",
+                                                        "name": "spin_loop",
                                                         "tick": 44
                                                       },
                                                       "effect_none": {
@@ -3514,7 +3514,7 @@
                                               "buff_name": "league_wukong_r_on",
                                               "effect_buff": {
                                                 "type": "CasterAnimation",
-                                                "name": "spin",
+                                                "name": "spin_loop",
                                                 "tick": 29
                                               },
                                               "effect_none": {
@@ -3579,7 +3579,7 @@
                                                       "buff_name": "league_wukong_r_on",
                                                       "effect_buff": {
                                                         "type": "CasterAnimation",
-                                                        "name": "spin",
+                                                        "name": "spin_loop",
                                                         "tick": 29
                                                       },
                                                       "effect_none": {
@@ -3768,7 +3768,7 @@
                         "effects": [
                           {
                             "type": "RemoveCasterAnimation",
-                            "name": "spin"
+                            "name": "spin_loop"
                           }
                         ]
                       }
