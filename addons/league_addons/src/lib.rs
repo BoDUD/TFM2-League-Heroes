@@ -464,6 +464,8 @@ impl StableMapCustomizer for MapReaders {
 struct BundleClient;
 impl StableExtension for BundleClient {
     fn post_update(&self, ctx: &mut StableClient<'_>, dt: u64) {
+        // 存档对齐的闸门：离开标题画面（读档、新生涯……）以后就不再换存档文件
+        save_sync::note_scene(ctx.scene_kind().map(|k| k.code()));
         viego_soul::view::ClockReader.post_update(ctx, dt);
         // 显示钩子：第一帧挂上，之后被跳过就接回来（要上面喂过的屏幕时钟）
         game_places::hook::tick();
@@ -518,6 +520,9 @@ impl StableMatchHook for BundleMatch {
 }
 
 fn init(host: &StableHost) -> StableMod {
+    // 生涯存档跟着大地图 mod 的开关自动对齐（用户 2026-12-12：「做自动刷新」）：后台线程，只在玩家读档前换文件，
+    // 见 addons/save_sync
+    save_sync::start();
     let mut module = StableMod::new(ID);
     // 整身变身的显示钩子晚挂（2026-11-21）：各英雄登记时只记下，所有 mod 加载完、第一帧（BundleClient）再换槽
     game_places::hook::defer();

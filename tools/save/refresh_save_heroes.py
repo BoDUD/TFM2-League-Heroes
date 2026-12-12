@@ -37,6 +37,10 @@ The game's other mentions of a champion are by id (athletes' proficiency, match 
 of skill numbers): none points into a definition. Run it with the game closed and keep the original; the game also
 keeps SAVE.bak (its previous save) and falls back to it when SAVE does not load. The save folder is synced by Steam
 Cloud: if Steam reports a conflict at the next start, keep the local file.
+
+Since 2026-12-12 league_addons.dll does this by itself at game start when a career's copies disagree with the big-map
+mod being on or off (addons/save_sync: the same rules in Rust, checked byte for byte against this tool on the user's
+career). Change the rules in both places.
 """
 import argparse
 import collections
