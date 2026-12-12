@@ -180,6 +180,26 @@ pub fn hd_tags(fanim: &str) -> Vec<String> {
     keys_with(fanim, PREFIX)
 }
 
+/// .fanim 里动作 `tag` 第一帧的宽、高（`"w"`、`"h"`，图里的像素）。.fanim 是 `"<动作>":{"frames":[{"duration":..,
+/// "data":{"x":..,"y":..,"w":..,"h":..}},..]}`：找到这个键后面的第一个 `[`，第一帧到它的第一个 `}` 为止（data 的结尾）。
+/// 没有这个动作、一帧都没有、读不出正数就是 None。
+pub fn first_frame(fanim: &str, tag: &str) -> Option<(f32, f32)> {
+    let after = &fanim[fanim.find(&format!("\"{tag}\""))?..];
+    let frames = after[after.find('[')? + 1..].trim_start();
+    if !frames.starts_with('{') {
+        return None;
+    }
+    let first = &frames[..frames.find('}')?];
+    let num = |key: &str| -> Option<f32> {
+        let s = &first[first.find(&format!("\"{key}\""))? + key.len() + 2..];
+        let s = s.trim_start().strip_prefix(':')?.trim_start();
+        let end = s.find(|c: char| !(c.is_ascii_digit() || "+-.eE".contains(c))).unwrap_or(s.len());
+        s[..end].parse::<f32>().ok()
+    };
+    let (w, h) = (num("w")?, num("h")?);
+    (w > 0.0 && h > 0.0).then_some((w, h))
+}
+
 /// The quoted keys of a .fanim (`"name":`) that start with `prefix`, each once, in order.
 pub fn keys_with(fanim: &str, prefix: &str) -> Vec<String> {
     let mut out = Vec::new();
@@ -216,6 +236,9 @@ pub struct Hero {
     /// [`UI_PPU`] / its [`Table::ui_sizes`] size; the encyclopedia / face icons and the scoreboard divide by [`UI_PPU`]
     /// ([`Hero::ui_for`])
     pub ui: f32,
+    /// `hd_idle` 第一帧在图里的宽、高（像素；没有 hd_idle 就是 None）。别的模组借 SDK 截头像时游戏截的就是这一帧
+    /// （÷ [`Hero::shown`] 以后），src/icon.rs 拿它算框填不填得满
+    pub idle: Option<(f32, f32)>,
 }
 
 impl Hero {
@@ -264,6 +287,7 @@ impl Table<'_> {
                 tags: hd_tags(fanim).into_iter().map(|t| t[PREFIX.len()..].to_string()).collect(),
                 lo: !lo_tags(fanim).is_empty(),
                 ui: UI_PPU / self.ui_sizes.iter().find(|s| s.0 == id).map_or(1.0, |s| s.1),
+                idle: first_frame(fanim, &format!("{PREFIX}idle")),
             })
             .collect()
     }
@@ -550,11 +574,26 @@ pub(crate) mod tests {
     use super::*;
 
     #[test]
+    fn the_first_frame_of_a_tag_is_read_from_the_fanim() {
+        // 打包出来的 .fanim（亚菲利欧，压成一行）和带空格换行的写法
+        let packed = r#"{"anims":{"idle":{"frames":[{"duration":0.1,"data":{"x":0.0,"y":0.0,"w":21.0,"h":71.0}},{"duration":0.12,"data":{"x":1462.0,"y":484.0,"w":22.0,"h":70.0}}]},"hd_idle":{"frames":[{"duration":0.1,"data":{"x":1990.0,"y":484.0,"w":32.0,"h":106.0}}]},"hd_run":{"frames":[]}}}"#;
+        assert_eq!(first_frame(packed, "hd_idle"), Some((32.0, 106.0)));
+        assert_eq!(first_frame(packed, "idle"), Some((21.0, 71.0)));
+        assert_eq!(first_frame(packed, "hd_run"), None); // 一帧都没有
+        assert_eq!(first_frame(packed, "hd_walk"), None);
+        let pretty = "{\n  \"anims\": {\n    \"hd_idle\": {\n      \"frames\": [\n        { \"duration\": 0.1, \"data\": \
+                      { \"x\": 5, \"y\": 6, \"w\": 40.5, \"h\" : 1e2 } }\n      ]\n    }\n  }\n}";
+        assert_eq!(first_frame(pretty, "hd_idle"), Some((40.5, 100.0)));
+        let t = Table { pack: "league", heroes: vec![("league_x", 2.0, packed)], ..Default::default() };
+        assert_eq!(t.to_heroes()[0].idle, Some((32.0, 106.0)));
+    }
+
+    #[test]
     fn the_hd_idle_is_drawn_as_large_as_the_lo_idle_was() {
         // a lo_ frame holds UI_PPU x size / PPU as many pixels a side as its hd_ frame (tools/art/ppu_hd.py add_lo); the
         // UI idle drawn from the hd_ idle (`ui_hd`) must come out the size the lo_ idle did, whole-body and face crops
         for (ppu, size, ui_size) in [(2.0f32, 1.0f32, 1.0f32), (1.65, 1.1, 0.9), (1.2, 1.0, 1.15), (2.84, 0.85, 1.0)] {
-            let h = Hero { id: "league_x", ppu, size, tags: vec![], lo: true, ui: UI_PPU / ui_size };
+            let h = Hero { id: "league_x", ppu, size, tags: vec![], lo: true, ui: UI_PPU / ui_size, idle: None };
             let hd_px = 120.0f32;
             let lo_px = hd_px * UI_PPU * size / ppu;
             for sized in [true, false] {
