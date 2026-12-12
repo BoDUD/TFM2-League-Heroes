@@ -172,7 +172,7 @@ fn plausible(p: usize) -> bool {
     (0x10000..0x7fff_ffff_ffff).contains(&p)
 }
 
-unsafe fn string_at(at: usize, max: usize) -> Option<String> {
+pub(crate) unsafe fn string_at(at: usize, max: usize) -> Option<String> {
     let (cap, ptr, len) = (q(at), q(at + 8), q(at + 16));
     if !(len >= 1 && len <= max && cap >= len && plausible(ptr)) {
         return None;
@@ -188,7 +188,7 @@ unsafe fn owned_string_at(at: usize, max: usize) -> Option<String> {
 }
 
 /// The display entity's name: +0x40 pointer, +0x48 length (game_places::hook).
-unsafe fn name_of(v: usize) -> Option<String> {
+pub(crate) unsafe fn name_of(v: usize) -> Option<String> {
     let (n, p) = (q(v + NAME_LEN_AT), q(v + NAME_PTR));
     ((1..=64).contains(&n) && plausible(p))
         .then(|| String::from_utf8_lossy(std::slice::from_raw_parts(p as *const u8, n)).into_owned())
