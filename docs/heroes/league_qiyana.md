@@ -88,6 +88,14 @@
 
 ## 开发记录
 
+### 2026-12-12　像素版奇亚娜
+
+[同屏站姿](../preview/league_qiyana_lineup.png) · [动作一览](../preview/league_qiyana_compare.png)
+
+[四张动作源稿](../../assets/source/qiyana/ppu3/)以白紫长发、金冠、单手叉腰、画面右侧提环的像素稿为准，跑步还原英雄联盟腰间套环跑姿，全套动作环刃尺寸统一。待机首帧可见区域为 95 × 128 图集像素，含白色尖角的局内高度约 39.7 游戏像素。维持 PPU 3.0 和 93% 的战斗尺寸。
+
+待机 14 帧，跑步 8 帧，普攻 4 帧，四种 Q 各 7 帧，E 5 帧，R 11 帧，受击 2 帧，阵亡 6 帧。水、岩、草随环刃换色。选人卡片用 82% 和 (0, −12)，头像用 (−1, −32)，百科中心为 (0, −9)。下方保留早期开发记录。
+
 > 下面是原来 README 里「英雄：奇亚娜」一节，原样搬过来（只改了相对链接）。
 
 | 部分 | 内容 |
@@ -102,7 +110,7 @@
 | 附加包 | [`addons/league_qiyana`](../../addons/league_qiyana/README.md)（在附加包合集里，原生代码，主包不装它也完整）：**按地形挑元素**（地图读得到墙和草丛格子；河不在地图数据里，按中间穿过两个大野怪的那条斜带算；身边两格内都没有地形时按局势：她自己残血选草丛脱身，半血以下的英雄选岩石斩杀，其他英雄选河流定身，野怪小兵选岩石），**凌人贵气每个敌人单独算**，**岩石斩杀**只对半血以下、加倍 |
 | 数值 | 攻击 110（+20）、生命 980（+88）、护甲 26（+8）、魔抗 18（+4）、移速 1100（+13）、射程 25000 |
 | 平衡 | 经典引擎模拟（打野，对忍者、恶魔、猎人、狼人、吸血鬼，两边三套阵容）：草稿 −1.34，加强两版后 +1.54（种子 1-8）、+1.95（种子 9-16），定为这一版 |
-| 精灵图（高清帧 PPU 1.5） | Codex 第 0 步画了她的样子；用户选「40 游戏像素，PPU 1.5，只做四分之三侧面」：60 行（发冠顶到脚底）。第 1 步两稿，用户选 A-1（[`tools/art/design_qiyana_model.py`](../../tools/art/design_qiyana_model.py)）。动作用户选「Codex 照骨架画姿势」（[`tools/art/pack_qiyana_poses.py`](../../tools/art/pack_qiyana_poses.py)，英雄联盟那一帧按造型大小放在格子上当参考）：第一批腿画成了大人的长腿，13 个姿势只让 Codex 照短腿骨架重画腿（[`tools/art/pack_qiyana_legs.py`](../../tools/art/pack_qiyana_legs.py)），[`tools/art/design_qiyana_legs.py`](../../tools/art/design_qiyana_legs.py) 读回时上身一格不动地保留、只取新腿，站在地上的姿势按画出来的脚落地；[`tools/art/rig_qiyana.py`](../../tools/art/rig_qiyana.py) 按英雄联盟的节奏拼成动作，Q 的四种横扫和 R 的挥环、地面炸开画进她自己的帧（[`assets/source/native/qiyana_bake.json`](../../assets/source/native/qiyana_bake.json)）。待机和选人卡片的小动作是普攻的蓄势 |
+| 早期精灵图（PPU 1.5） | Codex 第 0 步画了她的样子；用户选「40 游戏像素，PPU 1.5，只做四分之三侧面」：60 行（发冠顶到脚底）。第 1 步两稿，用户选 A-1（[`tools/art/design_qiyana_model.py`](../../tools/art/design_qiyana_model.py)）。动作用户选「Codex 照骨架画姿势」（[`tools/art/pack_qiyana_poses.py`](../../tools/art/pack_qiyana_poses.py)，英雄联盟那一帧按造型大小放在格子上当参考）：第一批腿画成了大人的长腿，13 个姿势只让 Codex 照短腿骨架重画腿（[`tools/art/pack_qiyana_legs.py`](../../tools/art/pack_qiyana_legs.py)），[`tools/art/design_qiyana_legs.py`](../../tools/art/design_qiyana_legs.py) 读回时上身一格不动地保留、只取新腿，站在地上的姿势按画出来的脚落地；[`tools/art/rig_qiyana.py`](../../tools/art/rig_qiyana.py) 按英雄联盟的节奏拼成动作，Q 的四种横扫和 R 的挥环、地面炸开画进她自己的帧（[`assets/source/native/qiyana_bake.json`](../../assets/source/native/qiyana_bake.json)）。待机和选人卡片的小动作是普攻的蓄势 |
 | 特效 | 22 张特效（[`tools/art/pack_qiyana_fx.py`](../../tools/art/pack_qiyana_fx.py) 的提示词，参考是英雄联盟里奇亚娜自己的贴图），用户让 Gemini 画的（JPG，没有透明）：[`tools/art/process_qiyana_fx.py`](../../tools/art/process_qiyana_fx.py) 抠掉背景（黑底、白底、灰底、画出来的棋盘格；棋盘格透过闭合形状的地方也抠掉）、按格子线切帧、缩到游戏尺寸、做成左右对称（冲击波上下对称，六张朝前的不对称）；最后两张（河流的冰水洼、草丛的加速草圈）线条和冰晶只有一格大，按像素种类分开缩（草圈的椭圆在原图上拟合后画成一格粗的线，草叶取原图的）。[`tools/art/import_qiyana_fx.py`](../../tools/art/import_qiyana_fx.py) 按技能放好 |
 | 音效 | 英雄联盟的音效和配音（[`tools/lol/extract_qiyana.py`](../../tools/lol/extract_qiyana.py)）：普攻、四种元素的 Q 和命中、突进、大招的挥环和冲击波，台词 |
 | 图标 | 官方技能图标（以绪塔尔之锋、天纵之勇、惊才绝景），从本地客户端取 |
