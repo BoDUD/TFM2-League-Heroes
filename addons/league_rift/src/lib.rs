@@ -40,7 +40,12 @@ pub mod plates;
 pub mod ui;
 
 const ID: &str = "league_rift";
-const VERSION: &str = "0.2.0";
+/// 本包的版本（mod.mod_info 的）：和大小龙、海克斯大乱斗、电竞一样，league_addons 的 build.rs 给每个 league_* 文件夹
+/// ADDON_VERSION_<id>；单独编的时候（没有那个变量）用 Cargo 的，两边一样（0.2.0）。
+const VERSION: &str = match option_env!("ADDON_VERSION_league_rift") {
+    Some(v) => v,
+    None => env!("CARGO_PKG_VERSION"),
+};
 
 /// 蓝方的塔：（种类，位置）。红方是 x、y 互换。
 pub const TOWERS: [(&str, (i64, i64)); 8] = [
@@ -94,7 +99,7 @@ fn wlog(msg: impl AsRef<str>) {
         let _ = std::fs::rename(&path, path.with_extension("prev.log"));
         *file = OpenOptions::new().create(true).write(true).truncate(true).open(&path).ok();
         if let Some(f) = file.as_mut() {
-            let _ = f.write_all(format!("league_rift {VERSION}\n").as_bytes());
+            let _ = f.write_all(format!("league_rift v{VERSION}\n").as_bytes());
         }
     }
     if let Some(f) = file.as_mut() {
@@ -157,7 +162,7 @@ impl StableMapCustomizer for Rift {
             }
         };
         if first {
-            let mut out = format!("== {ID} {VERSION}: 5v5 map laid out as Summoner's Rift ==\n");
+            let mut out = format!("== {ID} v{VERSION}: 5v5 map laid out as Summoner's Rift ==\n");
             for (name, (moved, unknown)) in [("towers", &towers)] {
                 out += &format!("{name}: {} moved", moved.len());
                 if !unknown.is_empty() {
@@ -237,6 +242,13 @@ declare_stable_mod!(init, requires = 10);
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 日志头印的版本就是 mod.mod_info 的（游戏 MOD 菜单里显示的那个）。
+    #[test]
+    fn the_version_is_the_mod_infos() {
+        let info = include_str!("../mod.mod_info");
+        assert!(info.contains(&format!("\"version\": \"{VERSION}\"")), "VERSION {VERSION} is not mod.mod_info's");
+    }
 
     #[test]
     fn red_is_blue_mirrored_over_the_river() {
