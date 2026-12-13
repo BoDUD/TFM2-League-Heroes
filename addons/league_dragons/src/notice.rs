@@ -79,10 +79,20 @@ pub fn lead(w: &What) -> usize {
     }
 }
 
-/// 一条道（大字或小提示）上的公告排队：按发生的 tick 加上 [`lead`]（同一 tick 的按发生的先后），前一条没放完的往后排。
-/// -> (开始的 tick, 在 `events` 里第几条)
-pub fn schedule(events: &[Event], big_lane: bool) -> Vec<(usize, usize)> {
-    let mut v: Vec<usize> = (0..events.len()).filter(|&i| big(&events[i].what) == big_lane).collect();
+/// 这件事是不是「拿下之后」的公告：元素亚龙、龙魂、远古巨龙、纳什男爵被拿下，峡谷变形，远古龙之力的处决。0.6.6 起默认
+/// 不弹（`settings.ini` 的 `kill_notices`，用户 2026-12-13：「打完了不要显示弹出来的提示了」），拿了什么看左上角的面板；
+/// 刷新的公告和撞 mod 的警告照旧。
+pub fn after_kill(w: &What) -> bool {
+    matches!(w, What::Drake { .. } | What::Soul { .. } | What::ElderKilled { .. } | What::BaronKilled { .. } | What::Rift { .. }
+        | What::Execute { .. })
+}
+
+/// 一条道（大字或小提示）上的公告排队（`kills`：拿下之后的那几种也放）：按发生的 tick 加上 [`lead`]（同一 tick 的按发生的
+/// 先后），前一条没放完的往后排。-> (开始的 tick, 在 `events` 里第几条)
+pub fn schedule_with(events: &[Event], big_lane: bool, kills: bool) -> Vec<(usize, usize)> {
+    let mut v: Vec<usize> = (0..events.len())
+        .filter(|&i| big(&events[i].what) == big_lane && (kills || !after_kill(&events[i].what)))
+        .collect();
     v.sort_by_key(|&i| events[i].tick + lead(&events[i].what)); // stable: the same tick keeps the order they came in
     let mut end = 0;
     v.into_iter()
@@ -94,9 +104,18 @@ pub fn schedule(events: &[Event], big_lane: bool) -> Vec<(usize, usize)> {
         .collect()
 }
 
+/// 按 `settings.ini` 排的队（[`schedule_with`]）。
+pub fn schedule(events: &[Event], big_lane: bool) -> Vec<(usize, usize)> {
+    schedule_with(events, big_lane, super::settings::kill_notices_on())
+}
+
 /// 屏幕时钟 `t` 时这条道上在放的那条：(在 `events` 里第几条, 放了几 tick, 一共放多久)。
 pub fn showing(events: &[Event], big_lane: bool, t: usize) -> Option<(usize, usize, usize)> {
-    schedule(events, big_lane).into_iter().find_map(|(start, i)| {
+    showing_with(events, big_lane, t, super::settings::kill_notices_on())
+}
+
+pub fn showing_with(events: &[Event], big_lane: bool, t: usize, kills: bool) -> Option<(usize, usize, usize)> {
+    schedule_with(events, big_lane, kills).into_iter().find_map(|(start, i)| {
         let show = show_t(&events[i].what);
         (start <= t && t < start + show).then(|| (i, t - start, show))
     })
@@ -270,25 +289,54 @@ mod tests {
         let l = DRAKE_DEATH_T;
         let events = vec![drake(1000, 3), drake(1010, 4), ev(1010, What::Soul { team: 0, element: Element::Infernal }),
                           ev(5000, What::ElderSpawn)];
-        let small = schedule(&events, false);
+        let small = schedule_with(&events, false, true);
         assert_eq!(small, vec![(1000 + l, 0), (1000 + l + SMALL_T, 1)]);
-        let big_ = schedule(&events, true);
+        let big_ = schedule_with(&events, true, true);
         assert_eq!(big_, vec![(1010 + l, 2), (5000, 3)]);
-        assert_eq!(showing(&events, false, 1100 + l), Some((0, 100, SMALL_T)));
-        assert_eq!(showing(&events, false, 1000 + l + SMALL_T + 5), Some((1, 5, SMALL_T)));
-        assert_eq!(showing(&events, true, 1100 + l), Some((2, 90, BIG_T)));
-        assert_eq!(showing(&events, true, 1010 + l + BIG_T), None);
-        assert_eq!(showing(&events, false, 999 + l), None);
-        assert_eq!(showing(&events, true, 1009 + l), None);
+        assert_eq!(showing_with(&events, false, 1100 + l, true), Some((0, 100, SMALL_T)));
+        assert_eq!(showing_with(&events, false, 1000 + l + SMALL_T + 5, true), Some((1, 5, SMALL_T)));
+        assert_eq!(showing_with(&events, true, 1100 + l, true), Some((2, 90, BIG_T)));
+        assert_eq!(showing_with(&events, true, 1010 + l + BIG_T, true), None);
+        assert_eq!(showing_with(&events, false, 999 + l, true), None);
+        assert_eq!(showing_with(&events, true, 1009 + l, true), None);
         // Baron's banner waits for his longer death
         let b = vec![ev(2000, What::BaronKilled { team: 1, holders: vec![] })];
-        assert_eq!(schedule(&b, true), vec![(2000 + BARON_DEATH_T, 0)]);
+        assert_eq!(schedule_with(&b, true, true), vec![(2000 + BARON_DEATH_T, 0)]);
         assert_eq!(lead(&What::ElderSpawn), 0);
         assert_eq!(lead(&What::Execute { team: 1, killer: "a".into(), victim: "b".into() }), 0);
         // the conflict warning stays longer
         let c = vec![ev(300, What::Conflict)];
         assert!(showing(&c, false, 300 + SMALL_T + 10).is_some());
         assert!(showing(&c, false, 300 + CONFLICT_T).is_none());
+    }
+
+    /// 默认（`kill_notices = 0`）：拿下之后的公告一条都不放，刷新的照旧排队（用户 2026-12-13：「打完了不要显示弹出来的提示了」）。
+    #[test]
+    fn nothing_pops_up_after_a_kill_by_default() {
+        let events = vec![ev(900, What::DrakeSpawn { element: Element::Ocean }), drake(1000, 3),
+                          ev(1000, What::Rift { element: Element::Ocean }),
+                          ev(1500, What::Execute { team: 1, killer: "a".into(), victim: "b".into() }),
+                          ev(2000, What::BaronKilled { team: 1, holders: vec![] }),
+                          ev(3000, What::DrakeSpawn { element: Element::Ocean }), drake(3100, 4),
+                          ev(3100, What::Soul { team: 0, element: Element::Ocean }), ev(5000, What::ElderSpawn),
+                          ev(5600, What::ElderKilled { team: 0, holders: vec![] })];
+        assert!(!super::super::settings::kill_notices_on());
+        assert_eq!(schedule(&events, false), vec![(900, 0), (3000, 5)]);
+        assert_eq!(schedule(&events, true), vec![(5000, 8)]);
+        // 整局每一刻：放着的只会是刷新的提示
+        for t in (0..8000).step_by(5) {
+            for big_lane in [false, true] {
+                if let Some((i, _, _)) = showing(&events, big_lane, t) {
+                    assert!(!after_kill(&events[i].what), "t {t}: {:?}", events[i].what);
+                }
+            }
+        }
+        assert_eq!(showing(&events, false, 1086), Some((0, 186, SMALL_T)), "the first drake's spawn toast still on");
+        assert_eq!(showing(&events, false, 1200), None, "its kill: nothing");
+        for w in &events {
+            assert_eq!(after_kill(&w.what), !matches!(w.what, What::DrakeSpawn { .. } | What::ElderSpawn), "{:?}", w.what);
+        }
+        assert!(!after_kill(&What::Conflict));
     }
 
     #[test]

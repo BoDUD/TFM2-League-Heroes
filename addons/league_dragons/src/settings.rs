@@ -8,6 +8,9 @@
 //! 0.4.0 加一项 `battlefield_effects`（战场上的特效怎么画，[`super::world`]）：0 不画、1 只一格一格画、2（默认）能画贴图
 //! 就画贴图。只管画面，模拟不读它。0.5.0 加一项 `rift_terrain`（元素峡谷的地形，[`super::rift`]）：1（默认）有、0 没有
 //! ——这一项是玩法，和持续时间一样加载时读一次，所有模拟都用这一份。
+//!
+//! 0.6.6 加一项 `kill_notices`（拿下小龙、龙魂、远古巨龙、纳什男爵，峡谷变形，远古处决时屏幕中间弹的公告，[`super::notice`]）：
+//! 默认 0 不弹（用户 2026-12-13：「打完了不要显示弹出来的提示了」），1 照以前弹。刷新的公告和撞 mod 的警告不归它管，一直有。
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
@@ -31,12 +34,14 @@ pub struct Settings {
     pub rift_baron_buff_s: usize,
     /// 小龙的打法（起飞、龙息、海克斯科技亚龙的连锁闪电、炼金科技亚龙的攻速、远古积怨）：1 有，0 没有
     pub fighting: usize,
+    /// 拿下之后弹的公告：0 不弹，1 弹
+    pub kill_notices: usize,
 }
 
 impl Default for Settings {
     fn default() -> Self {
         Settings { elder_buff_s: super::rules::ELDER_T / TPS, baron_buff_s: super::rules::BARON_T / TPS, effects: EFFECTS_AUTO,
-                   terrain: 1, rift_elder_buff_s: RIFT_ELDER_S, rift_baron_buff_s: RIFT_BARON_S, fighting: 1 }
+                   terrain: 1, rift_elder_buff_s: RIFT_ELDER_S, rift_baron_buff_s: RIFT_BARON_S, fighting: 1, kill_notices: 0 }
     }
 }
 
@@ -57,7 +62,7 @@ struct Key {
     set: fn(&mut Settings, usize),
 }
 
-const KEYS: [Key; 7] = [
+const KEYS: [Key; 8] = [
     Key { name: "elder_buff_seconds", lo: 10, hi: 600, set: |s, v| s.elder_buff_s = v },
     Key { name: "baron_buff_seconds", lo: 10, hi: 600, set: |s, v| s.baron_buff_s = v },
     Key { name: "battlefield_effects", lo: EFFECTS_OFF, hi: EFFECTS_AUTO, set: |s, v| s.effects = v },
@@ -65,6 +70,7 @@ const KEYS: [Key; 7] = [
     Key { name: "rift_elder_buff_seconds", lo: 10, hi: 600, set: |s, v| s.rift_elder_buff_s = v },
     Key { name: "rift_baron_buff_seconds", lo: 10, hi: 600, set: |s, v| s.rift_baron_buff_s = v },
     Key { name: "drake_fighting", lo: 0, hi: 1, set: |s, v| s.fighting = v },
+    Key { name: "kill_notices", lo: 0, hi: 1, set: |s, v| s.kill_notices = v },
 ];
 
 /// The settings in `text` (the file's), and a note for every line not taken (the log's).
@@ -127,6 +133,11 @@ pub fn terrain_on() -> bool {
     get().terrain != 0
 }
 
+/// 拿下之后的公告弹不弹。
+pub fn kill_notices_on() -> bool {
+    get().kill_notices != 0
+}
+
 /// Read `dir`/settings.ini once (at load, before any match): -> the log line.
 pub fn init(dir: Option<PathBuf>) -> String {
     let path = dir.map(|d| d.join(FILE));
@@ -142,10 +153,10 @@ pub fn init(dir: Option<PathBuf>) -> String {
     format!("SETTINGS {}: elder_buff_seconds {} (default {}), baron_buff_seconds {} (default {}), battlefield_effects {} \
              (default {}: 0 none, 1 square by square, 2 the sheet when it is safe), rift_terrain {} (default 1: 0 off), \
              rift_elder_buff_seconds {} (default {RIFT_ELDER_S}), rift_baron_buff_seconds {} (default {RIFT_BARON_S}), \
-             drake_fighting {} (default 1: 0 off){}",
+             drake_fighting {} (default 1: 0 off), kill_notices {} (default 0: 1 on){}",
             path.as_deref().map_or_else(|| "-".into(), |p: &Path| p.display().to_string()), s.elder_buff_s,
             Settings::default().elder_buff_s, s.baron_buff_s, Settings::default().baron_buff_s, s.effects,
-            Settings::default().effects, s.terrain, s.rift_elder_buff_s, s.rift_baron_buff_s, s.fighting,
+            Settings::default().effects, s.terrain, s.rift_elder_buff_s, s.rift_baron_buff_s, s.fighting, s.kill_notices,
             if notes.is_empty() { String::new() } else { format!("; {}", notes.join("; ")) })
 }
 
@@ -204,6 +215,9 @@ mod tests {
         let s = parse("rift_elder_buff_seconds = 120\nrift_baron_buff_seconds=240\ndrake_fighting = 0").0;
         assert_eq!((s.rift_elder_buff_s, s.rift_baron_buff_s, s.fighting, s.elder_buff_s), (120, 240, 0, 90));
         assert_eq!((elder_t(false), baron_t(false), elder_t(true), baron_t(true)), (90 * TPS, 120 * TPS, 150 * TPS, 180 * TPS));
+        // 拿下之后的公告默认不弹，写 1 才弹
+        assert_eq!((d.kill_notices, parse("kill_notices = 1").0.kill_notices), (0, 1));
+        assert!(!kill_notices_on());
     }
 
     #[test]

@@ -804,6 +804,16 @@ pub fn baron_status(lang: Lang) -> &'static str {
     pick(lang, "纳什男爵 已刷新", "巴龍 已出現", "Baron Nashor is up", "내셔 남작 등장", "バロンナッシャー出現中")
 }
 
+/// HUD 顶上一行：龙魂会是哪种元素，后面跟那种元素的头像（0.6.6 起；「ドラゴンソウル：ケミテック」这种整句在日文里太长）。
+pub fn soul_label(lang: Lang) -> &'static str {
+    pick(lang, "龙魂", "龍魂", "Soul", "드래곤의 영혼", "ドラゴンソウル")
+}
+
+/// HUD 顶上一行：纳什男爵的头像后面写的（他活着；和 [`dragon_status`] 活着时的说法一样）。
+pub fn up_word(lang: Lang) -> &'static str {
+    pick(lang, "已刷新", "已出現", "is up", "등장", "出現中")
+}
+
 /// 计时的标签：远古龙之力 / 纳什男爵之手。
 pub fn timer_label(lang: Lang, baron: bool) -> &'static str {
     if baron {
