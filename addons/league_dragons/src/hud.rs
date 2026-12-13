@@ -9,9 +9,9 @@
 //!
 //! 两套图，都是一比一画（不缩放，不糊）：
 //!
-//! - 英雄联盟自己的图标（[`LOL_FILE`]）：记分板的元素菱形当龙槽（彩色的是拿下的，空槽是去掉纹样的灰菱形，龙魂的外面发光），
-//!   小地图上的龙、男爵徽记放在顶上一行和倒计时前面。Riot 的图，只在本机：tools/lol/dragons_lol_skin.py 从这台机器装的英雄
-//!   联盟里取出来放进本包的 effects/，不进仓库、不上创意工坊。
+//! - 英雄联盟样子的图标（[`LOL_FILE`]）：记分板的元素菱形当龙槽（彩色的是拿下的，空槽是去掉纹样的灰菱形，龙魂的外面发光），
+//!   小地图上的龙、男爵徽记放在顶上一行和倒计时前面。0.6.7 起仓库里、创意工坊上的这张是照这个排法重画的一套（原稿在
+//!   assets/source/dragons_hud/，不是 Riot 的图）；tools/lol/dragons_lol_skin.py 取的 Riot 那份只在本机，不进仓库。
 //! - 没有那张图时：战场上那几条龙自己的像素图缩成的小头像（`effects/league_dragons_hud#sheet.png`，tools/art/dragons_hud_icons.py
 //!   缩的，位置表在 [`super::hud_atlas`]），放在 `ui/ingame/stack_bg` 那种格子里。
 //!
@@ -46,7 +46,7 @@ pub const SLATE: u32 = 0x25_37_45_00;
 /// 1080 高时一个头像最大多大（图集第二种大小，tools/art/dragons_hud_icons.py 的 BOX）。
 pub const MINI: (f32, f32) = (30.0, 26.0);
 
-/// 英雄联盟自己的小龙图标那张图（只在本机，tools/lol/dragons_lol_skin.py 写的）在游戏里的名字和文件名。
+/// 英雄联盟样子的小龙图标那张图（仓库里是重画的一套，0.6.7 起随包发）在游戏里的名字和文件名。
 pub const LOL_TEX: &str = "asset/league_dragons/effects/league_dragons_hud_lol#sheet";
 pub const LOL_FILE: &str = "league_dragons_hud_lol#sheet.png";
 /// 那张图的排法，和 tools/lol/dragons_lol_skin.py 的 CELL / EMBLEM / DIAMOND / CELLS 一样（测试对着核）：每种大小
@@ -319,7 +319,7 @@ fn sheet_on_disk() -> bool {
     *ON_DISK.get_or_init(|| super::settings::dll_dir().is_some_and(|d| d.join("effects").join(hud_atlas::FILE).is_file()))
 }
 
-/// 英雄联盟的那张图在不在本包的 effects/ 里（只有跑过 tools/lol/dragons_lol_skin.py 的机器上有）。
+/// 英雄联盟样子的那张图在不在本包的 effects/ 里（0.6.7 起随包发；本机可以换成 Riot 的那份）。
 fn lol_on_disk() -> bool {
     static ON_DISK: OnceLock<bool> = OnceLock::new();
     *ON_DISK.get_or_init(|| super::settings::dll_dir().is_some_and(|d| d.join("effects").join(LOL_FILE).is_file()))
@@ -339,7 +339,7 @@ static ICONS: AtomicU8 = AtomicU8::new(0);
 fn icons_now(state: u8, m: &Metrics) {
     if ICONS.swap(state, Ordering::Relaxed) != state && counted("hud_icons").is_some() {
         wlog(match state {
-            3 => format!("HUD icons: League's own from effects/{LOL_FILE} (made on this machine; size {} of {:?}, UI scale {:.2})",
+            3 => format!("HUD icons: the League-style set from effects/{LOL_FILE} (size {} of {:?}, UI scale {:.2})",
                          m.size, hud_atlas::SCALES, m.s),
             1 => format!("HUD icons drawn from effects/{} (size {} of {:?}, UI scale {:.2}; effects/{LOL_FILE} on disk: {})",
                          hud_atlas::FILE, m.size, hud_atlas::SCALES, m.s, lol_on_disk()),
@@ -737,7 +737,7 @@ mod tests {
         assert_eq!((w, h), (r.2 as f32, r.3 as f32));
     }
 
-    /// 英雄联盟那张图的排法和 tools/lol/dragons_lol_skin.py 写的一样（图只在玩家的机器上，这里核两边的表）；每种大小的徽记、
+    /// 英雄联盟那张图的排法和 tools/lol/dragons_lol_skin.py 写的一样（仓库里重画的那套也照这个排，这里核两边的表）；每种大小的徽记、
     /// 菱形放得进格子、放得进它那一行，格子都在图里。
     #[test]
     fn the_league_sheet_is_laid_out_as_the_tool_writes_it() {
@@ -805,5 +805,16 @@ mod tests {
             boxes.push(b);
         }
         assert!(!overlap(boxes[0], boxes[1]));
+    }
+
+    /// 0.6.7 起随包发的那张（照英雄联盟的样子重画的一套，原稿 assets/source/dragons_hud/；用户 2026-12-13：「gemini做了一套
+    /// 用这个吧」）在 effects/ 里，大小是 LOL_* 表上的。
+    #[test]
+    fn the_redrawn_league_sheet_ships_in_effects() {
+        let png = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("effects").join(LOL_FILE))
+            .expect("effects/league_dragons_hud_lol#sheet.png");
+        assert_eq!(png[..8], [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]);
+        let dim = |at: usize| u32::from_be_bytes(png[at..at + 4].try_into().unwrap());
+        assert_eq!((dim(16) as f32, dim(20) as f32), (LOL_W, LOL_H));
     }
 }

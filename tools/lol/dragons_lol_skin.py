@@ -1,8 +1,10 @@
 """大小龙面板（league_dragons 左上角的 HUD）换成英雄联盟自己的小龙图标（用户 2026-12-13：「小龙最好是那种精致的图标
 而不是这种直接显示小龙 参考英雄联盟对应的小龙的UI图标」）。
 
-图是 Riot 的：只从这台机器装的英雄联盟里取、写到本机，不进仓库、不上创意工坊。游戏里 league_dragons 的 effects/ 下有这张图
-（league_dragons_hud_lol#sheet.png）就画它，没有就画仓库里的小头像（effects/league_dragons_hud#sheet.png）。
+图是 Riot 的：只从这台机器装的英雄联盟里取、写到本机，不进仓库、不上创意工坊。仓库里同名的那张（league_dragons 的
+effects/league_dragons_hud_lol#sheet.png，0.6.7 起随包发）是照这个排法重画的一套，原稿在 assets/source/dragons_hud/，不是
+Riot 的图；这个工具不往那里写（会盖掉它，main() 拦着）。游戏里 league_dragons 的 effects/ 下有这张图就画它，画不出来才画
+小头像（effects/league_dragons_hud#sheet.png）。
 
 取的图：
 - 记分板的元素菱形：UI.wad.client 的 assets/ux/srx/dragonuiprototype.tex（彩色、灰色两套；海克斯科技的在图的下半边）；
@@ -206,6 +208,10 @@ def main():
     ap.add_argument("--league", default="D:/Riot Games/League of Legends")
     ap.add_argument("--preview")
     a = ap.parse_args()
+    repo_fx = os.path.join(HERE, "..", "..", "addons", "league_dragons", "effects")
+    if os.path.normcase(os.path.realpath(a.out)) == os.path.normcase(os.path.realpath(repo_fx)):
+        sys.exit("dragons_lol_skin: not into the repo's addons/league_dragons/effects - the sheet there is the redrawn set "
+                 "(assets/source/dragons_hud/) that ships since 0.6.7; Riot's stays on this machine")
     sheet = build(a.league)
     os.makedirs(a.out, exist_ok=True)
     p = os.path.join(a.out, FILE)

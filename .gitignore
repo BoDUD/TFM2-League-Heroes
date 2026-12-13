@@ -12,8 +12,6 @@ tft/sound/sfx/*.ogg
 dist/
 outputs/
 addons/lol_audio/sound/**/*.mp3
-# 大小龙面板上英雄联盟自己的图标（Riot 的图）：tools/lol/dragons_lol_skin.py 在本机生成，不进仓库
-addons/league_dragons/effects/league_dragons_hud_lol#sheet.png
 # Record of Ragnarok pack audio: Codex's delivery (original SFX + the official Japanese voice lines), copied in locally by
 # tools/kit/seed_lubu_audio.py, never committed
 ragnarok/sound/sfx/*.wav
