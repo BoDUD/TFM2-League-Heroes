@@ -1,0 +1,18 @@
+[package]
+name = "league_rift"
+version = "0.2.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+mod-api-stable = { path = "../vendor/mod-api-stable" }
+# 屏幕时钟（game_places::clock）：镀层格子按屏幕上这一刻的塔血
+game_places = { path = "../game_places" }
+# 找 Turret Plating 开没开、它的文件夹在哪（save_sync::mods），读它的配置（save_sync::json）
+save_sync = { path = "../save_sync" }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(league_bundle)"] }

@@ -1,0 +1,30 @@
+{
+  "asset/base/aseprite_resources/ingame/5v5/background_5v5": {
+    "remapping": "asset/league_rift/aseprite_resources/ingame/5v5/background_5v5",
+    "type": "override"
+  },
+  "asset/base/aseprite_resources/ingame/5v5/wall_5v5": {
+    "remapping": "asset/league_rift/aseprite_resources/ingame/5v5/wall_5v5",
+    "type": "override"
+  },
+  "asset/base/aseprite_resources/ingame/5v5/wall_5v5_front": {
+    "remapping": "asset/league_rift/aseprite_resources/ingame/5v5/wall_5v5_front",
+    "type": "override"
+  },
+  "asset/base/aseprite_resources/ingame/5v5/wall_shadow_5v5": {
+    "remapping": "asset/league_rift/aseprite_resources/ingame/5v5/wall_shadow_5v5",
+    "type": "override"
+  },
+  "asset/base/aseprite_resources/ingame/5v5/bush_5v5": {
+    "remapping": "asset/league_rift/aseprite_resources/ingame/5v5/bush_5v5",
+    "type": "override"
+  },
+  "asset/base/aseprite_resources/ingame/5v5/bush_shadow_5v5": {
+    "remapping": "asset/league_rift/aseprite_resources/ingame/5v5/bush_shadow_5v5",
+    "type": "override"
+  },
+  "asset/base/aseprite_resources/ingame/5v5/minimap_5v5_bg": {
+    "remapping": "asset/league_rift/aseprite_resources/ingame/5v5/minimap_5v5_bg",
+    "type": "override"
+  }
+}

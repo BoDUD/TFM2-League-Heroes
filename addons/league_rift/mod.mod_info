@@ -1,0 +1,16 @@
+{
+  "author": "BoDUD",
+  "contains_code": true,
+  "dependencies": [
+    {
+      "mod_id": "base",
+      "version": ">=0.4.11"
+    }
+  ],
+  "description": "Summoner's Rift for the 5v5 map: grass, dirt lanes, the river from corner to corner with Baron's and the Dragon's pits, blue and red bases, jungle walls as tree-topped cliffs and tall brush, a League-style minimap (dark jungle, sage lanes and camp clearings, slate-blue bases with their high-ground turrets and inhibitors drawn on it as decoration - the game has neither), whose turret and nexus icons are redrawn every frame (League's own icons when they were made on this machine from League of Legends' files, otherwise this mod's own) with the plates a turret has left under it while the Turret Plating mod is on; towers moved to their League places (outer and inner towers, nexus towers). Jungle camps, Baron and the Dragon stay where the game spawns them, and their clearings and pits are painted there. Wall and brush shapes are the game's own, so pathing and vision are unchanged. Non-commercial fan project; League of Legends (c) Riot Games.",
+  "last_updated": "2026-12-13",
+  "mod_id": "league_rift",
+  "mod_type": "native",
+  "name": "League Heroes: Summoner's Rift map",
+  "version": "0.2.0"
+}
