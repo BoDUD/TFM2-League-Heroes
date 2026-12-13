@@ -64,8 +64,9 @@ pub mod world;
 pub mod probe;
 // 元素峡谷的地形（第二条小龙被拿下后）：风道、传送门、草丛和蜂蜜果实、岩石
 pub mod rift;
-// 画面那一半（客户端扩展里画，只读 feed）：公告、HUD 和它们的字
+// 画面那一半（客户端扩展里画，只读 feed）：公告、HUD 和它们的字；HUD 上的小头像在 effects/league_dragons_hud#sheet.png 上的位置
 pub mod hud;
+pub mod hud_atlas;
 pub mod notice;
 pub mod screen;
 pub mod words;
