@@ -1,4 +1,6 @@
-# 英雄联盟的大小龙（league_dragons，v0.6.6，单独可用）
+# 英雄联盟的大小龙（league_dragons，v0.6.7，单独可用）
+
+v0.6.7（2026-12-13，用户：「gemini做了一套 用这个吧 这样就能上传了吧」）：左上角面板的图标换成照英雄联盟的样子重画的一套（徽记、暗的徽记、元素菱形、空槽、龙魂发光的菱形；原稿和游戏里的样子在 `assets/source/dragons_hud/`），放在仓库的 `effects/league_dragons_hud_lol#sheet.png`，随包上创意工坊（创意工坊上的 0.6.6 带的是 Riot 的那份，这一版换掉）。`tools/lol/dragons_lol_skin.py` 取的 Riot 那份只在本机，工具不往仓库写。代码只改了日志 `HUD icons` 那一行的说法。
 
 v0.6.6（2026-12-13，用户：「元素龙更新一下UI图标吧 现在左上角显示太诡异了 可以参考工坊热门元素龙的UI怎么显示的」「还有打完了不要显示弹出来的提示了」，又「这美术也太丑了吧」「小龙最好是那种精致的图标 而不是这种直接显示小龙 参考英雄联盟对应的小龙的UI图标」）：左上角的面板重画，照游戏自己界面的样子（深青黑的底、石板灰的边）；每队四个龙槽，拿下的龙按先后填进去，龙魂发光，远古龙之力 / 纳什男爵之手是图标加倒计时（下面「HUD」）。图标用英雄联盟自己的（记分板的元素菱形、小地图的龙和男爵徽记）：Riot 的图只在本机，`tools/lol/dragons_lol_skin.py` 从装好的英雄联盟里取出来放进本包的 `effects/`，不进仓库、不上创意工坊；没有那张图时画龙自己的像素图缩成的小头像（`tools/art/dragons_hud_icons.py` → `effects/league_dragons_hud#sheet.png`、`src/hud_atlas.rs`，CI 逐像素核对）。拿下之后屏幕中间弹的公告默认不弹了（`settings.ini` 新的一项 `kill_notices`，写 1 照以前弹），刷新的提示和撞 mod 的警告照旧。日志多 `HUD icons` 一行（用的哪套图标）。
 
@@ -285,11 +287,12 @@ v0.6.1（2026-12-02，游戏 0.8.0_beta1）：内嵌的高清帧引擎认得 0.8
   客户端 `UI.wad.client` 里记分板的元素菱形（`assets/ux/srx/dragonuiprototype.tex`，彩色一排、灰的一排；海克斯是下面单独那一个）当龙槽，
   拿下的是彩色的，空槽是灰菱形去掉中间的纹样，龙魂是彩色菱形垫一层底色、外面一圈元素色的光；小地图上的龙、男爵徽记
   （`assets/ux/minimap/icons/dragon_<元素>.tex`、`baron.tex`）放在顶上一行和倒计时前面，下一条龙用暗的那份。1080 高时徽记 24、菱形 32。
-  这是 Riot 的图，不进仓库、不上创意工坊：`tools/lol/dragons_lol_skin.py OUT` 从本机装的英雄联盟（默认 `D:/Riot Games/League of Legends`，
+  这是 Riot 的图，只在本机：`tools/lol/dragons_lol_skin.py OUT` 从本机装的英雄联盟（默认 `D:/Riot Games/League of Legends`，
   `--league` 改）取出来，写 `OUT/league_dragons_hud_lol#sheet.png`（五种大小一行一种，一行 29 格：徽记、暗的徽记、彩色菱形、空菱形、
-  发光的菱形），装的时候放进本包的 `effects/`；仓库里 `.gitignore` 挡着这个名字。格子的大小和次序 `hud.rs` 的 `LOL_*` 和工具的表一样，
-  测试 `the_league_sheet_is_laid_out_as_the_tool_writes_it` 读工具的源码核对。
-- 没有那张图时（创意工坊的包就没有）：战场上那几条龙自己的像素图（六种元素亚龙、远古巨龙的正面待机第一帧，纳什男爵待机第一帧的头）
+  发光的菱形）。仓库里同名的那张（0.6.7 起随包发）是照这个排法重画的一套，原稿在 `assets/source/dragons_hud/`；工具不往仓库的
+  `effects/` 写（会盖掉它）。格子的大小和次序 `hud.rs` 的 `LOL_*` 和工具的表一样，测试 `the_league_sheet_is_laid_out_as_the_tool_writes_it`
+  读工具的源码核对，`the_redrawn_league_sheet_ships_in_effects` 核仓库里那张的大小。
+- 那张图画不出来时：战场上那几条龙自己的像素图（六种元素亚龙、远古巨龙的正面待机第一帧，纳什男爵待机第一帧的头）
   缩成的小头像，放在游戏 `ui/ingame/stack_bg` 那种格子里。`tools/art/dragons_hud_icons.py` 缩成五种大小（1080 高时 30x26）放进
   `effects/league_dragons_hud#sheet.png`，位置表 `src/hud_atlas.rs`；每个还有一份往底色混一半的暗的。缩法全是整数（按面积加权、换回原图
   最近的颜色），CI 跑 `--check` 逐像素核对。
