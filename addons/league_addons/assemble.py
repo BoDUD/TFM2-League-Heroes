@@ -61,7 +61,7 @@ def merge(into, more, path=""):
 
 
 # add-ons that are mods of their own (see the docstring): never in the bundle
-STANDALONE = ("league_dragons", "league_hextech", "league_esports")
+STANDALONE = ("league_dragons", "league_hextech", "league_esports", "league_rift")
 # 跟着合集发的峡谷地图资料：game_places::terrain 读的就这四个（少一个就停下，不发缺资料的包）
 RIFT_DATA = os.path.join(ADDONS, "game_places", "地图资料")
 RIFT_FILES = ("墙体坐标.json", "数据说明.json", "walk.bin", "brush-fine.bin")
@@ -82,7 +82,8 @@ def standalone(a):
     if os.path.isfile(os.path.join(src, "settings.ini")):
         shutil.copyfile(os.path.join(src, "settings.ini"), os.path.join(a.out, "settings.ini"))
     n = 0
-    for d in ("effects", "override", "text"):
+    # league_rift 的地图贴图在 aseprite_resources/ 下（它的 mod.override_info 指到那里）
+    for d in ("effects", "override", "text", "aseprite_resources"):
         if os.path.isdir(os.path.join(src, d)):
             shutil.copytree(os.path.join(src, d), os.path.join(a.out, d))
             n += len(os.listdir(os.path.join(src, d)))

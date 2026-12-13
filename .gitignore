@@ -12,6 +12,9 @@ tft/sound/sfx/*.ogg
 dist/
 outputs/
 addons/lol_audio/sound/**/*.mp3
+# league_rift 小地图上英雄联盟自己的建筑图标（Riot 的图）：tools/lol/rift_minimap_lol.py 在本机生成，不进仓库
+addons/league_rift/aseprite_resources/ingame/5v5/lol_map.png
+addons/league_rift/aseprite_resources/ingame/mm_lol#sheet.png
 # Record of Ragnarok pack audio: Codex's delivery (original SFX + the official Japanese voice lines), copied in locally by
 # tools/kit/seed_lubu_audio.py, never committed
 ragnarok/sound/sfx/*.wav

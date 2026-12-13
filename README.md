@@ -38,6 +38,14 @@
 
 ## 最近的改动
 
+2026-12-13（召唤师峡谷地图 league_rift 0.2.0：英雄联盟样子的小地图、高地塔和水晶、塔皮镀层；用户：「小地图也可以更新一下 参考一下工坊最热门的小地图的美术 还原出来一个小版本的召唤师峡谷地图 还可以加上高地塔和水晶 还有塔皮镀层」「我要做的是我们的小地图 没搞错吧 我们有个小地图mod」「改 league_rift」，看了两种配色的效果图后「按照你推荐的来」）：
+
+- `league_rift`（游戏自己的 5v5 地图换成召唤师峡谷的样子，以前只在本机）进仓库，跟上现在的 SDK。它是单独的 mod（`assemble.py` 的 `STANDALONE`，连 `aseprite_resources/` 一起拷），CI 跑它的测试。说明见 [`addons/league_rift/README.md`](addons/league_rift/README.md)。
+- 小地图底图重画成英雄联盟小地图的配色：野区压暗，路和营地空地灰绿，基地青灰石板，河青色，墙是树冠。高地塔、召唤水晶画在底图上（这张地图没有这两种建筑，只是样子）。战场的六张贴图一个像素没变。
+- 游戏每帧画的塔和基地水晶换成本包的图标：同样长的图名就地换，命令表对不上就整张不动，日志写 `MINIMAP off`。开着 Turret Plating 时，塔下面画还剩几层镀层（照它的设置文件）。
+- 英雄联盟自己的建筑图标只在本机：[`tools/lol/rift_minimap_lol.py`](tools/lol/rift_minimap_lol.py) 写进游戏里装好的 league_rift，不往仓库写；仓库里是自己画的一套。
+- 用它要在 MOD 菜单里关掉 Rin 的召唤师峡谷和 league_bigmap（两张地图换的是同一套贴图）。峡谷地图 0.2.0。
+
 2026-12-13（大小龙面板的图标换成重画的一套，进仓库、随包发；用户：「gemini做了一套 用这个吧 这样就能上传了吧 你开个pr替换一下」）：
 
 - 左上角大小龙面板上英雄联盟样子的那套图标（元素徽记、暗的徽记、元素菱形龙槽、空槽、龙魂发光的菱形）换成照英雄联盟的样子重画的一套，原稿在 [`assets/source/dragons_hud/`](assets/source/dragons_hud/)，和 Riot 的那张逐格比过没有拷的。整张图放在 `addons/league_dragons/effects/league_dragons_hud_lol#sheet.png`（面板先画它），`.gitignore` 那一行去掉，随包上创意工坊。
@@ -622,7 +630,7 @@ python addons/league_addons/assemble.py <输出文件夹>       # 全部附加�
 把输出文件夹改名 `league_addons` 放进 `<游戏目录>\mods\`（先关掉单独的附加包），在 MOD 菜单里启用并排在主包后面，重启游戏。合集和单独的附加包不能同时启用。
 
 - 每位英雄有哪些附加包、改了什么，见下面英雄一览的「附加包」一列和英雄页里的「附加包」一节（从各附加包的 `mod.override_info`、`README.md` 和文字生成）。
-- 单独的 mod（不在合集里，模组列表里单独开关，`assemble.py` 的 `STANDALONE`）：[`league_dragons`](addons/league_dragons/README.md)（英雄联盟的大小龙、龙魂、远古巨龙、纳什男爵）、[`league_hextech`](addons/league_hextech/README.md)（海克斯大乱斗：比赛里按等级三选一的海克斯）。
+- 单独的 mod（不在合集里，模组列表里单独开关，`assemble.py` 的 `STANDALONE`）：[`league_dragons`](addons/league_dragons/README.md)（英雄联盟的大小龙、龙魂、远古巨龙、纳什男爵）、[`league_hextech`](addons/league_hextech/README.md)（海克斯大乱斗：比赛里按等级三选一的海克斯）、[`league_rift`](addons/league_rift/README.md)（召唤师峡谷的 5v5 地图和小地图，和 Rin 的峡谷大地图二选一）。
 - 不属于某一位英雄的：[`league_ult_press`](addons/league_ult_press/README.md)（游戏 AI 不按或很少按的技能替它按、被 AI 停住时替英雄平 A）、[`league_ult_aim`](addons/league_ult_aim/README.md)（大招挑英雄联盟玩家会挑的目标）、[`league_unlock_guard`](addons/league_unlock_guard/README.md)（兜底：哪个 AI 钩子在技能 2 / 大招解锁前按了，换成普攻或原地站一下并记日志，免得过日卡死）、`league_recall_log`（回城日志，诊断用）、`league_macro_log`（运营日志，诊断用：每场写塔、大小龙、大龙后干了什么、到了对面基地又走掉）、`league_fight_log`（打架日志，诊断用：每场写各位置死了几次、死在哪、团战谁先死、射手被贴脸有没有人救、谁在挨打）、`league_ai_watch`（AI 日志，诊断用：敌方英雄在普攻距离内、普攻也好了时游戏的 AI 让每个英雄干什么，普攻和技能各出手几次）（游戏自带比赛 AI 的逆向笔记：[docs/native_ai.md](docs/native_ai.md)），以及共用的 [`addons/game_places`](addons/game_places/src/lib.rs)（运行时在 EXE 里找地址，见下）。`league_ult_press`、`league_ult_aim` 管到的英雄，英雄页的「附加包」一节也列出了和他有关的几行。
 - 附加包里的英雄副本由各自的 `make_override.py` 从主包生成：**主包改了英雄就要重跑**，CI 会用 `--check` 核对（见 [持续集成](#持续集成)）。
 
