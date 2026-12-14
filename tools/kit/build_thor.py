@@ -62,21 +62,21 @@ PROJ = f"asset/{MOD_ID}/effects/{ID}_proj"
 # Q 和 R 的伤害、血量都加一档 +0.28，再把 Q 冷却缩到 5 秒（这份 P）+1.07，和改之前（+1.09）一样。
 P = {
     # stats (Tank, top): the base tanks' (atk 80 +6, hp 1100 +120, def 40 +10, mr 30 +5), a god a little more
-    "hp": 1300, "hp_g": 120, "atk": 84, "atk_g": 12, "apw": 0, "apw_g": 0, "def": 40, "def_g": 9, "mr": 30,
+    "hp": 1380, "hp_g": 120, "atk": 92, "atk_g": 14, "apw": 0, "apw_g": 0, "def": 40, "def_g": 9, "mr": 30,
     "mr_g": 5, "ms": 990, "ms_g": 10,
     "atk_range": 27000, "atk_dur": 36, "atk_cd": 76, "atk_st": 24,
     # passive Mjolnir Awakening
-    "p_t": 360, "p_dmg": 25, "p_hp": 3, "p_n": 3,
+    "p_t": 360, "p_dmg": 40, "p_hp": 4, "p_n": 3,
     # Thunder God's Hammer
-    "q_cd": 300, "q_range": 30000, "q_dur": 46, "q_hit": 26, "q_off": 14000, "q_r": 26000, "q_dmg": 75, "q_ad": 85,
+    "q_cd": 300, "q_range": 30000, "q_dur": 46, "q_hit": 26, "q_off": 14000, "q_r": 26000, "q_dmg": 95, "q_ad": 100,
     "q_hp": 4, "q_slow": 40, "q_slow_t": 60, "q_stun": 66, "q_stun0": 42,
     # Járngreipr（铁手套格挡）
-    "e_cd": 420, "e_range": 32000, "e_dur": 49, "e_on": 17, "e_off": 35, "e_dr": 70, "e_sh": 140, "e_sh_ad": 90,
+    "e_cd": 420, "e_range": 32000, "e_dur": 49, "e_on": 17, "e_off": 35, "e_dr": 70, "e_sh": 180, "e_sh_ad": 105,
     "e_sh_t": 150,
     # Awakened Thunder Hammer（扔出、飞回、接住、砸下）
     "r_cd": 2400, "r_range": 55000, "r_dur": 94, "r_go": 22, "r_speed": 5000, "r_len": 44000, "r_rr": 12000,
-    "r_pdmg": 60, "r_pad": 80, "r_php": 2, "r_slow": 40, "r_slow_t": 60, "r_wait": 60, "r_catch": 7, "r_slam": 46,
-    "r_hit": 11, "r_off": 24000, "r_r": 44000, "r_dmg": 220, "r_ad": 100, "r_hp": 8, "r_up": 90, "r_dr": 45,
+    "r_pdmg": 80, "r_pad": 80, "r_php": 2, "r_slow": 40, "r_slow_t": 60, "r_wait": 60, "r_catch": 7, "r_slam": 46,
+    "r_hit": 11, "r_off": 24000, "r_r": 44000, "r_dmg": 280, "r_ad": 125, "r_hp": 10, "r_up": 90, "r_dr": 45,
     "r_awake": 480,
 }
 

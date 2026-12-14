@@ -52,21 +52,21 @@ PROJ = f"asset/{MOD_ID}/effects/{ID}_proj"
 # Q 95 + 120%、攻击 105（这份 P）+2.05，改之前 +1.85。
 P = {
     # 属性（下路射手）：绅士身板单薄，手长
-    "hp": 900, "hp_g": 90, "atk": 105, "atk_g": 20, "apw": 0, "apw_g": 0, "def": 20, "def_g": 6, "mr": 15,
+    "hp": 960, "hp_g": 90, "atk": 110, "atk_g": 20, "apw": 0, "apw_g": 0, "def": 20, "def_g": 6, "mr": 15,
     "mr_g": 3, "ms": 930, "ms_g": 9,
     # 普攻动画 607 毫秒、甩刀在第 4 帧（39% 处）：22 拍的动作第 9 拍出手
     "atk_range": 65000, "atk_dur": 22, "atk_cd": 60, "atk_st": 9, "a_speed": 9000, "a_y": -9500,
     # 被动：心之色（ragnarok.dll）
-    "p_hp": 50, "p_dmg": 30,
+    "p_hp": 50, "p_dmg": 35,
     # 扇形飞刀
     "q_cd": 420, "q_range": 52000, "q_dur": 41, "q_go": 17, "q_hit": 24, "q_r": 58000, "q_cone": 820,
-    "q_dmg": 95, "q_ad": 120, "q_slow": 25, "q_slow_t": 60,
+    "q_dmg": 115, "q_ad": 130, "q_slow": 25, "q_slow_t": 60,
     # 神器之伞（补画：0.195 秒转起来、0.268 秒火花、0.495 秒后跳、0.505 秒收住）
-    "e_cd": 780, "e_range": 30000, "e_dur": 44, "e_open": 12, "e_close": 30, "e_spark": 16, "e_dr": 40,
+    "e_cd": 780, "e_range": 30000, "e_dur": 44, "e_open": 12, "e_close": 30, "e_spark": 16, "e_dr": 50,
     "e_back_go": 30, "e_back": 3500, "e_back_t": 10,
     # Dear GOD（补画：0.13 秒手套染红、0.37 秒扑出、0.507 秒插中、0.579 秒停下）
     "r_cd": 2700, "r_range": 62000, "r_dur": 49, "r_aura": 8, "r_go": 22, "r_dash": 5000, "r_dash_t": 13,
-    "r_dmg": 300, "r_ad": 260, "r_cost": 5,
+    "r_dmg": 350, "r_ad": 285, "r_cost": 5,
 }
 # ragnarok.dll 读的那几个（addons/ragnarok/src/jack.rs 的 Params::default() 要和这里一样）
 NATIVE_KEYS = ("p_hp", "p_dmg", "r_cost")

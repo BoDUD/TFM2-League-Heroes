@@ -40,17 +40,18 @@ FX = f"asset/{MOD_ID}/effects/{ID}_fx"
 # 神虚视 21、超越时间之拳 6 次）。
 P = {
     # 属性（上路战士）：人类，靠躲和反击，身子要扛得住
-    "hp": 1400, "hp_g": 110, "atk": 100, "atk_g": 18, "apw": 0, "apw_g": 0, "def": 46, "def_g": 8, "mr": 30,
+    "hp": 1440, "hp_g": 110, "atk": 104, "atk_g": 18, "apw": 0, "apw_g": 0, "def": 46, "def_g": 8, "mr": 30,
     "mr_g": 4, "ms": 1040, "ms_g": 11,
     "atk_range": 25000, "atk_dur": 35, "atk_cd": 58, "atk_st": 14,
-    # 神虚视
-    "q_cd": 420, "q_range": 40000, "q_dur": 36, "q_t": 150, "q_sdr": 50, "q_rec": 300,
+    # 神虚视（ragnarok.dll：开启期间受击自动反击 p_cnt% 攻击力并刷新记录）
+    "p_cnt": 65,
+    "q_cd": 420, "q_range": 40000, "q_dur": 36, "q_t": 150, "q_sdr": 55, "q_rec": 330,
     # 模仿反击
-    "e_cd": 300, "e_range": 27000, "e_dur": 37, "e_hit": 14, "e_dmg": 70, "e_ad": 100, "e_cdmg": 60, "e_hp": 8,
+    "e_cd": 300, "e_range": 27000, "e_dur": 37, "e_hit": 14, "e_dmg": 85, "e_ad": 100, "e_cdmg": 80, "e_hp": 10,
     "e_stun": 60,
     # 超越时间之拳
-    "r_cd": 2400, "r_range": 30000, "r_dur": 47, "r_go": 26, "r_dr": 50, "r_w": 14000, "r_len": 50000,
-    "r_dmg": 220, "r_ad": 150, "r_up": 48,
+    "r_cd": 2400, "r_range": 30000, "r_dur": 47, "r_go": 26, "r_dr": 50, "r_w": 16000, "r_len": 50000,
+    "r_dmg": 270, "r_ad": 175, "r_up": 48,
 }
 
 
@@ -132,9 +133,9 @@ def build(p, is_native=False):
                            delayed(p["q_t"], sfx("q_strain"))))
 
     # ------------------------------------------------------------------ E：模仿反击
-    plain = combine(attack(p["e_dmg"], p["e_ad"]), sfx("e"), tsfx("e_hit"))
+    plain = combine(attack(p["e_dmg"], p["e_ad"]), sfx("e"), view("e_hit"), tsfx("e_hit"))
     copy = combine(unflag("rec"), attack(p["e_dmg"] + p["e_cdmg"], p["e_ad"], p["e_hp"]),
-                   {"type": "Stun", "duration": p["e_stun"]}, sfx("e"), tsfx("e_hit"))
+                   {"type": "Stun", "duration": p["e_stun"]}, sfx("e"), view("e_hit"), tsfx("e_hit"))
     skill2 = action("skill2", p["e_dur"], p["e_cd"], 1, p["e_range"], "Targeting", "EnemyWithoutTower",
                     combine(delayed(5, sfx("e_mark")), delayed(p["e_hit"] - 1, when("rec", copy, plain))))
 
@@ -151,7 +152,8 @@ def build(p, is_native=False):
     # ------------------------------------------------------------------ 画面
     # 拳风、睁眼、闪避气流、模仿标记、反击火花、时间之拳都画在他自己的帧里（tools/art/import_adam.py），这里只有打在人身上的火花
     E = lambda name, tag, z=2: {"type": "Animation", "name": n(name), "anim": FX, "tag": tag, "z": z, "is_follow": True}
-    views_e = [E("a_hit", "jab_hit"), E("r_hit", "jab_hit", 3)]
+    views_e = [E("a_hit", "jab_hit"), E("e_hit", "counter_hit", 3), E("p_counter", "counter_hit", 3),
+               E("r_hit", "time_fist_impact", 3)]
     kit = {
         "id": ID, "category": "Melee", "tags": ["AD", "Melee", "CC"],
         "sprite": f"asset/{MOD_ID}/champions/{ID}", "anim_prefix": "",
@@ -165,9 +167,9 @@ def build(p, is_native=False):
         "attack": attack_a, "skill": skill, "skill2": skill2, "ult": ult,
         "view_projectiles": [], "view_effects": views_e, "view_buffs": [],
     }
-    if is_native:   # ragnarok.dll（addons/ragnarok/src/adam.rs）：配音，规则全在数据里
+    if is_native:   # ragnarok.dll（addons/ragnarok/src/adam.rs）：神虚视自动反击与配音
         kit = {"id": ID, "category": kit["category"], "tags": kit["tags"],
-               "passive": {"passive_ref": f"{ID}:voice", "params": {}},
+               "passive": {"passive_ref": f"{ID}:voice", "params": {"p_cnt": p["p_cnt"]}},
                **{k: v for k, v in kit.items() if k not in ("id", "category", "tags")}}
     return kit
 

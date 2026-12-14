@@ -44,20 +44,20 @@ FX = f"asset/{MOD_ID}/effects/{ID}_fx"
 # 燕返 40、千手无双 12、二天岩流 6 次），比它少一点（血 1180、护甲 39、魔抗 31）+0.93 / +1.39。
 P = {
     # 属性（上路剑客）：老剑客，耐打
-    "hp": 1200, "hp_g": 110, "atk": 98, "atk_g": 18, "apw": 0, "apw_g": 0, "def": 40, "def_g": 8, "mr": 32,
+    "hp": 1260, "hp_g": 110, "atk": 104, "atk_g": 18, "apw": 0, "apw_g": 0, "def": 40, "def_g": 8, "mr": 32,
     "mr_g": 4, "ms": 1050, "ms_g": 11,
     "atk_range": 28000, "atk_dur": 36, "atk_cd": 60, "atk_st": 14,
     # 被动：预判（ragnarok.dll）
-    "p_per": 3, "p_max": 8,
+    "p_per": 4, "p_max": 8,
     # 燕返
     "q_cd": 420, "q_range": 30000, "q_dur": 38, "q_hit1": 17, "q_hit2": 23, "q_r": 36000, "q_cone": 700,
-    "q1_dmg": 40, "q1_ad": 60, "q2_dmg": 60, "q2_ad": 90, "q_slow": 35, "q_slow_t": 60,
+    "q1_dmg": 52, "q1_ad": 60, "q2_dmg": 78, "q2_ad": 105, "q_slow": 35, "q_slow_t": 60,
     # 千手无双
-    "e_cd": 720, "e_range": 40000, "e_dur": 41, "e_go": 11, "e_dodge": 15, "e_t": 150, "e_dr": 30, "e_as": 50,
+    "e_cd": 720, "e_range": 40000, "e_dur": 41, "e_go": 11, "e_dodge": 15, "e_t": 150, "e_dr": 38, "e_as": 60,
     # 二天岩流
     "r_cd": 2700, "r_range": 32000, "r_dur": 48, "r_hit1": 22, "r_hit2": 29, "r_r": 38000, "r_cone": 600,
-    "r1_dmg": 80, "r1_ad": 100, "r2_dmg": 120, "r2_ad": 140, "r_stun": 36, "r_dr": 30,
-    "r_form": 480, "r_as": 30, "r_extra": 40, "a2_gap": 6,
+    "r1_dmg": 105, "r1_ad": 100, "r2_dmg": 155, "r2_ad": 160, "r_stun": 36, "r_dr": 30,
+    "r_form": 480, "r_as": 30, "r_extra": 50, "a2_gap": 6,
 }
 # ragnarok.dll 读的那几个（addons/ragnarok/src/kojiro.rs 的 Params::default() 要和这里一样）
 NATIVE_KEYS = ("p_per", "p_max")
@@ -179,7 +179,7 @@ def build(p, is_native=False):
     # ------------------------------------------------------------------ 画面
     # 燕返刀光、预判涟漪、双刀交错画在他自己的帧里（tools/art/import_kojiro.py）；打在人身上的是金属火花
     E = lambda name, tag, z=2: {"type": "Animation", "name": n(name), "anim": FX, "tag": tag, "z": z, "is_follow": True}
-    views_e = [E("a_hit", "steel_impact"), E("q_hit", "steel_impact"), E("r_hit", "steel_impact")]
+    views_e = [E("a_hit", "steel_impact"), E("q_hit", "swallow_hit"), E("r_hit", "niten_burst", 3)]
     kit = {
         "id": ID, "category": "Melee", "tags": ["AD", "Melee"],
         "sprite": f"asset/{MOD_ID}/champions/{ID}", "anim_prefix": "",

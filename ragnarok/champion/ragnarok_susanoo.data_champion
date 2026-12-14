@@ -20,9 +20,9 @@
     "asset/ragnarok/icons/ragnarok_susanoo_ult"
   ],
   "stat": {
-    "attack": 92,
+    "attack": 98,
     "magic_power": 0,
-    "hp": 1150,
+    "hp": 1240,
     "defence": 38,
     "magic_resistance": 32,
     "move_speed": 1060,
@@ -82,8 +82,8 @@
                     "casting_type": "Targeting",
                     "effect": {
                       "type": "Attack",
-                      "damage": 40,
-                      "attack_ratio": 50,
+                      "damage": 55,
+                      "attack_ratio": 62,
                       "hp_ratio": 0,
                       "target_hp_ratio": 0,
                       "attack_effect_type": "Target"
@@ -215,8 +215,8 @@
                                 "casting_type": "Targeting",
                                 "effect": {
                                   "type": "Attack",
-                                  "damage": 80,
-                                  "attack_ratio": 90,
+                                  "damage": 100,
+                                  "attack_ratio": 105,
                                   "hp_ratio": 0,
                                   "target_hp_ratio": 0,
                                   "attack_effect_type": "Target"
@@ -248,7 +248,7 @@
                             "effects": [
                               {
                                 "type": "Attack",
-                                "damage": 50,
+                                "damage": 65,
                                 "attack_ratio": 60,
                                 "hp_ratio": 0,
                                 "target_hp_ratio": 0,
@@ -290,8 +290,8 @@
                                 "casting_type": "Targeting",
                                 "effect": {
                                   "type": "Attack",
-                                  "damage": 80,
-                                  "attack_ratio": 90,
+                                  "damage": 100,
+                                  "attack_ratio": 105,
                                   "hp_ratio": 0,
                                   "target_hp_ratio": 0,
                                   "attack_effect_type": "Target"
@@ -323,7 +323,7 @@
                             "effects": [
                               {
                                 "type": "Attack",
-                                "damage": 50,
+                                "damage": 65,
                                 "attack_ratio": 60,
                                 "hp_ratio": 0,
                                 "target_hp_ratio": 0,
@@ -387,7 +387,7 @@
                   }
                 },
                 "base_attack_damaged_reduce": 100,
-                "damaged_reduce": 40
+                "damaged_reduce": 48
               },
               "only_to_enemy": false
             }
@@ -447,7 +447,7 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 70,
+                            "damage": 90,
                             "attack_ratio": 80,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
@@ -496,7 +496,7 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 70,
+                            "damage": 90,
                             "attack_ratio": 80,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
@@ -603,10 +603,10 @@
                         "effects": [
                           {
                             "type": "FixedAttack",
-                            "damage": 150,
-                            "attack_ratio": 110,
+                            "damage": 210,
+                            "attack_ratio": 135,
                             "hp_ratio": 0,
-                            "target_hp_ratio": 8,
+                            "target_hp_ratio": 11,
                             "attack_effect_type": "Target"
                           },
                           {
@@ -649,10 +649,10 @@
                         "effects": [
                           {
                             "type": "FixedAttack",
-                            "damage": 150,
-                            "attack_ratio": 110,
+                            "damage": 210,
+                            "attack_ratio": 135,
                             "hp_ratio": 0,
-                            "target_hp_ratio": 8,
+                            "target_hp_ratio": 11,
                             "attack_effect_type": "Target"
                           },
                           {
@@ -706,7 +706,7 @@
       "type": "Animation",
       "name": "ragnarok_susanoo_r_hit",
       "anim": "asset/ragnarok/effects/ragnarok_susanoo_fx",
-      "tag": "hit_spark",
+      "tag": "musoken_hit",
       "z": 3,
       "is_follow": true
     }

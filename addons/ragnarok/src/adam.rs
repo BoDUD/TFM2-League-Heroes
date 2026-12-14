@@ -1,5 +1,9 @@
-//! 亚当（`ragnarok_adam`）数据做不到的部分：只有声音。数据（tools/kit/build_adam.py）的 `passive` 是这里的
-//! `ragnarok_adam:voice`，没有参数；神虚视的闪避和记录、模仿反击、超越时间之拳全在数据里。
+//! 亚当（`ragnarok_adam`）数据做不到的部分：神虚视自动反击和声音。数据（tools/kit/build_adam.py）的 `passive` 是这里的
+//! `ragnarok_adam:voice`，参数 `p_cnt`（神虚视开启期间受敌方英雄攻击时自动反击的物理伤害比例%）从 params 读；
+//! 神虚视的闪避和记录、模仿反击、超越时间之拳在数据里。
+//!
+//! 神虚视反击：开启神虚视（`ragnarok_adam_eye` 生效期间）被敌方英雄命中或攻击时（每 0.6 秒最多触发一次），
+//! 立即以神虚视反击对方，造成 `p_cnt`% 攻击力物理伤害并刷新一次模仿记录（`ragnarok_adam_rec`）。
 //!
 //! 配音（齐藤壮马的原声，Codex 截的七句，用法照 Codex 的 audio/voice_cuts.json）：一局第一次和敌方英雄交手说一句
 //! （与神交手的决意、自报姓名，偶尔是保护孩子那句）、杀了英雄、放超越时间之拳时偶尔喊一句全力出拳、复活时说最早的
@@ -119,15 +123,79 @@ impl Voice {
     }
 }
 
+// ===================== 神虚视反击参数（单元测试用） =====================
+
+pub const EYE_BUFF: &str = "ragnarok_adam_eye";
+pub const REC_BUFF: &str = "ragnarok_adam_rec";
+/// 神虚视自动反击内置冷却（0.6 秒 = 36 拍）
+pub const COUNTER_ICD: usize = 36;
+/// 自动反击最大射程（游戏单位，覆盖中近距离交锋）
+pub const COUNTER_RANGE: usize = 45_000;
+/// 刷新记录的持续时间（5.5 秒 = 330 拍）
+pub const REC_TICKS: usize = 330;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Params {
+    /// 神虚视期间受击自动反击的攻击力百分比
+    pub p_cnt: usize,
+}
+
+impl Default for Params {
+    fn default() -> Self {
+        Self { p_cnt: 65 }
+    }
+}
+
+pub fn parse_params(json: &str) -> Params {
+    let mut p = Params::default();
+    for part in json.trim().trim_start_matches('{').trim_end_matches('}').split(',') {
+        let mut kv = part.splitn(2, ':');
+        let (Some(k), Some(v)) = (kv.next(), kv.next()) else { continue };
+        let k = k.trim().trim_matches('"');
+        let Ok(v) = v.trim().parse::<i64>() else { continue };
+        let u = v.max(0) as usize;
+        if k == "p_cnt" {
+            p.p_cnt = u.min(300);
+        }
+    }
+    p
+}
+
+pub fn counter_damage(attack: usize, p: &Params) -> usize {
+    attack * p.p_cnt / 100
+}
+
+pub fn in_counter_range(a: (u64, u64), b: (u64, u64)) -> bool {
+    let dx = (a.0 as f64) - (b.0 as f64);
+    let dy = (a.1 as f64) - (b.1 as f64);
+    dx * dx + dy * dy <= (COUNTER_RANGE as f64) * (COUNTER_RANGE as f64)
+}
+
+fn has_buff(e: &StableEntity<'_, '_>, name: &str) -> bool {
+    e.any_buff(|b| b.name() == name)
+}
+
+fn rec_buff() -> BuffV1 {
+    let mut b = BuffV1::named(REC_BUFF);
+    b.duration_kind = BuffDurationV1::Time.code();
+    b.duration_tick = REC_TICKS;
+    b
+}
+
 // ===================== 游戏里 =====================
 
 #[derive(Clone, Default)]
 struct AdamVoice {
+    p: Params,
     me: usize,
     was_alive: bool,
     lives: usize,
     /// 大招的冷却上一拍是多少，用来认出这一拍刚放了大招
     r_cd: usize,
+    /// 上一次神虚视自动反击的拍数
+    last_counter: Option<usize>,
+    /// 防止反击伤害递归触发
+    busy: bool,
     voice: Voice,
 }
 
@@ -146,12 +214,17 @@ impl StablePassive for AdamVoice {
         Box::new(self.clone())
     }
 
+    fn configure(&mut self, params_json: &str) {
+        self.p = parse_params(params_json);
+    }
+
     fn on_spawn(&mut self, sim: &mut StableSim<'_>, player: usize, me: usize) {
         // 复活是新的单位，死着的时候 on_update 不跑：先当成死的，下一拍活了就是新的一条命
         self.was_alive = false;
         self.me = me;
+        self.last_counter = None;
         let team = sim.get_entity(me).map_or(0, |e| e.team());
-        log(sim, format!("SPAWN #{me}: ragnarok.dll's Adam (player {player}, team {team})"));
+        log(sim, format!("SPAWN #{me}: ragnarok.dll's Adam (player {player}, team {team}), {:?}", self.p));
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, rng: u64, player: usize, me: usize) {
@@ -183,6 +256,48 @@ impl StablePassive for AdamVoice {
         if enemy_champion {
             self.say(sim, Cue::Start);
         }
+    }
+
+    fn on_damaged(&mut self, sim: &mut StableSim<'_>, _: usize, me: usize, attacker: usize, _damage: usize) {
+        if self.busy || self.p.p_cnt == 0 {
+            return;
+        }
+        self.me = me;
+        let now = sim.tick();
+        if self.last_counter.is_some_and(|t| now < t + COUNTER_ICD) {
+            return;
+        }
+        let Some((alive, my_team, my_pos, atk, eye_on)) = sim
+            .get_entity(me)
+            .map(|e| (e.is_alive(), e.team(), e.pos(), e.stat().attack, has_buff(&e, EYE_BUFF)))
+        else {
+            return;
+        };
+        if !alive || !eye_on {
+            return;
+        }
+        let Some((t_alive, t_team, t_champ, t_pos)) = sim
+            .get_entity(attacker)
+            .map(|t| (t.is_alive(), t.team(), t.is_champion(), t.pos()))
+        else {
+            return;
+        };
+        if !t_alive || t_team == my_team || !t_champ || !in_counter_range(my_pos, t_pos) {
+            return;
+        }
+        let dmg = counter_damage(atk, &self.p);
+        if dmg == 0 {
+            return;
+        }
+        self.last_counter = Some(now);
+        let on = InputTargetV1::target(attacker);
+        sim.play_view_effect(&vo("p_counter"), me, &on, 0, 0, 0);
+        sim.play_sfx(&vo("e_hit"), me, &on);
+        sim.add_buff(me, &rec_buff());
+        self.busy = true;
+        sim.deal_damage(me, attacker, dmg, 0, AttackTypeV1::Skill);
+        self.busy = false;
+        log(sim, format!("EYE COUNTER #{me} -> #{attacker}: {dmg} physical, refreshed rec"));
     }
 
     fn on_kill(&mut self, sim: &mut StableSim<'_>, _: usize, me: usize, victim: usize) {
@@ -257,5 +372,16 @@ mod tests {
         let mut all = seven.to_vec();
         all.sort();
         assert_eq!(used, all);
+    }
+
+    #[test]
+    fn eyes_of_the_lord_counter_params_and_math() {
+        let p = parse_params(r#"{"p_cnt": 65}"#);
+        assert_eq!(p, Params::default());
+        assert_eq!(parse_params("{}"), Params::default());
+        assert_eq!(parse_params(r#"{"p_cnt": 999}"#).p_cnt, 300);
+        assert_eq!(counter_damage(120, &p), 78);
+        assert!(in_counter_range((0, 0), (45_000, 0)));
+        assert!(!in_counter_range((0, 0), (45_001, 0)));
     }
 }

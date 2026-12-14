@@ -46,14 +46,17 @@ pub struct Params {
     pub p_atk: usize,
     /// 一个人时受到的伤害降低，百分比
     pub p_dr: usize,
+    /// 一个人时攻击速度加成，百分比（体现原作神速压制）
+    pub p_as: usize,
 }
 
 impl Default for Params {
     fn default() -> Self {
         Self {
             p_r: 70000,
-            p_atk: 15,
-            p_dr: 10,
+            p_atk: 18,
+            p_dr: 12,
+            p_as: 20,
         }
     }
 }
@@ -70,6 +73,7 @@ pub fn parse_params(json: &str) -> Params {
             "p_r" => p.p_r = u.min(1_000_000),
             "p_atk" => p.p_atk = u.min(500),
             "p_dr" => p.p_dr = u.min(90),
+            "p_as" => p.p_as = u.min(300),
             _ => {}
         }
     }
@@ -91,6 +95,7 @@ pub fn alone(me: (f64, f64), mates: &[(f64, f64)], r: usize) -> bool {
 pub fn alone_buff(p: &Params) -> BuffV1 {
     let mut b = BuffV1::named(&vo("p_alone"));
     b.attack_mult = p.p_atk as i32;
+    b.attack_speed_mult = p.p_as as i32;
     b.damaged_reduce = p.p_dr;
     b
 }
@@ -318,7 +323,7 @@ mod tests {
 
     #[test]
     fn params_from_the_kit() {
-        let p = parse_params(r#"{"p_r": 70000, "p_atk": 15, "p_dr": 10}"#);
+        let p = parse_params(r#"{"p_r": 70000, "p_atk": 18, "p_dr": 12, "p_as": 20}"#);
         assert_eq!(p, Params::default());
         assert_eq!(parse_params(r#"{"p_atk": 999, "p_dr": 99}"#).p_dr, 90);
     }
@@ -334,8 +339,9 @@ mod tests {
     #[test]
     fn the_alone_buff() {
         let b = alone_buff(&Params::default());
-        assert_eq!(b.attack_mult, 15);
-        assert_eq!(b.damaged_reduce, 10);
+        assert_eq!(b.attack_mult, 18);
+        assert_eq!(b.attack_speed_mult, 20);
+        assert_eq!(b.damaged_reduce, 12);
     }
 
     #[test]

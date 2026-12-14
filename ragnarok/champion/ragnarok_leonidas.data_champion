@@ -19,10 +19,10 @@
     "asset/ragnarok/icons/ragnarok_leonidas_ult"
   ],
   "stat": {
-    "attack": 70,
+    "attack": 78,
     "magic_power": 0,
-    "hp": 1180,
-    "defence": 48,
+    "hp": 1280,
+    "defence": 52,
     "magic_resistance": 34,
     "move_speed": 1000,
     "hp_regen": 0,
@@ -110,8 +110,8 @@
                     "tick": 180
                   }
                 },
-                "defence": 15,
-                "magic_resistance": 15
+                "defence": 20,
+                "magic_resistance": 20
               }
             }
           ]
@@ -224,8 +224,8 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 80,
-                            "attack_ratio": 80,
+                            "damage": 100,
+                            "attack_ratio": 95,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
                             "attack_effect_type": "Target"
@@ -269,8 +269,8 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 80,
-                            "attack_ratio": 80,
+                            "damage": 100,
+                            "attack_ratio": 95,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
                             "attack_effect_type": "Target"
@@ -468,8 +468,8 @@
                     "tick": 180
                   }
                 },
-                "defence": 15,
-                "magic_resistance": 15
+                "defence": 20,
+                "magic_resistance": 20
               }
             }
           ]
@@ -523,8 +523,8 @@
                                   "tick": 150
                                 }
                               },
-                              "damaged_reduce": 15,
-                              "damage_reflect": 25
+                              "damaged_reduce": 22,
+                              "damage_reflect": 32
                             },
                             "only_to_enemy": false
                           },
@@ -547,7 +547,7 @@
                                       "tick": 150
                                     }
                                   },
-                                  "damaged_reduce": 20
+                                  "damaged_reduce": 25
                                 }
                               }
                             ]
@@ -594,8 +594,8 @@
                                   "tick": 150
                                 }
                               },
-                              "damaged_reduce": 15,
-                              "damage_reflect": 25
+                              "damaged_reduce": 22,
+                              "damage_reflect": 32
                             },
                             "only_to_enemy": false
                           },
@@ -618,7 +618,7 @@
                                       "tick": 150
                                     }
                                   },
-                                  "damaged_reduce": 20
+                                  "damaged_reduce": 25
                                 }
                               }
                             ]
@@ -808,8 +808,8 @@
                     "tick": 180
                   }
                 },
-                "defence": 15,
-                "magic_resistance": 15
+                "defence": 20,
+                "magic_resistance": 20
               }
             }
           ]
@@ -1011,15 +1011,15 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 200,
-                            "attack_ratio": 120,
+                            "damage": 255,
+                            "attack_ratio": 145,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
                             "attack_effect_type": "Target"
                           },
                           {
                             "type": "Airborne",
-                            "duration": 50
+                            "duration": 60
                           },
                           {
                             "type": "ViewEffect",
@@ -1051,15 +1051,15 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 200,
-                            "attack_ratio": 120,
+                            "damage": 255,
+                            "attack_ratio": 145,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
                             "attack_effect_type": "Target"
                           },
                           {
                             "type": "Airborne",
-                            "duration": 50
+                            "duration": 60
                           },
                           {
                             "type": "ViewEffect",

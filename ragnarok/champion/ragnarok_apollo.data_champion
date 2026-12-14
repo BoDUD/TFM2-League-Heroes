@@ -10,7 +10,7 @@
     "passive_ref": "ragnarok_apollo:voice",
     "params": {
       "p_r": 50000,
-      "p_per": 8,
+      "p_per": 10,
       "p_max": 5
     }
   },
@@ -22,9 +22,9 @@
     "asset/ragnarok/icons/ragnarok_apollo_ult"
   ],
   "stat": {
-    "attack": 100,
+    "attack": 106,
     "magic_power": 0,
-    "hp": 1000,
+    "hp": 1080,
     "defence": 30,
     "magic_resistance": 30,
     "move_speed": 1090,
@@ -202,8 +202,8 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 80,
-                            "attack_ratio": 90,
+                            "damage": 98,
+                            "attack_ratio": 105,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
                             "attack_effect_type": "Target"
@@ -235,8 +235,8 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 80,
-                            "attack_ratio": 90,
+                            "damage": 98,
+                            "attack_ratio": 105,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
                             "attack_effect_type": "Target"
@@ -464,8 +464,8 @@
                               "effects": [
                                 {
                                   "type": "Attack",
-                                  "damage": 110,
-                                  "attack_ratio": 140,
+                                  "damage": 130,
+                                  "attack_ratio": 155,
                                   "hp_ratio": 0,
                                   "target_hp_ratio": 0,
                                   "attack_effect_type": "Target"
@@ -509,8 +509,8 @@
                               "effects": [
                                 {
                                   "type": "Attack",
-                                  "damage": 110,
-                                  "attack_ratio": 140,
+                                  "damage": 130,
+                                  "attack_ratio": 155,
                                   "hp_ratio": 0,
                                   "target_hp_ratio": 0,
                                   "attack_effect_type": "Target"
@@ -739,8 +739,8 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "Attack",
-                              "damage": 260,
-                              "attack_ratio": 200,
+                              "damage": 310,
+                              "attack_ratio": 225,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
                               "attack_effect_type": "Target"
@@ -757,7 +757,7 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "ViewEffect",
-                              "name": "ragnarok_apollo_a_hit"
+                              "name": "ragnarok_apollo_r_hit"
                             }
                           },
                           {
@@ -793,8 +793,8 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "Attack",
-                              "damage": 260,
-                              "attack_ratio": 200,
+                              "damage": 310,
+                              "attack_ratio": 225,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
                               "attack_effect_type": "Target"
@@ -811,7 +811,7 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "ViewEffect",
-                              "name": "ragnarok_apollo_a_hit"
+                              "name": "ragnarok_apollo_r_hit"
                             }
                           },
                           {
@@ -861,6 +861,14 @@
       "name": "ragnarok_apollo_q_bind",
       "anim": "asset/ragnarok/effects/ragnarok_apollo_fx",
       "tag": "thread_bind",
+      "z": 3,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "ragnarok_apollo_r_hit",
+      "anim": "asset/ragnarok/effects/ragnarok_apollo_fx",
+      "tag": "silver_impact",
       "z": 3,
       "is_follow": true
     }

@@ -8,10 +8,10 @@
   "passive": {
     "passive_ref": "ragnarok_shiva:rhythm",
     "params": {
-      "p_atk": 4,
-      "p_as": 6,
+      "p_atk": 5,
+      "p_as": 8,
       "p_max": 4,
-      "p_t": 240
+      "p_t": 300
     }
   },
   "sprite": "asset/ragnarok/champions/ragnarok_shiva",
@@ -22,9 +22,9 @@
     "asset/ragnarok/icons/ragnarok_shiva_ult"
   ],
   "stat": {
-    "attack": 105,
+    "attack": 110,
     "magic_power": 0,
-    "hp": 1050,
+    "hp": 1120,
     "defence": 32,
     "magic_resistance": 28,
     "move_speed": 1080,
@@ -154,7 +154,7 @@
                     "effects": [
                       {
                         "type": "Attack",
-                        "damage": 84,
+                        "damage": 101,
                         "attack_ratio": 104,
                         "hp_ratio": 0,
                         "target_hp_ratio": 0,
@@ -192,7 +192,7 @@
                     "effects": [
                       {
                         "type": "Attack",
-                        "damage": 65,
+                        "damage": 78,
                         "attack_ratio": 80,
                         "hp_ratio": 0,
                         "target_hp_ratio": 0,
@@ -269,7 +269,7 @@
                               "effects": [
                                 {
                                   "type": "Attack",
-                                  "damage": 97,
+                                  "damage": 117,
                                   "attack_ratio": 123,
                                   "hp_ratio": 0,
                                   "target_hp_ratio": 0,
@@ -323,7 +323,7 @@
                               "effects": [
                                 {
                                   "type": "Attack",
-                                  "damage": 75,
+                                  "damage": 90,
                                   "attack_ratio": 95,
                                   "hp_ratio": 0,
                                   "target_hp_ratio": 0,
@@ -389,7 +389,7 @@
                               "effects": [
                                 {
                                   "type": "Attack",
-                                  "damage": 97,
+                                  "damage": 117,
                                   "attack_ratio": 123,
                                   "hp_ratio": 0,
                                   "target_hp_ratio": 0,
@@ -443,7 +443,7 @@
                               "effects": [
                                 {
                                   "type": "Attack",
-                                  "damage": 75,
+                                  "damage": 90,
                                   "attack_ratio": 95,
                                   "hp_ratio": 0,
                                   "target_hp_ratio": 0,
@@ -562,7 +562,7 @@
                                   "effects": [
                                     {
                                       "type": "Attack",
-                                      "damage": 117,
+                                      "damage": 143,
                                       "attack_ratio": 132,
                                       "hp_ratio": 0,
                                       "target_hp_ratio": 0,
@@ -607,7 +607,7 @@
                                   "effects": [
                                     {
                                       "type": "Attack",
-                                      "damage": 90,
+                                      "damage": 110,
                                       "attack_ratio": 102,
                                       "hp_ratio": 0,
                                       "target_hp_ratio": 0,
@@ -675,7 +675,7 @@
                                   "effects": [
                                     {
                                       "type": "Attack",
-                                      "damage": 117,
+                                      "damage": 143,
                                       "attack_ratio": 132,
                                       "hp_ratio": 0,
                                       "target_hp_ratio": 0,
@@ -720,7 +720,7 @@
                                   "effects": [
                                     {
                                       "type": "Attack",
-                                      "damage": 90,
+                                      "damage": 110,
                                       "attack_ratio": 102,
                                       "hp_ratio": 0,
                                       "target_hp_ratio": 0,
@@ -901,8 +901,8 @@
                               "tick": 480
                             }
                           },
-                          "attack_mult": 35,
-                          "attack_speed_mult": 40,
+                          "attack_mult": 42,
+                          "attack_speed_mult": 50,
                           "move_speed_mult": 15
                         },
                         "only_to_enemy": false
@@ -928,8 +928,8 @@
                               "tick": 480
                             }
                           },
-                          "attack_mult": 35,
-                          "attack_speed_mult": 40,
+                          "attack_mult": 42,
+                          "attack_speed_mult": 50,
                           "move_speed_mult": 15
                         },
                         "only_to_enemy": false
@@ -1065,8 +1065,8 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 150,
-                            "attack_ratio": 150,
+                            "damage": 210,
+                            "attack_ratio": 175,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
                             "attack_effect_type": "Target"
@@ -1110,8 +1110,8 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 150,
-                            "attack_ratio": 150,
+                            "damage": 210,
+                            "attack_ratio": 175,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
                             "attack_effect_type": "Target"

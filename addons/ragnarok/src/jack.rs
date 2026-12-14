@@ -54,7 +54,7 @@ impl Default for Params {
     fn default() -> Self {
         Self {
             p_hp: 50,
-            p_dmg: 30,
+            p_dmg: 35,
             r_cost: 5,
         }
     }
@@ -298,7 +298,7 @@ mod tests {
 
     #[test]
     fn params_from_the_kit() {
-        let p = parse_params(r#"{"p_hp": 50, "p_dmg": 30, "r_cost": 5}"#);
+        let p = parse_params(r#"{"p_hp": 50, "p_dmg": 35, "r_cost": 5}"#);
         assert_eq!(p, Params::default());
         assert_eq!(parse_params(r#"{"p_hp": 999}"#).p_hp, 100);
         assert_eq!(parse_params(r#"{"r_cost": 99}"#).r_cost, 50);
@@ -314,11 +314,11 @@ mod tests {
     #[test]
     fn only_a_frightened_heart_takes_more() {
         let p = Params::default();
-        // 一半以上照常，低于一半加三成
+        // 一半以上照常，低于一半加三成五
         assert_eq!(coloured(100, (1000, 1000), &p), 100);
         assert_eq!(coloured(100, (500, 1000), &p), 100);
-        assert_eq!(coloured(100, (499, 1000), &p), 130);
-        assert_eq!(coloured(100, (1, 1000), &p), 130);
+        assert_eq!(coloured(100, (499, 1000), &p), 135);
+        assert_eq!(coloured(100, (1, 1000), &p), 135);
         // 拿不到生命（0 / 0）就不动
         assert_eq!(coloured(100, (0, 0), &p), 100);
     }

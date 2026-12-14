@@ -19,9 +19,9 @@
     "asset/ragnarok/icons/ragnarok_simo_ult"
   ],
   "stat": {
-    "attack": 100,
+    "attack": 106,
     "magic_power": 0,
-    "hp": 880,
+    "hp": 940,
     "defence": 20,
     "magic_resistance": 15,
     "move_speed": 930,
@@ -164,8 +164,8 @@
                           "effects": [
                             {
                               "type": "Attack",
-                              "damage": 130,
-                              "attack_ratio": 160,
+                              "damage": 158,
+                              "attack_ratio": 180,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
                               "attack_effect_type": "Target"
@@ -207,7 +207,7 @@
                                     "casting_type": "Targeting",
                                     "effect": {
                                       "type": "Attack",
-                                      "damage": 105,
+                                      "damage": 128,
                                       "attack_ratio": 125,
                                       "hp_ratio": 0,
                                       "target_hp_ratio": 0,
@@ -273,7 +273,7 @@
                                 "effects": [
                                   {
                                     "type": "Attack",
-                                    "damage": 85,
+                                    "damage": 105,
                                     "attack_ratio": 95,
                                     "hp_ratio": 0,
                                     "target_hp_ratio": 0,
@@ -321,8 +321,8 @@
                           "effects": [
                             {
                               "type": "Attack",
-                              "damage": 130,
-                              "attack_ratio": 160,
+                              "damage": 158,
+                              "attack_ratio": 180,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
                               "attack_effect_type": "Target"
@@ -364,7 +364,7 @@
                                     "casting_type": "Targeting",
                                     "effect": {
                                       "type": "Attack",
-                                      "damage": 105,
+                                      "damage": 128,
                                       "attack_ratio": 125,
                                       "hp_ratio": 0,
                                       "target_hp_ratio": 0,
@@ -430,7 +430,7 @@
                                 "effects": [
                                   {
                                     "type": "Attack",
-                                    "damage": 85,
+                                    "damage": 105,
                                     "attack_ratio": 95,
                                     "hp_ratio": 0,
                                     "target_hp_ratio": 0,
@@ -549,7 +549,7 @@
                             "effects": [
                               {
                                 "type": "CasterInvisible",
-                                "tick": 75
+                                "tick": 90
                               }
                             ]
                           },
@@ -600,7 +600,7 @@
                             "effects": [
                               {
                                 "type": "CasterInvisible",
-                                "tick": 75
+                                "tick": 90
                               }
                             ]
                           },
@@ -704,10 +704,10 @@
                       },
                       {
                         "type": "Attack",
-                        "damage": 300,
-                        "attack_ratio": 230,
+                        "damage": 360,
+                        "attack_ratio": 255,
                         "hp_ratio": 0,
-                        "target_hp_ratio": 10,
+                        "target_hp_ratio": 12,
                         "attack_effect_type": "Target"
                       },
                       {
@@ -732,10 +732,10 @@
                       },
                       {
                         "type": "Attack",
-                        "damage": 300,
-                        "attack_ratio": 230,
+                        "damage": 360,
+                        "attack_ratio": 255,
                         "hp_ratio": 0,
-                        "target_hp_ratio": 10,
+                        "target_hp_ratio": 12,
                         "attack_effect_type": "Target"
                       },
                       {

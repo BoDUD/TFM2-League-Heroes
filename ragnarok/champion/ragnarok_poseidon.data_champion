@@ -10,8 +10,9 @@
     "passive_ref": "ragnarok_poseidon:alone",
     "params": {
       "p_r": 70000,
-      "p_atk": 15,
-      "p_dr": 10
+      "p_atk": 18,
+      "p_dr": 12,
+      "p_as": 20
     }
   },
   "sprite": "asset/ragnarok/champions/ragnarok_poseidon",
@@ -22,9 +23,9 @@
     "asset/ragnarok/icons/ragnarok_poseidon_ult"
   ],
   "stat": {
-    "attack": 96,
+    "attack": 102,
     "magic_power": 0,
-    "hp": 1220,
+    "hp": 1260,
     "defence": 44,
     "magic_resistance": 36,
     "move_speed": 1040,
@@ -144,8 +145,8 @@
               "effects": [
                 {
                   "type": "Attack",
-                  "damage": 65,
-                  "attack_ratio": 90,
+                  "damage": 78,
+                  "attack_ratio": 100,
                   "hp_ratio": 0,
                   "target_hp_ratio": 0,
                   "attack_effect_type": "Target"
@@ -179,8 +180,8 @@
               "effects": [
                 {
                   "type": "Attack",
-                  "damage": 65,
-                  "attack_ratio": 90,
+                  "damage": 78,
+                  "attack_ratio": 100,
                   "hp_ratio": 0,
                   "target_hp_ratio": 0,
                   "attack_effect_type": "Target"
@@ -214,8 +215,8 @@
               "effects": [
                 {
                   "type": "Attack",
-                  "damage": 65,
-                  "attack_ratio": 90,
+                  "damage": 78,
+                  "attack_ratio": 100,
                   "hp_ratio": 0,
                   "target_hp_ratio": 0,
                   "attack_effect_type": "Target"
@@ -249,8 +250,8 @@
               "effects": [
                 {
                   "type": "Attack",
-                  "damage": 65,
-                  "attack_ratio": 90,
+                  "damage": 78,
+                  "attack_ratio": 100,
                   "hp_ratio": 0,
                   "target_hp_ratio": 0,
                   "attack_effect_type": "Target"
@@ -411,8 +412,8 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "Attack",
-                              "damage": 60,
-                              "attack_ratio": 78,
+                              "damage": 72,
+                              "attack_ratio": 88,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
                               "attack_effect_type": "Target"
@@ -455,8 +456,8 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "Attack",
-                              "damage": 60,
-                              "attack_ratio": 78,
+                              "damage": 72,
+                              "attack_ratio": 88,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
                               "attack_effect_type": "Target"
@@ -531,8 +532,8 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "Attack",
-                              "damage": 60,
-                              "attack_ratio": 78,
+                              "damage": 72,
+                              "attack_ratio": 88,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
                               "attack_effect_type": "Target"
@@ -571,8 +572,8 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "Attack",
-                              "damage": 60,
-                              "attack_ratio": 78,
+                              "damage": 72,
+                              "attack_ratio": 88,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
                               "attack_effect_type": "Target"
@@ -647,8 +648,8 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "Attack",
-                              "damage": 60,
-                              "attack_ratio": 78,
+                              "damage": 72,
+                              "attack_ratio": 88,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
                               "attack_effect_type": "Target"
@@ -701,8 +702,8 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "Attack",
-                              "damage": 60,
-                              "attack_ratio": 78,
+                              "damage": 72,
+                              "attack_ratio": 88,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
                               "attack_effect_type": "Target"
@@ -837,8 +838,8 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "Attack",
-                              "damage": 85,
-                              "attack_ratio": 115,
+                              "damage": 105,
+                              "attack_ratio": 130,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
                               "attack_effect_type": "Target"
@@ -877,8 +878,8 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "Attack",
-                              "damage": 85,
-                              "attack_ratio": 115,
+                              "damage": 105,
+                              "attack_ratio": 130,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
                               "attack_effect_type": "Target"
@@ -930,8 +931,8 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "Attack",
-                              "damage": 85,
-                              "attack_ratio": 115,
+                              "damage": 105,
+                              "attack_ratio": 130,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
                               "attack_effect_type": "Target"
@@ -970,8 +971,8 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "Attack",
-                              "damage": 85,
-                              "attack_ratio": 115,
+                              "damage": 105,
+                              "attack_ratio": 130,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
                               "attack_effect_type": "Target"

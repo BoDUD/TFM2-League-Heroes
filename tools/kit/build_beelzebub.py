@@ -40,20 +40,20 @@ FX = f"asset/{MOD_ID}/effects/{ID}_fx"
 # +2.18；再把振动波的冷却缩到 6 秒（这份）+2.42 / +2.50（平均 +2.46，K/D/A 3.4 / 1.5 / 4.6）；再加法强 +3.01，太强。
 P = {
     # 属性（近战法师）
-    "hp": 980, "hp_g": 95, "atk": 70, "atk_g": 8, "apw": 55, "apw_g": 20, "def": 28, "def_g": 5, "mr": 26,
+    "hp": 1060, "hp_g": 95, "atk": 70, "atk_g": 8, "apw": 65, "apw_g": 22, "def": 28, "def_g": 5, "mr": 26,
     "mr_g": 4, "ms": 1060, "ms_g": 10,
-    "atk_range": 26000, "atk_dur": 36, "atk_cd": 66, "atk_st": 17, "a_dmg": 20, "a_ap": 30,
+    "atk_range": 26000, "atk_dur": 36, "atk_cd": 66, "atk_st": 17, "a_dmg": 30, "a_ap": 38,
     # 被动：振动
-    "p_mr": 20, "p_t": 240,
+    "p_mr": 25, "p_t": 240,
     # 暴食的堕天使
     "q_cd": 360, "q_range": 50000, "q_dur": 35, "q_load": 11, "q_go": 14, "q_len": 62000, "q_w": 10000,
-    "q_ripple": 17, "q_dmg": 85, "q_ap": 90, "q_slow": 30, "q_slow_t": 60,
+    "q_ripple": 17, "q_dmg": 105, "q_ap": 105, "q_slow": 30, "q_slow_t": 60,
     # 地狱之门
-    "e_cd": 720, "e_range": 30000, "e_dur": 43, "e_go": 13, "e_hit": 21, "e_t": 150, "e_sh": 80, "e_sh_ap": 60,
-    "e_cc": 60, "e_fade": 30, "e_r": 36000, "e_dmg": 70, "e_ap": 60, "e_slow": 30, "e_slow_t": 60,
+    "e_cd": 720, "e_range": 30000, "e_dur": 43, "e_go": 13, "e_hit": 21, "e_t": 150, "e_sh": 120, "e_sh_ap": 75,
+    "e_cc": 60, "e_fade": 30, "e_r": 36000, "e_dmg": 90, "e_ap": 60, "e_slow": 30, "e_slow_t": 60,
     # 虚神〈混沌〉
     "r_cd": 3000, "r_range": 35000, "r_dur": 56, "r_go": 18, "r_hit": 31, "r_dr": 30, "r_pull_r": 50000,
-    "r_pull_speed": 1500, "r_pull_t": 10, "r_r": 36000, "r_dmg": 220, "r_ap": 110, "r_stun": 50, "r_cost": 6,
+    "r_pull_speed": 1500, "r_pull_t": 10, "r_r": 42000, "r_dmg": 280, "r_ap": 135, "r_stun": 60, "r_cost": 6,
 }
 
 
@@ -183,7 +183,7 @@ def build(p, is_native=False):
     # ------------------------------------------------------------------ 画面
     # 掌风、振动波、波纹、屏障、格挡涟漪、混沌的黑核和爆发画在他自己的帧里（tools/art/import_beelzebub.py）
     E = lambda name, tag, z=2: {"type": "Animation", "name": n(name), "anim": FX, "tag": tag, "z": z, "is_follow": True}
-    views_e = [E("a_hit", "palm_hit"), E("q_hit", "palm_hit"), E("e_hit", "palm_hit"), E("r_hit", "palm_hit", 3)]
+    views_e = [E("a_hit", "palm_hit"), E("q_hit", "vib_hit"), E("e_hit", "vib_hit"), E("r_hit", "chaos_burst", 3)]
     kit = {
         "id": ID, "category": "Magician", "tags": ["AP", "Magic", "Melee", "Shield", "CC"],
         "sprite": f"asset/{MOD_ID}/champions/{ID}", "anim_prefix": "",

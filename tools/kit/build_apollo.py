@@ -49,20 +49,20 @@ PROJ = f"asset/{MOD_ID}/effects/{ID}_proj"
 # 2026-11-26 被动改成白夜的拥抱以后：初版 +2.04；身边每个英雄加 8%（这份 P）+2.48，改之前 +2.51。
 P = {
     # 属性（中路刺客）
-    "hp": 1000, "hp_g": 95, "atk": 100, "atk_g": 17, "apw": 0, "apw_g": 0, "def": 30, "def_g": 5, "mr": 30,
+    "hp": 1080, "hp_g": 95, "atk": 106, "atk_g": 17, "apw": 0, "apw_g": 0, "def": 30, "def_g": 5, "mr": 30,
     "mr_g": 4, "ms": 1090, "ms_g": 11,
     "atk_range": 26000, "atk_dur": 36, "atk_cd": 60, "atk_st": 17,
     # 被动：日轮
-    "p_r": 50000, "p_per": 8, "p_max": 5,
+    "p_r": 50000, "p_per": 10, "p_max": 5,
     # 阿尔忒弥斯之丝
     "q_cd": 480, "q_range": 45000, "q_dur": 35, "q_charge": 11, "q_go": 14, "q_hit": 17, "q_fade": 23,
-    "q_dmg": 80, "q_ad": 90, "q_bind": 60,
+    "q_dmg": 98, "q_ad": 105, "q_bind": 60,
     # 光之矢
     "e_cd": 420, "e_range": 60000, "e_dur": 43, "e_form": 13, "e_draw": 18, "e_go": 21, "e_speed": 6000, "e_y": -13300,
-    "e_dmg": 110, "e_ad": 140,
+    "e_dmg": 130, "e_ad": 155,
     # 银箭突进
     "r_cd": 3000, "r_range": 60000, "r_dur": 56, "r_show": 18, "r_load": 25, "r_go": 31, "r_dr": 30, "r_speed": 10000,
-    "r_t": 8, "r_dmg": 260, "r_ad": 200, "r_stun": 30,
+    "r_t": 8, "r_dmg": 310, "r_ad": 225, "r_stun": 30,
 }
 
 
@@ -164,7 +164,7 @@ def build(p, is_native=False):
     # ------------------------------------------------------------------ R：射穿灵魂的银矢（阿吉罗托克索斯：女神像把弓变成两手间的
     # 绳，他像弹弓一样往后靠，拳头在前把自己射出去）
     struck = [{"casting_type": "Targeting", "effect": e} for e in
-              (attack(p["r_dmg"], p["r_ad"]), {"type": "Stun", "duration": p["r_stun"]}, view("a_hit"), tsfx("r_hit"))]
+              (attack(p["r_dmg"], p["r_ad"]), {"type": "Stun", "duration": p["r_stun"]}, view("r_hit"), tsfx("r_hit"))]
     dash = {"type": "RushTime", "speed": p["r_speed"], "tick": p["r_t"], "range": 15000,
             "casting_target": "EnemyWithoutTower", "penetrate": False, "applied_effects": struck}
     ult = action("ult", p["r_dur"], p["r_cd"], 1, p["r_range"], "Targeting", "EnemyChampion",
@@ -178,7 +178,7 @@ def build(p, is_native=False):
     # 光箭是弹道画面（1 倍，跟着飞的方向转）
     E = lambda name, tag, z=2: {"type": "Animation", "name": n(name), "anim": FX, "tag": tag, "z": z, "is_follow": True}
     Pj = lambda name, tag: {"type": "Animated", "name": n(name), "anim": PROJ, "tag": tag, "repeat": True, "z": 1}
-    views_e = [E("a_hit", "punch_hit"), E("q_bind", "thread_bind", 3)]
+    views_e = [E("a_hit", "punch_hit"), E("q_bind", "thread_bind", 3), E("r_hit", "silver_impact", 3)]
     kit = {
         "id": ID, "category": "Assassin", "tags": ["AD", "Melee", "CC"],
         "sprite": f"asset/{MOD_ID}/champions/{ID}", "anim_prefix": "",

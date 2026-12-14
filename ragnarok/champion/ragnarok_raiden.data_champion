@@ -19,9 +19,9 @@
     "asset/ragnarok/icons/ragnarok_raiden_ult"
   ],
   "stat": {
-    "attack": 72,
+    "attack": 82,
     "magic_power": 0,
-    "hp": 1300,
+    "hp": 1400,
     "defence": 50,
     "magic_resistance": 40,
     "move_speed": 1000,
@@ -30,7 +30,7 @@
     "crit_chance": 0
   },
   "growth": {
-    "attack": 11,
+    "attack": 13,
     "magic_power": 0,
     "hp": 120,
     "defence": 9,
@@ -104,7 +104,7 @@
                 },
                 {
                   "type": "Attack",
-                  "damage": 55,
+                  "damage": 70,
                   "attack_ratio": 80,
                   "hp_ratio": 0,
                   "target_hp_ratio": 0,
@@ -164,7 +164,7 @@
                           },
                           {
                             "type": "Attack",
-                            "damage": 80,
+                            "damage": 100,
                             "attack_ratio": 105,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
@@ -213,7 +213,7 @@
                           },
                           {
                             "type": "Attack",
-                            "damage": 80,
+                            "damage": 100,
                             "attack_ratio": 105,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
@@ -406,7 +406,7 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 55,
+                            "damage": 75,
                             "attack_ratio": 55,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
@@ -446,7 +446,7 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 55,
+                            "damage": 75,
                             "attack_ratio": 55,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
@@ -751,15 +751,15 @@
                           "effects": [
                             {
                               "type": "Attack",
-                              "damage": 200,
-                              "attack_ratio": 160,
+                              "damage": 260,
+                              "attack_ratio": 185,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
                               "attack_effect_type": "Target"
                             },
                             {
                               "type": "Airborne",
-                              "duration": 45
+                              "duration": 54
                             },
                             {
                               "type": "ViewEffect",
@@ -800,15 +800,15 @@
                           "effects": [
                             {
                               "type": "Attack",
-                              "damage": 200,
-                              "attack_ratio": 160,
+                              "damage": 260,
+                              "attack_ratio": 185,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
                               "attack_effect_type": "Target"
                             },
                             {
                               "type": "Airborne",
-                              "duration": 45
+                              "duration": 54
                             },
                             {
                               "type": "ViewEffect",
@@ -897,10 +897,10 @@
                           "buff_state": {
                             "name": "ragnarok_raiden_released",
                             "duration": "Permanent",
-                            "attack_mult": 20,
-                            "defence": 20,
-                            "magic_resistance": 20,
-                            "attack_speed_mult": 20
+                            "attack_mult": 28,
+                            "defence": 28,
+                            "magic_resistance": 28,
+                            "attack_speed_mult": 28
                           },
                           "only_to_enemy": false
                         }
@@ -921,10 +921,10 @@
                           "buff_state": {
                             "name": "ragnarok_raiden_released",
                             "duration": "Permanent",
-                            "attack_mult": 20,
-                            "defence": 20,
-                            "magic_resistance": 20,
-                            "attack_speed_mult": 20
+                            "attack_mult": 28,
+                            "defence": 28,
+                            "magic_resistance": 28,
+                            "attack_speed_mult": 28
                           },
                           "only_to_enemy": false
                         }
@@ -1156,15 +1156,15 @@
                               "effects": [
                                 {
                                   "type": "Attack",
-                                  "damage": 200,
-                                  "attack_ratio": 160,
+                                  "damage": 260,
+                                  "attack_ratio": 185,
                                   "hp_ratio": 0,
                                   "target_hp_ratio": 0,
                                   "attack_effect_type": "Target"
                                 },
                                 {
                                   "type": "Airborne",
-                                  "duration": 45
+                                  "duration": 54
                                 },
                                 {
                                   "type": "ViewEffect",
@@ -1205,15 +1205,15 @@
                               "effects": [
                                 {
                                   "type": "Attack",
-                                  "damage": 200,
-                                  "attack_ratio": 160,
+                                  "damage": 260,
+                                  "attack_ratio": 185,
                                   "hp_ratio": 0,
                                   "target_hp_ratio": 0,
                                   "attack_effect_type": "Target"
                                 },
                                 {
                                   "type": "Airborne",
-                                  "duration": 45
+                                  "duration": 54
                                 },
                                 {
                                   "type": "ViewEffect",

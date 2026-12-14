@@ -8,7 +8,7 @@
   "passive": {
     "passive_ref": "ragnarok_kojiro:predict",
     "params": {
-      "p_per": 3,
+      "p_per": 4,
       "p_max": 8
     }
   },
@@ -20,9 +20,9 @@
     "asset/ragnarok/icons/ragnarok_kojiro_ult"
   ],
   "stat": {
-    "attack": 98,
+    "attack": 104,
     "magic_power": 0,
-    "hp": 1200,
+    "hp": 1260,
     "defence": 40,
     "magic_resistance": 32,
     "move_speed": 1050,
@@ -85,7 +85,7 @@
               {
                 "type": "Attack",
                 "damage": 0,
-                "attack_ratio": 40,
+                "attack_ratio": 50,
                 "hp_ratio": 0,
                 "target_hp_ratio": 0,
                 "attack_effect_type": "Target"
@@ -168,7 +168,7 @@
               "effects": [
                 {
                   "type": "Attack",
-                  "damage": 40,
+                  "damage": 52,
                   "attack_ratio": 60,
                   "hp_ratio": 0,
                   "target_hp_ratio": 0,
@@ -207,8 +207,8 @@
               "effects": [
                 {
                   "type": "Attack",
-                  "damage": 60,
-                  "attack_ratio": 90,
+                  "damage": 78,
+                  "attack_ratio": 105,
                   "hp_ratio": 0,
                   "target_hp_ratio": 0,
                   "attack_effect_type": "Target"
@@ -271,8 +271,8 @@
                     "tick": 150
                   }
                 },
-                "damaged_reduce": 30,
-                "attack_speed_mult": 50
+                "damaged_reduce": 38,
+                "attack_speed_mult": 60
               },
               "only_to_enemy": false
             }
@@ -373,7 +373,7 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 80,
+                            "damage": 105,
                             "attack_ratio": 100,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
@@ -414,7 +414,7 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 80,
+                            "damage": 105,
                             "attack_ratio": 100,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
@@ -491,8 +491,8 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 120,
-                            "attack_ratio": 140,
+                            "damage": 155,
+                            "attack_ratio": 160,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
                             "attack_effect_type": "Target"
@@ -553,8 +553,8 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 120,
-                            "attack_ratio": 140,
+                            "damage": 155,
+                            "attack_ratio": 160,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
                             "attack_effect_type": "Target"
@@ -614,7 +614,7 @@
       "type": "Animation",
       "name": "ragnarok_kojiro_q_hit",
       "anim": "asset/ragnarok/effects/ragnarok_kojiro_fx",
-      "tag": "steel_impact",
+      "tag": "swallow_hit",
       "z": 2,
       "is_follow": true
     },
@@ -622,8 +622,8 @@
       "type": "Animation",
       "name": "ragnarok_kojiro_r_hit",
       "anim": "asset/ragnarok/effects/ragnarok_kojiro_fx",
-      "tag": "steel_impact",
-      "z": 2,
+      "tag": "niten_burst",
+      "z": 3,
       "is_follow": true
     }
   ],

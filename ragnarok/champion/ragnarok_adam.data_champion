@@ -8,7 +8,9 @@
   ],
   "passive": {
     "passive_ref": "ragnarok_adam:voice",
-    "params": {}
+    "params": {
+      "p_cnt": 65
+    }
   },
   "sprite": "asset/ragnarok/champions/ragnarok_adam",
   "anim_prefix": "",
@@ -18,9 +20,9 @@
     "asset/ragnarok/icons/ragnarok_adam_ult"
   ],
   "stat": {
-    "attack": 100,
+    "attack": 104,
     "magic_power": 0,
-    "hp": 1400,
+    "hp": 1440,
     "defence": 46,
     "magic_resistance": 30,
     "move_speed": 1040,
@@ -100,7 +102,7 @@
               }
             },
             "base_attack_damaged_reduce": 100,
-            "skill_damaged_reduce": 50
+            "skill_damaged_reduce": 55
           },
           "only_to_enemy": false
         },
@@ -110,7 +112,7 @@
             "name": "ragnarok_adam_rec",
             "duration": {
               "Time": {
-                "tick": 300
+                "tick": 330
               }
             }
           },
@@ -183,10 +185,10 @@
                   },
                   {
                     "type": "Attack",
-                    "damage": 130,
+                    "damage": 165,
                     "attack_ratio": 100,
                     "hp_ratio": 0,
-                    "target_hp_ratio": 8,
+                    "target_hp_ratio": 10,
                     "attack_effect_type": "Target"
                   },
                   {
@@ -196,6 +198,10 @@
                   {
                     "type": "Sfx",
                     "name": "ragnarok_adam_e"
+                  },
+                  {
+                    "type": "ViewEffect",
+                    "name": "ragnarok_adam_e_hit"
                   },
                   {
                     "type": "TargetSfx",
@@ -208,7 +214,7 @@
                 "effects": [
                   {
                     "type": "Attack",
-                    "damage": 70,
+                    "damage": 85,
                     "attack_ratio": 100,
                     "hp_ratio": 0,
                     "target_hp_ratio": 0,
@@ -217,6 +223,10 @@
                   {
                     "type": "Sfx",
                     "name": "ragnarok_adam_e"
+                  },
+                  {
+                    "type": "ViewEffect",
+                    "name": "ragnarok_adam_e_hit"
                   },
                   {
                     "type": "TargetSfx",
@@ -308,7 +318,7 @@
                       {
                         "type": "LineRangeProjectile",
                         "name": "ragnarok_adam_r_line",
-                        "width": 14000,
+                        "width": 16000,
                         "length": 50000,
                         "delay": 2,
                         "apply": 1,
@@ -318,8 +328,8 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "Attack",
-                              "damage": 220,
-                              "attack_ratio": 150,
+                              "damage": 270,
+                              "attack_ratio": 175,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
                               "attack_effect_type": "Target"
@@ -363,7 +373,7 @@
                       {
                         "type": "LineRangeProjectile",
                         "name": "ragnarok_adam_r_line",
-                        "width": 14000,
+                        "width": 16000,
                         "length": 50000,
                         "delay": 2,
                         "apply": 1,
@@ -373,8 +383,8 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "Attack",
-                              "damage": 220,
-                              "attack_ratio": 150,
+                              "damage": 270,
+                              "attack_ratio": 175,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
                               "attack_effect_type": "Target"
@@ -429,9 +439,25 @@
     },
     {
       "type": "Animation",
+      "name": "ragnarok_adam_e_hit",
+      "anim": "asset/ragnarok/effects/ragnarok_adam_fx",
+      "tag": "counter_hit",
+      "z": 3,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "ragnarok_adam_p_counter",
+      "anim": "asset/ragnarok/effects/ragnarok_adam_fx",
+      "tag": "counter_hit",
+      "z": 3,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
       "name": "ragnarok_adam_r_hit",
       "anim": "asset/ragnarok/effects/ragnarok_adam_fx",
-      "tag": "jab_hit",
+      "tag": "time_fist_impact",
       "z": 3,
       "is_follow": true
     }

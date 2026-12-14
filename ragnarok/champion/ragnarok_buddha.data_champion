@@ -19,9 +19,9 @@
     "asset/ragnarok/icons/ragnarok_buddha_ult"
   ],
   "stat": {
-    "attack": 92,
+    "attack": 98,
     "magic_power": 0,
-    "hp": 1250,
+    "hp": 1320,
     "defence": 42,
     "magic_resistance": 32,
     "move_speed": 1060,
@@ -90,7 +90,7 @@
                   "name": "ragnarok_buddha_sight",
                   "duration": {
                     "Time": {
-                      "tick": 90
+                      "tick": 105
                     }
                   },
                   "base_attack_damaged_reduce": 100
@@ -103,7 +103,7 @@
                   "name": "ragnarok_buddha_sight_cd",
                   "duration": {
                     "Time": {
-                      "tick": 480
+                      "tick": 390
                     }
                   }
                 },
@@ -153,7 +153,7 @@
                   "name": "ragnarok_buddha_sight",
                   "duration": {
                     "Time": {
-                      "tick": 90
+                      "tick": 105
                     }
                   },
                   "base_attack_damaged_reduce": 100
@@ -166,7 +166,7 @@
                   "name": "ragnarok_buddha_sight_cd",
                   "duration": {
                     "Time": {
-                      "tick": 480
+                      "tick": 390
                     }
                   }
                 },
@@ -253,8 +253,8 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 60,
-                            "attack_ratio": 85,
+                            "damage": 82,
+                            "attack_ratio": 105,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
                             "attack_effect_type": "Target"
@@ -268,7 +268,7 @@
                                   "tick": 240
                                 }
                               },
-                              "defence_mult": -25
+                              "defence_mult": -30
                             }
                           },
                           {
@@ -306,8 +306,8 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 60,
-                            "attack_ratio": 85,
+                            "damage": 82,
+                            "attack_ratio": 105,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
                             "attack_effect_type": "Target"
@@ -321,7 +321,7 @@
                                   "tick": 240
                                 }
                               },
-                              "defence_mult": -25
+                              "defence_mult": -30
                             }
                           },
                           {
@@ -417,8 +417,8 @@
                         "effects": [
                           {
                             "type": "Shield",
-                            "amount": 100,
-                            "attack_ratio": 80,
+                            "amount": 140,
+                            "attack_ratio": 95,
                             "ap_ratio": 0,
                             "tick": 150
                           }
@@ -457,8 +457,8 @@
                         "effects": [
                           {
                             "type": "Shield",
-                            "amount": 100,
-                            "attack_ratio": 80,
+                            "amount": 140,
+                            "attack_ratio": 95,
                             "ap_ratio": 0,
                             "tick": 150
                           }
@@ -541,7 +541,7 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 60,
+                            "damage": 85,
                             "attack_ratio": 60,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
@@ -597,7 +597,7 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 60,
+                            "damage": 85,
                             "attack_ratio": 60,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
@@ -897,10 +897,10 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 200,
-                            "attack_ratio": 150,
+                            "damage": 260,
+                            "attack_ratio": 175,
                             "hp_ratio": 0,
-                            "target_hp_ratio": 8,
+                            "target_hp_ratio": 10,
                             "attack_effect_type": "Target"
                           },
                           {
@@ -942,10 +942,10 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 200,
-                            "attack_ratio": 150,
+                            "damage": 260,
+                            "attack_ratio": 175,
                             "hp_ratio": 0,
-                            "target_hp_ratio": 8,
+                            "target_hp_ratio": 10,
                             "attack_effect_type": "Target"
                           },
                           {
@@ -998,7 +998,7 @@
       "type": "Animation",
       "name": "ragnarok_buddha_r_hit",
       "anim": "asset/ragnarok/effects/ragnarok_buddha_fx",
-      "tag": "staff_impact",
+      "tag": "nirvana_slash",
       "z": 3,
       "is_follow": true
     },

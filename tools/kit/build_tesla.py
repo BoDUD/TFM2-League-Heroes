@@ -45,21 +45,21 @@ FX = f"asset/{MOD_ID}/effects/{ID}_fx"
 # 再加攻速（普攻间隔 62 -> 56 拍）：+1.24 / +1.02（平均 +1.13，K/D/A 2.3 / 1.3 / 3.8），定下来的就是这份。
 P = {
     # 属性（打野战士，机甲）：一点法强给等离子用
-    "hp": 1250, "hp_g": 108, "atk": 96, "atk_g": 15, "apw": 20, "apw_g": 8, "def": 44, "def_g": 7, "mr": 30,
+    "hp": 1320, "hp_g": 108, "atk": 102, "atk_g": 15, "apw": 28, "apw_g": 8, "def": 44, "def_g": 7, "mr": 30,
     "mr_g": 4, "ms": 1050, "ms_g": 11,
     "atk_range": 30000, "atk_dur": 36, "atk_cd": 56, "atk_st": 17,
     # 被动：等离子脉冲
-    "p_dmg": 20, "p_ap": 60,
+    "p_dmg": 32, "p_ap": 75,
     # 特斯拉步
     "q_cd": 480, "q_range": 42000, "q_dur": 35, "q_lift": 6, "q_slide": 11, "q_go": 14, "q_land": 20, "q_speed": 4500, "q_t": 8,
-    "q_dmg": 80, "q_ad": 110, "q_slow": 30, "q_slow_t": 60, "q2_dmg": 90, "q2_ad": 120, "q2_stun": 30,
+    "q_dmg": 98, "q_ad": 110, "q_slow": 30, "q_slow_t": 60, "q2_dmg": 112, "q2_ad": 120, "q2_stun": 30,
     # 神之监狱
-    "e_cd": 780, "e_range": 40000, "e_dur": 43, "e_charge": 13, "e_go": 18, "e_r": 20000, "e_t": 180,
-    "e_dmg": 80, "e_ad": 90, "e_slow": 35, "e_deploy_t": 18, "e_loop_t": 40,
+    "e_cd": 780, "e_range": 40000, "e_dur": 43, "e_charge": 13, "e_go": 18, "e_r": 24000, "e_t": 180,
+    "e_dmg": 100, "e_ad": 90, "e_slow": 35, "e_deploy_t": 18, "e_loop_t": 40,
     # 双向电光拳
     "r_cd": 2700, "r_range": 32000, "r_dur": 56, "r_charge": 18, "r_hit1": 25, "r_hit2": 31, "r_dr": 30,
-    "r1_r": 38000, "r1_cone": 800, "r1_dmg": 120, "r1_ad": 100, "r1_stun": 30,
-    "r_len": 56000, "r_w": 10000, "r2_dmg": 180, "r2_ad": 140, "r_up": 45,
+    "r1_r": 38000, "r1_cone": 800, "r1_dmg": 150, "r1_ad": 100, "r1_stun": 30,
+    "r_len": 56000, "r_w": 10000, "r2_dmg": 235, "r2_ad": 165, "r_up": 45,
 }
 
 

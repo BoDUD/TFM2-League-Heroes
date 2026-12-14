@@ -23,8 +23,8 @@
   ],
   "stat": {
     "attack": 70,
-    "magic_power": 55,
-    "hp": 980,
+    "magic_power": 65,
+    "hp": 1060,
     "defence": 28,
     "magic_resistance": 26,
     "move_speed": 1060,
@@ -34,7 +34,7 @@
   },
   "growth": {
     "attack": 8,
-    "magic_power": 20,
+    "magic_power": 22,
     "hp": 95,
     "defence": 5,
     "magic_resistance": 4,
@@ -67,8 +67,8 @@
         },
         {
           "type": "ApAttack",
-          "damage": 20,
-          "attack_ratio": 30,
+          "damage": 30,
+          "attack_ratio": 38,
           "attack_effect_type": "Target"
         },
         {
@@ -160,8 +160,8 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "ApAttack",
-                              "damage": 85,
-                              "attack_ratio": 90,
+                              "damage": 105,
+                              "attack_ratio": 105,
                               "attack_effect_type": "Target"
                             }
                           },
@@ -191,7 +191,7 @@
                                     "tick": 240
                                   }
                                 },
-                                "magic_resistance_mult": -20
+                                "magic_resistance_mult": -25
                               }
                             }
                           },
@@ -236,8 +236,8 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "ApAttack",
-                              "damage": 85,
-                              "attack_ratio": 90,
+                              "damage": 105,
+                              "attack_ratio": 105,
                               "attack_effect_type": "Target"
                             }
                           },
@@ -267,7 +267,7 @@
                                     "tick": 240
                                   }
                                 },
-                                "magic_resistance_mult": -20
+                                "magic_resistance_mult": -25
                               }
                             }
                           },
@@ -420,9 +420,9 @@
                         "effects": [
                           {
                             "type": "Shield",
-                            "amount": 80,
+                            "amount": 120,
                             "attack_ratio": 0,
-                            "ap_ratio": 60,
+                            "ap_ratio": 75,
                             "tick": 150
                           }
                         ]
@@ -460,9 +460,9 @@
                         "effects": [
                           {
                             "type": "Shield",
-                            "amount": 80,
+                            "amount": 120,
                             "attack_ratio": 0,
-                            "ap_ratio": 60,
+                            "ap_ratio": 75,
                             "tick": 150
                           }
                         ]
@@ -540,7 +540,7 @@
                         "effects": [
                           {
                             "type": "ApAttack",
-                            "damage": 70,
+                            "damage": 90,
                             "attack_ratio": 60,
                             "attack_effect_type": "Target"
                           },
@@ -565,7 +565,7 @@
                                   "tick": 240
                                 }
                               },
-                              "magic_resistance_mult": -20
+                              "magic_resistance_mult": -25
                             }
                           },
                           {
@@ -602,7 +602,7 @@
                         "effects": [
                           {
                             "type": "ApAttack",
-                            "damage": 70,
+                            "damage": 90,
                             "attack_ratio": 60,
                             "attack_effect_type": "Target"
                           },
@@ -627,7 +627,7 @@
                                   "tick": 240
                                 }
                               },
-                              "magic_resistance_mult": -20
+                              "magic_resistance_mult": -25
                             }
                           },
                           {
@@ -877,7 +877,7 @@
                         "type": "RangeEffect",
                         "shape": {
                           "Circle": {
-                            "radius": 36000
+                            "radius": 42000
                           }
                         },
                         "target": "EnemyWithoutTower",
@@ -885,13 +885,13 @@
                         "effects": [
                           {
                             "type": "ApAttack",
-                            "damage": 220,
-                            "attack_ratio": 110,
+                            "damage": 280,
+                            "attack_ratio": 135,
                             "attack_effect_type": "Target"
                           },
                           {
                             "type": "Stun",
-                            "duration": 50
+                            "duration": 60
                           },
                           {
                             "type": "AddBuff",
@@ -902,7 +902,7 @@
                                   "tick": 240
                                 }
                               },
-                              "magic_resistance_mult": -20
+                              "magic_resistance_mult": -25
                             }
                           },
                           {
@@ -931,7 +931,7 @@
                         "type": "RangeEffect",
                         "shape": {
                           "Circle": {
-                            "radius": 36000
+                            "radius": 42000
                           }
                         },
                         "target": "EnemyWithoutTower",
@@ -939,13 +939,13 @@
                         "effects": [
                           {
                             "type": "ApAttack",
-                            "damage": 220,
-                            "attack_ratio": 110,
+                            "damage": 280,
+                            "attack_ratio": 135,
                             "attack_effect_type": "Target"
                           },
                           {
                             "type": "Stun",
-                            "duration": 50
+                            "duration": 60
                           },
                           {
                             "type": "AddBuff",
@@ -956,7 +956,7 @@
                                   "tick": 240
                                 }
                               },
-                              "magic_resistance_mult": -20
+                              "magic_resistance_mult": -25
                             }
                           },
                           {
@@ -997,7 +997,7 @@
       "type": "Animation",
       "name": "ragnarok_beelzebub_q_hit",
       "anim": "asset/ragnarok/effects/ragnarok_beelzebub_fx",
-      "tag": "palm_hit",
+      "tag": "vib_hit",
       "z": 2,
       "is_follow": true
     },
@@ -1005,7 +1005,7 @@
       "type": "Animation",
       "name": "ragnarok_beelzebub_e_hit",
       "anim": "asset/ragnarok/effects/ragnarok_beelzebub_fx",
-      "tag": "palm_hit",
+      "tag": "vib_hit",
       "z": 2,
       "is_follow": true
     },
@@ -1013,7 +1013,7 @@
       "type": "Animation",
       "name": "ragnarok_beelzebub_r_hit",
       "anim": "asset/ragnarok/effects/ragnarok_beelzebub_fx",
-      "tag": "palm_hit",
+      "tag": "chaos_burst",
       "z": 3,
       "is_follow": true
     }

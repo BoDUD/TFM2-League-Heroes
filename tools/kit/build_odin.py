@@ -56,18 +56,18 @@ PROJ = f"asset/{MOD_ID}/effects/{ID}_proj"
 # 敌方英雄身边开 +3.58 太强；Q 150 + 100%、R 170 + 90% +2.01；Q 160 + 105%、R 180 + 95%（这份 P）+2.72。
 P = {
     # 属性（近战法师）
-    "hp": 1000, "hp_g": 92, "atk": 78, "atk_g": 9, "apw": 65, "apw_g": 24, "def": 28, "def_g": 5, "mr": 30,
+    "hp": 1080, "hp_g": 92, "atk": 78, "atk_g": 9, "apw": 72, "apw_g": 24, "def": 28, "def_g": 5, "mr": 30,
     "mr_g": 4, "ms": 1050, "ms_g": 10,
     "atk_range": 32000, "atk_dur": 36, "atk_cd": 64, "atk_st": 17, "a_dmg": 15, "a_ap": 25,
     # 被动：第十五呪歌・波命湧出（ragnarok.dll）
-    "p_hp": 35, "p_heal": 120, "p_ap": 60, "p_t": 120, "p_cd": 5400,
+    "p_hp": 40, "p_heal": 150, "p_ap": 70, "p_t": 120, "p_cd": 4500,
     # 第九呪歌・旋影風牙
-    "q_cd": 480, "q_range": 60000, "q_dur": 56, "q_go": 22, "q_speed": 6000, "q_y": -7700, "q_dmg": 160, "q_ap": 105,
+    "q_cd": 480, "q_range": 60000, "q_dur": 56, "q_go": 22, "q_speed": 6000, "q_y": -7700, "q_dmg": 185, "q_ap": 115,
     # 第五呪歌・神環封壁
     "e_cd": 900, "e_range": 50000, "e_dur": 60, "e_go": 14, "e_t": 240, "e_n": 5, "e_sh": 250, "e_sh_ap": 50,
     # 第十四呪歌・心弦融歌
-    "r_cd": 3000, "r_range": 40000, "r_dur": 61, "r_go": 37, "r_r": 48000, "r_dmg": 180, "r_ap": 95, "r_disarm": 75,
-    "r_slow": 30, "r_t": 180, "r_gap": 60, "r_p1": 30, "r_p1_ap": 10, "r_p2": 60, "r_p2_ap": 20, "r_p3": 90,
+    "r_cd": 3000, "r_range": 40000, "r_dur": 61, "r_go": 37, "r_r": 48000, "r_dmg": 220, "r_ap": 110, "r_disarm": 75,
+    "r_slow": 30, "r_t": 180, "r_gap": 60, "r_p1": 40, "r_p1_ap": 10, "r_p2": 75, "r_p2_ap": 20, "r_p3": 110,
     "r_p3_ap": 30,
 }
 # ragnarok.dll 读的那几个（addons/ragnarok/src/odin.rs 的 Params::default() 要和这里一样）

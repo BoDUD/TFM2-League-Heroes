@@ -47,23 +47,23 @@ FX = f"asset/{MOD_ID}/effects/{ID}_fx"
 # 伤害 90 + 102%（这份 P）+2.39，改之前 +2.25。
 P = {
     # 属性（中路刺客）：四只手，身子不算硬
-    "hp": 1050, "hp_g": 100, "atk": 105, "atk_g": 18, "apw": 0, "apw_g": 0, "def": 32, "def_g": 6, "mr": 28,
+    "hp": 1120, "hp_g": 100, "atk": 110, "atk_g": 18, "apw": 0, "apw_g": 0, "def": 32, "def_g": 6, "mr": 28,
     "mr_g": 3, "ms": 1080, "ms_g": 11,
     "atk_range": 26000, "atk_dur": 36, "atk_cd": 60, "atk_st": 17, "h_atk": 30,
     # 被动：节奏（ragnarok.dll）
-    "p_atk": 4, "p_as": 6, "p_max": 4, "p_t": 240,
+    "p_atk": 5, "p_as": 8, "p_max": 4, "p_t": 300,
     # 四臂连击
     "q_cd": 360, "q_range": 28000, "q_dur": 35, "q_hit1": 14, "q_hit2": 20, "q_r": 34000, "q_cone": 700,
-    "q1_dmg": 65, "q1_ad": 80, "q2_dmg": 75, "q2_ad": 95, "q_slow": 25, "q_slow_t": 60, "h_mul": 130,
+    "q1_dmg": 78, "q1_ad": 80, "q2_dmg": 90, "q2_ad": 95, "q_slow": 25, "q_slow_t": 60, "h_mul": 130,
     # 舞步
     # 虎爪炎舞（2026-11-26 Codex 补画：0.21 秒跳起、0.355 秒踢中、0.422 秒落地，46 拍）：跳起来往目标扑过去（RushTime，碰到就停）
     "e_cd": 480, "e_range": 45000, "e_dur": 46, "e_jump": 13, "e_speed": 5000, "e_t": 8, "e_kick": 21, "e_r": 30000,
     "e_chase": 1,
-    "e_dmg": 90, "e_ad": 102, "e_slow": 30, "e_slow_t": 60,
+    "e_dmg": 110, "e_ad": 102, "e_slow": 30, "e_slow_t": 60,
     # 轮回舞踊
     "r_cd": 3000, "r_range": 30000, "r_dur": 56, "r_go": 18, "r_switch": 31, "r_dr": 40,
-    "r_t": 480, "r_atk": 35, "r_as": 40, "r_ms": 15,
-    "r_end_dur": 48, "r_end_go": 15, "r_end_hit": 25, "r_end_r": 40000, "r_end_cone": 600, "r_end_dmg": 150, "r_end_ad": 150,
+    "r_t": 480, "r_atk": 42, "r_as": 50, "r_ms": 15,
+    "r_end_dur": 48, "r_end_go": 15, "r_end_hit": 25, "r_end_r": 40000, "r_end_cone": 600, "r_end_dmg": 210, "r_end_ad": 175,
     "r_end_up": 45,
 }
 # ragnarok.dll 读的那几个（addons/ragnarok/src/shiva.rs 的 Params::default() 要和这里一样）

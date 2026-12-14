@@ -65,7 +65,7 @@ pub struct Params {
 
 impl Default for Params {
     fn default() -> Self {
-        Self { p_per: 4, p_max: 30, k_catch: 50, k_back: 100 }
+        Self { p_per: 5, p_max: 36, k_catch: 50, k_back: 100 }
     }
 }
 
@@ -325,21 +325,21 @@ mod tests {
 
     #[test]
     fn params_from_the_kit() {
-        let json = r#"{"k_back":100,"k_catch":50,"p_max":30,"p_per":4}"#;
+        let json = r#"{"k_back":100,"k_catch":50,"p_max":36,"p_per":5}"#;
         assert_eq!(parse_params(json), Params::default());
         assert_eq!(parse_params("{}"), Params::default());
         assert_eq!(parse_params(r#"{"k_catch":250}"#).k_catch, 100);
     }
 
-    /// 每少 1% 生命 +0.4% 攻击力，最多 +30%（少 75% 生命就满了）。
+    /// 每少 1% 生命 +0.5% 攻击力，最多 +36%（少 72% 生命就满了）。
     #[test]
     fn oni_grows_with_the_wounds() {
         let p = Params::default();
         assert_eq!(oni_bonus(1000, 1000, &p), 0);
-        assert_eq!(oni_bonus(900, 1000, &p), 4);
-        assert_eq!(oni_bonus(500, 1000, &p), 20);
-        assert_eq!(oni_bonus(250, 1000, &p), 30);
-        assert_eq!(oni_bonus(1, 1000, &p), 30);
+        assert_eq!(oni_bonus(900, 1000, &p), 5);
+        assert_eq!(oni_bonus(500, 1000, &p), 25);
+        assert_eq!(oni_bonus(250, 1000, &p), 36);
+        assert_eq!(oni_bonus(1, 1000, &p), 36);
         assert_eq!(oni_bonus(0, 0, &p), 0);
     }
 

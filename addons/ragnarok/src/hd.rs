@@ -77,66 +77,56 @@ pub const HEROES: &[(&str, f32, &str)] = &[
 ];
 
 /// 英雄在高清帧画出来的地方的大小（1.0 = 1 倍帧的大小，不列就是 1.0）。
-pub const SIZES: &[(&str, f32)] = &[];
+/// 2026-12-14 体型统一：赫拉克勒斯 / 湿婆 / 金时 / 杰克 / 别西卜 / 亚当待机原图偏矮（37-39 游戏像素，其余英雄 41-44），
+/// 在战场按比例补齐到 41.2-42.8 游戏像素（赫拉克勒斯刻耳柏洛斯形态可达 51.9，贴合原作体格）。
+pub const SIZES: &[(&str, f32)] = &[
+    ("ragnarok_heracles", 1.15),
+    ("ragnarok_shiva", 1.13),
+    ("ragnarok_kintoki", 1.14),
+    ("ragnarok_jack", 1.11),
+    ("ragnarok_beelzebub", 1.10),
+    ("ragnarok_adam", 1.07),
+];
 
 /// 身体随层数变大的英雄：本包没有。
 pub const GROWTH: &[(&str, &str, f32)] = &[];
 
-/// 身上有某个 buff 时画大一点的英雄：本包没有。
-pub const FORMS: &[(&str, &[&str], f32, f32)] = &[];
+/// 身上有某个 buff 时画大一点的英雄（平滑过渡）：
+/// 湿婆轮回舞踊原帧比常态略矮，放大 1.12 倍修复变身缩水；雷电解放肌肉、波旬破茧、宙斯阿陀磨须、冲田鬼子同步呈现体格/气场膨胀。
+pub const FORMS: &[(&str, &[&str], f32, f32)] = &[
+    ("ragnarok_shiva", &["ragnarok_shiva_tandava"], 1.12, 0.4),
+    ("ragnarok_raiden", &["ragnarok_raiden_released"], 1.10, 0.5),
+    ("ragnarok_zerofuku", &["ragnarok_zerofuku_hajun"], 1.06, 0.5),
+    ("ragnarok_zeus", &["ragnarok_zeus_ad"], 1.06, 0.4),
+    ("ragnarok_okita", &["ragnarok_okita_oni"], 1.06, 0.3),
+];
 
-/// 像英雄的图一样画高清的特效图：吕布打在人身上的火花、天喰的冲击、碎盾，原画就是高清帧（tools/art/import_lubu.py）。
+/// 像英雄的图一样画高清的特效图：2026-12-14 全包 24 位英雄特效统一升级放大为 PPU 2.0 整数倍高清像素帧（并补全大招/技能专属特效）。
 pub const EFFECTS: &[(&str, f32, &str)] = &[
-    ("ragnarok_lubu_fx", 3.3, include_str!("../../../ragnarok/effects/ragnarok_lubu_fx#anim.fanim")),
-    // 索尔打在人身上的雷击、觉醒重砸的冲击、雷槌觉醒的红纹（飞出去的锤子是弹道画面，1 倍，不在这里）
-    ("ragnarok_thor_fx", 2.67, include_str!("../../../ragnarok/effects/ragnarok_thor_fx#anim.fanim")),
-    // 宙斯打在人身上的拳光、连拳的雷光、变身完成时脚下炸开的一圈（拳风、蓄力和变身的光画在他自己的帧里）
-    // 宙斯的特效图和身体一样按两倍重出，3.3
-    ("ragnarok_zeus_fx", 3.3, include_str!("../../../ragnarok/effects/ragnarok_zeus_fx#anim.fanim")),
-    // 亚当普攻打在人身上的火花（拳风、闪避、模仿标记、反击火花、时间之拳都画在他自己的帧里），和身体一样两倍重出
-    ("ragnarok_adam_fx", 3.3, include_str!("../../../ragnarok/effects/ragnarok_adam_fx#anim.fanim")),
-    // 波塞冬打在人身上的命中水花、大洪水围住目标的环形戟影（戟风、连刺扇形、斜刺、蓄势画在他自己的帧里），
-    // 和身体一样按两倍从 Codex 的原画重出（tools/art/poseidon_rebuild_fix.py），3.3
-    ("ragnarok_poseidon_fx", 3.3, include_str!("../../../ragnarok/effects/ragnarok_poseidon_fx#anim.fanim")),
-    // 小次郎打在人身上的金属火花（燕返刀光、预判涟漪、双刀交错画在他自己的帧里）
-    ("ragnarok_kojiro_fx", 3.3, include_str!("../../../ragnarok/effects/ragnarok_kojiro_fx#anim.fanim")),
-    // 赫拉克勒斯打在人身上的巨棒、拳头命中（弧光、狮头、变身的光环、拳风、砸地的冲击画在他自己的帧里）
-    ("ragnarok_heracles_fx", 3.3, include_str!("../../../ragnarok/effects/ragnarok_heracles_fx#anim.fanim")),
-    // 杰克的飞刀命中、收招、看穿人心时那道异色的光（扇形飞刀、护弧、雾、手套触物画在他自己的帧里；飞出去的刀是
-    // 弹道画面，1 倍，不在这里）
-    ("ragnarok_jack_fx", 3.3, include_str!("../../../ragnarok/effects/ragnarok_jack_fx#anim.fanim")),
-    // 雷电的掌、八咫乌打在人身上的命中（掌风、四股的尘土和震环、八咫乌的气和冲击波、肌肉解放的红纹画在他自己的帧里）
-    ("ragnarok_raiden_fx", 3.3, include_str!("../../../ragnarok/effects/ragnarok_raiden_fx#anim.fanim")),
-    // 湿婆打在人身上的银光、火焰命中（拳风、交叉、舞步、点燃、火鞭、火步画在他自己的帧里）
-    ("ragnarok_shiva_fx", 3.3, include_str!("../../../ragnarok/effects/ragnarok_shiva_fx#anim.fanim")),
-    // 释迦打在人身上的棍击、观音盾的挡击，他身上的未来视和莲光（棍风、枪刃、撤步的气流、大圆寂刀的气和刀光画在他自己的帧里）
-    ("ragnarok_buddha_fx", 3.3, include_str!("../../../ragnarok/effects/ragnarok_buddha_fx#anim.fanim")),
-    ("ragnarok_zerofuku_fx", 3.3, include_str!("../../../ragnarok/effects/ragnarok_zerofuku_fx#anim.fanim")),
-    // 哈迪斯打在人身上的枪击、德斯莫斯的命中（枪风、风压斩、砸地、尘土、伊科尔觉醒、德斯莫斯的突刺画在他自己的帧里）
-    ("ragnarok_hades_fx", 3.3, include_str!("../../../ragnarok/effects/ragnarok_hades_fx#anim.fanim")),
-    // 秦始皇的指爪命中、气弹炸开的星（爪痕、神罗铠袖的护势、天凤回推、勾践剑的剑光和剑痕画在他自己的帧里；飞出去的气弹是
-    // 弹道画面，1 倍，不在这里）
-    ("ragnarok_qin_fx", 3.3, include_str!("../../../ragnarok/effects/ragnarok_qin_fx#anim.fanim")),
-    // 别西卜振动掌的命中（掌风、振动波、波纹、屏障、格挡涟漪、混沌的黑核和爆发画在他自己的帧里）
-    ("ragnarok_beelzebub_fx", 3.3, include_str!("../../../ragnarok/effects/ragnarok_beelzebub_fx#anim.fanim")),
-    // 特斯拉的拳击命中、双拳的冲击、离场的闪光、神之监狱的牢笼（展开一次、再一圈一圈接着放，都是 view_effects，走高清；
-    // 拳风、拖痕、到达的闪光画在他自己的帧里）
-    ("ragnarok_tesla_fx", 3.3, include_str!("../../../ragnarok/effects/ragnarok_tesla_fx#anim.fanim")),
-    // 列奥尼达斯盾击和链盾的命中、方阵冲锋的冲击（钢弧、飞盘的尾迹、钢链回卷、盾沿的光、反弹的光箭、冲锋的尘土画在他自己的帧里）
-    ("ragnarok_leonidas_fx", 3.3, include_str!("../../../ragnarok/effects/ragnarok_leonidas_fx#anim.fanim")),
-    // 阿波罗日轮拳和光箭的命中、光丝的收束（拳光、光丝投出、光弓成形和离弦的光、女神像显现的光、银箭的箭影画在他自己的帧里；
-    // 飞出去的光箭是弹道画面，1 倍，不在这里）
-    ("ragnarok_apollo_fx", 3.3, include_str!("../../../ragnarok/effects/ragnarok_apollo_fx#anim.fanim")),
-    // 冲田、须佐之男、海耶、洛基：特效和人一个比例（Codex 按人画的大小），PPU 同人 8/3。挂在目标身上的命中、挂在自己身上的循环
-    // （鬼子的气息、雪幕）在这里；出招的刀光、枪口焰、光迹画在他们自己的帧里
-    ("ragnarok_okita_fx", 2.667, include_str!("../../../ragnarok/effects/ragnarok_okita_fx#anim.fanim")),
-    ("ragnarok_susanoo_fx", 2.667, include_str!("../../../ragnarok/effects/ragnarok_susanoo_fx#anim.fanim")),
-    ("ragnarok_simo_fx", 2.667, include_str!("../../../ragnarok/effects/ragnarok_simo_fx#anim.fanim")),
-    ("ragnarok_loki_fx", 2.667, include_str!("../../../ragnarok/effects/ragnarok_loki_fx#anim.fanim")),
-    // 金时、奥丁：特效和人一个比例（Codex 按人画的大小），PPU 同人 2.4。打在人身上的命中、奥丁挂在自己身上的五面盾和
-    // 双鸦、被心弦融歌缠住的敌人身上的符文环在这里；出招的横扫弧、斧落地、神纹、刺击的光、咒歌的符文环和顿地画在他们自己的帧里
-    ("ragnarok_kintoki_fx", 2.4, include_str!("../../../ragnarok/effects/ragnarok_kintoki_fx#anim.fanim")),
-    ("ragnarok_odin_fx", 2.4, include_str!("../../../ragnarok/effects/ragnarok_odin_fx#anim.fanim")),
+    ("ragnarok_lubu_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_lubu_fx#anim.fanim")),
+    ("ragnarok_thor_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_thor_fx#anim.fanim")),
+    ("ragnarok_zeus_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_zeus_fx#anim.fanim")),
+    ("ragnarok_adam_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_adam_fx#anim.fanim")),
+    ("ragnarok_poseidon_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_poseidon_fx#anim.fanim")),
+    ("ragnarok_kojiro_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_kojiro_fx#anim.fanim")),
+    ("ragnarok_heracles_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_heracles_fx#anim.fanim")),
+    ("ragnarok_jack_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_jack_fx#anim.fanim")),
+    ("ragnarok_raiden_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_raiden_fx#anim.fanim")),
+    ("ragnarok_shiva_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_shiva_fx#anim.fanim")),
+    ("ragnarok_buddha_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_buddha_fx#anim.fanim")),
+    ("ragnarok_zerofuku_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_zerofuku_fx#anim.fanim")),
+    ("ragnarok_hades_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_hades_fx#anim.fanim")),
+    ("ragnarok_qin_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_qin_fx#anim.fanim")),
+    ("ragnarok_beelzebub_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_beelzebub_fx#anim.fanim")),
+    ("ragnarok_tesla_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_tesla_fx#anim.fanim")),
+    ("ragnarok_leonidas_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_leonidas_fx#anim.fanim")),
+    ("ragnarok_apollo_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_apollo_fx#anim.fanim")),
+    ("ragnarok_okita_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_okita_fx#anim.fanim")),
+    ("ragnarok_susanoo_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_susanoo_fx#anim.fanim")),
+    ("ragnarok_simo_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_simo_fx#anim.fanim")),
+    ("ragnarok_loki_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_loki_fx#anim.fanim")),
+    ("ragnarok_kintoki_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_kintoki_fx#anim.fanim")),
+    ("ragnarok_odin_fx", 2.0, include_str!("../../../ragnarok/effects/ragnarok_odin_fx#anim.fanim")),
 ];
 
 /// 画面节点画特效时缩成 1 / PPU 的特效：上面这张只当 view_effects 播，没有 buff 和弹道的画面，走普通的门就行。

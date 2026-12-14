@@ -10,8 +10,8 @@
   "passive": {
     "passive_ref": "ragnarok_heracles:brand",
     "params": {
-      "p_atk": 1,
-      "p_res": 2,
+      "p_atk": 2,
+      "p_res": 3,
       "p_max": 12,
       "p_ult": 2
     }
@@ -24,9 +24,9 @@
     "asset/ragnarok/icons/ragnarok_heracles_ult"
   ],
   "stat": {
-    "attack": 90,
+    "attack": 96,
     "magic_power": 0,
-    "hp": 1300,
+    "hp": 1400,
     "defence": 50,
     "magic_resistance": 36,
     "move_speed": 1040,
@@ -164,7 +164,7 @@
                     "effects": [
                       {
                         "type": "Attack",
-                        "damage": 90,
+                        "damage": 115,
                         "attack_ratio": 120,
                         "hp_ratio": 0,
                         "target_hp_ratio": 0,
@@ -206,7 +206,7 @@
                     "effects": [
                       {
                         "type": "Attack",
-                        "damage": 80,
+                        "damage": 98,
                         "attack_ratio": 100,
                         "hp_ratio": 0,
                         "target_hp_ratio": 0,
@@ -311,7 +311,7 @@
                                   "casting_type": "Targeting",
                                   "effect": {
                                     "type": "Attack",
-                                    "damage": 70,
+                                    "damage": 90,
                                     "attack_ratio": 90,
                                     "hp_ratio": 0,
                                     "target_hp_ratio": 0,
@@ -371,7 +371,7 @@
                                   "casting_type": "Targeting",
                                   "effect": {
                                     "type": "Attack",
-                                    "damage": 70,
+                                    "damage": 90,
                                     "attack_ratio": 90,
                                     "hp_ratio": 0,
                                     "target_hp_ratio": 0,
@@ -442,7 +442,7 @@
                     "effects": [
                       {
                         "type": "Attack",
-                        "damage": 70,
+                        "damage": 88,
                         "attack_ratio": 80,
                         "hp_ratio": 0,
                         "target_hp_ratio": 0,
@@ -451,6 +451,10 @@
                       {
                         "type": "Stun",
                         "duration": 45
+                      },
+                      {
+                        "type": "ViewEffect",
+                        "name": "ragnarok_heracles_a_hit"
                       }
                     ]
                   }
@@ -596,11 +600,11 @@
                               "tick": 480
                             }
                           },
-                          "attack_mult": 40,
+                          "attack_mult": 48,
                           "attack_speed_mult": 50,
                           "move_speed_mult": 15,
                           "damaged_reduce": 20,
-                          "vamp": 15
+                          "vamp": 22
                         },
                         "only_to_enemy": false
                       }
@@ -625,11 +629,11 @@
                               "tick": 480
                             }
                           },
-                          "attack_mult": 40,
+                          "attack_mult": 48,
                           "attack_speed_mult": 50,
                           "move_speed_mult": 15,
                           "damaged_reduce": 20,
-                          "vamp": 15
+                          "vamp": 22
                         },
                         "only_to_enemy": false
                       }
@@ -759,8 +763,8 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 140,
-                            "attack_ratio": 150,
+                            "damage": 200,
+                            "attack_ratio": 175,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
                             "attack_effect_type": "Target"
@@ -771,7 +775,7 @@
                           },
                           {
                             "type": "ViewEffect",
-                            "name": "ragnarok_heracles_ca_hit"
+                            "name": "ragnarok_heracles_r_hit"
                           }
                         ]
                       }
@@ -795,8 +799,8 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 140,
-                            "attack_ratio": 150,
+                            "damage": 200,
+                            "attack_ratio": 175,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
                             "attack_effect_type": "Target"
@@ -807,7 +811,7 @@
                           },
                           {
                             "type": "ViewEffect",
-                            "name": "ragnarok_heracles_ca_hit"
+                            "name": "ragnarok_heracles_r_hit"
                           }
                         ]
                       }
@@ -841,6 +845,14 @@
       "anim": "asset/ragnarok/effects/ragnarok_heracles_fx",
       "tag": "cerberus_hit",
       "z": 2,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "ragnarok_heracles_r_hit",
+      "anim": "asset/ragnarok/effects/ragnarok_heracles_fx",
+      "tag": "hero_fist_impact",
+      "z": 3,
       "is_follow": true
     }
   ],

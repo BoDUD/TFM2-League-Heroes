@@ -32,8 +32,8 @@ VIEW = {"face": {"x": 2, "y": -34}, "center": {"x": 0, "y": -19}, "banpick_cente
 TEXT = {
     "zh-hans": {
         "name": "波塞冬",
-        "attack": "三叉戟水平突刺，造成" + AD + O + "物理伤害" + E + "。" + O + "神无须依赖" + E + "：身边没有友方英雄时，攻击力" + A +
-                  "+{p_atk}%" + E + "，受到的伤害降低" + A + "{p_dr}%" + E + "。",
+        "attack": "三叉戟水平突刺，造成" + AD + O + "物理伤害" + E + "。" + O + "神无须依赖" + E + "：身边无友方英雄时，攻击力" + A +
+                  "+{p_atk}%" + E + "、攻速" + A + "+{p_as}%" + E + "、减伤" + A + "{p_dr}%" + E + "。",
         "skill": "原地螺旋连刺、追着目标：朝前方连刺" + A + "{q_n}次" + E + "，每次对前方扇形里的敌人造成" + phys("q_dmg", "q_ad") + O + "物理伤害" +
                  E + "。",
         "skill2": "跳起来往前，从上方像雷雨一样往下连刺三阵，目标脚下的敌人每阵受到" + phys("e_dmg", "e_ad") + O + "物理伤害" + E +
@@ -44,8 +44,8 @@ TEXT = {
     },
     "zh-hant": {
         "name": "波塞頓",
-        "attack": "三叉戟水平突刺，造成" + AD + O + "物理傷害" + E + "。" + O + "神無須依賴" + E + "：身邊沒有友方英雄時，攻擊力" + A +
-                  "+{p_atk}%" + E + "，受到的傷害降低" + A + "{p_dr}%" + E + "。",
+        "attack": "三叉戟水平突刺，造成" + AD + O + "物理傷害" + E + "。" + O + "神無須依賴" + E + "：身邊無友方英雄時，攻擊力" + A +
+                  "+{p_atk}%" + E + "、攻速" + A + "+{p_as}%" + E + "、減傷" + A + "{p_dr}%" + E + "。",
         "skill": "原地螺旋連刺、追著目標：朝前方連刺" + A + "{q_n}次" + E + "，每次對前方扇形裡的敵人造成" + phys("q_dmg", "q_ad") + O + "物理傷害" +
                  E + "。",
         "skill2": "跳起來往前，從上方像雷雨一樣往下連刺三陣，目標腳下的敵人每陣受到" + phys("e_dmg", "e_ad") + O + "物理傷害" + E +
@@ -57,8 +57,8 @@ TEXT = {
     "en": {
         "name": "Poseidon",
         "attack": "A level trident thrust for " + AD + " " + O + "physical damage" + E + ". " + O + "A God Needs No One" + E +
-                  ": with no allied champion near him he gains " + A + "{p_atk}%" + E + " attack and takes " + A + "{p_dr}%" + E +
-                  " less damage.",
+                  ": alone he gains " + A + "+{p_atk}%" + E + " attack, " + A + "+{p_as}%" + E + " attack speed, and " + A + "{p_dr}%" + E +
+                  " damage reduction.",
         "skill": "Wrathful waves of spiralling thrusts that track the target: " + A + "{q_n} times" + E + ", each dealing " + phys("q_dmg", "q_ad") + " " + O +
                  "physical damage" + E + " to enemies in a cone ahead.",
         "skill2": "Leaps forward and thrusts rain down like a thunderstorm, three times: enemies at the target's feet take " +
@@ -71,8 +71,8 @@ TEXT = {
     },
     "ko": {
         "name": "포세이돈",
-        "attack": "삼지창 수평 찌르기로 " + AD + " " + O + "물리 피해" + E + ". " + O + "신은 기대지 않는다" + E + ": 주변에 아군 챔피언이 "
-                  "없으면 공격력 " + A + "+{p_atk}%" + E + ", 받는 피해 " + A + "{p_dr}%" + E + " 감소.",
+        "attack": "삼지창 수평 찌르기로 " + AD + " " + O + "물리 피해" + E + ". " + O + "신은 기대지 않는다" + E + ": 주변에 아군이 없으면 "
+                  "공격력 " + A + "+{p_atk}%" + E + ", 공속 " + A + "+{p_as}%" + E + ", 피해 " + A + "{p_dr}%" + E + " 감소.",
         "skill": "대상을 쫓는 나선 연속 찌르기로 앞쪽으로 " + A + "{q_n}번" + E + " 연속으로 찔러, 매번 앞쪽 부채꼴의 적에게 " + phys("q_dmg", "q_ad") +
                  " " + O + "물리 피해" + E + ".",
         "skill2": "앞으로 뛰어올라 뇌우처럼 위에서 세 번 내리찔러, 대상 발밑의 적에게 매번 " + phys("e_dmg", "e_ad") + " " + O + "물리 피해" +
@@ -84,8 +84,8 @@ TEXT = {
     },
     "ja": {
         "name": "ポセイドン",
-        "attack": "三叉槍の水平突きで" + AD + "の" + O + "物理ダメージ" + E + "。" + O + "神は何者にも頼らず" + E + "：近くに味方チャンピオンが"
-                  "いないと攻撃力" + A + "+{p_atk}%" + E + "、被ダメージ" + A + "{p_dr}%" + E + "軽減。",
+        "attack": "三叉槍の水平突きで" + AD + "の" + O + "物理ダメージ" + E + "。" + O + "神は何者にも頼らず" + E + "：近くに味方が"
+                  "いないと攻撃力" + A + "+{p_atk}%" + E + "、攻撃速度" + A + "+{p_as}%" + E + "、被ダメージ" + A + "{p_dr}%" + E + "軽減。",
         "skill": "対象を追う螺旋の連続突きで前方へ" + A + "{q_n}回" + E + "連続で突き、毎回前方扇形の敵に" + phys("q_dmg", "q_ad") + "の" + O + "物理ダメージ" +
                  E + "。",
         "skill2": "前へ跳び、雷雨のように上から三度突き下ろす：対象の足元の敵に毎回" + phys("e_dmg", "e_ad") + "の" + O + "物理ダメージ" +
@@ -118,7 +118,7 @@ SOUNDS = {
 
 
 def values(p):
-    v = {k: p[k] for k in ("p_atk", "p_dr", "q_n", "q_dmg", "q_ad", "e_dmg", "e_ad", "r_dr", "r_n", "r_dmg", "r_ad")}
+    v = {k: p[k] for k in ("p_atk", "p_as", "p_dr", "q_n", "q_dmg", "q_ad", "e_dmg", "e_ad", "r_dr", "r_n", "r_dmg", "r_ad")}
     for k in ("e_stun", "r_go", "r_root"):
         v[k] = secs(p[k])
     return v

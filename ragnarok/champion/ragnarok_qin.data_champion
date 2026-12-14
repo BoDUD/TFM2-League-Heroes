@@ -12,8 +12,8 @@
     "passive_ref": "ragnarok_qin:voice",
     "params": {
       "r_hit": 35,
-      "r_store": 100,
-      "r_cap": 25
+      "r_store": 125,
+      "r_cap": 35
     }
   },
   "sprite": "asset/ragnarok/champions/ragnarok_qin",
@@ -24,9 +24,9 @@
     "asset/ragnarok/icons/ragnarok_qin_ult"
   ],
   "stat": {
-    "attack": 74,
+    "attack": 80,
     "magic_power": 0,
-    "hp": 1200,
+    "hp": 1280,
     "defence": 46,
     "magic_resistance": 36,
     "move_speed": 1000,
@@ -157,7 +157,7 @@
                               "effects": [
                                 {
                                   "type": "Attack",
-                                  "damage": 60,
+                                  "damage": 78,
                                   "attack_ratio": 60,
                                   "hp_ratio": 0,
                                   "target_hp_ratio": 0,
@@ -176,8 +176,8 @@
                                         "tick": 180
                                       }
                                     },
-                                    "attack_mult": -25,
-                                    "magic_power_mult": -25
+                                    "attack_mult": -30,
+                                    "magic_power_mult": -30
                                   }
                                 },
                                 {
@@ -189,7 +189,7 @@
                                         "tick": 180
                                       }
                                     },
-                                    "damaged_amplify": 10
+                                    "damaged_amplify": 14
                                   }
                                 },
                                 {
@@ -231,7 +231,7 @@
                               "effects": [
                                 {
                                   "type": "Attack",
-                                  "damage": 60,
+                                  "damage": 78,
                                   "attack_ratio": 60,
                                   "hp_ratio": 0,
                                   "target_hp_ratio": 0,
@@ -250,8 +250,8 @@
                                         "tick": 180
                                       }
                                     },
-                                    "attack_mult": -25,
-                                    "magic_power_mult": -25
+                                    "attack_mult": -30,
+                                    "magic_power_mult": -30
                                   }
                                 },
                                 {
@@ -263,7 +263,7 @@
                                         "tick": 180
                                       }
                                     },
-                                    "damaged_amplify": 10
+                                    "damaged_amplify": 14
                                   }
                                 },
                                 {
@@ -373,8 +373,8 @@
                             "effects": [
                               {
                                 "type": "Shield",
-                                "amount": 80,
-                                "attack_ratio": 50,
+                                "amount": 120,
+                                "attack_ratio": 65,
                                 "ap_ratio": 0,
                                 "tick": 150
                               }
@@ -423,8 +423,8 @@
                             "effects": [
                               {
                                 "type": "Shield",
-                                "amount": 80,
-                                "attack_ratio": 50,
+                                "amount": 120,
+                                "attack_ratio": 65,
                                 "ap_ratio": 0,
                                 "tick": 150
                               }
@@ -557,7 +557,7 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 60,
+                            "damage": 78,
                             "attack_ratio": 60,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
@@ -576,7 +576,7 @@
                                   "tick": 180
                                 }
                               },
-                              "damaged_amplify": 10
+                              "damaged_amplify": 14
                             }
                           },
                           {
@@ -618,7 +618,7 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 60,
+                            "damage": 78,
                             "attack_ratio": 60,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
@@ -637,7 +637,7 @@
                                   "tick": 180
                                 }
                               },
-                              "damaged_amplify": 10
+                              "damaged_amplify": 14
                             }
                           },
                           {
@@ -862,8 +862,8 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 180,
-                            "attack_ratio": 120,
+                            "damage": 230,
+                            "attack_ratio": 140,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
                             "attack_effect_type": "Target"
@@ -881,7 +881,7 @@
                                   "tick": 180
                                 }
                               },
-                              "damaged_amplify": 10
+                              "damaged_amplify": 14
                             }
                           },
                           {
@@ -919,8 +919,8 @@
                         "effects": [
                           {
                             "type": "Attack",
-                            "damage": 180,
-                            "attack_ratio": 120,
+                            "damage": 230,
+                            "attack_ratio": 140,
                             "hp_ratio": 0,
                             "target_hp_ratio": 0,
                             "attack_effect_type": "Target"
@@ -938,7 +938,7 @@
                                   "tick": 180
                                 }
                               },
-                              "damaged_amplify": 10
+                              "damaged_amplify": 14
                             }
                           },
                           {
@@ -1004,7 +1004,7 @@
       "type": "Animation",
       "name": "ragnarok_qin_r_hit",
       "anim": "asset/ragnarok/effects/ragnarok_qin_fx",
-      "tag": "claw_impact",
+      "tag": "sword_impact",
       "z": 3,
       "is_follow": true
     }

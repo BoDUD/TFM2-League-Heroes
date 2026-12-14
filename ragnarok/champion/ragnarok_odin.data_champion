@@ -11,11 +11,11 @@
   "passive": {
     "passive_ref": "ragnarok_odin:galdr",
     "params": {
-      "p_hp": 35,
-      "p_heal": 120,
-      "p_ap": 60,
+      "p_hp": 40,
+      "p_heal": 150,
+      "p_ap": 70,
       "p_t": 120,
-      "p_cd": 5400,
+      "p_cd": 4500,
       "e_t": 240,
       "e_n": 5
     }
@@ -29,8 +29,8 @@
   ],
   "stat": {
     "attack": 78,
-    "magic_power": 65,
-    "hp": 1000,
+    "magic_power": 72,
+    "hp": 1080,
     "defence": 28,
     "magic_resistance": 30,
     "move_speed": 1050,
@@ -185,8 +185,8 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "ApAttack",
-                              "damage": 160,
-                              "attack_ratio": 105,
+                              "damage": 185,
+                              "attack_ratio": 115,
                               "hp_ratio": 0,
                               "can_crit": false
                             }
@@ -260,8 +260,8 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "ApAttack",
-                              "damage": 160,
-                              "attack_ratio": 105,
+                              "damage": 185,
+                              "attack_ratio": 115,
                               "hp_ratio": 0,
                               "can_crit": false
                             }
@@ -487,8 +487,8 @@
                         "effects": [
                           {
                             "type": "ApAttack",
-                            "damage": 180,
-                            "attack_ratio": 95,
+                            "damage": 220,
+                            "attack_ratio": 110,
                             "hp_ratio": 0,
                             "can_crit": false
                           },
@@ -518,7 +518,7 @@
                             "effects": [
                               {
                                 "type": "ApAttack",
-                                "damage": 30,
+                                "damage": 40,
                                 "attack_ratio": 10,
                                 "hp_ratio": 0,
                                 "can_crit": false
@@ -535,7 +535,7 @@
                             "effects": [
                               {
                                 "type": "ApAttack",
-                                "damage": 60,
+                                "damage": 75,
                                 "attack_ratio": 20,
                                 "hp_ratio": 0,
                                 "can_crit": false
@@ -552,7 +552,7 @@
                             "effects": [
                               {
                                 "type": "ApAttack",
-                                "damage": 90,
+                                "damage": 110,
                                 "attack_ratio": 30,
                                 "hp_ratio": 0,
                                 "can_crit": false
@@ -589,8 +589,8 @@
                         "effects": [
                           {
                             "type": "ApAttack",
-                            "damage": 180,
-                            "attack_ratio": 95,
+                            "damage": 220,
+                            "attack_ratio": 110,
                             "hp_ratio": 0,
                             "can_crit": false
                           },
@@ -620,7 +620,7 @@
                             "effects": [
                               {
                                 "type": "ApAttack",
-                                "damage": 30,
+                                "damage": 40,
                                 "attack_ratio": 10,
                                 "hp_ratio": 0,
                                 "can_crit": false
@@ -637,7 +637,7 @@
                             "effects": [
                               {
                                 "type": "ApAttack",
-                                "damage": 60,
+                                "damage": 75,
                                 "attack_ratio": 20,
                                 "hp_ratio": 0,
                                 "can_crit": false
@@ -654,7 +654,7 @@
                             "effects": [
                               {
                                 "type": "ApAttack",
-                                "damage": 90,
+                                "damage": 110,
                                 "attack_ratio": 30,
                                 "hp_ratio": 0,
                                 "can_crit": false

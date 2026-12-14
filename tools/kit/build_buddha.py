@@ -44,20 +44,20 @@ FX = f"asset/{MOD_ID}/effects/{ID}_fx"
 # 改之前 +1.45。
 P = {
     # 属性（打野战士）：棍子比拳头长一点
-    "hp": 1250, "hp_g": 110, "atk": 92, "atk_g": 16, "apw": 0, "apw_g": 0, "def": 42, "def_g": 7, "mr": 32,
+    "hp": 1320, "hp_g": 110, "atk": 98, "atk_g": 16, "apw": 0, "apw_g": 0, "def": 42, "def_g": 7, "mr": 32,
     "mr_g": 4, "ms": 1060, "ms_g": 11,
     "atk_range": 28000, "atk_dur": 36, "atk_cd": 60, "atk_st": 17,
     # 被动：未来视
-    "p_cd": 480, "p_t": 90,
+    "p_cd": 390, "p_t": 105,
     # 枪刃
     "q_cd": 420, "q_range": 38000, "q_dur": 35, "q_load": 11, "q_go": 14, "q_hit": 17, "q_r": 50000, "q_cone": 800,
-    "q_dmg": 60, "q_ad": 85, "q_shred": 25, "q_shred_t": 240,
+    "q_dmg": 82, "q_ad": 105, "q_shred": 30, "q_shred_t": 240,
     # 观音盾
-    "e_cd": 720, "e_range": 32000, "e_dur": 43, "e_eye": 7, "e_go": 13, "e_t": 150, "e_sh": 100, "e_sh_ad": 80,
-    "e_cc": 60, "e_r": 36000, "e_dmg": 60, "e_ad": 60, "e_slow": 30, "e_slow_t": 90,
+    "e_cd": 720, "e_range": 32000, "e_dur": 43, "e_eye": 7, "e_go": 13, "e_t": 150, "e_sh": 140, "e_sh_ad": 95,
+    "e_cc": 60, "e_r": 36000, "e_dmg": 85, "e_ad": 60, "e_slow": 30, "e_slow_t": 90,
     # 大圆寂刀·零
     "r_cd": 2700, "r_range": 36000, "r_dur": 56, "r_go": 18, "r_show": 25, "r_cut": 31, "r_hit": 35, "r_dr": 40,
-    "r_r": 54000, "r_cone": 600, "r_dmg": 200, "r_ad": 150, "r_thp": 8, "r_stun": 50,
+    "r_r": 54000, "r_cone": 600, "r_dmg": 260, "r_ad": 175, "r_thp": 10, "r_stun": 50,
 }
 
 
@@ -189,7 +189,7 @@ def build(p, is_native=False):
     # ------------------------------------------------------------------ 画面
     # 棍风、枪刃、未来视的准星（观音盾里）、莲光、撤步的气流、大圆寂刀的气和刀光画在他自己的帧里（tools/art/import_buddha.py）
     E = lambda name, tag, z=2: {"type": "Animation", "name": n(name), "anim": FX, "tag": tag, "z": z, "is_follow": True}
-    views_e = [E("a_hit", "staff_impact"), E("e_hit", "shield_impact"), E("r_hit", "staff_impact", 3),
+    views_e = [E("a_hit", "staff_impact"), E("e_hit", "shield_impact"), E("r_hit", "nirvana_slash", 3),
                E("p_sight", "future_sight", 3), E("e_lotus", "lotus_guard", 3)]
     kit = {
         "id": ID, "category": "Melee", "tags": ["AD", "Melee", "Shield", "CC"],

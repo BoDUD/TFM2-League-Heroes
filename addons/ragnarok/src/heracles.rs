@@ -57,8 +57,8 @@ pub struct Params {
 impl Default for Params {
     fn default() -> Self {
         Self {
-            p_atk: 1,
-            p_res: 2,
+            p_atk: 2,
+            p_res: 3,
             p_max: 12,
             p_ult: 2,
         }
@@ -437,7 +437,7 @@ mod tests {
 
     #[test]
     fn params_from_the_kit() {
-        let p = parse_params(r#"{"p_atk": 1, "p_res": 2, "p_max": 12, "p_ult": 2}"#);
+        let p = parse_params(r#"{"p_atk": 2, "p_res": 3, "p_max": 12, "p_ult": 2}"#);
         assert_eq!(p, Params::default());
         assert_eq!(parse_params(r#"{"p_max": 0}"#).p_max, 1);
         assert_eq!(parse_params(r#"{"p_res": 999}"#).p_res, 50);
@@ -452,7 +452,7 @@ mod tests {
         assert_eq!(spread(12, 1, &p), 12);
         let b = brand_buff(5, &p);
         assert_eq!(b.name(), BRAND);
-        assert_eq!((b.attack_mult, b.defence, b.magic_resistance), (5, 10, 10));
+        assert_eq!((b.attack_mult, b.defence, b.magic_resistance), (10, 15, 15));
     }
 
     #[test]
