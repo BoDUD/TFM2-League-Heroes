@@ -168,17 +168,19 @@ impl AnchorPassive {
         }
     }
 
-    /// (最近的敌方英雄的距离平方, 9 万内有没有敌方英雄, 9 万内有没有任何能打的敌人)。
+    /// (最近的可见敌方英雄的距离平方, 9 万内有没有可见敌方英雄, 9 万内有没有敌方小兵/英雄/塔——排除中立野怪以免永久卡在下锚)。
     fn look(&self, sim: &StableSim<'_>, team: usize, pos: (u64, u64)) -> (u64, bool, bool) {
         let engage2 = (self.p.engage as u64).saturating_mul(self.p.engage as u64);
         let (mut nearest, mut champ_in, mut any_in) = (u64::MAX, false, false);
         for i in 0..sim.entity_count() {
             let Some(e) = sim.entity_at(i) else { continue };
-            if !e.is_alive() || e.team() == team {
+            if !e.is_alive() || e.team() == team || !e.is_targetable() || !sim.is_visible(team, e.id()) {
                 continue;
             }
+            // 中立野怪不把沉锚锁死在炮台状态（团队 0 / 1 为双方阵营）
+            let is_neutral = e.team() > 1;
             let d2 = dist_sq(pos, e.pos());
-            if d2 <= engage2 {
+            if d2 <= engage2 && !is_neutral {
                 any_in = true;
             }
             if e.is_champion() {
@@ -189,13 +191,16 @@ impl AnchorPassive {
         (nearest, champ_in, any_in)
     }
 
-    /// 按决定切换；`forced` 是 AI 按了 W：不看两次切换的间隔。返回切了没有。
+    /// 按决定切换；`forced` 是 AI 按了 W：不看两次切换的间隔，但不打断硬控/沉默/自身技能或回城。返回切了没有。
     fn decide(&mut self, sim: &mut StableSim<'_>, me: usize, team: usize, pos: (u64, u64), tick: usize, forced: bool) -> bool {
         let (nearest, champ_in, any_in) = self.look(sim, team, pos);
         if any_in {
             self.last_seen_target = tick;
         }
         if self.raise_done.is_some() || (!forced && tick < self.next_toggle_at) {
+            return false;
+        }
+        if !forced && !crate::can_cast(sim, me) {
             return false;
         }
         match want(&self.p, self.siege, nearest, champ_in, tick.saturating_sub(self.last_seen_target)) {
@@ -254,6 +259,7 @@ impl StablePassive for AnchorPassive {
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _rng: u64, _player: usize, entity: usize) {
+        self.voice.observe(entity);
         let Some((alive, my_team, pos)) = sim.get_entity(entity).map(|e| (e.is_alive(), e.team(), e.pos())) else {
             return;
         };
@@ -330,7 +336,7 @@ impl StableEffectType for ShellSplash {
         let r = SPLASH_R.load(Ordering::Relaxed) as u64;
         let others: Vec<usize> = (0..sim.entity_count())
             .filter_map(|i| sim.entity_at(i))
-            .filter(|e| Some(e.id()) != hit && e.is_alive() && e.team() != team && !e.is_tower())
+            .filter(|e| Some(e.id()) != hit && e.is_alive() && e.team() != team && !e.is_tower() && e.is_targetable())
             .filter(|e| dist_sq(center, e.pos()) <= r.saturating_mul(r))
             .map(|e| e.id())
             .collect();

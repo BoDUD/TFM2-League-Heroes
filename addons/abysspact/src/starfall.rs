@@ -20,10 +20,11 @@
 use std::collections::{HashMap, VecDeque};
 use std::sync::RwLock;
 
+use game_places::skill_scale::sk;
 use mod_api_stable::*;
 
 use crate::voice::{Cue, Voice};
-use crate::{can_cast, consume_buff, dist_sq, kit_param, map_box, onto_map};
+use crate::{can_cast, consume_buff, dist_sq, kit_param, map_box, onto_map, LateRefund};
 
 pub const HERO: &str = "abysspact_starfall";
 pub const NATIVE_MARK: &str = "abysspact_starfall_native";
@@ -195,10 +196,13 @@ struct StarfallPassive {
     voice: Voice,
     native_marked: bool,
     stars: Vec<Star>,
-    /// 敌方英雄最近几 tick 的位置（算走向用）。
+    /// 敌方英雄及当前普攻目标最近几 tick 的位置（算走向用）。
     trail: HashMap<usize, VecDeque<(u64, u64)>>,
+    last_aim_target: Option<usize>,
+    last_stat: Option<(usize, usize)>,
     rain: Option<Rain>,
     rain_hits: HashMap<usize, VecDeque<usize>>,
+    r_refund: Option<LateRefund>,
     next_step: usize,
     seq: u64,
 }
@@ -229,7 +233,11 @@ impl StarfallPassive {
         for name in names {
             sim.entity_remove_buff(me, &name);
             let Some(target) = name[AIM_PREFIX.len()..].parse::<usize>().ok() else { continue };
-            let Some(now) = sim.get_entity(target).map(|e| e.pos()) else { continue };
+            let Some(now) = sim.get_entity(target).map(|e| (e.pos(), e.is_champion())) else { continue };
+            if !now.1 {
+                self.last_aim_target = Some(target);
+            }
+            let now = now.0;
             let (before, span) = match self.trail.get(&target) {
                 Some(q) if q.len() > 1 => (*q.front().unwrap_or(&now), q.len() - 1),
                 _ => (now, 0),
@@ -242,12 +250,21 @@ impl StarfallPassive {
     }
 
     fn land(&mut self, sim: &mut StableSim<'_>, me: usize, team: usize, my_pos: (u64, u64), star: Star, tick: usize) {
-        let Some(stat) = sim.get_entity(me).map(|e| e.stat()) else { return };
+        let Some((ad, ap)) = sim
+            .get_entity(me)
+            .map(|e| {
+                let s = e.stat();
+                (s.attack, s.magic_power)
+            })
+            .or(self.last_stat)
+        else {
+            return;
+        };
         let p = self.p;
         match star.kind {
             StarKind::Attack { main } => {
                 play_impact(sim, me, star.at, "abysspact_starfall_a_hit");
-                let full = star_damage(&p, stat.attack, stat.magic_power);
+                let full = star_damage(&p, ad, ap);
                 let min2 = (p.a_min as u64).saturating_mul(p.a_min as u64);
                 for (u, pos) in foes_near(sim, team, star.at, p.a_r, true) {
                     // 落不到她脚边
@@ -260,7 +277,7 @@ impl StarfallPassive {
             }
             StarKind::Rain => {
                 play_impact(sim, me, star.at, "abysspact_starfall_r_rain");
-                let dmg = p.r_dmg + stat.magic_power.saturating_mul(p.r_ap) / 100;
+                let dmg = p.r_dmg + ap.saturating_mul(p.r_ap) / 100;
                 for (u, _) in foes_near(sim, team, star.at, p.r_star_r, false) {
                     let q = self.rain_hits.entry(u).or_default();
                     while q.front().is_some_and(|&t| tick.saturating_sub(t) >= 60) {
@@ -276,14 +293,30 @@ impl StarfallPassive {
         }
     }
 
-    fn start_rain(&mut self, sim: &mut StableSim<'_>, me: usize, team: usize, tick: usize) {
-        let center = (0..sim.entity_count())
+    fn start_rain(&mut self, sim: &mut StableSim<'_>, me: usize, team: usize, my_pos: (u64, u64), tick: usize) {
+        let marked = (0..sim.entity_count())
             .filter_map(|i| sim.entity_at(i))
             .filter(|e| e.team() != team)
             .find(|e| e.any_buff(|b| b.name() == R_CENTER))
             .map(|e| (e.id(), e.pos()));
-        let Some((cid, center)) = center else { return };
-        sim.entity_remove_buff(cid, R_CENTER);
+        let center = if let Some((cid, pos)) = marked {
+            sim.entity_remove_buff(cid, R_CENTER);
+            Some(pos)
+        } else {
+            // 前摇 13 tick 内原目标阵亡或不可选中：退而找射程内最近的可见敌方英雄，避免 85 秒大招直接吞掉
+            let lim = sk(100_000) * sk(100_000);
+            (0..sim.entity_count())
+                .filter_map(|i| sim.entity_at(i))
+                .filter(|e| e.is_champion() && e.is_alive() && e.team() != team && e.is_targetable() && sim.is_visible(team, e.id()))
+                .map(|e| (e.pos(), dist_sq(my_pos, e.pos())))
+                .filter(|&(_, d2)| d2 <= lim)
+                .min_by_key(|&(_, d2)| d2)
+                .map(|(p, _)| p)
+        };
+        let Some(center) = center else {
+            self.r_refund = Some(LateRefund { slot: SkillSlotV1::Ult, keep: 180, until: tick + 60 });
+            return;
+        };
         let here = InputTargetV1::pos(center.0, center.1);
         sim.play_view_effect("abysspact_starfall_sky_rift", me, &here, 0, 0, 0);
         sim.play_sfx("abysspact_starfall_r_rift", me, &here);
@@ -306,17 +339,18 @@ impl StarfallPassive {
         let min2 = (self.p.a_min as u64).saturating_mul(self.p.a_min as u64);
         let near = (0..sim.entity_count())
             .filter_map(|i| sim.entity_at(i))
-            .filter(|e| e.is_champion() && e.is_alive() && e.team() != team)
+            .filter(|e| e.is_champion() && e.is_alive() && e.team() != team && e.is_targetable() && sim.is_visible(team, e.id()))
             .map(|e| (e.pos(), dist_sq(pos, e.pos())))
             .filter(|&(_, d2)| d2 < min2)
             .min_by_key(|&(_, d2)| d2);
         let Some((foe, _)) = near else { return };
-        let (dx, dy) = (pos.0 as f64 - foe.0 as f64, pos.1 as f64 - foe.1 as f64);
-        let len = dx.hypot(dy).max(1.0);
+        let (raw_dx, raw_dy) = (pos.0 as f64 - foe.0 as f64, pos.1 as f64 - foe.1 as f64);
+        let raw_len = raw_dx.hypot(raw_dy);
+        let (ux, uy) = if raw_len < 1.0 { (-1.0, 0.0) } else { (raw_dx / raw_len, raw_dy / raw_len) };
         let ticks = self.p.step_t.max(1);
         let mut cc = CcV1::of_kind(CcKindV1::ForceMove, ticks as u64);
-        cc.dx = (dx / len * 1000.0).round() as i64;
-        cc.dy = (dy / len * 1000.0).round() as i64;
+        cc.dx = (ux * 1000.0).round() as i64;
+        cc.dy = (uy * 1000.0).round() as i64;
         cc.speed = (self.p.step_dist / ticks).max(1) as u64;
         sim.apply_cc(me, &cc);
         self.next_step = tick + self.p.step_cd;
@@ -337,8 +371,11 @@ impl StablePassive for StarfallPassive {
         self.native_marked = false;
         self.stars.clear();
         self.trail.clear();
+        self.last_aim_target = None;
+        self.last_stat = None;
         self.rain = None;
         self.rain_hits.clear();
+        self.r_refund = None;
         self.next_step = 0;
         self.voice.on_spawn(sim, HERO, entity);
     }
@@ -356,51 +393,76 @@ impl StablePassive for StarfallPassive {
     }
 
     fn on_dead(&mut self, sim: &mut StableSim<'_>, player: usize) {
-        self.stars.clear();
-        self.rain = None;
+        // 已展开的陨夜星雨与已下落的星辰照常落完，不随阵亡戛然而止
+        self.r_refund = None;
+        self.last_aim_target = None;
         self.voice.on_dead(sim, HERO, player);
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, rng: u64, _player: usize, entity: usize) {
-        let Some((alive, team, pos)) = sim.get_entity(entity).map(|e| (e.is_alive(), e.team(), e.pos())) else {
+        self.voice.observe(entity);
+        let Some((alive, team, pos, stat)) =
+            sim.get_entity(entity).map(|e| (e.is_alive(), e.team(), e.pos(), e.stat()))
+        else {
             return;
         };
-        if !alive {
-            return;
-        }
         let tick = sim.tick();
-        if !self.native_marked {
-            sim.add_buff(entity, &BuffV1::named(NATIVE_MARK));
-            sim.add_buff(entity, &BuffV1::named(STAR_RING));
-            self.native_marked = true;
-        }
-        if consume_buff(sim, entity, R_CAST_VOICE) {
-            self.voice.play(sim, HERO, entity, Cue::Ult);
+        if alive {
+            self.last_stat = Some((stat.attack, stat.magic_power));
+            if !self.native_marked {
+                sim.add_buff(entity, &BuffV1::named(NATIVE_MARK));
+                sim.add_buff(entity, &BuffV1::named(STAR_RING));
+                self.native_marked = true;
+            }
+            if consume_buff(sim, entity, R_CAST_VOICE) {
+                self.voice.play(sim, HERO, entity, Cue::Ult);
+            }
+
+            // 敌方英雄及当前普攻小兵/野怪的走向：留最近 7 个位置
+            let mut keep_ids = Vec::with_capacity(8);
+            for i in 0..sim.champion_count() {
+                let id = sim.champion_id_at(i);
+                let Some(e) = sim.get_entity(id) else { continue };
+                if e.team() == team {
+                    continue;
+                }
+                keep_ids.push(id);
+                let q = self.trail.entry(id).or_default();
+                if !e.is_alive() {
+                    q.clear();
+                    continue;
+                }
+                q.push_back(e.pos());
+                while q.len() > 7 {
+                    q.pop_front();
+                }
+            }
+            if let Some(tid) = self.last_aim_target {
+                if let Some(e) = sim.get_entity(tid).filter(|e| e.is_alive() && e.team() != team) {
+                    keep_ids.push(tid);
+                    let q = self.trail.entry(tid).or_default();
+                    q.push_back(e.pos());
+                    while q.len() > 7 {
+                        q.pop_front();
+                    }
+                } else {
+                    self.last_aim_target = None;
+                }
+            }
+            self.trail.retain(|id, _| keep_ids.contains(id));
+
+            self.take_aims(sim, entity, tick);
+
+            if consume_buff(sim, entity, R_RAIN) && self.rain.is_none() {
+                self.start_rain(sim, entity, team, pos, tick);
+            }
+            if let Some(r) = self.r_refund {
+                if r.poll(sim, entity, tick) {
+                    self.r_refund = None;
+                }
+            }
         }
 
-        // 敌方英雄的走向：留最近 7 个位置
-        for i in 0..sim.champion_count() {
-            let id = sim.champion_id_at(i);
-            let Some(e) = sim.get_entity(id) else { continue };
-            if e.team() == team {
-                continue;
-            }
-            let q = self.trail.entry(id).or_default();
-            if !e.is_alive() {
-                q.clear();
-                continue;
-            }
-            q.push_back(e.pos());
-            while q.len() > 7 {
-                q.pop_front();
-            }
-        }
-
-        self.take_aims(sim, entity, tick);
-
-        if consume_buff(sim, entity, R_RAIN) && self.rain.is_none() {
-            self.start_rain(sim, entity, team, tick);
-        }
         if let Some(mut rain) = self.rain {
             if tick >= rain.end {
                 self.rain = None;
@@ -423,7 +485,9 @@ impl StablePassive for StarfallPassive {
             self.land(sim, entity, team, pos, star, tick);
         }
 
-        self.step_back(sim, entity, team, pos, tick);
+        if alive {
+            self.step_back(sim, entity, team, pos, tick);
+        }
     }
 }
 

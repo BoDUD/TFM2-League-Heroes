@@ -546,7 +546,7 @@
                               "name": "abysspact_faceless_w_ambush",
                               "duration": {
                                 "Time": {
-                                  "tick": 107
+                                  "tick": 180
                                 }
                               }
                             },
@@ -604,7 +604,7 @@
                               "name": "abysspact_faceless_w_ambush",
                               "duration": {
                                 "Time": {
-                                  "tick": 107
+                                  "tick": 180
                                 }
                               }
                             },

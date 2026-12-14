@@ -100,7 +100,7 @@
   "skill": {
     "action_name": "skill",
     "description": "#asset/base/text/champion?description.abysspact_corvus.skill",
-    "duration": 38,
+    "duration": 36,
     "cooltime": 480,
     "start_timing": 1,
     "cancelable": false,

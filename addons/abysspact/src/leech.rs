@@ -254,9 +254,12 @@ impl LeechPassive {
             att.back = if dx > 0.0 { -1.0 } else { 1.0 };
         }
         att.last_host_pos = host_pos;
-        let want_x = (host_pos.0 as f64 + att.back * FOLLOW_BACK).clamp(12_000.0, 948_000.0);
-        let want_y = (host_pos.1 as f64 - FOLLOW_LIFT).clamp(12_000.0, 948_000.0);
-        sim.entity_set_pos(entity, want_x.round() as u64, want_y.round() as u64);
+        let dest = crate::onto_map(
+            crate::map_box(sim),
+            host_pos.0 as f64 + att.back * FOLLOW_BACK,
+            host_pos.1 as f64 - FOLLOW_LIFT,
+        );
+        sim.entity_set_pos(entity, dest.0, dest.1);
         let moved = if att.drawn_at.0 == u64::MAX {
             f64::INFINITY
         } else {
@@ -284,6 +287,7 @@ impl LeechPassive {
             }
         }
         if foes.is_empty() {
+            crate::refund_cooldown(sim, entity, SkillSlotV1::Ult, 180);
             return;
         }
         // 血最少的排前面：多出来的小水蛭先扑他们，一个人最多两只
@@ -301,6 +305,7 @@ impl LeechPassive {
         }
         sim.play_view_effect("abysspact_leech_split", entity, &InputTargetV1::target(entity), 0, 0, 0);
         sim.play_sfx("abysspact_leech_split", entity, &InputTargetV1::target(entity));
+        sim.play_sfx("abysspact_leech_r_cling", entity, &InputTargetV1::target(entity));
         // 他本人不在场上：放逐 3 秒（看不见、选不中、不能动作）
         let mut sw = BuffV1::timed(R_SWARM_BUFF, SWARM_TICKS);
         sw.damaged_reduce = 100;
@@ -377,6 +382,7 @@ impl StablePassive for LeechPassive {
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _rng: u64, _player: usize, entity: usize) {
+        self.voice.observe(entity);
         let Some((alive, my_team, my_pos, targetable)) = sim
             .get_entity(entity)
             .map(|e| (e.is_alive(), e.team(), e.pos(), e.is_targetable()))
@@ -401,26 +407,31 @@ impl StablePassive for LeechPassive {
             self.start_swarm(sim, entity, my_team, my_pos);
         }
 
-        // 2. 万蛭进行中
+        // 2. 万蛭进行中（最后一跳在结束前正常结清，满 3 秒共 6 跳）
         if let Some(mut sw) = self.swarm.take() {
-            if tick >= sw.end_tick && (targetable || tick >= sw.end_tick + OUT_GRACE) {
-                self.end_swarm(sim, entity, my_team, sw);
-                return;
-            }
-            let do_drain = tick < sw.end_tick && tick >= sw.next_drain;
+            let do_drain = tick <= sw.end_tick && tick >= sw.next_drain;
             if do_drain {
                 sw.next_drain = tick + DRAIN_PERIOD;
             }
             let mut total_pain = 0usize;
             let mut source = None;
             for (hid, cnt, last_hp) in &mut sw.hosts {
-                let Some((h_alive, cur_hp, max_hp, mr)) = sim
+                let Some((h_alive, cur_hp, max_hp, mr, sh)) = sim
                     .get_entity(*hid)
-                    .map(|e| (e.is_alive(), e.hp().0, e.hp().1, e.stat().magic_resistance))
+                    .map(|e| (e.is_alive(), e.hp().0, e.hp().1, e.stat().magic_resistance, e.shield()))
                 else {
+                    if *last_hp > 0 {
+                        total_pain = total_pain.saturating_add(*last_hp);
+                        *last_hp = 0;
+                    }
                     continue;
                 };
                 if !h_alive {
+                    if *last_hp > 0 {
+                        total_pain = total_pain.saturating_add(*last_hp);
+                        source = Some(*hid);
+                        *last_hp = 0;
+                    }
                     continue;
                 }
                 let mut expect = 0;
@@ -428,8 +439,11 @@ impl StablePassive for LeechPassive {
                     let amt = max_hp.saturating_mul(SWARM_DRAIN_PCT * (*cnt)) / 100;
                     if amt > 0 {
                         sim.deal_damage_typed(entity, *hid, amt, DamageTypeV1::Ap, AttackTypeV1::Skill);
-                        sw.banked_heal = sw.banked_heal.saturating_add(amt);
-                        expect = mitigated(amt, mr);
+                        let eff = mitigated(amt, mr);
+                        sw.banked_heal = sw.banked_heal.saturating_add(eff);
+                        if sh == 0 {
+                            expect = eff;
+                        }
                         sim.play_view_effect("abysspact_leech_drain", entity, &InputTargetV1::target(*hid), 0, 0, 0);
                     }
                 }
@@ -442,19 +456,22 @@ impl StablePassive for LeechPassive {
             }
             let pain = pay_pain(&mut self.owed, total_pain, SWARM_SHARED_PCT);
             let still = pain == 0 || self.suffer(sim, entity, source.unwrap_or(entity), pain);
-            if still && sim.get_entity(entity).is_some_and(|e| e.is_alive()) {
-                self.swarm = Some(sw);
-            } else {
-                // 疼死了：小水蛭散了，吸到的血也不回
+            if !still || !sim.get_entity(entity).is_some_and(|e| e.is_alive()) {
                 for &(hid, _, _) in &sw.hosts {
                     sim.entity_remove_buff(hid, MINI_CLING);
                 }
+                return;
             }
+            if tick >= sw.end_tick && (targetable || tick >= sw.end_tick + OUT_GRACE) {
+                self.end_swarm(sim, entity, my_team, sw);
+                return;
+            }
+            self.swarm = Some(sw);
             return;
         }
 
-        // 3. Q「扑附」：数据在敌方英雄身上挂了 attach_ask
-        if self.attach.is_none() {
+        // 3. Q「扑附」：数据在敌方英雄身上挂了 attach_ask（允许高冷却下二次 Q 切换新宿主）
+        {
             let mut target = None;
             for i in 0..sim.entity_count() {
                 let Some(e) = sim.entity_at(i) else { continue };
@@ -473,9 +490,9 @@ impl StablePassive for LeechPassive {
         if let Some(mut att) = self.attach {
             let host = sim
                 .get_entity(att.host_id)
-                .map(|e| (e.is_alive(), e.pos(), e.hp().0, e.hp().1, e.stat().magic_resistance));
+                .map(|e| (e.is_alive(), e.pos(), e.hp().0, e.hp().1, e.stat().magic_resistance, e.shield()));
             match host {
-                Some((true, hpos, cur_hp, max_hp, mr)) if tick < att.end_tick => {
+                Some((true, hpos, cur_hp, max_hp, mr, sh)) if tick <= att.end_tick => {
                     self.follow(sim, entity, &mut att, hpos, tick);
                     let (lost, _) = pain_step(att.last_host_hp, cur_hp, 0);
                     let pain = pay_pain(&mut self.owed, lost, SHARED_PAIN_PCT);
@@ -488,33 +505,47 @@ impl StablePassive for LeechPassive {
                         let amt = drain_amount(max_hp);
                         if amt > 0 {
                             sim.deal_damage_typed(entity, att.host_id, amt, DamageTypeV1::Ap, AttackTypeV1::Skill);
-                            sim.heal(entity, entity, amt);
-                            expect = mitigated(amt, mr);
+                            let eff = mitigated(amt, mr);
+                            sim.heal(entity, entity, eff);
+                            if sh == 0 {
+                                expect = eff;
+                            }
                             sim.play_view_effect("abysspact_leech_drain", entity, &InputTargetV1::target(att.host_id), 0, 0, 0);
                             sim.play_sfx("abysspact_leech_drain", entity, &InputTargetV1::target(att.host_id));
                         }
                     }
                     att.last_host_hp = pain_step(att.last_host_hp, cur_hp, expect).1;
-                    self.attach = Some(att);
+                    if tick >= att.end_tick {
+                        self.clear_attach(sim, entity);
+                    } else {
+                        self.attach = Some(att);
+                    }
                 }
-                Some((false, dead_pos, _, _, _)) if !att.jumped => {
-                    // 宿主死了：跳到 5 万内最近的另一个敌方英雄身上再附 2 秒
+                Some((false, dead_pos, _, _, _, _)) => {
+                    // 宿主被一波秒杀也要按剩余血量承受 25% 附骨之疽分担伤害
+                    let pain = pay_pain(&mut self.owed, att.last_host_hp, SHARED_PAIN_PCT);
+                    if pain > 0 && !self.suffer(sim, entity, att.host_id, pain) {
+                        return;
+                    }
                     self.clear_attach(sim, entity);
-                    let r2 = sk(JUMP_RANGE) * sk(JUMP_RANGE);
-                    let mut next_host: Option<(usize, u64)> = None;
-                    for i in 0..sim.entity_count() {
-                        let Some(e) = sim.entity_at(i) else { continue };
-                        if e.is_champion() && e.is_alive() && e.is_targetable() && e.team() != my_team {
-                            let d2 = dist_sq(dead_pos, e.pos());
-                            if d2 <= r2 && next_host.is_none_or(|(_, best)| d2 < best) {
-                                next_host = Some((e.id(), d2));
+                    if !att.jumped {
+                        // 宿主死了：跳到 5 万内最近的另一个敌方英雄身上再附 2 秒
+                        let r2 = sk(JUMP_RANGE) * sk(JUMP_RANGE);
+                        let mut next_host: Option<(usize, u64)> = None;
+                        for i in 0..sim.entity_count() {
+                            let Some(e) = sim.entity_at(i) else { continue };
+                            if e.is_champion() && e.is_alive() && e.is_targetable() && e.team() != my_team {
+                                let d2 = dist_sq(dead_pos, e.pos());
+                                if d2 <= r2 && next_host.is_none_or(|(_, best)| d2 < best) {
+                                    next_host = Some((e.id(), d2));
+                                }
                             }
                         }
-                    }
-                    if let Some((nh, _)) = next_host {
-                        sim.play_view_effect("abysspact_leech_jump", entity, &InputTargetV1::target(nh), 0, 0, 0);
-                        sim.play_sfx("abysspact_leech_jump", entity, &InputTargetV1::target(nh));
-                        self.start_attach(sim, entity, nh, JUMP_TICKS, true);
+                        if let Some((nh, _)) = next_host {
+                            sim.play_view_effect("abysspact_leech_jump", entity, &InputTargetV1::target(nh), 0, 0, 0);
+                            sim.play_sfx("abysspact_leech_jump", entity, &InputTargetV1::target(nh));
+                            self.start_attach(sim, entity, nh, JUMP_TICKS, true);
+                        }
                     }
                 }
                 _ => {
@@ -525,7 +556,7 @@ impl StablePassive for LeechPassive {
     }
 }
 
-/// 附着时 W「蚀髓」的射程 +2.5 万，背上的宿主总够得着。
+/// 附着时仅对宿主的 W「蚀髓」射程 +2.5 万（大地图同步缩放），防止隔空沉默非宿主目标。
 #[derive(Debug)]
 struct AttachedWRange;
 
@@ -534,8 +565,8 @@ impl StableEffectType for AttachedWRange {
     fn may_adjust_range(&self) -> bool {
         true
     }
-    fn range_adjust(&self, caster: &StableEntityView<'_>, _target: &StableEntityView<'_>) -> u64 {
-        if caster.has_buff(ATTACHED_BUFF) { 25_000 } else { 0 }
+    fn range_adjust(&self, caster: &StableEntityView<'_>, target: &StableEntityView<'_>) -> u64 {
+        if caster.has_buff(ATTACHED_BUFF) && target.has_buff(HOST_MARK) { sk(25_000) } else { 0 }
     }
 }
 

@@ -17,7 +17,7 @@ use mod_api_stable::*;
 use game_places::skill_scale::sk;
 
 use crate::voice::{Cue, Voice};
-use crate::{buffs_present, can_cast, consume_buff, dist_sq, foe_champions, has_buff};
+use crate::{buffs_present, consume_buff, dist_sq, foe_champions, has_buff};
 
 pub const HERO: &str = "abysspact_oathbreaker";
 pub const BURN_ASK: &str = "abysspact_oathbreaker_burn_ask";
@@ -165,6 +165,9 @@ impl OathbreakerPassive {
         r.attack_speed_mult = R_AS;
         sim.entity_remove_buff(entity, R_BUFF);
         sim.add_buff(entity, &r);
+        self.ult_active = true;
+        self.ult_takedown = false;
+        self.voice.play(sim, HERO, entity, Cue::Ult);
         let mut anim = CcV1::of_kind(CcKindV1::Animation, R_ANIM_TICKS);
         anim.set_name("ult");
         sim.apply_cc(entity, &anim);
@@ -194,11 +197,12 @@ impl OathbreakerPassive {
         for id in foes {
             sim.deal_damage_typed(entity, id, dmg, DamageTypeV1::Ad, AttackTypeV1::Skill);
             sim.play_view_effect("abysspact_oathbreaker_impact", entity, &InputTargetV1::target(id), 0, 0, 0);
+            sim.play_sfx("abysspact_oathbreaker_q_hit", entity, &InputTargetV1::target(id));
         }
     }
 
-    /// 待命里看一眼：生命够低、身边有敌方英雄、没被控住就断誓。
-    fn check_erupt(&mut self, sim: &mut StableSim<'_>, entity: usize) {
+    /// 待命里看一眼：生命（扣完来袭伤害后）够低、身边有敌方英雄、没被硬控就断誓。
+    fn check_erupt(&mut self, sim: &mut StableSim<'_>, entity: usize, incoming: usize) {
         if !self.armed {
             return;
         }
@@ -207,12 +211,23 @@ impl OathbreakerPassive {
         else {
             return;
         };
-        if !alive || !should_erupt(cur, max) {
+        let eff_hp = cur.saturating_sub(incoming).max(1);
+        if !alive || !should_erupt(eff_hp, max) {
             return;
         }
+        // 允许打断自身 Q/W 动作来触发断誓免死，只受硬控/沉默/放逐阻止
+        const HARD_CC: [CcKindV1; 7] = [
+            CcKindV1::Airborne, CcKindV1::Stun, CcKindV1::Taunt, CcKindV1::Fear,
+            CcKindV1::Charm, CcKindV1::BlockSkill, CcKindV1::ForceMove,
+        ];
+        let ready = sim.get_entity(entity).is_some_and(|e| {
+            e.is_alive()
+                && e.is_targetable()
+                && (0..e.cc_count()).filter_map(|i| e.cc_at(i)).all(|c| HARD_CC.iter().all(|k| k.code() != c.kind))
+        });
         let near2 = sk(ERUPT_NEAR) * sk(ERUPT_NEAR);
         let foe_near = foe_champions(sim, team).iter().any(|(_, p)| dist_sq(*p, pos) <= near2);
-        if erupt_due(cur, max, foe_near, can_cast(sim, entity)) {
+        if erupt_due(eff_hp, max, foe_near, ready) {
             self.erupt(sim, entity);
         }
     }
@@ -246,9 +261,9 @@ impl StablePassive for OathbreakerPassive {
         }
     }
 
-    fn on_damaged(&mut self, sim: &mut StableSim<'_>, _player: usize, entity: usize, _attacker: usize, _damage: usize) {
-        // 挨打的这一下当场再看一次（不用等下一 tick）
-        self.check_erupt(sim, entity);
+    fn on_damaged(&mut self, sim: &mut StableSim<'_>, _player: usize, entity: usize, _attacker: usize, damage: usize) {
+        // 挨打的这一下（扣血之前）用扣完后的血量当场判一次，防止 >40% 血被一波打死来不及开大
+        self.check_erupt(sim, entity, damage);
     }
 
     fn on_kill(&mut self, sim: &mut StableSim<'_>, _player: usize, entity: usize, victim: usize) {
@@ -303,7 +318,7 @@ impl StablePassive for OathbreakerPassive {
         // 2. 待命：生命够低、身边有敌方英雄、没被控住就断誓；待命时间过了没用上，退还冷却
         if armed {
             self.armed = true;
-            self.check_erupt(sim, entity);
+            self.check_erupt(sim, entity, 0);
         } else if self.armed {
             self.armed = false;
             if !has_buff(sim, entity, R_BUFF) {
@@ -415,5 +430,9 @@ mod tests {
         let r = &kit[kit.find("\"ult\"").expect("R")..];
         assert!(!r.contains(BURN_ASK), "arming the R must not burn health");
         assert!(kit.contains("\"undying\": true"), "Sylas's copy (no p_self) still gets the undying");
+        // W 锁链记号挂在目标身上（而非施法者自身），且 Q 仅对带链目标触发增伤
+        let w = &kit[kit.find("\"skill2\"").expect("W")..kit.find("\"ult\"").expect("R")];
+        assert!(w.contains("\"name\": \"abysspact_oathbreaker_w_chained\""));
+        assert!(!w.contains("\"AddCasterBuff\",\n                    \"buff_state\": {\n                      \"name\": \"abysspact_oathbreaker_w_chained\""));
     }
 }

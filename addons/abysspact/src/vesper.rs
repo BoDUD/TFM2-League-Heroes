@@ -33,6 +33,7 @@ pub const GUIDE_BUFF: &str = "abysspact_vesper_guide";
 /// 魂体身上的记号前缀。
 pub const SOUL_MARK: &str = "abysspact_vesper_soul";
 pub const SOUL_FX: &str = "abysspact_vesper:soul";
+pub const PLACE_FX: &str = "abysspact_vesper:place";
 
 pub const CANDLE_CAP: usize = 5;
 pub const CANDLE_RADIUS: u64 = 50_000; // 5.0万
@@ -46,8 +47,10 @@ pub const REVIVE_RANGE: u64 = 60_000;
 /// R 备好以后等多久、没用上退冷却退到只剩多少。
 pub const ARM_TICKS: usize = 360;
 pub const REARM_TICKS: usize = 180;
-/// 队友生命低于这个 % 才给群盾。
+/// 队友生命低于这个 % 才给群盾（前期只救危急 <22%，最后 1.5 秒放宽到 <35%，优先留给回魂）。
 pub const DANGER_PCT: usize = 35;
+pub const URGENT_PCT: usize = 22;
+pub const SHIELD_LATE_WINDOW: usize = 90;
 /// 魂体多久看一次。
 pub const SOUL_POLL: usize = 6;
 /// 大招动作（图集里 ult 排成 44 tick）。
@@ -245,7 +248,7 @@ fn soul_of(sim: &StableSim<'_>, id: usize) -> Option<(String, (usize, usize))> {
 struct Soul;
 
 impl StableEffectType for Soul {
-    fn apply(&self, sim: &mut StableSim<'_>, _seed: u64, caster: usize, input: InputTargetV1) {
+    fn apply(&self, sim: &mut StableSim<'_>, _seed: u64, _caster: usize, input: InputTargetV1) {
         let Some((player, back)) = carried(&input) else { return };
         let tick = sim.tick();
         let Some((alive, team)) = sim.get_player(player).map(|p| (p.is_alive(), p.team())) else { return };
@@ -254,7 +257,9 @@ impl StableEffectType for Soul {
             let _ = shorten_respawn(sim, player, back.saturating_sub(tick).max(1) as u64);
             return;
         }
-        let Some((ally, max_hp)) = sim.get_player(player).and_then(|p| p.champion()).map(|e| (e.id(), e.hp().1)) else {
+        let Some((ally, cur_hp, max_hp)) =
+            sim.get_player(player).and_then(|p| p.champion()).map(|e| (e.id(), e.hp().0, e.hp().1))
+        else {
             return;
         };
         // 记号没了：已经真复活过
@@ -262,23 +267,80 @@ impl StableEffectType for Soul {
         if count_team_kills(sim, team) > kills {
             sim.entity_remove_buff(ally, SPIRIT_BUFF);
             sim.entity_remove_buff(ally, &mark);
-            sim.entity_set_hp(ally, (max_hp.saturating_mul(TRUE_REVIVE_HP_PCT) / 100).max(1));
-            sim.play_view_effect("abysspact_vesper_rebirth", caster, &InputTargetV1::target(ally), 0, 0, 0);
-            sim.play_sfx("abysspact_vesper_rebirth_ring", caster, &InputTargetV1::target(ally));
+            // 向上保底到 30% 生命，绝不把高血量魂体反手砍到 30%
+            let floor_hp = (max_hp.saturating_mul(TRUE_REVIVE_HP_PCT) / 100).max(1);
+            if cur_hp < floor_hp {
+                sim.entity_set_hp(ally, floor_hp);
+            }
+            sim.play_view_effect("abysspact_vesper_rebirth", ally, &InputTargetV1::target(ally), 0, 0, 0);
+            sim.play_sfx("abysspact_vesper_rebirth_ring", ally, &InputTargetV1::target(ally));
             return;
         }
         if tick >= end {
             // 8 秒到了还没拿到击杀：散掉。下一次检查时他已经倒下，把复活时间改回来
-            if tick > end + FADE_GRACE {
-                return;
+            let first_fade = consume_buff(sim, ally, SPIRIT_BUFF);
+            if first_fade {
+                sim.play_sfx("abysspact_vesper_candle_out", ally, &InputTargetV1::target(ally));
             }
-            sim.entity_remove_buff(ally, SPIRIT_BUFF);
             sim.entity_set_hp(ally, 0);
-            sim.play_sfx("abysspact_vesper_candle_out", caster, &InputTargetV1::target(ally));
-            sim.queue_effect(SOUL_FX, AttackTypeV1::Skill, caster, &input, 2);
+            if tick > end + FADE_GRACE {
+                // 若对方带免死撑过宽限期，再补真实致命伤直至消散，不放跑永久复活
+                sim.deal_damage_typed(ally, ally, max_hp.max(99999), DamageTypeV1::Fixed, AttackTypeV1::DotIgnoreShield);
+                if tick > end + FADE_GRACE + 360 {
+                    sim.entity_remove_buff(ally, &mark);
+                    return;
+                }
+            }
+            sim.queue_effect(SOUL_FX, AttackTypeV1::Skill, ally, &input, 2);
             return;
         }
-        sim.queue_effect(SOUL_FX, AttackTypeV1::Skill, caster, &input, SOUL_POLL);
+        sim.queue_effect(SOUL_FX, AttackTypeV1::Skill, ally, &input, SOUL_POLL);
+    }
+}
+
+/// 回魂放人效果（独立于烛灵存活状态）：即使烛灵在 shorten_respawn 后同 tick 阵亡，仍会完整放回魂体与 8 秒计时，绝不白给永久满血复活。
+static PENDING_PLACES: Mutex<Vec<Pending>> = Mutex::new(Vec::new());
+
+fn finish_place(sim: &mut StableSim<'_>, pd: Pending, tick: usize) -> bool {
+    let ally = sim.get_player(pd.player).filter(|p| p.is_alive()).and_then(|p| p.champion()).map(|e| e.id());
+    let Some(ally) = ally else { return false };
+    sim.entity_set_pos(ally, pd.death_pos.0, pd.death_pos.1);
+    let mut nudge = CcV1::of_kind(CcKindV1::ForceMove, 1);
+    nudge.dx = 200;
+    nudge.speed = 200;
+    sim.apply_cc(ally, &nudge);
+    let mut sb = BuffV1::timed(SPIRIT_BUFF, SPIRIT_TICKS);
+    sb.damaged_reduce = 50;
+    sb.heal_reduce = 100;
+    sim.add_buff(ally, &sb);
+    let end = tick + SPIRIT_TICKS;
+    sim.add_buff(ally, &BuffV1::timed(&soul_name(pd.kills_at_start, end), SPIRIT_TICKS + FADE_GRACE + 360));
+    sim.queue_effect(SOUL_FX, AttackTypeV1::Skill, ally, &carry_input(pd.player, pd.back), SOUL_POLL);
+    sim.play_view_effect("abysspact_vesper_pillar", ally, &InputTargetV1::target(ally), 0, 0, 0);
+    sim.play_sfx("abysspact_vesper_soul_form", ally, &InputTargetV1::target(ally));
+    true
+}
+
+#[derive(Debug)]
+struct Place;
+
+impl StableEffectType for Place {
+    fn apply(&self, sim: &mut StableSim<'_>, _seed: u64, caster: usize, input: InputTargetV1) {
+        let Some((player, back)) = carried(&input) else { return };
+        let tick = sim.tick();
+        let pd = {
+            let mut q = PENDING_PLACES.lock().unwrap_or_else(|e| e.into_inner());
+            q.retain(|p| tick <= p.since + PLACE_WAIT && tick >= p.since);
+            let idx = q.iter().position(|p| p.player == player && p.back == back);
+            idx.map(|i| q[i])
+        };
+        let Some(pd) = pd else { return };
+        if finish_place(sim, pd, tick) {
+            let mut q = PENDING_PLACES.lock().unwrap_or_else(|e| e.into_inner());
+            q.retain(|p| !(p.player == player && p.back == back));
+        } else if tick < pd.since + PLACE_WAIT {
+            sim.queue_effect(PLACE_FX, AttackTypeV1::Skill, caster, &input, 1);
+        }
     }
 }
 
@@ -384,13 +446,20 @@ impl VesperPassive {
         for (pid, dpos, _) in picks {
             let Ok((cur, _)) = shorten_respawn(sim, pid, 1) else { continue };
             self.fallen_allies.remove(&pid);
-            self.pending = Some(Pending {
+            let pd = Pending {
                 player: pid,
                 death_pos: dpos,
                 kills_at_start: count_team_kills(sim, my_team),
                 back: tick + cur as usize,
                 since: tick,
-            });
+            };
+            self.pending = Some(pd);
+            {
+                let mut q = PENDING_PLACES.lock().unwrap_or_else(|e| e.into_inner());
+                q.retain(|p| p.player != pid);
+                q.push(pd);
+            }
+            sim.queue_effect(PLACE_FX, AttackTypeV1::Skill, entity, &carry_input(pd.player, pd.back), 1);
             self.pose(sim, entity);
             sim.play_view_effect("abysspact_vesper_pillar", entity, &InputTargetV1::pos(dpos.0, dpos.1), 0, 0, 0);
             sim.play_sfx("abysspact_vesper_return_pillar", entity, &InputTargetV1::pos(dpos.0, dpos.1));
@@ -400,7 +469,7 @@ impl VesperPassive {
     }
 
     /// 没人可回魂时：身边有队友残血、附近有敌方英雄，就给身边所有队友加盾。
-    fn try_shield(&mut self, sim: &mut StableSim<'_>, entity: usize, my_team: usize, my_pos: (u64, u64), ap: usize) -> bool {
+    fn try_shield(&mut self, sim: &mut StableSim<'_>, entity: usize, my_team: usize, my_pos: (u64, u64), ap: usize, pct: usize) -> bool {
         let r2 = sk(FALLBACK_SHIELD_RANGE).pow(2);
         let mut allies = Vec::new();
         let mut hurt = false;
@@ -412,7 +481,7 @@ impl VesperPassive {
             }
             if e.team() == my_team {
                 let (hp, max) = e.hp();
-                hurt |= hp.saturating_mul(100) < max.saturating_mul(DANGER_PCT);
+                hurt |= hp.saturating_mul(100) < max.saturating_mul(pct);
                 allies.push(e.id());
             } else {
                 foe_near = true;
@@ -431,39 +500,30 @@ impl VesperPassive {
         true
     }
 
-    /// 回魂的人复活了：放回倒下的地方，挂魂体和记号，排上魂体的检查。等太久（不是这次回魂让他复活的）就不放了。
-    fn place(&mut self, sim: &mut StableSim<'_>, entity: usize, tick: usize) {
+    /// 回魂的人复活了就放回原地（若 PLACE_FX 尚未消费）。
+    fn place(&mut self, sim: &mut StableSim<'_>, tick: usize) {
         let Some(pd) = self.pending else { return };
         if tick > pd.since + PLACE_WAIT {
             self.pending = None;
             return;
         }
-        let ally = sim.get_player(pd.player).filter(|p| p.is_alive()).and_then(|p| p.champion()).map(|e| e.id());
-        let Some(ally) = ally else { return };
-        self.pending = None;
-        sim.entity_set_pos(ally, pd.death_pos.0, pd.death_pos.1);
-        // 挪一小步：画面只跟着走路和强制位移走，不挪的话他在泉水那儿站着，下次走路才跳过来
-        let mut nudge = CcV1::of_kind(CcKindV1::ForceMove, 1);
-        nudge.dx = 200;
-        nudge.speed = 200;
-        sim.apply_cc(ally, &nudge);
-        let mut sb = BuffV1::timed(SPIRIT_BUFF, SPIRIT_TICKS);
-        sb.damaged_reduce = 50;
-        sb.heal_reduce = 100;
-        sim.add_buff(ally, &sb);
-        let end = tick + SPIRIT_TICKS;
-        sim.add_buff(ally, &BuffV1::timed(&soul_name(pd.kills_at_start, end), SPIRIT_TICKS + FADE_GRACE));
-        sim.queue_effect(SOUL_FX, AttackTypeV1::Skill, entity, &carry_input(pd.player, pd.back), SOUL_POLL);
-        sim.play_view_effect("abysspact_vesper_pillar", entity, &InputTargetV1::target(ally), 0, 0, 0);
-        sim.play_sfx("abysspact_vesper_soul_form", entity, &InputTargetV1::target(ally));
-    }
-
-    /// 烛冠补引路的回血（落地、1 秒、2 秒各一次）和结束时的护盾。
-    fn guide_bonus(&mut self, sim: &mut StableSim<'_>, entity: usize, my_team: usize, ap: usize, tick: usize) {
-        if self.candles == 0 {
-            self.guided.clear();
+        let still_queued = {
+            let q = PENDING_PLACES.lock().unwrap_or_else(|e| e.into_inner());
+            q.iter().any(|p| p.player == pd.player && p.back == pd.back)
+        };
+        if !still_queued {
+            self.pending = None;
             return;
         }
+        if finish_place(sim, pd, tick) {
+            self.pending = None;
+            let mut q = PENDING_PLACES.lock().unwrap_or_else(|e| e.into_inner());
+            q.retain(|p| !(p.player == pd.player && p.back == pd.back));
+        }
+    }
+
+    /// 烛冠补引路的回血（落地、1 秒、2 秒各一次）和结束时的护盾（0 蜡烛也照常追踪起始时刻，防止中途亮烛错拍）。
+    fn guide_bonus(&mut self, sim: &mut StableSim<'_>, entity: usize, my_team: usize, ap: usize, tick: usize) {
         let heal = candle_bonus(self.nums.heal + ap.saturating_mul(self.nums.heal_ap) / 100, self.candles);
         let shield = candle_bonus(self.nums.sh + ap.saturating_mul(self.nums.sh_ap) / 100, self.candles);
         let mut now = Vec::new();
@@ -475,15 +535,15 @@ impl VesperPassive {
         }
         for &id in &now {
             let first = *self.guided.entry(id).or_insert(tick);
-            let k = tick - first;
-            if (k == 0 || k == 60 || k == 120) && heal > 0 {
+            let k = tick.saturating_sub(first);
+            if self.candles > 0 && (k == 0 || k == 60 || k == 120) && heal > 0 {
                 sim.heal(entity, id, heal);
             }
         }
         let ended: Vec<usize> = self.guided.keys().filter(|id| !now.contains(id)).copied().collect();
         for id in ended {
             self.guided.remove(&id);
-            if shield > 0 && sim.get_entity(id).is_some_and(|e| e.is_alive()) {
+            if self.candles > 0 && shield > 0 && sim.get_entity(id).is_some_and(|e| e.is_alive()) {
                 sim.entity_add_shield(id, shield, self.nums.sh_t);
             }
         }
@@ -501,6 +561,7 @@ impl StablePassive for VesperPassive {
 
     fn on_spawn(&mut self, sim: &mut StableSim<'_>, _player: usize, entity: usize) {
         self.voice.on_spawn(sim, HERO, entity);
+        self.candles = 0;
         self.seed_players(sim);
         self.fallen_allies.clear();
         self.guided.clear();
@@ -537,6 +598,7 @@ impl StablePassive for VesperPassive {
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _rng: u64, my_player: usize, entity: usize) {
+        self.voice.observe(entity);
         let Some((alive, my_team, my_pos, ap)) = sim
             .get_entity(entity)
             .map(|e| (e.is_alive(), e.team(), e.pos(), e.stat().magic_power))
@@ -560,14 +622,18 @@ impl StablePassive for VesperPassive {
         });
 
         // 2. 回魂的人复活了就放回原地
-        self.place(sim, entity, tick);
+        self.place(sim, tick);
 
-        // 3. R 备好了：等着回魂或者加盾，6 秒没用上就退冷却
+        // 3. R 备好了：优先等回魂；只有危急残血(<22%)或待命最后 1.5 秒(<35%)才转成群盾，6 秒没用上退冷却
         if consume_buff(sim, entity, R_ASK) {
             self.armed_until = Some(tick + ARM_TICKS);
         }
         if let Some(until) = self.armed_until {
-            if self.try_revive(sim, entity, my_team, my_pos, tick) || self.try_shield(sim, entity, my_team, my_pos, ap) {
+            let shield_pct = if tick + SHIELD_LATE_WINDOW >= until { DANGER_PCT } else { URGENT_PCT };
+            if crate::can_cast(sim, entity)
+                && (self.try_revive(sim, entity, my_team, my_pos, tick)
+                    || self.try_shield(sim, entity, my_team, my_pos, ap, shield_pct))
+            {
                 self.armed_until = None;
             } else if tick >= until {
                 // 备好的 3 tick 动作早就结束了，冷却已经在走：退到只剩 3 秒
@@ -584,6 +650,7 @@ impl StablePassive for VesperPassive {
 pub fn register(_host: &StableHost, module: &mut StableMod) {
     module.add_native_passive("abysspact_vesper:vigil", VesperPassive::default());
     module.add_native_effect(SOUL_FX, Soul);
+    module.add_native_effect(PLACE_FX, Place);
 }
 
 #[cfg(test)]

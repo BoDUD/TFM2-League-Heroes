@@ -70,11 +70,11 @@ pub const REWIND_ONE_PCT: usize = 10;
 pub const REWIND_ONE_RANGE: u64 = 70_000;
 pub const REWIND_ALL_PCT: usize = 35;
 pub const REWIND_ALL_RANGE: u64 = 100_000;
-/// 烛灵：10 秒内倒在 6 万内的队友；5 万内生命低于 35% 的队友、5 万内的敌方英雄。
+/// 烛灵：10 秒内倒在 6 万内的队友；5 万内生命低于 22% 的危急队友、5 万内的敌方英雄。
 pub const FALLEN_T: usize = 600;
 pub const FALLEN_RANGE: u64 = 60_000;
 pub const DANGER_RANGE: u64 = 50_000;
-pub const DANGER_PCT: usize = 35;
+pub const DANGER_PCT: usize = 22;
 
 /// 回城那道闩（league_ult_press 的 `still_recalling`）：回城命令开始，别的命令结束，没命令照旧。
 pub fn still_recalling(was: bool, base: Option<InputV1>) -> bool {
@@ -110,6 +110,7 @@ pub fn window_loss(hist: &VecDeque<(usize, usize, usize)>) -> usize {
 
 #[derive(Clone, Default)]
 struct Press {
+    last_tick: usize,
     recalling: bool,
     /// 返照：每个友方英雄最近 3 秒的 (tick, 生命, 最大生命)。
     hp: HashMap<usize, VecDeque<(usize, usize, usize)>>,
@@ -236,6 +237,13 @@ impl StablePlayerAi for Press {
     fn think(&mut self, ctx: &mut StableAiContext<'_>, base: Option<InputV1>) -> Option<InputV1> {
         let player = ctx.player_id();
         let tick = ctx.tick();
+        if tick < self.last_tick {
+            self.recalling = false;
+            self.hp.clear();
+            self.seen.clear();
+            self.fallen.clear();
+        }
+        self.last_tick = tick;
         self.recalling = still_recalling(self.recalling, base);
         let cands: Vec<InputV1> = {
             let sim = ctx.sim()?;

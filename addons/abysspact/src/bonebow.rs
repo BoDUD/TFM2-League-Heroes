@@ -146,8 +146,9 @@ struct BonebowPassive {
     arrows: usize,
     /// 她最近打的目标（不含塔）：葬礼、亡军找落点用。
     last_target: Option<usize>,
-    /// 她最近一箭射的目标（塔也算）：第 4 支箭在它身边拉起骷髅兵。
+    /// 她最近一箭射的目标（塔也算）：第 4 支箭在它身边拉起骷髅兵；同时缓存最后位置，防止第 4 箭击杀目标后落空。
     arrow_target: Option<usize>,
+    arrow_target_pos: Option<(u64, u64)>,
     /// Live normal skeletons (capped at 3, oldest despawned when overflowing).
     normal_skels: Vec<Skel>,
     /// Live ult skeletons (uncapped, live 8s).
@@ -182,6 +183,7 @@ impl BonebowPassive {
         self.arrows = 0;
         self.last_target = None;
         self.arrow_target = None;
+        self.arrow_target_pos = None;
     }
 
     fn prune_dead(&mut self, sim: &StableSim<'_>, tick: usize) {
@@ -230,14 +232,14 @@ impl BonebowPassive {
         }
     }
 
-    /// 普攻的箭、Q 的箭各算一支，第 4 支在目标身边拉起一个。
+    /// 普攻的箭、Q 的箭各算一支，第 4 支在目标身边拉起一个（击杀目标时用其倒下前的位置）。
     fn count_arrow(&mut self, sim: &mut StableSim<'_>, owner: usize, team: usize, ad: usize, max_hp: usize) {
         self.arrows += 1;
         if self.arrows % ARROWS_PER_SKELETON != 0 {
             return;
         }
-        let Some(tpos) = self.arrow_target.and_then(|t| sim.get_entity(t)).filter(|e| e.is_alive()).map(|e| e.pos())
-        else {
+        let live_pos = self.arrow_target.and_then(|t| sim.get_entity(t)).filter(|e| e.is_alive()).map(|e| e.pos());
+        let Some(tpos) = live_pos.or(self.arrow_target_pos) else {
             return;
         };
         let at = place(tpos, (8_000, 0), field(sim));
@@ -245,7 +247,7 @@ impl BonebowPassive {
     }
 
     /// 葬礼：每个生成满 2 tick 的骷髅兵冲向集合点，到了再炸。
-    fn start_funeral(&mut self, sim: &mut StableSim<'_>, owner: usize, team: usize, my_pos: (u64, u64)) {
+    fn start_funeral(&mut self, sim: &mut StableSim<'_>, _owner: usize, team: usize, my_pos: (u64, u64)) {
         let tick = sim.tick();
         self.prune_dead(sim, tick);
         // 集合点：W 打中的英雄 → 她最近打的目标 → 8 万内最近的敌人（英雄优先）
@@ -273,7 +275,8 @@ impl BonebowPassive {
                     continue;
                 }
                 let d2 = dist_sq(my_pos, e.pos());
-                if d2 <= 80_000 * 80_000 {
+                let max_d: u64 = sk(80_000u64);
+                if d2 <= max_d.saturating_mul(max_d) {
                     let score = if e.is_champion() { d2 / 4 } else { d2 };
                     if best.is_none_or(|(bd, _)| score < bd) {
                         best = Some((score, e.pos()));
@@ -297,9 +300,10 @@ impl BonebowPassive {
             return;
         }
         self.slowed.clear();
-        sim.play_sfx("abysspact_bonebow_funeral_burst", owner, &InputTargetV1::pos(target.0, target.1));
         for (idx, s) in ready.into_iter().enumerate() {
             let Some(from) = sim.get_entity(s.id).filter(|e| e.is_alive()).map(|e| e.pos()) else { continue };
+            // 清除刚爬出地面的 spawn 动画控制，确保冲锋位移立刻生效而不是原地卡住瞬爆
+            sim.entity_clear_cc(s.id);
             let off = ring_offsets(idx);
             let to = place(target, (off.0 / 3, off.1 / 3), area);
             let (ticks, speed) = charge(from, to);
@@ -326,7 +330,14 @@ impl BonebowPassive {
             sim.play_view_effect("abysspact_bonebow_bone_burst", owner, &InputTargetV1::pos(at.0, at.1), 0, 0, 0);
             let victims: Vec<usize> = (0..sim.entity_count())
                 .filter_map(|i| sim.entity_at(i))
-                .filter(|e| e.is_alive() && e.team() != team && !e.is_tower() && dist_sq(at, e.pos()) <= rad_sq)
+                .filter(|e| {
+                    e.is_alive()
+                        && e.team() != team
+                        && !e.is_tower()
+                        && e.is_targetable()
+                        && e.kind() != Some(EntityKindV1::Nexus)
+                        && dist_sq(at, e.pos()) <= rad_sq
+                })
                 .map(|e| e.id())
                 .collect();
             for vid in victims {
@@ -367,13 +378,16 @@ impl StablePassive for BonebowPassive {
         target: usize,
         _damage: &mut usize,
     ) {
-        let Some((is_champ, is_tower)) = sim.get_entity(target).map(|e| (e.is_champion(), e.is_tower())) else {
+        let Some((is_champ, is_tower, tpos)) =
+            sim.get_entity(target).map(|e| (e.is_champion(), e.is_tower(), e.pos()))
+        else {
             return;
         };
         if is_champ {
             self.voice.play(sim, HERO, entity, Cue::Start);
         }
         self.arrow_target = Some(target);
+        self.arrow_target_pos = Some(tpos);
         if !is_tower {
             self.last_target = Some(target);
         }
@@ -386,8 +400,7 @@ impl StablePassive for BonebowPassive {
     }
 
     fn on_dead(&mut self, sim: &mut StableSim<'_>, player: usize) {
-        // 冲到一半她死了：骷髅兵照旧活到时间，不再炸
-        self.army_at = None;
+        // 冲到一半她死了：骷髅兵照旧活到时间，不再炸；但已经射上天的 R 箭雨落地仍拉出亡军
         self.charges.clear();
         self.voice.on_dead(sim, HERO, player);
     }
@@ -400,15 +413,26 @@ impl StablePassive for BonebowPassive {
         else {
             return;
         };
-        if !alive {
-            return;
-        }
         let tick = sim.tick();
         if tick < self.last_tick {
             // tick 变小：新的一局用着上一局的被动实例
             self.forget();
         }
         self.last_tick = tick;
+        if !alive {
+            // 箭雨已射出后阵亡，落地时依然爬出 5 名骷髅兵
+            if let Some((at_tick, center)) = self.army_at {
+                if tick >= at_tick {
+                    self.army_at = None;
+                    let area = field(sim);
+                    for idx in 0..ULT_COUNT {
+                        let p = place(center, ring_offsets(idx), area);
+                        self.spawn_one(sim, entity, my_team, p, ad, max_hp, true);
+                    }
+                }
+            }
+            return;
+        }
 
         if consume_buff(sim, entity, R_CAST_VOICE) {
             self.voice.play(sim, HERO, entity, Cue::Ult);
@@ -427,16 +451,16 @@ impl StablePassive for BonebowPassive {
             }
         }
 
-        // 1. 数箭：普攻的箭打中、Q 的箭射出
-        let [a_shot, q_arrow, r_ask, w_cmd] = buffs_present(sim, entity, [A_SHOT, Q_ARROW, R_ASK, W_CMD]);
-        if a_shot {
-            sim.entity_remove_buff(entity, A_SHOT);
+        // 1. 数箭：普攻的箭打中、Q 的箭射出（按真实次数计数，防止同 tick 多支箭漏算）
+        let n_a = sim.entity_remove_buff(entity, A_SHOT);
+        for _ in 0..n_a {
             self.count_arrow(sim, entity, my_team, ad, max_hp);
         }
-        if q_arrow {
-            sim.entity_remove_buff(entity, Q_ARROW);
+        let n_q = sim.entity_remove_buff(entity, Q_ARROW);
+        for _ in 0..n_q {
             self.count_arrow(sim, entity, my_team, ad, max_hp);
         }
+        let [r_ask, w_cmd] = buffs_present(sim, entity, [R_ASK, W_CMD]);
 
         // 2. Q「穿骨」打中的敌方英雄身边各拉起一个
         let mut q_hits = Vec::new();

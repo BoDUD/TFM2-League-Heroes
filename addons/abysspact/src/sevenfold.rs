@@ -83,36 +83,54 @@ impl SevenfoldPassive {
         self.shown_count = Some(self.left);
     }
 
-    /// 打掉几发；剩最后一发就把第七颗装上。
-    fn spend(&mut self, sim: &mut StableSim<'_>, entity: usize, shots: u8) {
-        self.left = after_shots(self.left, shots);
-        if self.left == 1 && !has_buff(sim, entity, SEVENTH) {
-            sim.add_buff(entity, &BuffV1::named(SEVENTH));
-            sim.play_sfx("abysspact_sevenfold_charge_ping", entity, &InputTargetV1::target(entity));
-        }
-        self.sync_count(sim, entity);
-    }
-
-    /// 魔弹出膛的代价：9 万内有敌方英雄（真的打出去了）就扣 8% 当前生命；普攻的第七颗还要装弹 1.2 秒。
-    fn pay(&mut self, sim: &mut StableSim<'_>, entity: usize, reload: bool) {
-        let Some((team, at, my_r, cur_hp)) =
-            sim.get_entity(entity).map(|e| (e.team(), e.pos(), e.radius() as u64, e.hp().0))
-        else {
-            return;
+    /// 9 万内有没有看得见、选得中的敌方英雄（没有时不挂 seventh，避免推塔/清兵第 7 枪放空且自缴械 1.2 秒）。
+    fn has_curse_target(sim: &StableSim<'_>, entity: usize) -> bool {
+        let Some((team, at, my_r)) = sim.get_entity(entity).map(|e| (e.team(), e.pos(), e.radius() as u64)) else {
+            return false;
         };
-        let mut fired = false;
-        for i in 0..sim.entity_count() {
-            let Some(e) = sim.entity_at(i) else { continue };
-            if !e.is_alive() || !e.is_champion() || e.team() == team {
+        for i in 0..sim.champion_count() {
+            let id = sim.champion_id_at(i);
+            let Some(e) = sim.get_entity(id) else { continue };
+            if !e.is_alive() || e.team() == team || !e.is_targetable() || !sim.is_visible(team, id) {
                 continue;
             }
             let reach = sk(CURSE_RANGE) + my_r + e.radius() as u64;
             if dist_sq(at, e.pos()) <= reach.saturating_mul(reach) {
-                fired = true;
-                break;
+                return true;
             }
         }
-        if fired {
+        false
+    }
+
+    /// 按剩余弹数与周围敌方英雄同步第七颗装填状态（不在 on_base_attack 内立刻挂，避免第 6 枪抢跑成第 7 枪）。
+    fn sync_seventh(&mut self, sim: &mut StableSim<'_>, entity: usize, play_ping: bool) {
+        let want = self.left == 1 && self.reload_until == 0 && Self::has_curse_target(sim, entity);
+        let has = has_buff(sim, entity, SEVENTH);
+        if want && !has {
+            sim.add_buff(entity, &BuffV1::named(SEVENTH));
+            if play_ping {
+                sim.play_sfx("abysspact_sevenfold_charge_ping", entity, &InputTargetV1::target(entity));
+            }
+        } else if !want && has {
+            sim.entity_remove_buff(entity, SEVENTH);
+        }
+    }
+
+    /// 打掉几发；更新计数（第 7 颗在 on_update 中按目标状态装填，防止第 6 枪当场吃掉）。
+    fn spend(&mut self, sim: &mut StableSim<'_>, entity: usize, shots: u8, arm_now: bool) {
+        self.left = after_shots(self.left, shots);
+        if arm_now {
+            self.sync_seventh(sim, entity, true);
+        }
+        self.sync_count(sim, entity);
+    }
+
+    /// 魔弹出膛的代价：9 万内有可见可选中敌方英雄（真的打出去了）就扣 8% 当前生命；普攻的第七颗还要装弹 1.2 秒。
+    fn pay(&mut self, sim: &mut StableSim<'_>, entity: usize, reload: bool) {
+        let Some(cur_hp) = sim.get_entity(entity).map(|e| e.hp().0) else {
+            return;
+        };
+        if Self::has_curse_target(sim, entity) {
             let next_hp = hp_after_burn(cur_hp, SELF_BURN_PCT);
             if next_hp < cur_hp {
                 sim.entity_set_hp(entity, next_hp);
@@ -123,7 +141,8 @@ impl SevenfoldPassive {
             self.left = 0;
             self.reload_until = sim.tick() + RELOAD_TICKS;
             sim.add_buff(entity, &BuffV1::timed(RELOADING_BUFF, RELOAD_TICKS));
-            sim.apply_cc(entity, &CcV1::of_kind(CcKindV1::BlockAttack, RELOAD_TICKS as u64));
+            // 用短脉冲 BlockAttack（每几拍续一次）替代整段 72 tick，确保 W「装弹」能立刻打断装弹开枪
+            sim.apply_cc(entity, &CcV1::of_kind(CcKindV1::BlockAttack, 6));
             self.sync_count(sim, entity);
         }
     }
@@ -149,7 +168,8 @@ impl StablePassive for SevenfoldPassive {
         if has_buff(sim, entity, SEVENTH) || has_buff(sim, entity, FIRED7) {
             return;
         }
-        self.spend(sim, entity, 1);
+        // 推迟到 on_update 装填第七颗，防止第 6 枪当拍就抢跑触发第七颗魔弹
+        self.spend(sim, entity, 1, false);
     }
 
     fn on_attack(
@@ -179,6 +199,7 @@ impl StablePassive for SevenfoldPassive {
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _rng: u64, _player: usize, entity: usize) {
+        self.voice.observe(entity);
         let alive = sim.get_entity(entity).is_some_and(|e| e.is_alive());
         if !alive {
             return;
@@ -203,29 +224,35 @@ impl StablePassive for SevenfoldPassive {
             self.pay(sim, entity, false);
         }
 
-        // 装弹 1.2 秒到：装满 7 发
-        if self.reload_until > 0 && tick >= self.reload_until {
-            self.reload_until = 0;
-            self.left = CLIP_SIZE;
-            sim.entity_remove_buff(entity, RELOADING_BUFF);
-            self.sync_count(sim, entity);
+        // 装弹 1.2 秒内维持短脉冲缴械；到点装满 7 发
+        if self.reload_until > 0 {
+            if tick >= self.reload_until {
+                self.reload_until = 0;
+                self.left = CLIP_SIZE;
+                sim.entity_remove_buff(entity, RELOADING_BUFF);
+                self.sync_count(sim, entity);
+            } else if (self.reload_until - tick) % 4 == 0 {
+                let rem = (self.reload_until - tick).min(6) as u64;
+                sim.apply_cc(entity, &CcV1::of_kind(CcKindV1::BlockAttack, rem));
+            }
         }
 
         // Q「连发」：算 3 发
         if consume_buff(sim, entity, Q_SHOTS_ASK) && self.reload_until == 0 {
-            self.spend(sim, entity, Q_SHOTS);
+            self.spend(sim, entity, Q_SHOTS, true);
         }
 
-        // W「装弹」：下一发直接是第七颗
+        // W「装弹」：立刻结束装弹，下一发直接置为第七颗
         if consume_buff(sim, entity, W_LOAD_ASK) {
             self.reload_until = 0;
             sim.entity_remove_buff(entity, RELOADING_BUFF);
             self.left = 1;
-            if !has_buff(sim, entity, SEVENTH) {
-                sim.add_buff(entity, &BuffV1::named(SEVENTH));
-            }
+            self.sync_seventh(sim, entity, true);
             self.sync_count(sim, entity);
-            sim.play_sfx("abysspact_sevenfold_charge_ping", entity, &InputTargetV1::target(entity));
+        } else if self.left == 1 && self.reload_until == 0 {
+            // 动态同步：敌方英雄进入/离开 9 万范围时自动装/卸第七颗，保证清兵推塔不放空
+            let was_armed = has_buff(sim, entity, SEVENTH);
+            self.sync_seventh(sim, entity, !was_armed);
         }
     }
 }

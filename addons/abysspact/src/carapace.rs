@@ -150,10 +150,10 @@ impl CarapacePassive {
         inv.cc_immune = true;
         sim.add_buff(entity, &inv);
 
-        // 被打死蜕壳回到新最大生命的 40%；R 主动蜕壳保留生命比例
+        // 被打死蜕壳回到新最大生命的 40%；R 主动蜕壳保留生命比例且保底 40%（防止残血开大反手丢失免死）
         let new_max = sim.get_entity(entity).map(|e| e.hp().1).unwrap_or(old_max_hp).max(1);
         let target_hp = if active_r {
-            new_max.saturating_mul(ratio_pct) / 100
+            new_max.saturating_mul(ratio_pct.max(40)) / 100
         } else {
             new_max.saturating_mul(40) / 100
         };
@@ -165,7 +165,7 @@ impl CarapacePassive {
         sim.play_sfx("abysspact_carapace_molt_rise", entity, &InputTargetV1::target(entity));
 
         if active_r {
-            // R「羽化」：旧壳当场炸开，3 万击飞 0.75 秒 + 150 + 100% AD，4 秒 +40% 攻速
+            // R「羽化」：旧壳当场炸开，3 万击飞 0.75 秒 + 195 + 127% AD，4 秒 +40% 攻速
             let mut haste = BuffV1::timed(R_HASTE_BUFF, R_HASTE_TICKS);
             haste.attack_speed_mult = 40;
             sim.entity_remove_buff(entity, R_HASTE_BUFF);
@@ -178,7 +178,7 @@ impl CarapacePassive {
                 sim.apply_cc(vid, &CcV1::of_kind(CcKindV1::Airborne, R_AIRBORNE_TICKS));
             }
         } else {
-            // 被打死蜕壳：空壳立 1.5 秒，嘲讽 3 万内的敌人 1.25 秒（嘲讽到他本人），然后炸开
+            // 被打死蜕壳：空壳立 1.5 秒，嘲讽 3 万内的敌人 1.25 秒，然后炸开
             sim.play_view_effect("abysspact_carapace_shell_rattle", entity, &InputTargetV1::pos(pos.0, pos.1), 0, 0, 0);
             sim.play_view_effect("abysspact_carapace_taunt_glint", entity, &InputTargetV1::pos(pos.0, pos.1), 0, 0, 0);
             sim.play_sfx("abysspact_carapace_shell_rattle", entity, &InputTargetV1::pos(pos.0, pos.1));
@@ -188,8 +188,13 @@ impl CarapacePassive {
                 sim.apply_cc(vid, &taunt);
             }
             let explode_at = sim.tick() + SHELL_EXPLODE_TICKS;
-            sim.add_buff(entity, &BuffV1::timed(&husk_name(explode_at, shell_explosion_damage(old_max_hp)),
-                                                SHELL_EXPLODE_TICKS + 30));
+            let dmg = shell_explosion_damage(old_max_hp);
+            sim.add_buff(entity, &BuffV1::timed(&husk_name(explode_at, dmg), SHELL_EXPLODE_TICKS + 30));
+            {
+                let mut q = PENDING_HUSKS.lock().unwrap_or_else(|e| e.into_inner());
+                q.retain(|h| h.explode_at + 60 >= sim.tick() && h.explode_at <= sim.tick() + SHELL_EXPLODE_TICKS + 60);
+                q.push(PendingHusk { caster: entity, team: my_team, explode_at, at: pos, dmg });
+            }
             sim.queue_effect(HUSK_FX, AttackTypeV1::Skill, entity, &InputTargetV1::pos(pos.0, pos.1), SHELL_EXPLODE_TICKS);
         }
     }
@@ -232,6 +237,7 @@ impl StablePassive for CarapacePassive {
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _rng: u64, _player: usize, entity: usize) {
+        self.voice.observe(entity);
         let Some((alive, my_team, pos, cur_hp, max_hp, ad)) = sim
             .get_entity(entity)
             .map(|e| (e.is_alive(), e.team(), e.pos(), e.hp().0, e.hp().1, e.stat().attack))
@@ -250,18 +256,29 @@ impl StablePassive for CarapacePassive {
         if consume_buff(sim, entity, R_CAST_VOICE) {
             self.voice.play(sim, HERO, entity, Cue::Ult);
         }
-        if consume_buff(sim, entity, R_MOLT_ASK) && self.shells > 0 {
-            self.perform_molt(sim, entity, pos, my_team, cur_hp, max_hp, ad, true);
-            return;
-        }
-        // 致命一击被 undying 拦下（生命停在 1）：蜕壳
+        // 先处理被动免死蜕壳（防止濒死同 tick 按 R 吞掉 40% 回血与空壳嘲讽）
         if self.shells > 0 && cur_hp <= 2 {
             self.perform_molt(sim, entity, pos, my_team, cur_hp, max_hp, ad, false);
+            return;
+        }
+        if consume_buff(sim, entity, R_MOLT_ASK) && self.shells > 0 {
+            self.perform_molt(sim, entity, pos, my_team, cur_hp, max_hp, ad, true);
         }
     }
 }
 
-/// 空壳炸开：排进效果队列 1.5 秒后跑（他死了也照跑），伤害从他身上的记号里读。
+#[derive(Clone, Copy)]
+struct PendingHusk {
+    caster: usize,
+    team: usize,
+    explode_at: usize,
+    at: (u64, u64),
+    dmg: usize,
+}
+
+static PENDING_HUSKS: std::sync::Mutex<Vec<PendingHusk>> = std::sync::Mutex::new(Vec::new());
+
+/// 空壳炸开：排进效果队列 1.5 秒后跑（即使第三形态提前阵亡也不丢旧壳最大生命伤害）。
 #[derive(Debug)]
 struct HuskBlast;
 
@@ -272,23 +289,37 @@ impl StableEffectType for HuskBlast {
         }
         let at = (input.x, input.y);
         let tick = sim.tick();
-        let Some((team, alive, max_hp, marks)) = sim.get_entity(caster).map(|e| {
-            let marks: Vec<(String, (usize, usize))> = (0..e.buff_count())
-                .filter_map(|i| e.buff_at(i))
-                .filter_map(|b| parse_husk(b.name()).map(|h| (b.name().to_string(), h)))
-                .collect();
-            (e.team(), e.is_alive(), e.hp().1, marks)
-        }) else {
-            return;
+        let saved = {
+            let mut q = PENDING_HUSKS.lock().unwrap_or_else(|e| e.into_inner());
+            let idx = q.iter().position(|h| h.caster == caster && h.at == at && h.explode_at <= tick + 2);
+            idx.map(|i| q.remove(i))
         };
-        // 这一 tick 该炸的那个壳；找不到（记号被清了）就按他现在的最大生命算
-        let found = marks.iter().filter(|(_, (t, _))| *t <= tick).min_by_key(|(_, (t, _))| tick - *t);
-        let dmg = found.map_or_else(|| shell_explosion_damage(max_hp), |(_, (_, d))| *d);
-        if alive {
-            if let Some((name, _)) = found {
-                sim.entity_remove_buff(caster, name);
+        let (team, dmg) = if let Some(h) = saved {
+            if let Some(e) = sim.get_entity(caster).filter(|e| e.is_alive()) {
+                let mark = husk_name(h.explode_at, h.dmg);
+                let _ = e;
+                sim.entity_remove_buff(caster, &mark);
             }
-        }
+            (h.team, h.dmg)
+        } else {
+            let Some((team, alive, max_hp, marks)) = sim.get_entity(caster).map(|e| {
+                let marks: Vec<(String, (usize, usize))> = (0..e.buff_count())
+                    .filter_map(|i| e.buff_at(i))
+                    .filter_map(|b| parse_husk(b.name()).map(|h| (b.name().to_string(), h)))
+                    .collect();
+                (e.team(), e.is_alive(), e.hp().1, marks)
+            }) else {
+                return;
+            };
+            let found = marks.iter().filter(|(_, (t, _))| *t <= tick).min_by_key(|(_, (t, _))| tick - *t);
+            let dmg = found.map_or_else(|| shell_explosion_damage(max_hp), |(_, (_, d))| *d);
+            if alive {
+                if let Some((name, _)) = found {
+                    sim.entity_remove_buff(caster, name);
+                }
+            }
+            (team, dmg)
+        };
         sim.play_view_effect("abysspact_carapace_shell_explode", caster, &input, 0, 0, 0);
         sim.play_sfx("abysspact_carapace_shell_burst", caster, &input);
         for vid in foes_in(sim, team, at, sk(SHELL_RADIUS)) {
@@ -297,7 +328,7 @@ impl StableEffectType for HuskBlast {
     }
 }
 
-/// 第三形态的射程（官方的 range_adjust）：Q 飞扑 +1.5 万（到 4 万），R 飞扑 +3 万（到 6 万）。
+/// 第三形态的射程（官方的 range_adjust，大地图版同步乘 1.3）：Q 飞扑 +1.5 万，R 飞扑 +3 万。
 #[derive(Debug)]
 struct Form3Range(u64);
 
@@ -307,7 +338,7 @@ impl StableEffectType for Form3Range {
         true
     }
     fn range_adjust(&self, caster: &StableEntityView<'_>, _target: &StableEntityView<'_>) -> u64 {
-        if caster.has_buff(FORM3_BUFF) { self.0 } else { 0 }
+        if caster.has_buff(FORM3_BUFF) { sk(self.0) } else { 0 }
     }
 }
 

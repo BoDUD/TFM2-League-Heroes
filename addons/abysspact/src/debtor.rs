@@ -76,9 +76,9 @@ pub fn ratio(hp: usize, max: usize) -> usize {
     if max == 0 { 0 } else { hp.saturating_mul(1000) / max }
 }
 
-/// 该不该换命：自己比例 ≤ r_hp_max%，对方 ≥ r_foe_min% 而且比自己高。
+/// 该不该换命：自己比例 ≤ r_hp_max%，对方比自己高，且满足对方 ≥ r_foe_min% 或领先至少 25% 血量（1v1 残血对拼也能换）。
 pub fn worth_swapping(p: &Params, my: usize, foe: usize) -> bool {
-    my <= p.r_hp_max * 10 && foe >= p.r_foe_min * 10 && foe > my
+    my <= p.r_hp_max * 10 && foe > my && (foe >= p.r_foe_min * 10 || foe >= my + 250)
 }
 
 pub fn flame_tier(cur_hp: usize, max_hp: usize) -> &'static str {
@@ -156,7 +156,13 @@ impl DebtorPassive {
         let mut best: Option<(usize, usize)> = None;
         for i in 0..sim.entity_count() {
             let Some(e) = sim.entity_at(i) else { continue };
-            if !e.is_champion() || !e.is_alive() || e.team() == team || dist_sq(at, e.pos()) > r2 {
+            if !e.is_champion()
+                || !e.is_alive()
+                || !e.is_targetable()
+                || e.team() == team
+                || !sim.is_visible(team, e.id())
+                || dist_sq(at, e.pos()) > r2
+            {
                 continue;
             }
             if !has_buff(sim, e.id(), DEBT_NOTE) {
@@ -197,9 +203,15 @@ impl StablePassive for DebtorPassive {
         if champ {
             self.voice.play(sim, HERO, entity, Cue::Start);
         }
-        // Q 的这一下：按挨打前的血量判断斩杀加成
-        if consume_buff(sim, target, Q_HIT_ASK) && max > 0 && hp.saturating_mul(100) <= max.saturating_mul(self.p.q_exec) {
-            *damage = damage.saturating_add(damage.saturating_mul(self.p.q_exec_bonus) / 100);
+        // Q 的这一下：仅对敌方英雄留 6 秒欠条，并按挨打前的血量判断斩杀加成
+        if consume_buff(sim, target, Q_HIT_ASK) {
+            if champ {
+                sim.add_buff(target, &BuffV1::timed(DEBT_NOTE, self.p.swap_t));
+                sim.play_sfx("abysspact_debtor_q_note", entity, &InputTargetV1::target(target));
+            }
+            if max > 0 && hp.saturating_mul(100) <= max.saturating_mul(self.p.q_exec) {
+                *damage = damage.saturating_add(damage.saturating_mul(self.p.q_exec_bonus) / 100);
+            }
         }
     }
 
@@ -216,7 +228,9 @@ impl StablePassive for DebtorPassive {
     }
 
     fn on_dead(&mut self, sim: &mut StableSim<'_>, player: usize) {
-        self.active_swap = None;
+        if let Some(sw) = self.active_swap.take() {
+            sim.entity_remove_buff(sw.target, TIMER_RING);
+        }
         self.flame_shown = None;
         self.armed = None;
         self.pending = None;
@@ -224,6 +238,7 @@ impl StablePassive for DebtorPassive {
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _rng: u64, _player: usize, entity: usize) {
+        self.voice.observe(entity);
         let Some((alive, my_team, my_pos, cur_hp, max_hp)) = sim
             .get_entity(entity)
             .map(|e| (e.is_alive(), e.team(), e.pos(), e.hp().0, e.hp().1))
@@ -249,7 +264,10 @@ impl StablePassive for DebtorPassive {
         if let Some((target, at)) = self.pending {
             if tick >= at {
                 self.pending = None;
-                let foe = sim.get_entity(target).filter(|e| e.is_alive()).map(|e| ratio(e.hp().0, e.hp().1));
+                let foe = sim
+                    .get_entity(target)
+                    .filter(|e| e.is_alive() && e.is_targetable())
+                    .map(|e| ratio(e.hp().0, e.hp().1));
                 let my = ratio(cur_hp, max_hp);
                 if foe.is_some_and(|f| f > my) && self.execute_swap(sim, entity, target, false) {
                     self.active_swap = Some(ActiveSwap { target, end_tick: tick + self.p.swap_t });
@@ -312,10 +330,12 @@ mod tests {
     fn only_a_low_debtor_swaps_with_a_healthier_note() {
         let p = Params::default();
         assert!(worth_swapping(&p, 200, 900));
+        // 残血 1v1 对拼：20% 换 50%（净赚 30% 血差）也值得换
+        assert!(worth_swapping(&p, 200, 500));
         // 自己不够残
         assert!(!worth_swapping(&p, 500, 900));
-        // 对方不够满
-        assert!(!worth_swapping(&p, 200, 500));
+        // 血差太小且对方不够满（20% vs 40% 只差 20%，不浪费大招）
+        assert!(!worth_swapping(&p, 200, 400));
         // 对方比例不比他高：绝不换
         assert!(!worth_swapping(&p, 350, 340));
     }

@@ -163,23 +163,8 @@
                             "attack_effect_type": "Target"
                           },
                           {
-                            "type": "AddBuff",
-                            "buff_state": {
-                              "name": "abysspact_debtor_debt_note",
-                              "duration": {
-                                "Time": {
-                                  "tick": 360
-                                }
-                              }
-                            }
-                          },
-                          {
                             "type": "ViewEffect",
                             "name": "abysspact_debtor_thrust"
-                          },
-                          {
-                            "type": "TargetSfx",
-                            "name": "abysspact_debtor_q_note"
                           }
                         ]
                       }
@@ -220,23 +205,8 @@
                             "attack_effect_type": "Target"
                           },
                           {
-                            "type": "AddBuff",
-                            "buff_state": {
-                              "name": "abysspact_debtor_debt_note",
-                              "duration": {
-                                "Time": {
-                                  "tick": 360
-                                }
-                              }
-                            }
-                          },
-                          {
                             "type": "ViewEffect",
                             "name": "abysspact_debtor_thrust"
-                          },
-                          {
-                            "type": "TargetSfx",
-                            "name": "abysspact_debtor_q_note"
                           }
                         ]
                       }

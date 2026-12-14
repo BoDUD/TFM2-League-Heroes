@@ -63,6 +63,44 @@ pub const EFFECTS: &[(&str, f32, &str)] = &[
     ("abysspact_traceless_fx",   3.3, include_str!("../../../abysspact/effects/abysspact_traceless_fx#anim.fanim")),
     ("abysspact_starfall_fx",    3.3, include_str!("../../../abysspact/effects/abysspact_starfall_fx#anim.fanim")),
     ("abysspact_knell_fx",       3.3, include_str!("../../../abysspact/effects/abysspact_knell_fx#anim.fanim")),
+    // Active projectile sheets (full_effects: dense only when host hooks projectile renders)
+    ("abysspact_oathbreaker_proj", 3.3, include_str!("../../../abysspact/effects/abysspact_oathbreaker_proj#anim.fanim")),
+    ("abysspact_faceless_proj",    3.3, include_str!("../../../abysspact/effects/abysspact_faceless_proj#anim.fanim")),
+    ("abysspact_whisperer_proj",   3.3, include_str!("../../../abysspact/effects/abysspact_whisperer_proj#anim.fanim")),
+    ("abysspact_bonebow_proj",     3.3, include_str!("../../../abysspact/effects/abysspact_bonebow_proj#anim.fanim")),
+    ("abysspact_corvus_proj",      3.3, include_str!("../../../abysspact/effects/abysspact_corvus_proj#anim.fanim")),
+    ("abysspact_bloodmoon_proj",   3.3, include_str!("../../../abysspact/effects/abysspact_bloodmoon_proj#anim.fanim")),
+    ("abysspact_undertaker_proj",  3.3, include_str!("../../../abysspact/effects/abysspact_undertaker_proj#anim.fanim")),
+    ("abysspact_effigy_proj",      3.3, include_str!("../../../abysspact/effects/abysspact_effigy_proj#anim.fanim")),
+    ("abysspact_sevenfold_proj",   3.3, include_str!("../../../abysspact/effects/abysspact_sevenfold_proj#anim.fanim")),
+    ("abysspact_vesper_proj",      3.3, include_str!("../../../abysspact/effects/abysspact_vesper_proj#anim.fanim")),
+    ("abysspact_carapace_proj",    3.3, include_str!("../../../abysspact/effects/abysspact_carapace_proj#anim.fanim")),
+    ("abysspact_leech_proj",       3.3, include_str!("../../../abysspact/effects/abysspact_leech_proj#anim.fanim")),
+    ("abysspact_noctua_proj",      3.3, include_str!("../../../abysspact/effects/abysspact_noctua_proj#anim.fanim")),
+    ("abysspact_anchor_proj",      3.3, include_str!("../../../abysspact/effects/abysspact_anchor_proj#anim.fanim")),
+    ("abysspact_hourglass_proj",   3.3, include_str!("../../../abysspact/effects/abysspact_hourglass_proj#anim.fanim")),
+    ("abysspact_reprieve_proj",    3.3, include_str!("../../../abysspact/effects/abysspact_reprieve_proj#anim.fanim")),
+    ("abysspact_starfall_proj",    3.3, include_str!("../../../abysspact/effects/abysspact_starfall_proj#anim.fanim")),
+];
+
+pub const FULL_EFFECTS: &[&str] = &[
+    "abysspact_oathbreaker_proj",
+    "abysspact_faceless_proj",
+    "abysspact_whisperer_proj",
+    "abysspact_bonebow_proj",
+    "abysspact_corvus_proj",
+    "abysspact_bloodmoon_proj",
+    "abysspact_undertaker_proj",
+    "abysspact_effigy_proj",
+    "abysspact_sevenfold_proj",
+    "abysspact_vesper_proj",
+    "abysspact_carapace_proj",
+    "abysspact_leech_proj",
+    "abysspact_noctua_proj",
+    "abysspact_anchor_proj",
+    "abysspact_hourglass_proj",
+    "abysspact_reprieve_proj",
+    "abysspact_starfall_proj",
 ];
 
 pub const DRAWN_EFFECTS: &[&str] = &[
@@ -86,6 +124,23 @@ pub const DRAWN_EFFECTS: &[&str] = &[
     "abysspact_traceless_fx",
     "abysspact_starfall_fx",
     "abysspact_knell_fx",
+    "abysspact_oathbreaker_proj",
+    "abysspact_faceless_proj",
+    "abysspact_whisperer_proj",
+    "abysspact_bonebow_proj",
+    "abysspact_corvus_proj",
+    "abysspact_bloodmoon_proj",
+    "abysspact_undertaker_proj",
+    "abysspact_effigy_proj",
+    "abysspact_sevenfold_proj",
+    "abysspact_vesper_proj",
+    "abysspact_carapace_proj",
+    "abysspact_leech_proj",
+    "abysspact_noctua_proj",
+    "abysspact_anchor_proj",
+    "abysspact_hourglass_proj",
+    "abysspact_reprieve_proj",
+    "abysspact_starfall_proj",
 ];
 
 // Tall/wide silhouettes scaled gently on compact BP cards.
@@ -109,7 +164,7 @@ pub fn table() -> Table<'static> {
         effects: EFFECTS.to_vec(),
         drawn_effects: DRAWN_EFFECTS.to_vec(),
         ui_sizes: UI_SIZES.to_vec(),
-        full_effects: Vec::new(),
+        full_effects: FULL_EFFECTS.to_vec(),
     }
 }
 
@@ -157,5 +212,17 @@ mod tests {
     #[test]
     fn the_table_reaches_a_host_unchanged() {
         checks::the_table_goes_through_the_text_unchanged(&table());
+    }
+
+    #[test]
+    fn projectile_sheets_are_full_effects_only() {
+        let t = table();
+        assert_eq!(t.full_effects.len(), 17);
+        let h = Heroes::of(&[&t]);
+        for &id in FULL_EFFECTS {
+            let res = format!("asset/abysspact/effects/{id}#anim");
+            assert!(h.dense_of_name_if(&res, false).is_none(), "{id} stays 1x without projectile hooks");
+            assert_eq!(h.dense_of_name_if(&res, true).map(|x| x.id), Some(id), "{id} goes HD when full_on");
+        }
     }
 }

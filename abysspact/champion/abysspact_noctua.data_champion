@@ -1862,7 +1862,7 @@
       "anim": "asset/abysspact/effects/abysspact_noctua_fx",
       "tag": "disperse",
       "z": 3,
-      "is_follow": true
+      "is_follow": false
     },
     {
       "type": "Animation",
