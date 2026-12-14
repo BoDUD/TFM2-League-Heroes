@@ -42,13 +42,23 @@ const NATIVE_PATH: &[u8] = b"/ingame/serpen";
 /// (图, 别名, 图的宽高)。别名和 [`NATIVE`] 一样长，`mod.override_info` 把 `ingame/<别名>` 指到这张图；宽高由测试对着
 /// effects/ 里的 png 核对。前六个是元素亚龙（百科里轮流），最后一个是远古巨龙。
 pub const SHEETS: [(&str, &str, (u32, u32)); 7] = [
-    ("league_drake_infernal", "drk_if", (2005, 903)),
-    ("league_drake_mountain", "drk_mt", (2005, 921)),
-    ("league_drake_ocean", "drk_oc", (2005, 921)),
-    ("league_drake_cloud", "drk_cl", (2005, 921)),
-    ("league_drake_hextech", "drk_hx", (2036, 939)),
-    ("league_drake_chemtech", "drk_ch", (2036, 975)),
-    ("league_drake_elder", "drk_el", (2007, 1011)),
+    ("league_drake_infernal", "drk_if", (3428, 1199)),
+    ("league_drake_mountain", "drk_mt", (3542, 1145)),
+    ("league_drake_ocean", "drk_oc", (3524, 1301)),
+    ("league_drake_cloud", "drk_cl", (3579, 1229)),
+    ("league_drake_hextech", "drk_hx", (3314, 1487)),
+    ("league_drake_chemtech", "drk_ch", (3398, 1499)),
+    ("league_drake_elder", "drk_el", (3529, 1983)),
+];
+/// 每条龙正面待机帧里头部中心（宽、高比例）：对准各条新 LoL 龙模型的头部。
+pub const HEADS: [(f32, f32); 7] = [
+    (0.45, 0.68), // infernal
+    (0.41, 0.52), // mountain
+    (0.46, 0.34), // ocean
+    (0.50, 0.33), // cloud
+    (0.45, 0.33), // hextech
+    (0.54, 0.35), // chemtech
+    (0.45, 0.34), // elder
 ];
 /// `mod.override_info` 把 `ingame/serpen` 指到的那张（[`SHEETS`] 的下标）：炼狱亚龙。
 pub const STATIC: usize = 0;
@@ -66,8 +76,6 @@ const OTHER_NAMED: [u8; 2] = [0x02, 0x06];
 /// 单位的图比贴图长 8 个字节（z 在 0x88，贴图在 0x80，src/world.rs 的 `z_at`），UV 可能还在 0x68，也可能往后挪到了 0x70：
 /// 两处都试，落得进炼狱亚龙某一帧的那处才算；都不像就不改，把整条命令的字节写进日志。
 const UNIT_UV_AT: [usize; 2] = [world::AT_SPRITE_UV, world::AT_SPRITE_UV + 8];
-/// 头在帧里的位置（帧宽、帧高的比例）：六种元素亚龙和远古巨龙都是正面，头在正中偏下，上面是两只翅膀。
-const HEAD: (f32, f32) = (0.5, 0.63);
 /// 块的宽、高都有帧的这么多就当是画整帧；小一些的是游戏截的脸，挪到头上。
 const WHOLE: f32 = 0.9;
 /// 原版小龙的图名有多长：`asset/base/aseprite_resources/ingame/serpen`，带不带 `#sheet`。只读这两种长度的名字。
@@ -82,15 +90,17 @@ const BLOCK: usize = 64;
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Geom {
     pub dims: (f32, f32),
+    pub head: (f32, f32),
     pub tags: Vec<(String, Vec<[f32; 4]>)>,
 }
 
 static GEOMS: LazyLock<Vec<Geom>> = LazyLock::new(|| {
     SHEETS
         .iter()
-        .map(|(name, _, d)| {
+        .enumerate()
+        .map(|(idx, (name, _, d))| {
             let fanim = super::hd::EFFECTS.iter().find(|e| e.0 == *name).map_or("", |e| e.2);
-            Geom { dims: (d.0 as f32, d.1 as f32), tags: frames_of(fanim) }
+            Geom { dims: (d.0 as f32, d.1 as f32), head: HEADS[idx], tags: frames_of(fanim) }
         })
         .collect()
 });
@@ -281,7 +291,7 @@ pub fn head_remap(from: &Geom, to: &Geom, uv: [f32; 4]) -> Option<[f32; 4]> {
                 return remap(from, to, uv);
             }
             let t = to.tags.iter().find(|(n, _)| n == tag)?.1.get(k)?;
-            let (hx, hy) = (t[0] + t[2] * HEAD.0, t[1] + t[3] * HEAD.1);
+            let (hx, hy) = (t[0] + t[2] * to.head.0, t[1] + t[3] * to.head.1);
             // 比帧还宽（高）的那一边贴着帧的起点，免得 clamp 的上下限颠倒
             let x = (hx - r[2] / 2.0).clamp(t[0], (t[0] + t[2] - r[2]).max(t[0]));
             let y = (hy - r[3] / 2.0).clamp(t[1], (t[1] + t[3] - r[3]).max(t[1]));
@@ -654,8 +664,8 @@ mod tests {
             assert_eq!(g.tags[0].1.len(), 8);
             assert_eq!(g.tags[0].1[0][..2], [0.0, 0.0]);
         }
-        assert_eq!(GEOMS[STATIC].tags[0].1[0], [0.0, 0.0, 90.0, 75.0]);
-        assert_eq!(GEOMS[6].tags[0].1[0], [0.0, 0.0, 120.0, 105.0], "the Elder's wider soaring wings");
+        assert_eq!(GEOMS[STATIC].tags[0].1[0], [0.0, 0.0, 100.0, 81.0]);
+        assert_eq!(GEOMS[6].tags[0].1[0], [0.0, 0.0, 138.0, 145.0], "the Elder's wider soaring wings");
         assert!(frames_of("not json").is_empty());
     }
 
@@ -670,11 +680,11 @@ mod tests {
     #[test]
     fn a_whole_idle_frame_becomes_the_same_frame_of_another_drake() {
         let (from, ocean, elder) = (&GEOMS[STATIC], &GEOMS[2], &GEOMS[6]);
-        let uv = [0.0, 0.0, 90.0 / from.dims.0, 75.0 / from.dims.1];
-        // ocean is 90 x 85: centred vertically (+5 px) so the drake stays the same size
-        assert!(close(px(ocean, remap(from, ocean, uv).unwrap()), [0.0, 5.0, 90.0, 75.0]));
-        // the Elder is 120 x 105: the 90 x 75 in its middle (+15, +15), the picture as big as before
-        assert!(close(px(elder, remap(from, elder, uv).unwrap()), [15.0, 15.0, 90.0, 75.0]));
+        let uv = [0.0, 0.0, 100.0 / from.dims.0, 81.0 / from.dims.1];
+        // ocean is 104 x 115: centred (+2, +17) so the drake stays the same size
+        assert!(close(px(ocean, remap(from, ocean, uv).unwrap()), [2.0, 17.0, 100.0, 81.0]));
+        // the Elder is 138 x 145: the 100 x 81 in its middle (+19, +32), the picture as big as before
+        assert!(close(px(elder, remap(from, elder, uv).unwrap()), [19.0, 32.0, 100.0, 81.0]));
     }
 
     #[test]
@@ -682,19 +692,19 @@ mod tests {
         let (from, ocean, elder) = (&GEOMS[STATIC], &GEOMS[2], &GEOMS[6]);
         // 18 x 18 round the head in the third idle frame
         let f = from.tags[0].1[2];
-        let uv = [(f[0] + 36.0) / from.dims.0, (f[1] + 20.0) / from.dims.1, 18.0 / from.dims.0, 18.0 / from.dims.1];
+        let uv = [(f[0] + 41.0) / from.dims.0, (f[1] + 20.0) / from.dims.1, 18.0 / from.dims.0, 18.0 / from.dims.1];
         let o = ocean.tags[0].1[2];
-        assert!(close(px(ocean, remap(from, ocean, uv).unwrap()), [o[0] + 36.0, o[1] + 25.0, 18.0, 18.0]));
+        assert!(close(px(ocean, remap(from, ocean, uv).unwrap()), [o[0] + 43.0, o[1] + 37.0, 18.0, 18.0]));
         let e = elder.tags[0].1[2];
-        assert!(close(px(elder, remap(from, elder, uv).unwrap()), [e[0] + 51.0, e[1] + 35.0, 18.0, 18.0]));
+        assert!(close(px(elder, remap(from, elder, uv).unwrap()), [e[0] + 60.0, e[1] + 52.0, 18.0, 18.0]));
     }
 
     #[test]
     fn a_block_out_of_the_frame_is_pushed_back_and_one_off_every_frame_is_left() {
         let (from, ocean) = (&GEOMS[STATIC], &GEOMS[2]);
         // wider than the frame: centred on it
-        let uv = [-10.0 / from.dims.0, 0.0, 110.0 / from.dims.0, 75.0 / from.dims.1];
-        assert!(close(px(ocean, remap(from, ocean, uv).unwrap()), [-10.0, 5.0, 110.0, 75.0]));
+        let uv = [-10.0 / from.dims.0, 0.0, 120.0 / from.dims.0, 81.0 / from.dims.1];
+        assert!(close(px(ocean, remap(from, ocean, uv).unwrap()), [-8.0, 17.0, 120.0, 81.0]));
         // somewhere no frame is (the native drake's UV on a sheet that is not ours): None
         let far = [0.99, 0.99, 0.005, 0.005];
         assert_eq!(remap(from, ocean, far), None);
@@ -707,26 +717,26 @@ mod tests {
         let (from, ocean, elder) = (&GEOMS[STATIC], &GEOMS[2], &GEOMS[6]);
         // 原版小龙的头在帧的最上面：截 40 x 36 的那一块落在我们这张图帧的左上（翅膀）
         let uv = [8.0 / from.dims.0, 2.0 / from.dims.1, 40.0 / from.dims.0, 36.0 / from.dims.1];
-        // 同一张（静态的炼狱亚龙 90x75）：对准头，(45, 47.25) 为中心
-        assert!(close(px(from, head_remap(from, from, uv).unwrap()), [25.0, 29.25, 40.0, 36.0]));
-        // 海洋亚龙 90x85：头在 (45, 53.55)
-        assert!(close(px(ocean, head_remap(from, ocean, uv).unwrap()), [25.0, 35.55, 40.0, 36.0]));
-        // 远古巨龙 120x105：头在 (60, 66.15)
-        assert!(close(px(elder, head_remap(from, elder, uv).unwrap()), [40.0, 48.15, 40.0, 36.0]));
+        // 同一张（静态的炼狱亚龙 100x81）：对准头，(45.0, 55.08) 为中心
+        assert!(close(px(from, head_remap(from, from, uv).unwrap()), [25.0, 37.08, 40.0, 36.0]));
+        // 海洋亚龙 104x115：头在 (47.84, 39.1)
+        assert!(close(px(ocean, head_remap(from, ocean, uv).unwrap()), [27.84, 21.1, 40.0, 36.0]));
+        // 远古巨龙 138x145：头在 (62.1, 49.3)
+        assert!(close(px(elder, head_remap(from, elder, uv).unwrap()), [42.1, 31.3, 40.0, 36.0]));
         // 第三帧也是它自己那一帧的头
         let f = from.tags[0].1[2];
         let uv3 = [(f[0] + 2.0) / from.dims.0, (f[1] + 2.0) / from.dims.1, 30.0 / from.dims.0, 30.0 / from.dims.1];
         let o = ocean.tags[0].1[2];
-        assert!(close(px(ocean, head_remap(from, ocean, uv3).unwrap()), [o[0] + o[2] * 0.5 - 15.0, o[1] + o[3] * 0.63 - 15.0, 30.0, 30.0]));
+        assert!(close(px(ocean, head_remap(from, ocean, uv3).unwrap()), [o[0] + o[2] * ocean.head.0 - 15.0, o[1] + o[3] * ocean.head.1 - 15.0, 30.0, 30.0]));
     }
 
     #[test]
     fn a_whole_frame_stays_whole_and_what_is_no_piece_of_a_frame_is_refused() {
         let (from, ocean) = (&GEOMS[STATIC], &GEOMS[2]);
-        let whole = [0.0, 0.0, 90.0 / from.dims.0, 75.0 / from.dims.1];
+        let whole = [0.0, 0.0, 100.0 / from.dims.0, 81.0 / from.dims.1];
         assert_eq!(head_remap(from, ocean, whole), remap(from, ocean, whole));
         // 比帧大一半以上：不是帧上的一块
-        let huge = [0.0, 0.0, 200.0 / from.dims.0, 75.0 / from.dims.1];
+        let huge = [0.0, 0.0, 200.0 / from.dims.0, 81.0 / from.dims.1];
         assert_eq!(head_remap(from, ocean, huge), None);
         // 读成 UV 的位置、颜色之类
         assert_eq!(head_remap(from, ocean, [120.0, 340.0, 36.0, 36.0]), None);
@@ -802,7 +812,7 @@ mod tests {
         assert_eq!(f.changes.len(), 1, "{f:?}");
         let ch = &f.changes[0];
         assert_eq!((ch.kind, ch.uv_at), (KIND_UNIT, world::AT_SPRITE_UV + 8));
-        assert!(close(px(g, ch.uv_new), [25.0, 29.25, 40.0, 36.0]));
+        assert!(close(px(g, ch.uv_new), [25.0, 37.08, 40.0, 36.0]));
         assert_eq!(f.left.len(), 1);
         assert!(f.left[0].contains("the command:"), "{}", f.left[0]);
         assert!(f.other_kinds.is_empty());
@@ -855,7 +865,7 @@ mod tests {
         let native: &[u8] = b"asset/base/aseprite_resources/ingame/serpen#sheet";
         let other: &[u8] = b"asset/base/aseprite_resources/ingame/morgard#sheet";
         let g = &GEOMS[STATIC];
-        let whole = [0.0, 0.0, 90.0 / g.dims.0, 75.0 / g.dims.1];
+        let whole = [0.0, 0.0, 100.0 / g.dims.0, 81.0 / g.dims.1];
         let fake = ui(
             vec![uv_cmd(N1, native.len(), whole), uv_cmd(N2, other.len(), whole), uv_cmd(N3, native.len(), [0.99, 0.99, 0.005, 0.005])],
             &[(N1, native), (N2, other), (N3, native)],
@@ -866,7 +876,7 @@ mod tests {
         assert_eq!(f.changes.len(), 1, "{f:?}");
         let ch = &f.changes[0];
         assert_eq!((ch.cmd, ch.ptr, ch.pos, ch.name.as_slice()), (list, N1, 37, native));
-        assert!(close(px(&GEOMS[2], ch.uv_new), [0.0, 5.0, 90.0, 75.0]));
+        assert!(close(px(&GEOMS[2], ch.uv_new), [2.0, 17.0, 100.0, 81.0]));
         assert_eq!(f.left.len(), 1, "the one off every frame is told, not changed");
         assert!(f.other_kinds.is_empty());
     }

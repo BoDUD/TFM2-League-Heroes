@@ -981,14 +981,14 @@ pub const EFFECTS: &[(&str, f32, &str)] = &[
     // renames the drake's and Baron's display entities' resource (…serpen -> …league_drake_<element>, …epic ->
     // …league_baron): the body draw then finds these rows by that name and draws them at 1 / PPU, as Heimerdinger's
     // turrets above. Drakes and the Elder at 1.8 (the design's 130 squares over 72 game px), Baron at 1.5.
-    ("league_drake_infernal", 1.8, include_str!("../../league_dragons/effects/league_drake_infernal#anim.fanim")),
-    ("league_drake_mountain", 1.8, include_str!("../../league_dragons/effects/league_drake_mountain#anim.fanim")),
-    ("league_drake_ocean", 1.8, include_str!("../../league_dragons/effects/league_drake_ocean#anim.fanim")),
-    ("league_drake_cloud", 1.8, include_str!("../../league_dragons/effects/league_drake_cloud#anim.fanim")),
-    ("league_drake_hextech", 1.8, include_str!("../../league_dragons/effects/league_drake_hextech#anim.fanim")),
-    ("league_drake_chemtech", 1.8, include_str!("../../league_dragons/effects/league_drake_chemtech#anim.fanim")),
-    ("league_drake_elder", 1.8, include_str!("../../league_dragons/effects/league_drake_elder#anim.fanim")),
-    ("league_baron", 1.5, include_str!("../../league_dragons/effects/league_baron#anim.fanim")),
+    ("league_drake_infernal", 3.0, include_str!("../../league_dragons/effects/league_drake_infernal#anim.fanim")),
+    ("league_drake_mountain", 3.0, include_str!("../../league_dragons/effects/league_drake_mountain#anim.fanim")),
+    ("league_drake_ocean", 3.0, include_str!("../../league_dragons/effects/league_drake_ocean#anim.fanim")),
+    ("league_drake_cloud", 3.0, include_str!("../../league_dragons/effects/league_drake_cloud#anim.fanim")),
+    ("league_drake_hextech", 3.0, include_str!("../../league_dragons/effects/league_drake_hextech#anim.fanim")),
+    ("league_drake_chemtech", 3.0, include_str!("../../league_dragons/effects/league_drake_chemtech#anim.fanim")),
+    ("league_drake_elder", 3.0, include_str!("../../league_dragons/effects/league_drake_elder#anim.fanim")),
+    ("league_baron", 3.0, include_str!("../../league_dragons/effects/league_baron#anim.fanim")),
 ];
 
 /// Effects whose pictures the view node draw (hd_engine/src/view.rs effect_detour) shrinks to 1 / PPU about their

@@ -33,8 +33,8 @@ KEYS = ["infernal", "mountain", "ocean", "cloud", "hextech", "chemtech", "elder"
 # 1080 高时一格多大；别的大小按这几种倍数
 BOX = (30, 26)
 SCALES = [(3, 4), (1, 1), (5, 4), (3, 2), (2, 1)]
-# 男爵待机第一帧里头的那一块（帧 80x134：头冠到下巴）
-BARON_HEAD = (4, 20, 76, 82)
+# 男爵待机第一帧里头的那一块（帧 98x148：三头+金角到下巴）
+BARON_HEAD = (8, 2, 90, 68)
 # 面板的深青黑（游戏界面 ui/ingame/stack_bg 的底色），暗的那一份往它混一半
 INK = (0x06, 0x14, 0x1b)
 GAP = 2

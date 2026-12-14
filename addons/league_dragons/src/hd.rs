@@ -14,22 +14,22 @@ use hd_engine::Table;
 /// (name, PPU, .fanim): the sheets in this mod's `effects/` (tools/art/dragons_hd.py, dragons_rift_hd.py for the `_rift`
 /// ones), each tag with its hd_ twin.
 pub const EFFECTS: &[(&str, f32, &str)] = &[
-    ("league_drake_infernal", 1.8, include_str!("../effects/league_drake_infernal#anim.fanim")),
-    ("league_drake_mountain", 1.8, include_str!("../effects/league_drake_mountain#anim.fanim")),
-    ("league_drake_ocean", 1.8, include_str!("../effects/league_drake_ocean#anim.fanim")),
-    ("league_drake_cloud", 1.8, include_str!("../effects/league_drake_cloud#anim.fanim")),
-    ("league_drake_hextech", 1.8, include_str!("../effects/league_drake_hextech#anim.fanim")),
-    ("league_drake_chemtech", 1.8, include_str!("../effects/league_drake_chemtech#anim.fanim")),
-    ("league_drake_elder", 1.8, include_str!("../effects/league_drake_elder#anim.fanim")),
-    ("league_baron", 1.5, include_str!("../effects/league_baron#anim.fanim")),
+    ("league_drake_infernal", 3.0, include_str!("../effects/league_drake_infernal#anim.fanim")),
+    ("league_drake_mountain", 3.0, include_str!("../effects/league_drake_mountain#anim.fanim")),
+    ("league_drake_ocean", 3.0, include_str!("../effects/league_drake_ocean#anim.fanim")),
+    ("league_drake_cloud", 3.0, include_str!("../effects/league_drake_cloud#anim.fanim")),
+    ("league_drake_hextech", 3.0, include_str!("../effects/league_drake_hextech#anim.fanim")),
+    ("league_drake_chemtech", 3.0, include_str!("../effects/league_drake_chemtech#anim.fanim")),
+    ("league_drake_elder", 3.0, include_str!("../effects/league_drake_elder#anim.fanim")),
+    ("league_baron", 3.0, include_str!("../effects/league_baron#anim.fanim")),
     // Rin 的召唤师峡谷上转身朝坑口的那一套（skin.rs on_map）
-    ("league_drake_infernal_rift", 1.8, include_str!("../effects/league_drake_infernal_rift#anim.fanim")),
-    ("league_drake_mountain_rift", 1.8, include_str!("../effects/league_drake_mountain_rift#anim.fanim")),
-    ("league_drake_ocean_rift", 1.8, include_str!("../effects/league_drake_ocean_rift#anim.fanim")),
-    ("league_drake_cloud_rift", 1.8, include_str!("../effects/league_drake_cloud_rift#anim.fanim")),
-    ("league_drake_hextech_rift", 1.8, include_str!("../effects/league_drake_hextech_rift#anim.fanim")),
-    ("league_drake_chemtech_rift", 1.8, include_str!("../effects/league_drake_chemtech_rift#anim.fanim")),
-    ("league_drake_elder_rift", 1.8, include_str!("../effects/league_drake_elder_rift#anim.fanim")),
+    ("league_drake_infernal_rift", 3.0, include_str!("../effects/league_drake_infernal_rift#anim.fanim")),
+    ("league_drake_mountain_rift", 3.0, include_str!("../effects/league_drake_mountain_rift#anim.fanim")),
+    ("league_drake_ocean_rift", 3.0, include_str!("../effects/league_drake_ocean_rift#anim.fanim")),
+    ("league_drake_cloud_rift", 3.0, include_str!("../effects/league_drake_cloud_rift#anim.fanim")),
+    ("league_drake_hextech_rift", 3.0, include_str!("../effects/league_drake_hextech_rift#anim.fanim")),
+    ("league_drake_chemtech_rift", 3.0, include_str!("../effects/league_drake_chemtech_rift#anim.fanim")),
+    ("league_drake_elder_rift", 3.0, include_str!("../effects/league_drake_elder_rift#anim.fanim")),
 ];
 
 /// Baron's attack_target_effect, a picture at a point from his sheet (league_main/src/hd.rs DRAWN_EFFECTS' first row).
