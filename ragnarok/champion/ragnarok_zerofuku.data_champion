@@ -19,9 +19,9 @@
     "asset/ragnarok/icons/ragnarok_zerofuku_ult"
   ],
   "stat": {
-    "attack": 93,
+    "attack": 98,
     "magic_power": 0,
-    "hp": 1100,
+    "hp": 1180,
     "defence": 34,
     "magic_resistance": 27,
     "move_speed": 1030,
@@ -99,7 +99,7 @@
                   "tick": 240
                 }
               },
-              "damaged_amplify": 8
+              "damaged_amplify": 12
             }
           },
           {
@@ -192,8 +192,8 @@
                               "casting_type": "Targeting",
                               "effect": {
                                 "type": "Attack",
-                                "damage": 55,
-                                "attack_ratio": 100,
+                                "damage": 75,
+                                "attack_ratio": 115,
                                 "hp_ratio": 0,
                                 "target_hp_ratio": 0,
                                 "attack_effect_type": "Target"
@@ -253,8 +253,8 @@
                               "casting_type": "Targeting",
                               "effect": {
                                 "type": "Attack",
-                                "damage": 55,
-                                "attack_ratio": 100,
+                                "damage": 75,
+                                "attack_ratio": 115,
                                 "hp_ratio": 0,
                                 "target_hp_ratio": 0,
                                 "attack_effect_type": "Target"
@@ -372,7 +372,7 @@
                           "effects": [
                             {
                               "type": "Attack",
-                              "damage": 62,
+                              "damage": 80,
                               "attack_ratio": 110,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
@@ -399,7 +399,7 @@
                                     "tick": 240
                                   }
                                 },
-                                "damaged_amplify": 8
+                                "damaged_amplify": 12
                               }
                             },
                             {
@@ -441,7 +441,7 @@
                           "effects": [
                             {
                               "type": "Attack",
-                              "damage": 62,
+                              "damage": 80,
                               "attack_ratio": 110,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
@@ -468,7 +468,7 @@
                                     "tick": 240
                                   }
                                 },
-                                "damaged_amplify": 8
+                                "damaged_amplify": 12
                               }
                             },
                             {
@@ -567,7 +567,7 @@
                           "effects": [
                             {
                               "type": "Attack",
-                              "damage": 75,
+                              "damage": 95,
                               "attack_ratio": 105,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
@@ -616,7 +616,7 @@
                           "effects": [
                             {
                               "type": "Attack",
-                              "damage": 75,
+                              "damage": 95,
                               "attack_ratio": 105,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
@@ -763,7 +763,7 @@
                                 "effects": [
                                   {
                                     "type": "Attack",
-                                    "damage": 45,
+                                    "damage": 60,
                                     "attack_ratio": 60,
                                     "hp_ratio": 0,
                                     "target_hp_ratio": 0,
@@ -778,7 +778,7 @@
                                           "tick": 240
                                         }
                                       },
-                                      "damaged_amplify": 8
+                                      "damaged_amplify": 12
                                     }
                                   },
                                   {
@@ -814,7 +814,7 @@
                                     "effects": [
                                       {
                                         "type": "Attack",
-                                        "damage": 45,
+                                        "damage": 60,
                                         "attack_ratio": 60,
                                         "hp_ratio": 0,
                                         "target_hp_ratio": 0,
@@ -829,7 +829,7 @@
                                               "tick": 240
                                             }
                                           },
-                                          "damaged_amplify": 8
+                                          "damaged_amplify": 12
                                         }
                                       },
                                       {
@@ -867,7 +867,7 @@
                                     "effects": [
                                       {
                                         "type": "Attack",
-                                        "damage": 45,
+                                        "damage": 60,
                                         "attack_ratio": 60,
                                         "hp_ratio": 0,
                                         "target_hp_ratio": 0,
@@ -882,7 +882,7 @@
                                               "tick": 240
                                             }
                                           },
-                                          "damaged_amplify": 8
+                                          "damaged_amplify": 12
                                         }
                                       },
                                       {
@@ -926,7 +926,7 @@
                                 "effects": [
                                   {
                                     "type": "Attack",
-                                    "damage": 45,
+                                    "damage": 60,
                                     "attack_ratio": 60,
                                     "hp_ratio": 0,
                                     "target_hp_ratio": 0,
@@ -941,7 +941,7 @@
                                           "tick": 240
                                         }
                                       },
-                                      "damaged_amplify": 8
+                                      "damaged_amplify": 12
                                     }
                                   },
                                   {
@@ -977,7 +977,7 @@
                                     "effects": [
                                       {
                                         "type": "Attack",
-                                        "damage": 45,
+                                        "damage": 60,
                                         "attack_ratio": 60,
                                         "hp_ratio": 0,
                                         "target_hp_ratio": 0,
@@ -992,7 +992,7 @@
                                               "tick": 240
                                             }
                                           },
-                                          "damaged_amplify": 8
+                                          "damaged_amplify": 12
                                         }
                                       },
                                       {
@@ -1030,7 +1030,7 @@
                                     "effects": [
                                       {
                                         "type": "Attack",
-                                        "damage": 45,
+                                        "damage": 60,
                                         "attack_ratio": 60,
                                         "hp_ratio": 0,
                                         "target_hp_ratio": 0,
@@ -1045,7 +1045,7 @@
                                               "tick": 240
                                             }
                                           },
-                                          "damaged_amplify": 8
+                                          "damaged_amplify": 12
                                         }
                                       },
                                       {
@@ -1164,10 +1164,10 @@
                               "casting_type": "Targeting",
                               "effect": {
                                 "type": "Attack",
-                                "damage": 190,
-                                "attack_ratio": 145,
+                                "damage": 245,
+                                "attack_ratio": 170,
                                 "hp_ratio": 0,
-                                "target_hp_ratio": 6,
+                                "target_hp_ratio": 9,
                                 "attack_effect_type": "Target"
                               }
                             },
@@ -1219,10 +1219,10 @@
                               "casting_type": "Targeting",
                               "effect": {
                                 "type": "Attack",
-                                "damage": 190,
-                                "attack_ratio": 145,
+                                "damage": 245,
+                                "attack_ratio": 170,
                                 "hp_ratio": 0,
-                                "target_hp_ratio": 6,
+                                "target_hp_ratio": 9,
                                 "attack_effect_type": "Target"
                               }
                             },
@@ -1378,7 +1378,7 @@
                         },
                         {
                           "type": "Heal",
-                          "amount": 100,
+                          "amount": 150,
                           "attack_ratio": 50,
                           "ap_ratio": 0,
                           "heal_type": "Caster"
@@ -1388,12 +1388,12 @@
                           "buff_state": {
                             "name": "ragnarok_zerofuku_hajun",
                             "duration": "Permanent",
-                            "attack_mult": 15,
-                            "attack_speed_mult": 15,
+                            "attack_mult": 22,
+                            "attack_speed_mult": 22,
                             "move_speed_mult": 5,
                             "defence": 10,
                             "magic_resistance": 10,
-                            "vamp": 8
+                            "vamp": 14
                           },
                           "only_to_enemy": false
                         }
@@ -1411,7 +1411,7 @@
                         },
                         {
                           "type": "Heal",
-                          "amount": 100,
+                          "amount": 150,
                           "attack_ratio": 50,
                           "ap_ratio": 0,
                           "heal_type": "Caster"
@@ -1421,12 +1421,12 @@
                           "buff_state": {
                             "name": "ragnarok_zerofuku_hajun",
                             "duration": "Permanent",
-                            "attack_mult": 15,
-                            "attack_speed_mult": 15,
+                            "attack_mult": 22,
+                            "attack_speed_mult": 22,
                             "move_speed_mult": 5,
                             "defence": 10,
                             "magic_resistance": 10,
-                            "vamp": 8
+                            "vamp": 14
                           },
                           "only_to_enemy": false
                         }

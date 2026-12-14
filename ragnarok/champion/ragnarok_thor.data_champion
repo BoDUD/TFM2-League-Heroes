@@ -18,9 +18,9 @@
     "asset/ragnarok/icons/ragnarok_thor_ult"
   ],
   "stat": {
-    "attack": 84,
+    "attack": 92,
     "magic_power": 0,
-    "hp": 1300,
+    "hp": 1380,
     "defence": 40,
     "magic_resistance": 30,
     "move_speed": 990,
@@ -29,7 +29,7 @@
     "crit_chance": 0
   },
   "growth": {
-    "attack": 12,
+    "attack": 14,
     "magic_power": 0,
     "hp": 120,
     "defence": 9,
@@ -69,9 +69,9 @@
             "effects": [
               {
                 "type": "ApAttack",
-                "damage": 25,
+                "damage": 40,
                 "attack_ratio": 0,
-                "hp_ratio": 3,
+                "hp_ratio": 4,
                 "can_crit": false,
                 "attack_effect_type": "Target"
               },
@@ -217,8 +217,8 @@
               "effects": [
                 {
                   "type": "Attack",
-                  "damage": 75,
-                  "attack_ratio": 85,
+                  "damage": 95,
+                  "attack_ratio": 100,
                   "hp_ratio": 4,
                   "target_hp_ratio": 0,
                   "attack_effect_type": "Target"
@@ -372,8 +372,8 @@
               "effects": [
                 {
                   "type": "Shield",
-                  "amount": 140,
-                  "attack_ratio": 90,
+                  "amount": 180,
+                  "attack_ratio": 105,
                   "ap_ratio": 0,
                   "tick": 150
                 }
@@ -518,7 +518,7 @@
                   "casting_type": "Targeting",
                   "effect": {
                     "type": "Attack",
-                    "damage": 60,
+                    "damage": 80,
                     "attack_ratio": 80,
                     "hp_ratio": 2,
                     "target_hp_ratio": 0,
@@ -570,7 +570,7 @@
                       "casting_type": "Targeting",
                       "effect": {
                         "type": "Attack",
-                        "damage": 60,
+                        "damage": 80,
                         "attack_ratio": 80,
                         "hp_ratio": 2,
                         "target_hp_ratio": 0,
@@ -683,9 +683,9 @@
                                         "effects": [
                                           {
                                             "type": "Attack",
-                                            "damage": 220,
-                                            "attack_ratio": 100,
-                                            "hp_ratio": 8,
+                                            "damage": 280,
+                                            "attack_ratio": 125,
+                                            "hp_ratio": 10,
                                             "target_hp_ratio": 0,
                                             "attack_effect_type": "Target"
                                           },
@@ -731,9 +731,9 @@
                                         "effects": [
                                           {
                                             "type": "Attack",
-                                            "damage": 220,
-                                            "attack_ratio": 100,
-                                            "hp_ratio": 8,
+                                            "damage": 280,
+                                            "attack_ratio": 125,
+                                            "hp_ratio": 10,
                                             "target_hp_ratio": 0,
                                             "attack_effect_type": "Target"
                                           },

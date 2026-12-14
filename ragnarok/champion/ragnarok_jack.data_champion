@@ -9,7 +9,7 @@
     "passive_ref": "ragnarok_jack:colour",
     "params": {
       "p_hp": 50,
-      "p_dmg": 30,
+      "p_dmg": 35,
       "r_cost": 5
     }
   },
@@ -21,9 +21,9 @@
     "asset/ragnarok/icons/ragnarok_jack_ult"
   ],
   "stat": {
-    "attack": 105,
+    "attack": 110,
     "magic_power": 0,
-    "hp": 900,
+    "hp": 960,
     "defence": 20,
     "magic_resistance": 15,
     "move_speed": 930,
@@ -141,8 +141,8 @@
               "effects": [
                 {
                   "type": "Attack",
-                  "damage": 95,
-                  "attack_ratio": 120,
+                  "damage": 115,
+                  "attack_ratio": 130,
                   "hp_ratio": 0,
                   "target_hp_ratio": 0,
                   "attack_effect_type": "Target"
@@ -205,7 +205,7 @@
                     "tick": 19
                   }
                 },
-                "damaged_reduce": 40,
+                "damaged_reduce": 50,
                 "base_attack_damaged_reduce": 100
               },
               "only_to_enemy": false
@@ -438,8 +438,8 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "Attack",
-                              "damage": 300,
-                              "attack_ratio": 260,
+                              "damage": 350,
+                              "attack_ratio": 285,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
                               "attack_effect_type": "Target"
@@ -485,8 +485,8 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "Attack",
-                              "damage": 300,
-                              "attack_ratio": 260,
+                              "damage": 350,
+                              "attack_ratio": 285,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
                               "attack_effect_type": "Target"

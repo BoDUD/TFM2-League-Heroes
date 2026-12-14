@@ -138,7 +138,7 @@ pub struct Params {
 
 impl Default for Params {
     fn default() -> Self {
-        Self { p_r: 50000, p_per: 6, p_max: 5 }
+        Self { p_r: 50000, p_per: 10, p_max: 5 }
     }
 }
 
@@ -354,10 +354,10 @@ mod tests {
     #[test]
     fn the_more_who_watch_the_brighter_he_burns() {
         let p = Params::default();
-        assert_eq!(parse_params(r#"{"p_max": 5, "p_per": 6, "p_r": 50000}"#), p);
+        assert_eq!(parse_params(r#"{"p_max": 5, "p_per": 10, "p_r": 50000}"#), p);
         assert_eq!(embraced(1000, 0, &p), 1000);
-        assert_eq!(embraced(1000, 2, &p), 1120);
+        assert_eq!(embraced(1000, 2, &p), 1200);
         // 最多数 5 个
-        assert_eq!(embraced(1000, 9, &p), 1300);
+        assert_eq!(embraced(1000, 9, &p), 1500);
     }
 }

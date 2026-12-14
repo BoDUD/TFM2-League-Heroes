@@ -152,7 +152,7 @@ pub struct Params {
 
 impl Default for Params {
     fn default() -> Self {
-        Self { r_hit: 35, r_store: 100, r_cap: 25 }
+        Self { r_hit: 35, r_store: 125, r_cap: 35 }
     }
 }
 
@@ -378,11 +378,11 @@ mod tests {
     #[test]
     fn the_force_comes_back_in_the_cut() {
         let p = Params::default();
-        assert_eq!(parse_params(r#"{"r_cap": 25, "r_hit": 35, "r_store": 100}"#), p);
-        // 挨了 300，最大生命 2000：上限 500，全还
-        assert_eq!(returned(300, 2000, &p), 300);
-        // 挨了 900：只还到上限 500
-        assert_eq!(returned(900, 2000, &p), 500);
+        assert_eq!(parse_params(r#"{"r_cap": 35, "r_hit": 35, "r_store": 125}"#), p);
+        // 挨了 300，最大生命 2000：上限 700，还 300 * 125% = 375
+        assert_eq!(returned(300, 2000, &p), 375);
+        // 挨了 900：按上限 700 算，还 700 * 125% = 875
+        assert_eq!(returned(900, 2000, &p), 875);
         // 放出在 1000 拍：1032..1038 拍里还
         assert!(!in_cut(1000, 1031, &p));
         assert!(in_cut(1000, 1032, &p));

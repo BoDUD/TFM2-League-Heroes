@@ -108,9 +108,9 @@ pub struct Params {
 impl Default for Params {
     fn default() -> Self {
         Self {
-            p_pen: 15,
+            p_pen: 20,
             p_shield: 100,
-            p_break: 30,
+            p_break: 45,
         }
     }
 }
@@ -235,6 +235,8 @@ impl Voice {
 }
 
 // ===================== 游戏里 =====================
+
+const ODIN_WARD: &str = "ragnarok_odin_e_ward";
 
 fn has_buff(e: &StableEntity<'_, '_>, name: &str) -> bool {
     e.any_buff(|b| b.name() == name)
@@ -362,7 +364,8 @@ impl StablePassive for Breaker {
         }
         self.me = me;
         let Some(my_team) = sim.get_entity(me).map(|e| e.team()) else { return };
-        let Some((team, champion, shield)) = sim.get_entity(target).map(|t| (t.team(), t.is_champion(), t.shield()))
+        let Some((team, champion, shield, r_marked)) =
+            sim.get_entity(target).map(|t| (t.team(), t.is_champion(), t.shield(), has_buff(&t, &vo("r_shatter"))))
         else {
             return;
         };
@@ -371,6 +374,24 @@ impl StablePassive for Breaker {
         }
         if champion {
             self.say(sim, Cue::Start);
+        }
+        // 天喰（破盾者兰蒂格瑞丝全力一击）：直接击碎目标所有护盾及奥丁神环封壁，并立即触发碎盾爆伤
+        if r_marked {
+            sim.entity_remove_buff(target, &vo("r_shatter"));
+            let layers = sim.entity_clear_shield(target);
+            let ward = sim.entity_remove_buff(target, ODIN_WARD);
+            if shield > 0 || layers > 0 || ward > 0 {
+                let on = InputTargetV1::target(target);
+                sim.play_view_effect(&vo("p_break"), me, &on, 0, 0, 0);
+                sim.play_sfx(&vo("p_break"), me, &on);
+                let attack = sim.get_entity(me).map_or(0, |e| e.stat().attack);
+                let extra = attack * self.p.p_break / 100;
+                *damage = damage.saturating_add(extra);
+                if let Some(k) = counted("break") {
+                    wlog(format!("{} SKY-EATER SHATTER #{k}: #{target} shield {shield} ({layers} layers, ward {ward}) -> 0, +{extra}", head(sim, me)));
+                }
+                return;
+            }
         }
         if shield == 0 {
             return;
@@ -424,7 +445,7 @@ mod tests {
 
     #[test]
     fn params_from_the_kit() {
-        let json = r#"{"p_break":30,"p_pen":15,"p_shield":100}"#;
+        let json = r#"{"p_break":45,"p_pen":20,"p_shield":100}"#;
         assert_eq!(parse_params(json), Params::default());
         assert_eq!(parse_params("{}"), Params::default());
         assert_eq!(parse_params(r#"{"p_pen":250}"#).p_pen, 100);
@@ -461,7 +482,7 @@ mod tests {
     fn the_armour_buff() {
         let b = pen_buff(&Params::default());
         assert_eq!(b.name(), "ragnarok_lubu_p_pen");
-        assert_eq!(b.defence_penetration, 15);
+        assert_eq!(b.defence_penetration, 20);
         assert_eq!(b.duration_kind, BuffDurationV1::Permanent.code());
     }
 

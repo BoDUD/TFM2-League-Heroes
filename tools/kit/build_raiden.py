@@ -47,22 +47,22 @@ FX = f"asset/{MOD_ID}/effects/{ID}_fx"
 # +0.48，改之前 +0.42。
 P = {
     # 属性（辅助坦克）：力士，最耐打
-    "hp": 1300, "hp_g": 120, "atk": 72, "atk_g": 11, "apw": 0, "apw_g": 0, "def": 50, "def_g": 9, "mr": 40,
+    "hp": 1400, "hp_g": 120, "atk": 82, "atk_g": 13, "apw": 0, "apw_g": 0, "def": 50, "def_g": 9, "mr": 40,
     "mr_g": 5, "ms": 1000, "ms_g": 10,
     "atk_range": 26000, "atk_dur": 40, "atk_cd": 70, "atk_st": 19,
     # 被动：肌肉解放（数据）
-    "rel_dur": 55, "rel_go": 23, "rel_dr": 50, "p_atk": 20, "p_res": 20, "p_as": 20,
+    "rel_dur": 55, "rel_go": 23, "rel_dr": 50, "p_atk": 28, "p_res": 28, "p_as": 28,
     # 连掌
     "q_cd": 480, "q_range": 28000, "q_dur": 38, "q_hit1": 16, "q_hit2": 22,
-    "q1_dmg": 55, "q1_ad": 80, "q2_dmg": 80, "q2_ad": 105, "q_stun": 40, "q_slow": 30, "q_slow_t": 60,
+    "q1_dmg": 70, "q1_ad": 80, "q2_dmg": 100, "q2_ad": 105, "q_stun": 40, "q_slow": 30, "q_slow_t": 60,
     # 四股
     "e_cd": 780, "e_range": 24000, "e_dur": 45, "e_plant": 7, "e_flip": 22, "e_step": 4000, "e_step_t": 4, "e_land": 26,
-    "e_pulse": 30, "e_off": 6000, "e_r": 34000, "e_r2": 44000, "e_dmg": 55, "e_ad": 55, "e_stun": 40, "e_slow": 30,
+    "e_pulse": 30, "e_off": 6000, "e_r": 34000, "e_r2": 44000, "e_dmg": 75, "e_ad": 55, "e_stun": 40, "e_slow": 30,
     "e_slow_t": 90,
     # 八咫乌
     "r_cd": 3000, "r_range": 45000, "r_dur": 51, "r_go": 17, "r_hit": 28, "r_dr": 40, "r_r": 48000, "r_cone": 700,
     "r_speed": 8000, "r_t": 4,
-    "r_dmg": 200, "r_ad": 160, "r_up": 45,
+    "r_dmg": 260, "r_ad": 185, "r_up": 54,
 }
 
 

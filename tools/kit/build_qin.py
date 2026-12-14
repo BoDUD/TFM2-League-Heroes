@@ -47,21 +47,21 @@ PROJ = f"asset/{MOD_ID}/effects/{ID}_proj"
 # y_offset = 5000 - (32.4 - 11.5) x 1000 = -15900
 P = {
     # 属性（辅助坦克）
-    "hp": 1200, "hp_g": 115, "atk": 74, "atk_g": 11, "apw": 0, "apw_g": 0, "def": 46, "def_g": 8, "mr": 36,
+    "hp": 1280, "hp_g": 115, "atk": 80, "atk_g": 11, "apw": 0, "apw_g": 0, "def": 46, "def_g": 8, "mr": 36,
     "mr_g": 5, "ms": 1000, "ms_g": 10,
     "atk_range": 25000, "atk_dur": 36, "atk_cd": 66, "atk_st": 17,
     # 被动：星
-    "p_amp": 10, "p_t": 180,
+    "p_amp": 14, "p_t": 180,
     # 波流龟气弹
     "q_cd": 540, "q_range": 50000, "q_dur": 35, "q_load": 11, "q_go": 14, "q_speed": 3800, "q_y": -15900,
-    "q_dmg": 60, "q_ad": 60, "q_stun": 24, "q_weak": 25, "q_weak_t": 180,
+    "q_dmg": 78, "q_ad": 60, "q_stun": 24, "q_weak": 30, "q_weak_t": 180,
     # 神罗铠袖·承力天凤
     "e_cd": 720, "e_range": 30000, "e_dur": 43, "e_go": 13, "e_block": 18, "e_hit": 21, "e_t": 60, "e_dr": 40,
-    "e_ar": 40000, "e_sh": 80, "e_sh_ad": 50, "e_sh_t": 150, "e_r": 40000, "e_cone": 600, "e_dmg": 60, "e_ad": 60,
+    "e_ar": 40000, "e_sh": 120, "e_sh_ad": 65, "e_sh_t": 150, "e_r": 40000, "e_cone": 600, "e_dmg": 78, "e_ad": 60,
     "e_stun": 40,
     # 始皇勾践剑
     "r_cd": 3000, "r_range": 36000, "r_dur": 56, "r_go": 18, "r_cut": 31, "r_hit": 35, "r_dr": 40, "r_r": 56000,
-    "r_cone": 500, "r_dmg": 180, "r_ad": 120, "r_up": 50, "r_store": 100, "r_cap": 25,
+    "r_cone": 500, "r_dmg": 230, "r_ad": 140, "r_up": 50, "r_store": 125, "r_cap": 35,
 }
 
 
@@ -192,7 +192,7 @@ def build(p, is_native=False):
     E = lambda name, tag, z=2: {"type": "Animation", "name": n(name), "anim": FX, "tag": tag, "z": z, "is_follow": True}
     Pj = lambda name, tag: {"type": "Animated", "name": n(name), "anim": PROJ, "tag": tag, "repeat": True, "z": 1}
     views_e = [E("a_hit", "claw_impact"), E("q_hit", "star_pop", 3), E("e_hit", "claw_impact"),
-               E("r_hit", "claw_impact", 3)]
+               E("r_hit", "sword_impact", 3)]
     kit = {
         # Tank 是游戏 0.7.3 才有的定位，经典 SDK 的模拟不认：--plain 写成 Melee（雷电、赫拉克勒斯一样）
         "id": ID, "category": "Tank" if is_native else "Melee", "tags": ["AD", "Melee", "Tank", "Shield", "CC"],

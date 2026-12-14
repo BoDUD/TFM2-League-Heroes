@@ -61,24 +61,24 @@ PROJ = f"asset/{MOD_ID}/effects/{ID}_proj"
 # 波旬的 R 190 + 145%（这份 P）+1.42，改之前 +1.49。
 P = {
     # 属性（上路战士）：零福瘦，斧子长
-    "hp": 1100, "hp_g": 108, "atk": 93, "atk_g": 17, "apw": 0, "apw_g": 0, "def": 34, "def_g": 7, "mr": 27,
+    "hp": 1180, "hp_g": 108, "atk": 98, "atk_g": 17, "apw": 0, "apw_g": 0, "def": 34, "def_g": 7, "mr": 27,
     "mr_g": 4, "ms": 1030, "ms_g": 11,
     "atk_range": 28000, "atk_dur": 36, "atk_cd": 66, "atk_st": 17,
     # 被动：不幸
-    "p_t": 240, "p_amp": 8,
+    "p_t": 240, "p_amp": 12,
     # 不幸斧爻 / 魔钻
     "q_cd": 480, "q_range": 40000, "q_dur": 35, "q_load": 11, "q_hit": 17, "q_r": 42000, "q_cone": 600,
-    "q_dmg": 62, "q_ad": 110, "q_slow": 30, "q_slow_t": 90,
-    "hq_hit": 19, "q2_speed": 6000, "q2_len": 60000, "q2_r": 10000, "q2_y": -8500, "q2_dmg": 55, "q2_ad": 100,
+    "q_dmg": 80, "q_ad": 110, "q_slow": 30, "q_slow_t": 90,
+    "hq_hit": 19, "q2_speed": 6000, "q2_len": 60000, "q2_r": 10000, "q2_y": -8500, "q2_dmg": 75, "q2_ad": 115,
     "q2_air": 30,
     # 斧爻岚阵 / 魔刃碎击
     "e_cd": 600, "e_range": 45000, "e_dur": 43, "e_burst": 19, "e_go": 23, "e_n": 3, "e_r": 50000, "e_speed": 6000,
-    "e_y": -8500, "e_dmg": 45, "e_ad": 60, "e_hit": 21,
-    "e2_r": 38000, "e2_cone": 500, "e2_dmg": 75, "e2_ad": 105, "e2_stun": 45,
+    "e_y": -8500, "e_dmg": 60, "e_ad": 60, "e_hit": 21,
+    "e2_r": 38000, "e2_cone": 500, "e2_dmg": 95, "e2_ad": 105, "e2_stun": 45,
     # 破茧 / 魔臂横断
     "r_cd": 2400, "r_range": 40000, "r_dur": 56, "r_shell": 18, "r_open": 35, "r_dr": 40,
-    "r_heal": 100, "r_heal_ad": 50, "h_atk": 15, "h_as": 15, "h_ms": 5, "h_res": 10, "h_vamp": 8,
-    "r2_hit": 26, "r2_len": 56000, "r2_w": 11000, "r2_dmg": 190, "r2_ad": 145, "r2_thp": 6, "r2_air": 40,
+    "r_heal": 150, "r_heal_ad": 50, "h_atk": 22, "h_as": 22, "h_ms": 5, "h_res": 10, "h_vamp": 14,
+    "r2_hit": 26, "r2_len": 56000, "r2_w": 11000, "r2_dmg": 245, "r2_ad": 170, "r2_thp": 9, "r2_air": 40,
 }
 
 

@@ -53,7 +53,7 @@ pub struct Params {
 impl Default for Params {
     fn default() -> Self {
         Self {
-            p_per: 3,
+            p_per: 4,
             p_max: 8,
         }
     }
@@ -428,7 +428,7 @@ mod tests {
 
     #[test]
     fn params_from_the_kit() {
-        let p = parse_params(r#"{"p_per": 3, "p_max": 8}"#);
+        let p = parse_params(r#"{"p_per": 4, "p_max": 8}"#);
         assert_eq!(p, Params::default());
         assert_eq!(parse_params(r#"{"p_per": 999}"#).p_per, 50);
     }
@@ -439,14 +439,14 @@ mod tests {
         let mut b = Book::default();
         // 第一下还没记下什么，原样；记下一招
         assert_eq!(b.hit("1:league_garen", 100, &p), (100, 1));
-        assert_eq!(b.hit("1:league_garen", 100, &p), (103, 2));
+        assert_eq!(b.hit("1:league_garen", 100, &p), (104, 2));
         // 另一个人从头记
         assert_eq!(b.hit("1:league_darius", 100, &p), (100, 1));
         for _ in 0..20 {
             b.hit("1:league_garen", 100, &p);
         }
         assert_eq!(b.of("1:league_garen"), 8);
-        assert_eq!(b.hit("1:league_garen", 100, &p), (124, 8));
+        assert_eq!(b.hit("1:league_garen", 100, &p), (132, 8));
         b.forget();
         assert_eq!(b.of("1:league_garen"), 0);
     }

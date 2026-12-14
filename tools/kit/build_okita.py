@@ -43,20 +43,20 @@ FX = f"asset/{MOD_ID}/effects/{ID}_fx"
 # 真实伤害 8%（这份 P）+1.25，打野中位数约 +1.2。
 P = {
     # 属性（打野刺客）：脚快
-    "hp": 1050, "hp_g": 95, "atk": 100, "atk_g": 17, "apw": 0, "apw_g": 0, "def": 34, "def_g": 5, "mr": 30,
+    "hp": 1120, "hp_g": 95, "atk": 106, "atk_g": 17, "apw": 0, "apw_g": 0, "def": 34, "def_g": 5, "mr": 30,
     "mr_g": 4, "ms": 1090, "ms_g": 11,
     "atk_range": 26000, "atk_dur": 36, "atk_cd": 58, "atk_st": 16,
     # 被动：剑之刻
-    "p_t": 180, "p_as": 30,
+    "p_t": 180, "p_as": 38,
     # 三段突
     "q_cd": 360, "q_range": 34000, "q_dur": 42, "q1": 7, "q2": 15, "q3": 24, "q_r": 40000, "q_cone": 940,
-    "q_dmg": 40, "q_ad": 60, "q3_dmg": 40, "q3_ad": 40,
+    "q_dmg": 50, "q_ad": 60, "q3_dmg": 55, "q3_ad": 40,
     # 鬼子
-    "e_cd": 900, "e_range": 50000, "e_dur": 49, "e_charge": 7, "e_go": 24, "e_t": 300, "e_atk": 25, "e_as": 40,
+    "e_cd": 900, "e_range": 50000, "e_dur": 49, "e_charge": 7, "e_go": 24, "e_t": 300, "e_atk": 32, "e_as": 50,
     "e_ms": 20,
     # 天翔散段突
     "r_cd": 2700, "r_range": 45000, "r_dur": 40, "r_charge": 8, "r_go": 13, "r_speed": 4200, "r_t": 13, "r_s1": 17,
-    "r_s2": 21, "r_s3": 23, "r_len": 70000, "r_w": 9000, "r_dmg": 45, "r_ad": 50, "r_thp": 8,
+    "r_s2": 21, "r_s3": 23, "r_len": 70000, "r_w": 9000, "r_dmg": 60, "r_ad": 62, "r_thp": 10,
 }
 
 

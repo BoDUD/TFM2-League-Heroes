@@ -43,17 +43,17 @@ FX = f"asset/{MOD_ID}/effects/{ID}_fx"
 # 被动 50 + 50%，身板和攻击各加一档（这份 P）+2.66，中路中位数约 +2.5。
 P = {
     # 属性（远程法师）
-    "hp": 960, "hp_g": 88, "atk": 75, "atk_g": 9, "apw": 70, "apw_g": 25, "def": 26, "def_g": 5, "mr": 28,
+    "hp": 1020, "hp_g": 88, "atk": 75, "atk_g": 9, "apw": 70, "apw_g": 25, "def": 26, "def_g": 5, "mr": 28,
     "mr_g": 4, "ms": 1050, "ms_g": 10,
     "atk_range": 50000, "atk_dur": 36, "atk_cd": 66, "atk_st": 15, "a_speed": 9000, "a_y": -6000,
     # 被动：虚伪之神影
-    "p_delay": 18, "p_dmg": 50, "p_ap": 50,
+    "p_delay": 18, "p_dmg": 60, "p_ap": 50,
     # 锁链钩
     "q_cd": 300, "q_range": 50000, "q_dur": 45, "q_wind": 7, "q_go": 18, "q_dmg": 170, "q_ap": 140, "q_slow": 30,
     "q_slow_t": 60, "q_champ": 1, "q_line": 0, "q_len": 55000, "q_w": 9000,
     # 欺瞒之种·回生之门
     "e_cd": 780, "e_range": 50000, "e_dur": 48, "e_mist": 13, "e_decoy": 18, "e_back": 4000, "e_back_t": 10,
-    "e_inv": 90, "e_ms": 25, "e_ms_t": 120, "e_sh": 0, "e_sh_ap": 0, "e_sh_t": 150,
+    "e_inv": 90, "e_ms": 32, "e_ms_t": 120, "e_sh": 0, "e_sh_ap": 0, "e_sh_t": 150,
     # 道化师之环
     "r_cd": 3000, "r_range": 52000, "r_dur": 54, "r_load": 8, "r_go": 28, "r_r": 30000, "r_n": 4, "r_gap": 24,
     "r_dmg": 280, "r_ap": 130, "r_slow": 30, "r_stun": 30,

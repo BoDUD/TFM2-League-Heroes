@@ -57,10 +57,10 @@ pub struct Params {
 impl Default for Params {
     fn default() -> Self {
         Self {
-            p_atk: 4,
-            p_as: 6,
+            p_atk: 5,
+            p_as: 8,
             p_max: 4,
-            p_t: 240,
+            p_t: 300,
         }
     }
 }
@@ -450,7 +450,7 @@ mod tests {
 
     #[test]
     fn params_from_the_kit() {
-        let p = parse_params(r#"{"p_atk": 4, "p_as": 6, "p_max": 4, "p_t": 240}"#);
+        let p = parse_params(r#"{"p_atk": 5, "p_as": 8, "p_max": 4, "p_t": 300}"#);
         assert_eq!(p, Params::default());
         assert_eq!(parse_params(r#"{"p_max": 0}"#).p_max, 1);
         assert_eq!(parse_params(r#"{"p_t": 5}"#).p_t, 30);
@@ -473,7 +473,7 @@ mod tests {
         assert!(!b.fade(10_000, &p));
         let buff = rhythm_buff(3, &p);
         assert_eq!(buff.name(), RHYTHM);
-        assert_eq!((buff.attack_mult, buff.attack_speed_mult), (12, 18));
+        assert_eq!((buff.attack_mult, buff.attack_speed_mult), (15, 24));
     }
 
     #[test]

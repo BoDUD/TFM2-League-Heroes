@@ -45,19 +45,19 @@ FX = f"asset/{MOD_ID}/effects/{ID}_fx"
 # 一档；再加血量、攻击 +2.14 太强。
 P = {
     # 属性（上路战士）
-    "hp": 1150, "hp_g": 105, "atk": 92, "atk_g": 16, "apw": 0, "apw_g": 0, "def": 38, "def_g": 6, "mr": 32,
+    "hp": 1240, "hp_g": 105, "atk": 98, "atk_g": 16, "apw": 0, "apw_g": 0, "def": 38, "def_g": 6, "mr": 32,
     "mr_g": 4, "ms": 1060, "ms_g": 10,
     "atk_range": 28000, "atk_dur": 36, "atk_cd": 60, "atk_st": 14,
     # 被动：天魔反·无间
-    "p_len": 45000, "p_w": 6000, "p_dmg": 40, "p_ad": 50,
+    "p_len": 45000, "p_w": 6000, "p_dmg": 55, "p_ad": 62,
     # 奥义·天魔反
-    "q_cd": 480, "q_range": 48000, "q_dur": 42, "q_go": 18, "q_len": 70000, "q_w": 9000, "q_dmg": 80, "q_ad": 90,
-    "q_near": 32000, "q_cone": 820, "q2_dmg": 50, "q2_ad": 60,
+    "q_cd": 480, "q_range": 48000, "q_dur": 42, "q_go": 18, "q_len": 70000, "q_w": 9000, "q_dmg": 100, "q_ad": 105,
+    "q_near": 32000, "q_cone": 820, "q2_dmg": 65, "q2_ad": 60,
     # 神罗八百万
-    "e_cd": 720, "e_range": 30000, "e_dur": 49, "e_set": 7, "e_go": 24, "e_sdr": 40, "e_r": 36000, "e_cone": 600,
-    "e_dmg": 70, "e_ad": 80, "e_stun": 45,
+    "e_cd": 720, "e_range": 30000, "e_dur": 49, "e_set": 7, "e_go": 24, "e_sdr": 48, "e_r": 36000, "e_cone": 600,
+    "e_dmg": 90, "e_ad": 80, "e_stun": 45,
     # 无装剑
-    "r_cd": 3000, "r_range": 45000, "r_dur": 47, "r_go": 18, "r_dmg": 150, "r_ad": 110, "r_thp": 8, "r_t": 180,
+    "r_cd": 3000, "r_range": 45000, "r_dur": 47, "r_go": 18, "r_dmg": 210, "r_ad": 135, "r_thp": 11, "r_t": 180,
     "r_slow": 30, "r_atk": 20, "r_cost": 5,
 }
 # ragnarok.dll 读的那几个（addons/ragnarok/src/susanoo.rs 的 Params::default() 要和这里一样）
@@ -185,7 +185,7 @@ def build(p, is_native=False):
     # 刀光、天魔反的蓄势和剑压、架势的剑气和释放、无装剑的蓄势和裂光画在他自己的帧里（tools/art/import_susanoo.py）；
     # 命中的火花在目标身上
     E = lambda name, tag, z=2: {"type": "Animation", "name": n(name), "anim": FX, "tag": tag, "z": z, "is_follow": True}
-    views_e = [E("a_hit", "hit_spark"), E("r_hit", "hit_spark", 3)]
+    views_e = [E("a_hit", "hit_spark"), E("r_hit", "musoken_hit", 3)]
     kit = {
         "id": ID, "category": "Melee", "tags": ["AD", "Melee", "CC"],
         "sprite": f"asset/{MOD_ID}/champions/{ID}", "anim_prefix": "",

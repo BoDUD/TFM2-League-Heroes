@@ -53,19 +53,19 @@ ODIN_FX = f"asset/{MOD_ID}/effects/ragnarok_odin_fx"
 # 2026-11-27 初版（Q 90 + 100%、E 70 + 90%、R 200 + 150%）-0.48；三个技能各加一档 +1.21；再加生命 1200、攻击 97（这份 P）+1.46。
 P = {
     # 属性（上路战士）
-    "hp": 1200, "hp_g": 105, "atk": 97, "atk_g": 16, "apw": 0, "apw_g": 0, "def": 36, "def_g": 6, "mr": 32,
+    "hp": 1280, "hp_g": 105, "atk": 103, "atk_g": 16, "apw": 0, "apw_g": 0, "def": 36, "def_g": 6, "mr": 32,
     "mr_g": 4, "ms": 1070, "ms_g": 10,
     "atk_range": 30000, "atk_dur": 36, "atk_cd": 60, "atk_st": 14,
     # 被动：鬼之血（ragnarok.dll；p_plain 只给 --plain 的平衡模拟用）
-    "p_per": 4, "p_max": 30, "p_plain": 10,
+    "p_per": 5, "p_max": 36, "p_plain": 10,
     # 金光雷斧・烈煌閃
     "q_cd": 420, "q_range": 50000, "q_dur": 56, "q_go": 31, "q_land": 35, "q_speed": 3000, "q_len": 70000,
-    "q_r": 9000, "q_y": -3500, "q_dmg": 120, "q_ad": 120, "q2_r": 28000, "q2_off": 14000, "q2_dmg": 60, "q2_ad": 60,
+    "q_r": 9000, "q_y": -3500, "q_dmg": 140, "q_ad": 120, "q2_r": 28000, "q2_off": 14000, "q2_dmg": 78, "q2_ad": 60,
     # 鬼剛閃・供犠
-    "e_cd": 600, "e_range": 45000, "e_dur": 44, "e_go": 11, "e_speed": 3500, "e_dmg": 100, "e_ad": 110, "e_slow": 30,
+    "e_cd": 600, "e_range": 45000, "e_dur": 44, "e_go": 11, "e_speed": 3500, "e_dmg": 120, "e_ad": 110, "e_slow": 30,
     "e_slow_t": 60,
     # 絶技・金光轟雷斧
-    "r_cd": 3000, "r_range": 40000, "r_dur": 64, "r_go": 40, "r_r": 34000, "r_off": 14000, "r_dmg": 250, "r_ad": 170,
+    "r_cd": 3000, "r_range": 40000, "r_dur": 64, "r_go": 40, "r_r": 34000, "r_off": 14000, "r_dmg": 300, "r_ad": 190,
     "r_up": 45,
     # 宿敌：徒手接住冈格尼尔（ragnarok.dll）
     "k_catch": 50, "k_back": 100,

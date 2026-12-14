@@ -34,8 +34,8 @@ TEXT = {
         "name": "亚当",
         "attack": "快拳，造成" + AD + O + "物理伤害" + E + "。" + O + "神虚视" + E + "读过一招就记下来（" + A + "{q_rec}秒" + E +
                   "），有记录时" + O + "模仿反击" + E + "会复刻那一招。",
-        "skill": "睁开神虚视读出对手的动作，闪身躲开：" + A + "{q_t}秒" + E + "内普攻全部落空，受到的技能伤害降低" + A + "{q_sdr}%" +
-                 E + "，并记下一招。",
+        "skill": "睁开神虚视闪身躲开：" + A + "{q_t}秒" + E + "内普攻全部落空，技能减伤" + A + "{q_sdr}%" +
+                 E + "，受击自动反击" + O + "{p_cnt}%" + E + "攻击力物理伤害并刷新记录。",
         "skill2": "照着宙斯的黄昏流星群反击，造成" + phys("e_dmg", "e_ad") + O + "物理伤害" + E + "。有记录时复刻那一招：再加" + O + "{e_cdmg}" + E +
                   "和目标" + A + "{e_hp}%" + E + "最大生命值的物理伤害，并" + R + "眩晕{e_stun}秒" + E + "，用掉记录。",
         "ult": "从宙斯那里学来的拳：蓄势" + A + "{r_go}秒" + E + "（不受控制，受到的伤害降低" + A + "{r_dr}%" + E +
@@ -47,8 +47,8 @@ TEXT = {
         "name": "亞當",
         "attack": "快拳，造成" + AD + O + "物理傷害" + E + "。" + O + "神虛視" + E + "讀過一招就記下來（" + A + "{q_rec}秒" + E +
                   "），有記錄時" + O + "模仿反擊" + E + "會複刻那一招。",
-        "skill": "睜開神虛視讀出對手的動作，閃身躲開：" + A + "{q_t}秒" + E + "內普攻全部落空，受到的技能傷害降低" + A + "{q_sdr}%" +
-                 E + "，並記下一招。",
+        "skill": "睜開神虛視閃身躲開：" + A + "{q_t}秒" + E + "內普攻全部落空，技能減傷" + A + "{q_sdr}%" +
+                 E + "，受擊自動反擊" + O + "{p_cnt}%" + E + "攻擊力物理傷害並刷新記錄。",
         "skill2": "照著宙斯的黃昏流星群反擊，造成" + phys("e_dmg", "e_ad") + O + "物理傷害" + E + "。有記錄時複刻那一招：再加" + O + "{e_cdmg}" + E +
                   "和目標" + A + "{e_hp}%" + E + "最大生命值的物理傷害，並" + R + "暈眩{e_stun}秒" + E + "，用掉記錄。",
         "ult": "從宙斯那裡學來的拳：蓄勢" + A + "{r_go}秒" + E + "（不受控制，受到的傷害降低" + A + "{r_dr}%" + E +
@@ -61,8 +61,8 @@ TEXT = {
         "attack": "A quick jab for " + AD + " " + O + "physical damage" + E + ". " + O + "God Reader" + E +
                   " remembers a move it has read (" + A + "{q_rec}s" + E + "); with one remembered, " + O + "Mimic Counter" +
                   E + " copies it.",
-        "skill": "Opens his God Reader eyes and slips aside: for " + A + "{q_t}s" + E + " basic attacks miss him and skills "
-                 "deal " + A + "{q_sdr}%" + E + " less damage; he remembers a move.",
+        "skill": "Opens Eyes of the Lord: for " + A + "{q_t}s" + E + " basic attacks miss, skills deal " + A + "{q_sdr}%" + E +
+                 " less damage, and enemy strikes trigger a " + O + "{p_cnt}%" + E + " AD counter that refreshes his record.",
         "skill2": "A counter with Zeus's own Meteor Jab for " + phys("e_dmg", "e_ad") + " " + O + "physical damage" + E + ". With a remembered move "
                   "he copies it: " + O + "{e_cdmg}" + E + " more plus " + A + "{e_hp}%" + E + " of the target's max health and a " +
                   R + "{e_stun}s stun" + E + ", using the move up.",
@@ -75,8 +75,8 @@ TEXT = {
         "name": "아담",
         "attack": "빠른 잽으로 " + AD + " " + O + "물리 피해" + E + ". " + O + "신허시" + E + "로 읽은 기술은 " + A + "{q_rec}초" + E +
                   " 동안 기억하며, 기억이 있으면 " + O + "모방 반격" + E + "이 그 기술을 따라 한다.",
-        "skill": "신허시로 상대의 움직임을 읽고 피한다: " + A + "{q_t}초" + E + " 동안 기본 공격이 모두 빗나가고 받는 스킬 피해 " + A +
-                 "{q_sdr}%" + E + " 감소, 기술 하나를 기억한다.",
+        "skill": "신허시로 피한다: " + A + "{q_t}초" + E + " 동안 기본 공격 회피, 스킬 피해 " + A + "{q_sdr}%" + E +
+                 " 감소, 피격 시 " + O + "{p_cnt}%" + E + " 물리 반격 및 기억 갱신.",
         "skill2": "제우스의 황혼유성군을 따라 반격해 " + phys("e_dmg", "e_ad") + " " + O + "물리 피해" + E + ". 기억한 기술이 있으면 따라 해서 " + O +
                   "{e_cdmg}" + E + "와 대상 최대 체력의 " + A + "{e_hp}%" + E + " 피해를 더하고 " + R + "{e_stun}초 기절" + E +
                   "시키며 기억을 쓴다.",
@@ -89,8 +89,8 @@ TEXT = {
         "name": "アダム",
         "attack": "素早いジャブで" + AD + "の" + O + "物理ダメージ" + E + "。" + O + "神虚視" + E + "で読んだ技を" + A + "{q_rec}秒" +
                   E + "覚え、覚えていれば" + O + "模倣カウンター" + E + "がその技を写す。",
-        "skill": "神虚視で相手の動きを読みかわす：" + A + "{q_t}秒" + E + "間通常攻撃はすべて外れ、受けるスキルダメージ" + A +
-                 "{q_sdr}%" + E + "軽減、技をひとつ覚える。",
+        "skill": "神虚視でかわす：" + A + "{q_t}秒" + E + "間通常攻撃を回避、スキル被ダメージ" + A + "{q_sdr}%" + E +
+                 "軽減、被弾時に攻撃力" + O + "{p_cnt}%" + E + "で自動反撃し記憶を更新。",
         "skill2": "ゼウスの黄昏流星群を写したカウンターで" + phys("e_dmg", "e_ad") + "の" + O + "物理ダメージ" + E + "。覚えた技があれば写して" + O +
                   "{e_cdmg}" + E + "と対象の最大体力" + A + "{e_hp}%" + E + "を上乗せし" + R + "{e_stun}秒スタン" + E + "、記憶を使う。",
         "ult": "ゼウスから写した拳：" + A + "{r_go}秒" + E + "溜め（行動妨害無効、被ダメージ" + A + "{r_dr}%" + E +
@@ -121,7 +121,7 @@ SOUNDS = {
 
 
 def values(p):
-    v = {k: p[k] for k in ("q_sdr", "e_dmg", "e_ad", "e_cdmg", "e_hp", "r_dr", "r_dmg", "r_ad")}
+    v = {k: p[k] for k in ("p_cnt", "q_sdr", "e_dmg", "e_ad", "e_cdmg", "e_hp", "r_dr", "r_dmg", "r_ad")}
     for k in ("q_rec", "q_t", "e_stun", "r_go", "r_up"):
         v[k] = secs(p[k])
     return v

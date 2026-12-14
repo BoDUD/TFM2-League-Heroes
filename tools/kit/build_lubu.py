@@ -60,21 +60,21 @@ FX = f"asset/{MOD_ID}/effects/{ID}_fx"
 # +1.71，改之前 +1.43。
 P = {
     # stats (Melee, top): the base fighters' middle (atk 95 +19, hp 1000 +100, def 30, mr 25, move 1000)
-    "hp": 1060, "hp_g": 105, "atk": 100, "atk_g": 19, "apw": 0, "apw_g": 0, "def": 32, "def_g": 8, "mr": 25,
+    "hp": 1140, "hp_g": 105, "atk": 106, "atk_g": 19, "apw": 0, "apw_g": 0, "def": 36, "def_g": 8, "mr": 25,
     "mr_g": 4, "ms": 1020, "ms_g": 11,
     "atk_range": 28000, "atk_dur": 30, "atk_cd": 72, "atk_st": 18,
     # passive Shield Breaker
-    "p_pen": 15, "p_shield": 100, "p_break": 30,
+    "p_pen": 20, "p_shield": 100, "p_break": 45,
     # Sweep
-    "q_cd": 360, "q_range": 32000, "q_dur": 46, "q_hit": 26, "q_r": 38000, "q_cone": 400, "q_dmg": 50, "q_ad": 130,
+    "q_cd": 360, "q_range": 32000, "q_dur": 46, "q_hit": 26, "q_r": 38000, "q_cone": 400, "q_dmg": 65, "q_ad": 140,
     "q_slow": 40, "q_slow_t": 90,
     # Formation Breaker
-    "e_cd": 420, "e_range": 45000, "e_dur": 40, "e_go": 21, "e_speed": 3200, "e_t": 11, "e_r": 15000, "e_dmg": 40,
-    "e_ad": 100, "e_root": 36,
+    "e_cd": 420, "e_range": 45000, "e_dur": 40, "e_go": 21, "e_speed": 3200, "e_t": 11, "e_r": 15000, "e_dmg": 55,
+    "e_ad": 115, "e_root": 36,
     # Sky Eater
     "r_cd": 3000, "r_range": 45000, "r_dur": 47, "r_ride": 6, "r_speed": 2500, "r_t": 26, "r_go": 23, "r_len": 75000,
-    "r_w": 10000, "r_dmg": 150, "r_ad": 200,
-    "r_stun": 48, "r_dr": 30,
+    "r_w": 13000, "r_dmg": 220, "r_ad": 225,
+    "r_stun": 54, "r_dr": 40,
 }
 # what ragnarok.dll reads from passive.params (addons/ragnarok/src/lubu.rs)
 NATIVE_KEYS = ("p_pen", "p_shield", "p_break")
@@ -185,10 +185,11 @@ def build(p, is_native=False):
                     combine(first, delayed(p["e_go"] - 1, sfx("e"), rush)))
 
     # ------------------------------------------------------------------ ult: Sky Eater
+    shatter_mark = {"type": "AddBuff", "buff_state": {"name": n("r_shatter"), "duration": {"Time": {"tick": 2}}}}
     cut = {"type": "LineRangeProjectile", "name": n("r_cut"), "width": p["r_w"], "length": p["r_len"], "delay": 2,
            "apply": 1, "applied_target": "EnemyWithoutTower",
            "applied_effects": [{"casting_type": "Targeting", "effect": e} for e in
-                               (attack(p["r_dmg"], p["r_ad"]), {"type": "Stun", "duration": p["r_stun"]},
+                               (shatter_mark, attack(p["r_dmg"], p["r_ad"]), {"type": "Stun", "duration": p["r_stun"]},
                                 view("r_hit"), tsfx("r_hit"))]}
     # the cut's picture: Codex's wave along the whole line (assets/source/lubu/codex_req1), on a line of its own that
     # lives the wave's 0.4 s - the damage line lives 2 ticks, its picture would be gone at once (champion-data "Long laser

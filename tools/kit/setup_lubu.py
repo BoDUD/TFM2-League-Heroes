@@ -44,7 +44,7 @@ TEXT = {
                  "，持续" + A + "{q_slow_t}秒" + E + "。",
         "skill2": "用戟压住对手的兵器顺势突刺，穿过路上的敌人，造成" + phys("e_dmg", "e_ad") + O + "物理伤害" + E + "并" + R +
                   "定身{e_root}秒" + E + "。",
-        "ult": "骑上赤兔马冲向目标（不受控制，受到的伤害降低" + A + "{r_dr}%" + E + "），在马上握戟尾挥出天喰：直线上的敌人受到" +
+        "ult": "骑赤兔马冲锋（免控、减伤" + A + "{r_dr}%" + E + "）并挥出天喰：击碎直线上敌人所有护盾，造成" +
                phys("r_dmg", "r_ad") + O + "物理伤害" + E + "并" + R + "眩晕{r_stun}秒" + E + "。",
         "names": ("横扫", "压戟突刺", "天喰"),
     },
@@ -56,7 +56,7 @@ TEXT = {
                  "，持續" + A + "{q_slow_t}秒" + E + "。",
         "skill2": "用戟壓住對手的兵器順勢突刺，穿過路上的敵人，造成" + phys("e_dmg", "e_ad") + O + "物理傷害" + E + "並" + R +
                   "定身{e_root}秒" + E + "。",
-        "ult": "騎上赤兔馬衝向目標（不受控制，受到的傷害降低" + A + "{r_dr}%" + E + "），在馬上握戟尾揮出天喰：直線上的敵人受到" +
+        "ult": "騎赤兔馬衝鋒（免控、減傷" + A + "{r_dr}%" + E + "）並揮出天喰：擊碎直線上敵人所有護盾，造成" +
                phys("r_dmg", "r_ad") + O + "物理傷害" + E + "並" + R + "暈眩{r_stun}秒" + E + "。",
         "names": ("橫掃", "壓戟突刺", "天喰"),
     },
@@ -69,9 +69,8 @@ TEXT = {
                  "physical damage" + E + " and slowing by " + A + "{q_slow}%" + E + " for " + A + "{q_slow_t}s" + E + ".",
         "skill2": "Pins the foe's weapon with the halberd and thrusts on through: enemies in his path take " + phys("e_dmg", "e_ad") +
                   " " + O + "physical damage" + E + " and are " + R + "rooted for {e_root}s" + E + ".",
-        "ult": "Rides Red Hare at the target (unstoppable, taking " + A + "{r_dr}%" + E + " less damage) and, gripping the "
-               "halberd's end, cuts the sky from horseback: enemies on the line take " + phys("r_dmg", "r_ad") + " " + O +
-               "physical damage" + E + " and are " + R + "stunned for {r_stun}s" + E + ".",
+        "ult": "Rides Red Hare (unstoppable, " + A + "{r_dr}%" + E + " damage reduction) and unleashes Sky Eater, shattering "
+               "all shields on the line for " + phys("r_dmg", "r_ad") + " " + O + "physical damage" + E + " and a " + R + "{r_stun}s stun" + E + ".",
         "names": ("Sweep", "Pinning Thrust", "Sky Eater"),
     },
     "ko": {
@@ -83,9 +82,8 @@ TEXT = {
                  "{q_slow_t}초" + E + " 동안 " + A + "{q_slow}%" + E + " 둔화.",
         "skill2": "방천극으로 상대의 무기를 누르며 찔러 들어가: 경로의 적에게 " + phys("e_dmg", "e_ad") + " " + O + "물리 피해" + E + "와 " + R +
                   "{e_root}초 속박" + E + ".",
-        "ult": "적토마를 타고 대상에게 돌진해(군중 제어 면역, 받는 피해 " + A + "{r_dr}%" + E + " 감소) 말 위에서 하늘을 "
-               "베는 천식: 직선 위의 적에게 " + phys("r_dmg", "r_ad") + " " + O + "물리 피해" + E + "와 " + R + "{r_stun}초 기절" +
-               E + ".",
+        "ult": "적토마로 돌진해(면역, 받는 피해 " + A + "{r_dr}%" + E + " 감소) 천식을 휘둘러 직선 위 적의 모든 보호막을 파괴하고 " +
+               phys("r_dmg", "r_ad") + " " + O + "물리 피해" + E + "와 " + R + "{r_stun}초 기절" + E + ".",
         "names": ("휩쓸기", "누르기 찌르기", "천식"),
     },
     "ja": {
@@ -97,8 +95,8 @@ TEXT = {
                  "{q_slow_t}秒" + E + "間" + A + "{q_slow}%" + E + "のスロウ。",
         "skill2": "方天戟で相手の武器を押さえて突き抜ける：通り道の敵に" + phys("e_dmg", "e_ad") + "の" + O + "物理ダメージ" + E + "と" + R +
                   "{e_root}秒スネア" + E + "。",
-        "ult": "赤兎馬に乗って目標へ駆け（行動妨害無効、被ダメージ" + A + "{r_dr}%" + E + "軽減）、馬上から天喰を放つ：" +
-               "直線上の敵に" + phys("r_dmg", "r_ad") + "の" + O + "物理ダメージ" + E + "と" + R + "{r_stun}秒のスタン" + E + "。",
+        "ult": "赤兎馬で突撃し（妨害無効、被ダメージ" + A + "{r_dr}%" + E + "軽減）天喰を放つ：直線上の敵のシールドをすべて砕き" +
+               phys("r_dmg", "r_ad") + "の" + O + "物理ダメージ" + E + "と" + R + "{r_stun}秒スタン" + E + "。",
         "names": ("薙ぎ払い", "押さえ突き", "天喰"),
     },
 }

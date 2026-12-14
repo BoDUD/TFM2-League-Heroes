@@ -48,25 +48,25 @@ FX = f"asset/{MOD_ID}/effects/{ID}_fx"
 # Q 65 + 90%（这份 P）+2.13，改之前 +2.36。
 P = {
     # 属性（中路近战）：神的身子，比吕布、宙斯耐打，出手快
-    "hp": 1220, "hp_g": 104, "atk": 96, "atk_g": 18, "apw": 0, "apw_g": 0, "def": 44, "def_g": 7, "mr": 36,
+    "hp": 1260, "hp_g": 104, "atk": 102, "atk_g": 18, "apw": 0, "apw_g": 0, "def": 44, "def_g": 7, "mr": 36,
     "mr_g": 4, "ms": 1040, "ms_g": 11,
     "atk_range": 30000, "atk_dur": 35, "atk_cd": 60, "atk_st": 14,
     # 被动：神无须依赖（ragnarok.dll）
-    "p_r": 70000, "p_atk": 15, "p_dr": 10,
+    "p_r": 70000, "p_atk": 18, "p_dr": 12, "p_as": 20,
     # 怒涛连刺
     "q_cd": 480, "q_range": 45000, "q_dur": 36, "q_go": 6, "q_speed": 2400, "q_t": 7, "q_hit": 14, "q_n": 4,
-    "q_gap": 3, "q_r": 42000, "q_cone": 900, "q_dmg": 65, "q_ad": 90,
+    "q_gap": 3, "q_r": 42000, "q_cone": 900, "q_dmg": 78, "q_ad": 100,
     # 暴雨斜刺
     # 荒海に降る神雷（2026-11-26 Codex 补画：0.21 秒跳起、0.289 / 0.352 / 0.413 秒三阵下刺、0.475 秒落地，42 拍）：伤害分成三下，
     # 加起来和原来一下一样
     "e_cd": 600, "e_range": 34000, "e_dur": 42, "e_jump": 13, "e_speed": 2000, "e_t": 15, "e_s1": 17, "e_s2": 21,
-    "e_s3": 25, "e_r": 20000, "e_dmg": 60, "e_ad": 78, "e_stun": 42,
+    "e_s3": 25, "e_r": 20000, "e_dmg": 72, "e_ad": 88, "e_stun": 42,
     # 四十昼夜的大洪水
     "r_cd": 2400, "r_range": 42000, "r_dur": 47, "r_go": 23, "r_dr": 30, "r_n": 6, "r_gap": 4, "r_r": 22000,
-    "r_dmg": 85, "r_ad": 115, "r_root": 45,
+    "r_dmg": 105, "r_ad": 130, "r_root": 45,
 }
 # ragnarok.dll 读的那几个（addons/ragnarok/src/poseidon.rs 的 Params::default() 要和这里一样）
-NATIVE_KEYS = ("p_r", "p_atk", "p_dr")
+NATIVE_KEYS = ("p_r", "p_atk", "p_dr", "p_as")
 
 
 def lp(path):
@@ -146,7 +146,7 @@ def build(p, is_native=False):
     # --plain：被动从第一次放技能起一直开着（模拟跑不了 ragnarok.dll）
     alone = None if is_native else when(
         "p_on", combine(), combine(flag("p_on", None),
-                                   flag("p_alone", None, attack_mult=p["p_atk"], damaged_reduce=p["p_dr"])))
+                                   flag("p_alone", None, attack_mult=p["p_atk"], attack_speed_mult=p["p_as"], damaged_reduce=p["p_dr"])))
 
     # ------------------------------------------------------------------ 普攻：水平突刺
     thrust = combine(attack(0, 100), sfx("a"), view("a_hit"), tsfx("a_hit"))

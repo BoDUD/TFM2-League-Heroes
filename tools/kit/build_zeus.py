@@ -53,22 +53,22 @@ FX = f"asset/{MOD_ID}/effects/{ID}_fx"
 # barrages, 32 time punches, 5 Adamas a game).
 P = {
     # stats (Melee fighter, top): the old man quick, his forms make him strong
-    "hp": 1150, "hp_g": 105, "atk": 90, "atk_g": 17, "apw": 0, "apw_g": 0, "def": 38, "def_g": 8, "mr": 30,
+    "hp": 1220, "hp_g": 105, "atk": 96, "atk_g": 17, "apw": 0, "apw_g": 0, "def": 38, "def_g": 8, "mr": 30,
     "mr_g": 4, "ms": 1030, "ms_g": 11,
     "atk_range": 26000, "atk_dur": 39, "atk_cd": 62, "atk_st": 15,
     # passive Muscle Expansion: punches to warm up, the change, the burst, the muscle buff
-    "p_n": 3, "x_dur": 61, "x_dr": 50, "x_r": 24000, "x_dmg": 90, "x_ad": 60, "x_slow": 30, "x_slow_t": 90,
-    "m_atk": 25, "m_def": 35,
+    "p_n": 3, "x_dur": 61, "x_dr": 50, "x_r": 24000, "x_dmg": 115, "x_ad": 60, "x_slow": 30, "x_slow_t": 90,
+    "m_atk": 30, "m_def": 35,
     # Barrage
     # 黄昏流星群（2026-11-26 Codex 补画的老人形态：8 帧 7 拳，越打越快）：每拳 q7_dmg + q7_ad%，加起来比原来两拳多一点
-    "q7_dmg": 9, "q7_ad": 19,
-    "q_cd": 360, "q_range": 28000, "q_dur": 38, "q_hit1": 11, "q_hit2": 19, "q_dmg": 30, "q_ad": 65,
+    "q7_dmg": 12, "q7_ad": 22,
+    "q_cd": 360, "q_range": 28000, "q_dur": 38, "q_hit1": 11, "q_hit2": 19, "q_dmg": 42, "q_ad": 75,
     "q_slow": 40, "q_slow_t": 60, "q_stun": 36,
     # The Fist That Transcends Time
-    "e_cd": 540, "e_range": 40000, "e_dur": 40, "e_dmg": 70, "e_ad": 110, "e_stun": 30, "e_stun_ad": 54,
+    "e_cd": 540, "e_range": 40000, "e_dur": 40, "e_dmg": 95, "e_ad": 130, "e_stun": 30, "e_stun_ad": 54,
     # Adamas
-    "r_cd": 2700, "r_range": 30000, "r_go": 62, "r_dr": 50, "r_r": 30000, "r_dmg": 120, "r_ad": 100, "r_up": 42,
-    "r_t": 600, "r_atk": 45, "r_def": 60, "r_as": 30, "r_vamp": 25, "v_dur": 56,
+    "r_cd": 2700, "r_range": 30000, "r_go": 62, "r_dr": 50, "r_r": 30000, "r_dmg": 165, "r_ad": 125, "r_up": 42,
+    "r_t": 600, "r_atk": 52, "r_def": 60, "r_as": 38, "r_vamp": 30, "v_dur": 56,
 }
 
 
@@ -228,7 +228,7 @@ def build(p, is_native=False):
                                              "is_follow": follow}
     # the jab's wind, the barrage's streaks, the time punch's charge and release and the changes' rising light are
     # drawn into his own frames (tools/art/import_zeus.py); these play on units
-    views_e = [E("a_hit", "jab_hit"), E("q_hit", "barrage_hit"), E("e_hit", "barrage_hit", 3),
+    views_e = [E("a_hit", "jab_hit"), E("q_hit", "barrage_hit"), E("e_hit", "chronos_hit", 3),
                E("x_hit", "jab_hit"), E("x_burst", "form_burst", 1), E("r_hit", "barrage_hit", 3)]
     kit = {
         "id": ID, "category": "Melee", "tags": ["AD", "Melee", "CC"],

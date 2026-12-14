@@ -67,7 +67,7 @@ pub struct Params {
 
 impl Default for Params {
     fn default() -> Self {
-        Self { p_hp: 35, p_heal: 120, p_ap: 60, p_t: 120, p_cd: 5400, e_t: 240, e_n: 5 }
+        Self { p_hp: 40, p_heal: 150, p_ap: 70, p_t: 120, p_cd: 4500, e_t: 240, e_n: 5 }
     }
 }
 
@@ -410,7 +410,7 @@ mod tests {
 
     #[test]
     fn params_from_the_kit() {
-        let json = r#"{"e_n":5,"e_t":240,"p_ap":60,"p_cd":5400,"p_heal":120,"p_hp":35,"p_t":120}"#;
+        let json = r#"{"e_n":5,"e_t":240,"p_ap":70,"p_cd":4500,"p_heal":150,"p_hp":40,"p_t":120}"#;
         assert_eq!(parse_params(json), Params::default());
         assert_eq!(parse_params("{}"), Params::default());
         assert_eq!(parse_params(r#"{"e_n":0}"#).e_n, 1);
@@ -419,8 +419,8 @@ mod tests {
     #[test]
     fn the_heal_adds_up() {
         let p = Params::default();
-        assert_eq!(heal_total(&p, 100), 180);
-        let total = 181;
+        assert_eq!(heal_total(&p, 100), 220);
+        let total = 221;
         let sum: usize = (0..HEAL_PULSES).map(|k| heal_pulse(total, k)).sum();
         assert_eq!(sum, total);
     }

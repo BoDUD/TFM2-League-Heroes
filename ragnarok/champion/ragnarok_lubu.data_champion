@@ -9,9 +9,9 @@
   "passive": {
     "passive_ref": "ragnarok_lubu:breaker",
     "params": {
-      "p_pen": 15,
+      "p_pen": 20,
       "p_shield": 100,
-      "p_break": 30
+      "p_break": 45
     }
   },
   "sprite": "asset/ragnarok/champions/ragnarok_lubu",
@@ -22,10 +22,10 @@
     "asset/ragnarok/icons/ragnarok_lubu_ult"
   ],
   "stat": {
-    "attack": 100,
+    "attack": 106,
     "magic_power": 0,
-    "hp": 1060,
-    "defence": 32,
+    "hp": 1140,
+    "defence": 36,
     "magic_resistance": 25,
     "move_speed": 1020,
     "hp_regen": 0,
@@ -119,8 +119,8 @@
               "effects": [
                 {
                   "type": "Attack",
-                  "damage": 50,
-                  "attack_ratio": 130,
+                  "damage": 65,
+                  "attack_ratio": 140,
                   "hp_ratio": 0,
                   "target_hp_ratio": 0,
                   "attack_effect_type": "Target"
@@ -186,8 +186,8 @@
                   "casting_type": "Targeting",
                   "effect": {
                     "type": "Attack",
-                    "damage": 40,
-                    "attack_ratio": 100,
+                    "damage": 55,
+                    "attack_ratio": 115,
                     "hp_ratio": 0,
                     "target_hp_ratio": 0,
                     "attack_effect_type": "Target"
@@ -245,7 +245,7 @@
               }
             },
             "cc_immune": true,
-            "damaged_reduce": 30
+            "damaged_reduce": 40
           },
           "only_to_enemy": false
         },
@@ -367,7 +367,7 @@
                       {
                         "type": "LineRangeProjectile",
                         "name": "ragnarok_lubu_r_cut",
-                        "width": 10000,
+                        "width": 13000,
                         "length": 75000,
                         "delay": 2,
                         "apply": 1,
@@ -376,9 +376,23 @@
                           {
                             "casting_type": "Targeting",
                             "effect": {
+                              "type": "AddBuff",
+                              "buff_state": {
+                                "name": "ragnarok_lubu_r_shatter",
+                                "duration": {
+                                  "Time": {
+                                    "tick": 2
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "casting_type": "Targeting",
+                            "effect": {
                               "type": "Attack",
-                              "damage": 150,
-                              "attack_ratio": 200,
+                              "damage": 220,
+                              "attack_ratio": 225,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
                               "attack_effect_type": "Target"
@@ -388,7 +402,7 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "Stun",
-                              "duration": 48
+                              "duration": 54
                             }
                           },
                           {
@@ -410,7 +424,7 @@
                       {
                         "type": "LineRangeProjectile",
                         "name": "ragnarok_lubu_r_wave",
-                        "width": 10000,
+                        "width": 13000,
                         "length": 75000,
                         "delay": 24,
                         "apply": 24,
@@ -432,7 +446,7 @@
                       {
                         "type": "LineRangeProjectile",
                         "name": "ragnarok_lubu_r_cut",
-                        "width": 10000,
+                        "width": 13000,
                         "length": 75000,
                         "delay": 2,
                         "apply": 1,
@@ -441,9 +455,23 @@
                           {
                             "casting_type": "Targeting",
                             "effect": {
+                              "type": "AddBuff",
+                              "buff_state": {
+                                "name": "ragnarok_lubu_r_shatter",
+                                "duration": {
+                                  "Time": {
+                                    "tick": 2
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "casting_type": "Targeting",
+                            "effect": {
                               "type": "Attack",
-                              "damage": 150,
-                              "attack_ratio": 200,
+                              "damage": 220,
+                              "attack_ratio": 225,
                               "hp_ratio": 0,
                               "target_hp_ratio": 0,
                               "attack_effect_type": "Target"
@@ -453,7 +481,7 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "Stun",
-                              "duration": 48
+                              "duration": 54
                             }
                           },
                           {
@@ -475,7 +503,7 @@
                       {
                         "type": "LineRangeProjectile",
                         "name": "ragnarok_lubu_r_wave",
-                        "width": 10000,
+                        "width": 13000,
                         "length": 75000,
                         "delay": 24,
                         "apply": 24,

@@ -21,7 +21,7 @@
   "stat": {
     "attack": 75,
     "magic_power": 70,
-    "hp": 960,
+    "hp": 1020,
     "defence": 26,
     "magic_resistance": 28,
     "move_speed": 1050,
@@ -190,7 +190,7 @@
                             "effects": [
                               {
                                 "type": "ApAttack",
-                                "damage": 50,
+                                "damage": 60,
                                 "attack_ratio": 50,
                                 "attack_effect_type": "Target"
                               },
@@ -253,7 +253,7 @@
                             "effects": [
                               {
                                 "type": "ApAttack",
-                                "damage": 50,
+                                "damage": 60,
                                 "attack_ratio": 50,
                                 "attack_effect_type": "Target"
                               },
@@ -373,7 +373,7 @@
                                   "tick": 120
                                 }
                               },
-                              "move_speed_mult": 25
+                              "move_speed_mult": 32
                             },
                             "only_to_enemy": false
                           },
@@ -424,7 +424,7 @@
                                   "tick": 120
                                 }
                               },
-                              "move_speed_mult": 25
+                              "move_speed_mult": 32
                             },
                             "only_to_enemy": false
                           },

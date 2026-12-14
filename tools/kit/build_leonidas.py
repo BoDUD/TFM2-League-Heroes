@@ -48,20 +48,20 @@ FX = f"asset/{MOD_ID}/effects/{ID}_fx"
 # +0.06 / +0.30（平均 +0.18，K/D/A 0.9 / 1.9 / 4.7）。
 P = {
     # 属性（辅助坦克）
-    "hp": 1180, "hp_g": 112, "atk": 70, "atk_g": 10, "apw": 0, "apw_g": 0, "def": 48, "def_g": 8, "mr": 34,
+    "hp": 1280, "hp_g": 112, "atk": 78, "atk_g": 10, "apw": 0, "apw_g": 0, "def": 52, "def_g": 8, "mr": 34,
     "mr_g": 5, "ms": 1000, "ms_g": 10,
     "atk_range": 25000, "atk_dur": 36, "atk_cd": 66, "atk_st": 17,
     # 被动：方阵
-    "p_r": 40000, "p_res": 15, "p_t": 180,
+    "p_r": 40000, "p_res": 20, "p_t": 180,
     # 链盾
     "q_cd": 600, "q_range": 42000, "q_dur": 35, "q_wind": 11, "q_go": 14, "q_hit": 17, "q_back": 20, "q_catch": 24,
-    "q_dmg": 80, "q_ad": 80, "q_stun": 45, "q_slow": 30, "q_slow_t": 60, "q_pull": 1200, "q_pull_t": 8,
+    "q_dmg": 100, "q_ad": 95, "q_stun": 45, "q_slow": 30, "q_slow_t": 60, "q_pull": 1200, "q_pull_t": 8,
     # 举盾
     "e_cd": 720, "e_range": 30000, "e_dur": 43, "e_go": 13, "e_reflect": 21, "e_fade": 30, "e_t": 150, "e_ar": 40000,
-    "e_adr": 20, "e_self": 15, "e_ref": 25, "e_tr": 32000, "e_taunt": 60,
+    "e_adr": 25, "e_self": 22, "e_ref": 32, "e_tr": 32000, "e_taunt": 60,
     # 方阵冲锋
     "r_cd": 3000, "r_range": 40000, "r_dur": 56, "r_show": 18, "r_go": 25, "r_hit": 31, "r_dr": 40, "r_speed": 6000,
-    "r_t": 6, "r_r": 36000, "r_dmg": 200, "r_ad": 120, "r_up": 50,
+    "r_t": 6, "r_r": 36000, "r_dmg": 255, "r_ad": 145, "r_up": 60,
 }
 
 

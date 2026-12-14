@@ -48,24 +48,24 @@ FX = f"asset/{MOD_ID}/effects/{ID}_fx"
 # 护甲 50）+1.59 / +1.44；同底子只加攻击、Q 冷却 +1.73。
 P = {
     # 属性（打野坦克）：大个子，耐打
-    "hp": 1300, "hp_g": 120, "atk": 90, "atk_g": 14, "apw": 0, "apw_g": 0, "def": 50, "def_g": 8, "mr": 36,
+    "hp": 1400, "hp_g": 120, "atk": 96, "atk_g": 14, "apw": 0, "apw_g": 0, "def": 50, "def_g": 8, "mr": 36,
     "mr_g": 4, "ms": 1040, "ms_g": 11,
     "atk_range": 27000, "atk_dur": 40, "atk_cd": 66, "atk_st": 20,
     # 被动：十二御业的刻印（ragnarok.dll）
-    "p_atk": 1, "p_res": 2, "p_max": 12, "p_ult": 2,
+    "p_atk": 2, "p_res": 3, "p_max": 12, "p_ult": 2,
     # 涅墨亚之狮（刻耳柏洛斯形态：砸地的一拳）
     "q_cd": 480, "q_range": 32000, "q_dur": 44, "q_hit": 23, "q_r": 42000, "q_cone": 600,
-    "q_dmg": 80, "q_ad": 100, "q_slow": 30, "q_slow_t": 90,
-    "cq_r": 30000, "cq_off": 12000, "cq_dmg": 90, "cq_ad": 120, "cq_up": 30,
+    "q_dmg": 98, "q_ad": 100, "q_slow": 30, "q_slow_t": 90,
+    "cq_r": 30000, "cq_off": 12000, "cq_dmg": 115, "cq_ad": 120, "cq_up": 30,
     # 克里特公牛（刻耳柏洛斯形态：护势）
     "e_cd": 720, "e_range": 28000, "e_dur": 44, "e_hit": 22, "e_r": 30000, "e_off": 15000,
-    "e_dmg": 70, "e_ad": 80, "e_stun": 45,
+    "e_dmg": 88, "e_ad": 80, "e_stun": 45,
     # 刻耳柏洛斯突爪（2026-11-26 Codex 补画：0.21 秒贴地冲出、0.335 秒三道爪痕、0.401 秒停下）：原来的护势、嘲讽不是原作
-    "ce_go": 13, "ce_speed": 4000, "ce_t": 11, "ce_dmg": 70, "ce_ad": 90, "ce_slow": 30, "ce_slow_t": 60,
+    "ce_go": 13, "ce_speed": 4000, "ce_t": 11, "ce_dmg": 90, "ce_ad": 90, "ce_slow": 30, "ce_slow_t": 60,
     # 刻耳柏洛斯
     "r_cd": 3000, "r_range": 30000, "r_dur": 63, "r_go": 19, "r_switch": 35, "r_cdr": 40,
-    "r_t": 480, "r_atk": 40, "r_as": 50, "r_ms": 15, "r_dr": 20, "r_vamp": 15,
-    "r_end_dur": 47, "r_end_go": 20, "r_end_hit": 24, "r_end_r": 36000, "r_end_dmg": 140, "r_end_ad": 150,
+    "r_t": 480, "r_atk": 48, "r_as": 50, "r_ms": 15, "r_dr": 20, "r_vamp": 22,
+    "r_end_dur": 47, "r_end_go": 20, "r_end_hit": 24, "r_end_r": 36000, "r_end_dmg": 200, "r_end_ad": 175,
     "r_end_up": 45,
 }
 # ragnarok.dll 读的那几个（addons/ragnarok/src/heracles.rs 的 Params::default() 要和这里一样）
@@ -191,7 +191,7 @@ def build(p, is_native=False):
 
     # ------------------------------------------------------------------ E：克里特公牛 / 护势
     bull = combine(sfx("e"), ahead(p["e_r"], p["e_off"], [attack(p["e_dmg"], p["e_ad"]),
-                                                         {"type": "Stun", "duration": p["e_stun"]}]))
+                                                         {"type": "Stun", "duration": p["e_stun"]}, view("a_hit")]))
     # 原作第四回合：和刻耳柏洛斯合体以后一下就贴到对手面前，留下三道巨大的爪痕（RushTime 冲过去，碰到的人吃一爪）
     claw = [attack(p["ce_dmg"], p["ce_ad"]), slow("ce_slow", p["ce_slow"], p["ce_slow_t"]), view("ca_hit")]
     guard = combine(sfx("ce"), {"type": "RushTime", "speed": p["ce_speed"], "tick": p["ce_t"], "range": 15000,
@@ -207,7 +207,7 @@ def build(p, is_native=False):
                 damaged_reduce=p["r_dr"], vamp=p["r_vamp"])
     end = p["r_switch"] + p["r_t"]
     slam = around(p["r_end_r"], [attack(p["r_end_dmg"], p["r_end_ad"]), {"type": "Airborne", "duration": p["r_end_up"]},
-                                 view("ca_hit")])
+                                 view("r_hit")])
     ult = action("ult", p["r_dur"], p["r_cd"], 1, p["r_range"], "Targeting", "EnemyChampion",
                  combine(first, change,
                          delayed(p["r_go"] - 1, alive_only(sfx("r1"))),
@@ -218,7 +218,7 @@ def build(p, is_native=False):
     # ------------------------------------------------------------------ 画面
     # 弧光、狮头、变身的光环、拳风、砸地的冲击画在他自己的帧里（tools/art/import_heracles.py）；打在人身上的是两种命中
     E = lambda name, tag, z=2: {"type": "Animation", "name": n(name), "anim": FX, "tag": tag, "z": z, "is_follow": True}
-    views_e = [E("a_hit", "club_hit"), E("ca_hit", "cerberus_hit")]
+    views_e = [E("a_hit", "club_hit"), E("ca_hit", "cerberus_hit"), E("r_hit", "hero_fist_impact", 3)]
     kit = {
         # 经典 SDK（平衡模拟）没有 Tank 这个分类：--plain 写 Melee（宙斯的做法）
         "id": ID, "category": "Tank" if is_native else "Melee", "tags": ["AD", "Melee", "Tank", "CC"],

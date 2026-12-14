@@ -44,21 +44,21 @@ FX = f"asset/{MOD_ID}/effects/{ID}_fx"
 # （这份）+2.33。
 P = {
     # 属性（下路射手）：个子小，手稳
-    "hp": 880, "hp_g": 88, "atk": 100, "atk_g": 20, "apw": 0, "apw_g": 0, "def": 20, "def_g": 6, "mr": 15,
+    "hp": 940, "hp_g": 88, "atk": 106, "atk_g": 20, "apw": 0, "apw_g": 0, "def": 20, "def_g": 6, "mr": 15,
     "mr_g": 3, "ms": 930, "ms_g": 9,
     "atk_range": 72000, "atk_dur": 22, "atk_cd": 60, "atk_st": 9,
     # 被动：死神的契约（ragnarok.dll 扣血）
     "p_cost": 3,
     # 对神狙击术
     "q_cd": 420, "q_range": 62000, "q_dur": 48, "q_load": 13, "q_go": 27,
-    "q1_r": 70000, "q1_cone": 900, "q1_dmg": 85, "q1_ad": 95,
-    "q2_len": 90000, "q2_w": 7000, "q2_dmg": 105, "q2_ad": 125, "q2_back": 3000, "q2_back_t": 6,
-    "q3_dmg": 130, "q3_ad": 160,
+    "q1_r": 70000, "q1_cone": 900, "q1_dmg": 105, "q1_ad": 95,
+    "q2_len": 90000, "q2_w": 7000, "q2_dmg": 128, "q2_ad": 125, "q2_back": 3000, "q2_back_t": 6,
+    "q3_dmg": 158, "q3_ad": 180,
     # 雪中隐踪
     "e_cd": 720, "e_range": 35000, "e_dur": 42, "e_veil": 7, "e_step": 16, "e_back": 3500, "e_back_t": 10,
-    "e_inv": 75, "e_ms": 30, "e_ms_t": 120,
+    "e_inv": 90, "e_ms": 30, "e_ms_t": 120,
     # 天空的残光
-    "r_cd": 3000, "r_range": 100000, "r_dur": 54, "r_load": 8, "r_go": 31, "r_dmg": 300, "r_ad": 230, "r_thp": 10,
+    "r_cd": 3000, "r_range": 100000, "r_dur": 54, "r_load": 8, "r_go": 31, "r_dmg": 360, "r_ad": 255, "r_thp": 12,
 }
 # ragnarok.dll 读的那几个（addons/ragnarok/src/simo.rs 的 Params::default() 要和这里一样）
 NATIVE_KEYS = ("p_cost",)
