@@ -2745,7 +2745,7 @@
           "effects": [
             {
               "type": "CasterAnimation",
-              "name": "e_swing",
+              "name": "e_swing_loop",
               "tick": 84
             },
             {

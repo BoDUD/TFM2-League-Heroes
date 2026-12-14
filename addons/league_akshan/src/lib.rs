@@ -157,8 +157,15 @@ const ULT_LEVEL: usize = 5;
 // ---- Heroic Swing: the swing round a hook point (build_akshan: e_n x e_every ticks; the rope picture is 42 px)
 pub const SW: &str = "league_akshan_sw";
 pub const ROPE: &str = "league_akshan_e_rope";
+/// 荡的时候播的循环动画名（名字以 loop 结尾，游戏才会把 4 帧循环着播完 84 tick，不播 1 遍就定在最后一帧）。
+pub const SWING_ANIM: &str = "e_swing_loop";
 pub const SWING_T: usize = 84;
 pub const ROPE_R: f64 = 42_000.0;
+/// 每节绳子弹道每 tick 飞的距离：起点在正中往回一步、终点往前一步（总长约 1000 > speed 500，活 2 tick；
+/// 第 0 拍生成后当拍落到正中并留到渲染，下一拍才到头，避免 1-tick 弹道当拍销毁导致画面一帧都看不到）。
+pub const ROPE_STEP: f64 = 500.0;
+/// 每拍强制位移追上弧线的速度上限（正常弧步约 1047，大地图约 1361）。
+const SWING_STEP_MAX: u64 = 4_000;
 const SWEEP: f64 = 2.0 * std::f64::consts::PI / 3.0; // 120 degrees round the hook
 const HOOK_OFF: f64 = std::f64::consts::PI / 3.0; // the hook 60 degrees off the line to the target
 const HAND: f64 = 20_000.0; // the rope at his hand's height (raised on the screen)
@@ -907,9 +914,79 @@ impl StableEffectType for NoopFx {
     fn apply(&self, _: &mut StableSim<'_>, _: u64, _: usize, _: InputTargetV1) {}
 }
 
+/// 整数平方根（与引擎 ForceMove 里的 `isqrt` 一致），用于算一步正好落到目标点的速度。
+fn isqrt_u128(n: u128) -> u64 {
+    if n == 0 {
+        return 0;
+    }
+    let mut x = (n as f64).sqrt() as u128;
+    if x == 0 {
+        x = 1;
+    }
+    while x.saturating_mul(x) > n {
+        x -= 1;
+    }
+    while (x + 1).saturating_mul(x + 1) <= n {
+        x += 1;
+    }
+    x as u64
+}
+
+/// 这一拍绕钩点荡一步的强制位移 `(dx, dy, speed)`：从实际位置 `from` 指向下一拍弧线点 `to`，
+/// 1 tick 走完；画面只跟走路和强制位移走（`entity_set_pos` 画面不跟，会钉在原地最后突然换位）。
+pub fn swing_push(from: (f64, f64), to: (f64, f64)) -> Option<(i64, i64, u64)> {
+    let dx = to.0.round() as i64 - from.0.round() as i64;
+    let dy = to.1.round() as i64 - from.1.round() as i64;
+    let d2 = (dx as i128).unsigned_abs().pow(2) + (dy as i128).unsigned_abs().pow(2);
+    let len = isqrt_u128(d2);
+    if len == 0 {
+        return None;
+    }
+    Some((dx, dy, len.min(SWING_STEP_MAX)))
+}
+
+/// 这条控制是不是本包上一拍给自己挂的 1-tick 荡绳强制位移（不是敌人的击退/拉扯，也不是闪现）。
+pub fn is_own_fm(c: &CcV1, own_fm: Option<u64>) -> bool {
+    c.kind == CcKindV1::ForceMove.code() && c.tick <= 1 && own_fm.is_some_and(|s| c.speed == s)
+}
+
 fn hard_cc(sim: &StableSim<'_>, id: usize) -> bool {
+    hard_cc_except(sim, id, None)
+}
+
+fn hard_cc_except(sim: &StableSim<'_>, id: usize, own_fm: Option<u64>) -> bool {
     let Some(e) = sim.get_entity(id) else { return false };
-    (0..e.cc_count()).filter_map(|i| e.cc_at(i)).any(|c| HARD.iter().any(|k| k.code() == c.kind))
+    (0..e.cc_count())
+        .filter_map(|i| e.cc_at(i))
+        .filter(|c| !is_own_fm(c, own_fm))
+        .any(|c| HARD.iter().any(|k| k.code() == c.kind))
+}
+
+/// 旧生涯存档里缓存的英雄副本还写着 `e_swing`（不以 loop 结尾、播 0.23 秒就定住）：
+/// 只要他身上没有别的负面控制，就地把 `e_swing` 换成 `e_swing_loop`，旧存档也不用重建就能循环播。
+fn upgrade_swing_anim(sim: &mut StableSim<'_>, me: usize, own_fm: Option<u64>) {
+    let Some(e) = sim.get_entity(me) else { return };
+    let ccs: Vec<CcV1> = (0..e.cc_count()).filter_map(|i| e.cc_at(i)).collect();
+    let has_old = ccs.iter().any(|c| c.kind == CcKindV1::Animation.code() && c.name() == "e_swing" && c.tick > 0);
+    if !has_old {
+        return;
+    }
+    let only_safe = ccs
+        .iter()
+        .all(|c| c.kind == CcKindV1::Animation.code() || is_own_fm(c, own_fm));
+    if !only_safe {
+        return;
+    }
+    sim.entity_clear_cc(me);
+    for mut c in ccs {
+        if c.tick == 0 {
+            continue;
+        }
+        if c.kind == CcKindV1::Animation.code() && c.name() == "e_swing" {
+            c.set_name(SWING_ANIM);
+        }
+        sim.apply_cc(me, &c);
+    }
 }
 
 /// One crowd-control entry for the log: its kind and ticks left, a ForceMove's speed, a taunt's taunter, an animation's
@@ -934,22 +1011,34 @@ fn cc_text(sim: &StableSim<'_>, id: usize) -> String {
     if all.is_empty() { "-".to_string() } else { all.join(", ") }
 }
 
-/// 一节绳子：在他手的高度、他和钩点的正中，朝钩点（游戏把图转向它飞的方向），1 tick 就到头。
-fn rope(sim: &mut StableSim<'_>, me: usize, at: (f64, f64), a: (f64, f64)) -> bool {
-    let m = ((at.0 + a.0) / 2.0, (at.1 + a.1) / 2.0 - HAND);
+/// 一节绳子投射物的 `(起点, 终点)`：中心落在他手高度和钩点的正中 `m`，从 `m` 往回退 `ROPE_STEP` 放出，
+/// 朝钩点飞 `2 * ROPE_STEP`（速度 `ROPE_STEP`，活 2 tick：第 0 拍走到 `m` 留下渲染，下一拍到头消失）。
+pub fn rope_flight(map: Map, at: (f64, f64), a: (f64, f64)) -> ((u64, u64), (u64, u64)) {
+    let pad = ROPE_STEP + 10.0;
+    let hi = (map.extent() - pad).max(pad);
+    let m = (((at.0 + a.0) / 2.0).clamp(pad, hi), ((at.1 + a.1) / 2.0 - HAND).clamp(pad, hi));
     let (dx, dy) = (a.0 - at.0, a.1 - at.1);
     let d = (dx * dx + dy * dy).sqrt().max(1.0);
+    let (ux, uy) = (dx / d, dy / d);
+    let from = ((m.0 - ux * ROPE_STEP).round().max(0.0) as u64, (m.1 - uy * ROPE_STEP).round().max(0.0) as u64);
+    let to = ((m.0 + ux * ROPE_STEP).round().max(0.0) as u64, (m.1 + uy * ROPE_STEP).round().max(0.0) as u64);
+    (from, to)
+}
+
+/// 一节绳子：在他手的高度、他和钩点的正中，朝钩点（游戏把图转向它飞的方向），活 2 tick（每拍接上一节）。
+fn rope(sim: &mut StableSim<'_>, me: usize, map: Map, at: (f64, f64), a: (f64, f64)) -> bool {
+    let (from, to) = rope_flight(map, at, a);
     let spec = ProjectileSpawnV1 {
         caster_id: me,
         team: sim.get_entity(me).map_or(0, |e| e.team()),
-        x: m.0.round().max(0.0) as u64,
-        y: m.1.round().max(0.0) as u64,
+        x: from.0,
+        y: from.1,
         radius: 1_000,
-        speed: 1_000,
+        speed: ROPE_STEP as u64,
         move_kind: ProjectileMoveKindV1::Linear.code(),
         target_id: 0,
-        target_x: (m.0 + dx / d * 1_000.0).round().max(0.0) as u64,
-        target_y: (m.1 + dy / d * 1_000.0).round().max(0.0) as u64,
+        target_x: to.0,
+        target_y: to.1,
         penetrate: true,
         attack_type: AttackTypeV1::Skill.code(),
         casting_type: CastingTypeV1::Position.code(),
@@ -983,6 +1072,9 @@ struct Rogue {
     /// R MISS line.
     aim_track: Vec<(usize, usize, (f64, f64))>,
     lock_track: Vec<(usize, (f64, f64))>,
+    /// 当前这次 E 荡绳的起始 tick 和上一拍给自己挂的 1-tick 强制位移速度（不把它误判成敌人控）。
+    swing_t0: Option<usize>,
+    swing_fm: Option<u64>,
 }
 
 /// The walk per tick over a track (oldest first) of one unit: (newest - oldest) / ticks between; none over less than a tick.
@@ -1348,43 +1440,75 @@ impl Rogue {
     }
 }
 
-/// 每 tick：在荡就把他放到弧线上这一刻的位置、画一节绳子；荡完、被硬控就松手。
-fn swing_tick(sim: &mut StableSim<'_>, me: usize) {
-    let Some(e) = sim.get_entity(me) else { return };
-    let mark = (0..e.buff_count()).filter_map(|i| e.buff_at(i)).map(|b| b.name().to_string()).find(|n| n.starts_with(SW));
-    let Some(name) = mark else { return };
-    let Some((a, a0, dir, t0)) = parse_sw(&name) else {
-        sim.entity_remove_buff(me, &name);
-        return;
-    };
-    let age = sim.tick().saturating_sub(t0);
-    if age > SWING_T || hard_cc(sim, me) {
-        // 0.2.7: which crowd control (221 cuts in the 11-05 logs, 78 of them 0-3 ticks in), capped like the other lines
-        let cut = (age <= SWING_T).then(|| cc_text(sim, me));
-        sim.entity_remove_buff(me, &name);
-        if let Some(cc) = cut {
-            if let Some(k) = logged(sim, "swing_cut") {
-                wlog(format!("{} SWING cut by crowd control at {age}: {cc} #{k}", head(sim, me)));
+impl Rogue {
+    /// 每 tick：在荡就用 1-tick 强制位移沿弧线平滑挪他（画面跟着走，不再用 `entity_set_pos` 钉在原地后瞬移）、
+    /// 并画一节活 2 tick 的绳子；荡完、撞峡谷墙、被硬控就松手。
+    fn swing_tick(&mut self, sim: &mut StableSim<'_>, me: usize) {
+        let Some(e) = sim.get_entity(me) else {
+            self.swing_t0 = None;
+            self.swing_fm = None;
+            return;
+        };
+        let mark = (0..e.buff_count()).filter_map(|i| e.buff_at(i)).map(|b| b.name().to_string()).find(|n| n.starts_with(SW));
+        let Some(name) = mark else {
+            self.swing_t0 = None;
+            self.swing_fm = None;
+            return;
+        };
+        let Some((a, a0, dir, t0)) = parse_sw(&name) else {
+            sim.entity_remove_buff(me, &name);
+            self.swing_t0 = None;
+            self.swing_fm = None;
+            return;
+        };
+        if self.swing_t0 != Some(t0) {
+            self.swing_t0 = Some(t0);
+            self.swing_fm = None;
+        }
+        let age = sim.tick().saturating_sub(t0);
+        if age >= SWING_T || hard_cc_except(sim, me, self.swing_fm) {
+            // 0.2.7: which crowd control (221 cuts in the 11-05 logs, 78 of them 0-3 ticks in), capped like the other lines
+            let cut = (age < SWING_T).then(|| cc_text(sim, me));
+            sim.entity_remove_buff(me, &name);
+            self.swing_t0 = None;
+            self.swing_fm = None;
+            if let Some(cc) = cut {
+                if let Some(k) = logged(sim, "swing_cut") {
+                    wlog(format!("{} SWING cut by crowd control at {age}: {cc} #{k}", head(sim, me)));
+                }
             }
+            return;
         }
-        return;
-    }
-    let map = map_here(sim);
-    // 峡谷上弧线的这一点站不住（离墙比峡谷的寻路允许的近）就荡到这里为止、松手：他停在上一个能站的地方，不进墙
-    // （游戏自己的地图上 stand_ok 总是 true，照旧荡满）
-    let Some(p) = swing_step(map, a, a0, dir, age, |q| stand_ok(map, q)) else {
-        sim.entity_remove_buff(me, &name);
-        if let Some(k) = logged(sim, "swing_wall") {
-            wlog(format!("{} SWING stopped at the Rift's wall at {age} #{k}", head(sim, me)));
+        upgrade_swing_anim(sim, me, self.swing_fm);
+        let map = map_here(sim);
+        // 峡谷上弧线的下一点站不住（离墙比峡谷的寻路允许的近）就荡到这里为止、松手：他停在上一个能站的地方，不进墙
+        // （游戏自己的地图上 stand_ok 总是 true，照旧荡满）
+        let Some(next) = swing_step(map, a, a0, dir, age + 1, |q| stand_ok(map, q)) else {
+            sim.entity_remove_buff(me, &name);
+            self.swing_t0 = None;
+            self.swing_fm = None;
+            if let Some(k) = logged(sim, "swing_wall") {
+                wlog(format!("{} SWING stopped at the Rift's wall at {age} #{k}", head(sim, me)));
+            }
+            return;
+        };
+        let cur = sim.get_entity(me).map(|u| (u.pos().0 as f64, u.pos().1 as f64)).unwrap_or(next);
+        if let Some((dx, dy, speed)) = swing_push(cur, next) {
+            let mut mv = CcV1::of_kind(CcKindV1::ForceMove, 1);
+            mv.dx = dx;
+            mv.dy = dy;
+            mv.speed = speed;
+            sim.apply_cc(me, &mv);
+            self.swing_fm = Some(speed);
+        } else {
+            self.swing_fm = None;
         }
-        return;
-    };
-    sim.entity_set_pos(me, p.0.round() as u64, p.1.round() as u64);
-    // 0.2.13：荡的时候挂「正在冲刺」的标记，波比的 W 认得出（用户 2026-11-30：「先做一二层」）
-    push_rules::mark_dashing(sim, me);
-    if !rope(sim, me, p, a) {
-        if let Some(k) = logged(sim, "rope_refused") {
-            wlog(format!("{} ROPE refused by spawn_projectile #{k}", head(sim, me)));
+        // 0.2.13：荡的时候挂「正在冲刺」的标记，波比的 W 认得出（用户 2026-11-30：「先做一二层」）
+        push_rules::mark_dashing(sim, me);
+        if !rope(sim, me, map, next, a) {
+            if let Some(k) = logged(sim, "rope_refused") {
+                wlog(format!("{} ROPE refused by spawn_projectile #{k}", head(sim, me)));
+            }
         }
     }
 }
@@ -1398,7 +1522,7 @@ impl StablePassive for Rogue {
         if let Some((m, s)) = on_screen(sim).filter(|_| sim.tick() % 60 == 0) {
             banner::note_view(m, s);
         }
-        swing_tick(sim, me);
+        self.swing_tick(sim, me);
         self.read_kills(sim, player, me);
         self.haste(sim, me);
         self.r_book(sim, me);
@@ -1937,5 +2061,77 @@ mod tests {
         let minion = |id: usize, off: f64| Body { id, at: (50_000.0, off), r: 7_000.0, hp: 468, shield: 0, max: 468, armor: 0 };
         assert!(on_line((0.0, 0.0), him.at, &[minion(2, 15_000.0)]).is_empty());
         assert_eq!(on_line((0.0, 0.0), him.at, &[minion(3, R_W - 1.0)]).len(), 1);
+    }
+
+    #[test]
+    fn the_rope_lives_two_ticks_and_centers_at_mid() {
+        let speed = ROPE_STEP as u64;
+        for deg in (0..360).step_by(5) {
+            let rad = (deg as f64).to_radians();
+            let at = (400_000.0, 500_000.0);
+            let a = (at.0 + ROPE_R * rad.cos(), at.1 + ROPE_R * rad.sin());
+            let (from, to) = rope_flight(Map::Native, at, a);
+            let dx = to.0 as i64 - from.0 as i64;
+            let dy = to.1 as i64 - from.1 as i64;
+            let d2 = (dx as i128).unsigned_abs().pow(2) + (dy as i128).unsigned_abs().pow(2);
+            let dist_i = isqrt_u128(d2);
+            // 0.8.0 引擎 dist <= speed 当拍结算销毁：必须严格 > speed 才能活 2 tick（第 0 拍落到正中渲染）
+            assert!(dist_i > speed && dist_i <= speed * 2 + 2, "deg={deg} dist={dist_i}");
+            let step_x = from.0 as i64 + dx * speed as i64 / dist_i as i64;
+            let step_y = from.1 as i64 + dy * speed as i64 / dist_i as i64;
+            let mx = (at.0 + a.0) / 2.0;
+            let my = (at.1 + a.1) / 2.0 - HAND;
+            assert!((step_x as f64 - mx).abs() <= 2.0 && (step_y as f64 - my).abs() <= 2.0,
+                "deg={deg} landed ({step_x},{step_y}) vs mid ({mx:.1},{my:.1})");
+        }
+        // 地图边角也不下溢
+        let (from, to) = rope_flight(Map::Native, (1_000.0, 1_000.0), (43_000.0, 1_000.0));
+        let dx = to.0 as i64 - from.0 as i64;
+        let dy = to.1 as i64 - from.1 as i64;
+        assert!(isqrt_u128((dx as i128).unsigned_abs().pow(2) + (dy as i128).unsigned_abs().pow(2)) > speed);
+    }
+
+    #[test]
+    fn the_swing_push_follows_the_arc_and_distinguishes_enemy_force_move() {
+        let (a, a0, dir) = swing_plan((300_000.0, 500_000.0), (360_000.0, 500_000.0));
+        let mut cur = swing_at(a, a0, dir, 0);
+        for k in 1..=SWING_T {
+            let next = swing_at(a, a0, dir, k);
+            let (dx, dy, speed) = swing_push(cur, next).expect("arc step");
+            let len = isqrt_u128((dx as i128).unsigned_abs().pow(2) + (dy as i128).unsigned_abs().pow(2));
+            assert_eq!(speed, len);
+            let moved = (cur.0.round() as i64 + dx * speed as i64 / len as i64,
+                         cur.1.round() as i64 + dy * speed as i64 / len as i64);
+            assert_eq!(moved, (next.0.round() as i64, next.1.round() as i64));
+            cur = (moved.0 as f64, moved.1 as f64);
+        }
+        assert!(dist(cur, swing_at(a, a0, dir, SWING_T)) < 2.0);
+        let mut own = CcV1::of_kind(CcKindV1::ForceMove, 1);
+        own.speed = 1_047;
+        assert!(is_own_fm(&own, Some(1_047)));
+        assert!(!is_own_fm(&own, None));
+        let mut flash = CcV1::of_kind(CcKindV1::ForceMove, 3);
+        flash.speed = 18_667;
+        assert!(!is_own_fm(&flash, Some(1_047)));
+        let mut enemy_knock = CcV1::of_kind(CcKindV1::ForceMove, 10);
+        enemy_knock.speed = 1_047;
+        assert!(!is_own_fm(&enemy_knock, Some(1_047)));
+    }
+
+    #[test]
+    fn the_swing_animation_loops() {
+        assert!(SWING_ANIM.ends_with("loop"));
+        let fanim = include_str!("../../../league/champions/league_akshan#anim.fanim");
+        for p in ["", "hd_", "lo_"] {
+            assert!(fanim.contains(&format!("\"{p}{SWING_ANIM}\"")), "missing {p}{SWING_ANIM}");
+            assert!(fanim.contains(&format!("\"{p}e_swing\"")), "missing {p}e_swing for old saves");
+        }
+        let copy = include_str!("../override/league_akshan.data_champion");
+        assert!(copy.contains(&format!("\"name\": \"{SWING_ANIM}\"")));
+        assert!(!copy.contains("\"name\": \"e_swing\""));
+        let main = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../league/champion/league_akshan.data_champion"))
+            .expect("the main pack's league_akshan");
+        assert!(main.contains(&format!("\"name\": \"{SWING_ANIM}\"")));
+        assert!(!main.contains("\"name\": \"e_swing\""));
     }
 }
