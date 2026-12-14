@@ -278,7 +278,7 @@ def build(p, native=False):
     skill2 = action("skill2", p["e_dur"], p["e_cd"], 1, p["e_range"], "Targeting", "EnemyChampion", combine(
         anim("skill2", p["e_hook"]), sfx("e_cast"), delayed(2, hook),
         delayed(max(1, p["e_hook"] - p["e_every"]), swing),
-        delayed(p["e_hook"], anim("e_swing", swing_t), sfx("e_swing")),
+        delayed(p["e_hook"], anim("e_swing_loop", swing_t), sfx("e_swing")),
         delayed(t_end, anim("e_roll", p["e_back_t"] + 4), {"type": "MoveBack", "speed": p["e_back"],
                                                           "tick": p["e_back_t"]}, e_fire, sfx("e_roll"))))
 

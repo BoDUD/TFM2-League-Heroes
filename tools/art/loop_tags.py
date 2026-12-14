@@ -31,6 +31,7 @@ PREFIXES = ("", "hd_", "lo_")
 # 包 -> 英雄 -> {循环标签: 照着哪个标签}
 LOOPS = {
     "league": {
+        "league_akshan": {"e_swing_loop": "e_swing"},  # 骄行荡寇：荡 84 tick，一圈 0.230 秒
         "league_wukong": {"spin_loop": "spin"},     # 大闹天宫：转 120 tick，一圈 0.304 秒
     },
 }
