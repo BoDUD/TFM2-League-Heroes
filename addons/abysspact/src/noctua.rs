@@ -172,12 +172,12 @@ impl NoctuaPassive {
         self.sync_scales(sim, eid, next);
     }
 
-    /// 最近的敌方英雄的位置。
+    /// 最近的可见可选中敌方英雄的位置。
     fn nearest_foe(sim: &StableSim<'_>, team: usize, at: (u64, u64)) -> Option<(u64, u64)> {
         let mut best: Option<((u64, u64), u64)> = None;
         for i in 0..sim.entity_count() {
             let Some(e) = sim.entity_at(i) else { continue };
-            if e.is_champion() && e.is_alive() && e.team() != team {
+            if e.is_champion() && e.is_alive() && e.team() != team && e.is_targetable() && sim.is_visible(team, e.id()) {
                 let d2 = dist_sq(at, e.pos());
                 if best.is_none_or(|(_, b)| d2 < b) {
                     best = Some((e.pos(), d2));
@@ -187,13 +187,19 @@ impl NoctuaPassive {
         best.map(|(p, _)| p)
     }
 
-    /// 风暴往哪儿去：`r_seek` 内敌方英雄的中心，没有就最近的敌方英雄。
+    /// 风暴往哪儿去：`r_seek` 内可见敌方英雄的中心，没有就最近的可见敌方英雄。
     fn storm_goal(&self, sim: &StableSim<'_>, team: usize, at: (u64, u64)) -> Option<(f64, f64)> {
         let seek2 = (self.p.r_seek as u64).saturating_mul(self.p.r_seek as u64);
         let (mut sx, mut sy, mut n) = (0.0, 0.0, 0.0);
         for i in 0..sim.entity_count() {
             let Some(e) = sim.entity_at(i) else { continue };
-            if e.is_champion() && e.is_alive() && e.team() != team && dist_sq(at, e.pos()) <= seek2 {
+            if e.is_champion()
+                && e.is_alive()
+                && e.team() != team
+                && e.is_targetable()
+                && sim.is_visible(team, e.id())
+                && dist_sq(at, e.pos()) <= seek2
+            {
                 sx += e.pos().0 as f64;
                 sy += e.pos().1 as f64;
                 n += 1.0;
@@ -209,14 +215,23 @@ impl NoctuaPassive {
         let r2 = (r as u64).saturating_mul(r as u64);
         (0..sim.entity_count())
             .filter_map(|i| sim.entity_at(i))
-            .filter(|e| e.is_alive() && e.team() != team && !e.is_tower() && dist_sq(at, e.pos()) <= r2)
+            .filter(|e| {
+                e.is_alive()
+                    && e.team() != team
+                    && !e.is_tower()
+                    && e.is_targetable()
+                    && e.kind() != Some(EntityKindV1::Nexus)
+                    && dist_sq(at, e.pos()) <= r2
+            })
             .map(|e| e.id())
             .collect()
     }
 
     fn start_storm(&mut self, sim: &mut StableSim<'_>, me: usize, at: (u64, u64), tick: usize) {
         let p = self.p;
-        // 先放逐再挂免控：免控的人可能放逐不上
+        // 必须先清掉散身的免控再放逐，否则 entity_banish 会被 cc_immune 拦下！
+        self.reform_at = None;
+        sim.entity_remove_buff(me, DISPERSE_BUFF);
         sim.entity_banish(me, me, p.r_t, "", "");
         let mut sb = BuffV1::timed(STORM_BUFF, p.r_t);
         sb.damaged_reduce = 100;
@@ -230,9 +245,6 @@ impl NoctuaPassive {
             next_cloud: tick,
             at: (at.0 as f64, at.1 as f64),
         });
-        // 散身的事和风暴不叠
-        self.reform_at = None;
-        sim.entity_remove_buff(me, DISPERSE_BUFF);
         let here = InputTargetV1::pos(at.0, at.1);
         sim.play_view_effect("abysspact_noctua_disperse", me, &here, 0, 0, 0);
         sim.play_sfx("abysspact_noctua_storm_start", me, &here);
@@ -243,25 +255,21 @@ impl NoctuaPassive {
         let p = self.p;
         let bx = map_box(sim);
         let here = onto_map(bx, st.at.0, st.at.1);
-        if tick >= st.end {
-            // 收尾：等她选得中了再放到风暴这里聚身
-            self.storm = None;
-            sim.entity_remove_buff(me, STORM_BUFF);
-            self.landing = Some(Landing { at: here, since: tick, kind: LandKind::Storm });
-            return;
-        }
         // 往敌人堆里扫：挪的是风暴这个点
         let mut now = here;
-        if let Some(goal) = self.storm_goal(sim, team, here) {
-            let next = step_toward(here, goal, speed.max(1) as f64);
-            now = onto_map(bx, next.0, next.1);
-            st.at = (now.0 as f64, now.1 as f64);
+        if tick < st.end {
+            if let Some(goal) = self.storm_goal(sim, team, here) {
+                let next = step_toward(here, goal, speed.max(1) as f64);
+                now = onto_map(bx, next.0, next.1);
+                st.at = (now.0 as f64, now.1 as f64);
+            }
+            if tick >= st.next_cloud {
+                st.next_cloud = tick + CLOUD_EVERY;
+                sim.play_view_effect(STORM_CLOUD, me, &InputTargetV1::pos(now.0, now.1), 0, 0, 0);
+            }
         }
-        if tick >= st.next_cloud {
-            st.next_cloud = tick + CLOUD_EVERY;
-            sim.play_view_effect(STORM_CLOUD, me, &InputTargetV1::pos(now.0, now.1), 0, 0, 0);
-        }
-        if tick >= st.next_pulse {
+        // 最后一跳在结束前结清（3.5 秒满 7 跳）
+        if tick >= st.next_pulse && tick <= st.end {
             st.next_pulse = tick + p.r_p.max(1);
             let dmg = storm_tick_damage(&p, ap);
             for fid in Self::foes_within(sim, team, now, p.r_r) {
@@ -269,10 +277,17 @@ impl NoctuaPassive {
                 self.add_scale(sim, fid, tick);
             }
         }
+        if tick >= st.end {
+            // 收尾：等她选得中了再放到风暴这里聚身
+            self.storm = None;
+            sim.entity_remove_buff(me, STORM_BUFF);
+            self.landing = Some(Landing { at: now, since: tick, kind: LandKind::Storm });
+            return;
+        }
         self.storm = Some(st);
     }
 
-    /// 放下来：挪到落点，聚身。风暴收尾还要炸开鳞粉、沉默周围的敌人。
+    /// 放下来：挪到落点，聚身。风暴收尾还要炸开鳞粉、沉默周围的敌人（不再沉默自身，与技能描述一致）。
     fn land(&mut self, sim: &mut StableSim<'_>, me: usize, team: usize, l: Landing) {
         let p = self.p;
         sim.entity_set_pos(me, l.at.0, l.at.1);
@@ -290,7 +305,6 @@ impl NoctuaPassive {
                 for fid in Self::foes_within(sim, team, l.at, p.r_shock) {
                     sim.apply_cc(fid, &CcV1::of_kind(CcKindV1::BlockSkill, p.r_sil as u64));
                 }
-                sim.apply_cc(me, &CcV1::of_kind(CcKindV1::BlockSkill, p.r_sil as u64));
             }
         }
     }
@@ -337,6 +351,7 @@ impl StablePassive for NoctuaPassive {
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _rng: u64, _player: usize, entity: usize) {
+        self.voice.observe(entity);
         let Some((alive, my_team, my_pos, cur_hp, max_hp, stat)) = sim
             .get_entity(entity)
             .map(|e| (e.is_alive(), e.team(), e.pos(), e.hp().0, e.hp().1, e.stat()))
@@ -363,7 +378,8 @@ impl StablePassive for NoctuaPassive {
                 .map(|e| e.id())
                 .collect();
             for eid in hits {
-                if consume_buff(sim, eid, SCALE_ASK) {
+                let cnt = sim.entity_remove_buff(eid, SCALE_ASK);
+                for _ in 0..cnt.min(3) {
                     self.add_scale(sim, eid, tick);
                 }
             }

@@ -610,6 +610,19 @@
                               "range": 62000,
                               "end_effects": [
                                 {
+                                  "type": "AddCasterBuff",
+                                  "buff_state": {
+                                    "name": "abysspact_carapace_r_haste",
+                                    "duration": {
+                                      "Time": {
+                                        "tick": 240
+                                      }
+                                    },
+                                    "attack_speed_mult": 40
+                                  },
+                                  "only_to_enemy": false
+                                },
+                                {
                                   "type": "ViewEffect",
                                   "name": "abysspact_carapace_molt_burst"
                                 },
@@ -739,6 +752,19 @@
                               "speed": 6800,
                               "range": 62000,
                               "end_effects": [
+                                {
+                                  "type": "AddCasterBuff",
+                                  "buff_state": {
+                                    "name": "abysspact_carapace_r_haste",
+                                    "duration": {
+                                      "Time": {
+                                        "tick": 240
+                                      }
+                                    },
+                                    "attack_speed_mult": 40
+                                  },
+                                  "only_to_enemy": false
+                                },
                                 {
                                   "type": "ViewEffect",
                                   "name": "abysspact_carapace_molt_burst"

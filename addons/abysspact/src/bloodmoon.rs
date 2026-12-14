@@ -87,6 +87,7 @@ struct BloodmoonPassive {
     early_hit: Option<(usize, usize)>,
     /// 自己排下的劈砍：(排下的 tick, 目标)。
     own_hits: Vec<(usize, usize)>,
+    last_growl_tick: usize,
 }
 
 impl BloodmoonPassive {
@@ -98,6 +99,7 @@ impl BloodmoonPassive {
         self.auto_at = None;
         self.early_hit = None;
         self.own_hits.clear();
+        self.last_growl_tick = 0;
     }
 
     /// 巨狼的普攻打中了 `target`：他身边其余的敌人各吃一下 100% 攻击力。
@@ -115,7 +117,14 @@ impl BloodmoonPassive {
         for i in 0..sim.entity_count() {
             let Some(e) = sim.entity_at(i) else { continue };
             let id = e.id();
-            if id == target || id == entity || !e.is_alive() || e.team() == team || e.is_tower() || !e.is_targetable() {
+            if id == target
+                || id == entity
+                || !e.is_alive()
+                || e.team() == team
+                || e.is_tower()
+                || !e.is_targetable()
+                || e.kind() == Some(EntityKindV1::Nexus)
+            {
                 continue;
             }
             if within(at, my_r, e.pos(), e.radius() as u64, sk(CLEAVE_RADIUS)) {
@@ -169,8 +178,9 @@ impl StablePassive for BloodmoonPassive {
         }
         if sim.get_entity(target).is_some_and(|e| e.is_champion()) {
             if Self::is_wolf_form(sim, entity) {
-                // 狼形不说话，只有低吼
-                if tick % 180 < 60 {
+                // 狼形不说话，只有低吼（带 3 秒冷却防连播）
+                if tick < self.last_growl_tick || tick.saturating_sub(self.last_growl_tick) >= 180 {
+                    self.last_growl_tick = tick;
                     sim.play_sfx("abysspact_bloodmoon_wolf_growl", entity, &InputTargetV1::target(entity));
                 }
             } else {
@@ -201,6 +211,7 @@ impl StablePassive for BloodmoonPassive {
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _rng: u64, _player: usize, entity: usize) {
+        self.voice.observe(entity);
         if consume_buff(sim, entity, R_CAST_VOICE) {
             self.voice.play(sim, HERO, entity, Cue::Ult);
         }
@@ -290,5 +301,10 @@ mod tests {
         assert_eq!(range, 26_000, "狼形的近战射程");
         assert!(attack.contains(&format!("\"effect_ref\": \"{HUMAN_RANGE}\"")), "普攻带着人形加射程的原生效果");
         assert_eq!(range + HUMAN_BONUS_RANGE, 45_000, "人形银弩 4.5 万");
+        // 人形 Q 仅首箭挂减速（两个存活分支各一次，不再三箭叠成 -60%）
+        assert_eq!(kit.matches("\"abysspact_bloodmoon_q_slow\"").count(), 2);
+        // R 狼形 buff 限时 8 秒（防止塞拉斯偷 R 拿到永久 +30% 攻速 / +10% 吸血）
+        let r = &kit[kit.find("\"ult\": {").expect("ult")..];
+        assert!(!r.contains("\"Permanent\""), "ult wolf buff must be timed, not Permanent");
     }
 }

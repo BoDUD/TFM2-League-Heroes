@@ -42,7 +42,7 @@
   "attack": {
     "action_name": "attack",
     "description": "#asset/base/text/champion?description.abysspact_undertaker.attack",
-    "duration": 40,
+    "duration": 36,
     "cooltime": 71,
     "start_timing": 17,
     "cancelable": true,
@@ -75,7 +75,7 @@
   "skill": {
     "action_name": "skill",
     "description": "#asset/base/text/champion?description.abysspact_undertaker.skill",
-    "duration": 38,
+    "duration": 36,
     "cooltime": 494,
     "start_timing": 1,
     "cancelable": false,
@@ -425,7 +425,7 @@
                                         "name": "abysspact_undertaker_w_slow",
                                         "duration": {
                                           "Time": {
-                                            "tick": 45
+                                            "tick": 30
                                           }
                                         },
                                         "move_speed_mult": -40
@@ -534,7 +534,7 @@
                                         "name": "abysspact_undertaker_w_slow",
                                         "duration": {
                                           "Time": {
-                                            "tick": 45
+                                            "tick": 30
                                           }
                                         },
                                         "move_speed_mult": -40

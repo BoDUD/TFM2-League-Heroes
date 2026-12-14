@@ -179,11 +179,24 @@ impl HourglassPassive {
         out
     }
 
+    fn snap_at(&self, aid: usize, target_tick: usize) -> Option<Snap> {
+        let q = self.history.get(&aid)?;
+        q.iter().copied().min_by_key(|s| s.tick.abs_diff(target_tick))
+    }
+
     fn place_mark(&mut self, sim: &mut StableSim<'_>, me: usize, aid: usize, tick: usize) {
-        let Some(hp) = sim.get_entity(aid).filter(|e| e.is_alive()).map(|e| e.hp().0) else { return };
-        self.marks.insert(aid, ActiveMark { saved_hp: hp, end_tick: tick + self.p.rewind_t });
+        let Some(hp) = sim.get_entity(aid).filter(|e| e.is_alive()).map(|e| e.hp().0) else {
+            // 13 tick 抬手期间目标已阵亡：退回 Q 冷却
+            refund_cooldown(sim, me, SkillSlotV1::Skill, self.p.keep);
+            return;
+        };
+        // 取当前血量与 1 秒前快照的高者，避免队友刚掉完血后才打上印记导致 3 秒到期零回复
+        let recent_hp = self.snap_at(aid, tick.saturating_sub(60)).map_or(hp, |s| s.hp);
+        let saved_hp = hp.max(recent_hp);
+        self.marks.insert(aid, ActiveMark { saved_hp, end_tick: tick + self.p.rewind_t });
         sim.entity_remove_buff(aid, CLOCK_BUFF);
-        let mut clk = BuffV1::timed(CLOCK_BUFF, self.p.rewind_t);
+        // 比 end_tick 多留 2 tick 防止第 180 tick 先过期后结算导致免死漏一帧
+        let mut clk = BuffV1::timed(CLOCK_BUFF, self.p.rewind_t + 2);
         clk.undying = true;
         sim.add_buff(aid, &clk);
         sim.play_view_effect("abysspact_hourglass_sand_rise", me, &InputTargetV1::target(me), 0, 0, 0);
@@ -191,21 +204,24 @@ impl HourglassPassive {
         self.add_age(sim, me, 1);
     }
 
-    fn rewind_all(&mut self, sim: &mut StableSim<'_>, me: usize, team: usize, at: (u64, u64)) {
+    fn rewind_all(&mut self, sim: &mut StableSim<'_>, me: usize, team: usize, at: (u64, u64), tick: usize) {
         self.add_age(sim, me, 3);
         sim.play_view_effect("abysspact_hourglass_hourglass", me, &InputTargetV1::target(me), 0, 0, 0);
         sim.play_sfx("abysspact_hourglass_flip", me, &InputTargetV1::target(me));
         let r2 = (self.p.r_range as u64).saturating_mul(self.p.r_range as u64);
-        let allies: Vec<(usize, (u64, u64), usize)> = (0..sim.entity_count())
+        let allies: Vec<(usize, (u64, u64), usize, bool)> = (0..sim.entity_count())
             .filter_map(|i| sim.entity_at(i))
             .filter(|e| e.is_champion() && e.is_alive() && e.team() == team && dist_sq(at, e.pos()) <= r2)
-            .map(|e| (e.id(), e.pos(), e.hp().0))
+            .map(|e| (e.id(), e.pos(), e.hp().0, e.is_targetable()))
             .collect();
-        for (aid, cur_pos, cur_hp) in allies {
-            let snap = self.history.get(&aid).and_then(|q| q.front().copied());
+        let want_tick = tick.saturating_sub(self.p.rewind_t);
+        for (aid, cur_pos, cur_hp, targetable) in allies {
+            let snap = self.snap_at(aid, want_tick);
             let (dest_pos, old_hp) = snap.map(|s| (s.pos, s.hp)).unwrap_or((cur_pos, cur_hp));
             sim.play_view_effect("abysspact_hourglass_echo", me, &InputTargetV1::pos(cur_pos.0, cur_pos.1), 0, 0, 0);
-            sim.entity_set_pos(aid, dest_pos.0, dest_pos.1);
+            if targetable {
+                sim.entity_set_pos(aid, dest_pos.0, dest_pos.1);
+            }
             Self::rewind_ally_hp(sim, me, aid, old_hp);
             sim.play_view_effect("abysspact_hourglass_sand_burst", me, &InputTargetV1::pos(dest_pos.0, dest_pos.1), 0, 0, 0);
         }
@@ -223,6 +239,7 @@ impl StablePassive for HourglassPassive {
 
     fn on_spawn(&mut self, sim: &mut StableSim<'_>, _player: usize, entity: usize) {
         self.age = 0;
+        self.history.clear();
         self.marks.clear();
         self.q_armed = None;
         self.r_armed = None;
@@ -264,6 +281,7 @@ impl StablePassive for HourglassPassive {
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _rng: u64, _player: usize, entity: usize) {
+        self.voice.observe(entity);
         let Some((alive, my_team, my_pos)) = sim.get_entity(entity).map(|e| (e.is_alive(), e.team(), e.pos())) else {
             return;
         };
@@ -329,7 +347,7 @@ impl StablePassive for HourglassPassive {
                 self.pending = None;
                 match cast {
                     Cast::Mark(aid) => self.place_mark(sim, entity, aid, tick),
-                    Cast::Rewind => self.rewind_all(sim, entity, my_team, my_pos),
+                    Cast::Rewind => self.rewind_all(sim, entity, my_team, my_pos, tick),
                 }
             }
         }

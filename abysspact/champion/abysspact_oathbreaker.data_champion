@@ -112,7 +112,7 @@
   "skill": {
     "action_name": "skill",
     "description": "#asset/base/text/champion?description.abysspact_oathbreaker.skill",
-    "duration": 38,
+    "duration": 36,
     "cooltime": 420,
     "start_timing": 1,
     "cancelable": false,
@@ -561,13 +561,13 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "Bind",
-                              "duration": 43
+                              "duration": 30
                             }
                           },
                           {
                             "casting_type": "Targeting",
                             "effect": {
-                              "type": "AddCasterBuff",
+                              "type": "AddBuff",
                               "buff_state": {
                                 "name": "abysspact_oathbreaker_w_chained",
                                 "duration": {
@@ -575,8 +575,7 @@
                                     "tick": 150
                                   }
                                 }
-                              },
-                              "only_to_enemy": false
+                              }
                             }
                           },
                           {
@@ -644,13 +643,13 @@
                             "casting_type": "Targeting",
                             "effect": {
                               "type": "Bind",
-                              "duration": 43
+                              "duration": 30
                             }
                           },
                           {
                             "casting_type": "Targeting",
                             "effect": {
-                              "type": "AddCasterBuff",
+                              "type": "AddBuff",
                               "buff_state": {
                                 "name": "abysspact_oathbreaker_w_chained",
                                 "duration": {
@@ -658,8 +657,7 @@
                                     "tick": 150
                                   }
                                 }
-                              },
-                              "only_to_enemy": false
+                              }
                             }
                           },
                           {

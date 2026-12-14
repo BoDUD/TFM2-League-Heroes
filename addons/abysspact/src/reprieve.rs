@@ -1,6 +1,6 @@
 //! 缓刑 (`abysspact_reprieve`) · 囚徒 · 上路坦克
 //!
-//! 招牌机制「缓刑」：受到的伤害只有一半当场扣，另一半记成「刑期」（W 认罪嘲讽的那 1.25 秒里记七成），
+//! 招牌机制「缓刑」：受到的伤害只有一半当场扣，另一半记成「刑期」（W 认罪嘲讽的那 1.3 秒里记七成），
 //! 在接下来 4 秒里一点点扣完；刑期最多记到最大生命的 60%，再多的当场扣。他或 6 万内的队友拿到人头
 //! （击杀、助攻，或者 6 万内有敌方英雄倒下）时刑期一笔勾销，没拿到就一点不少地扣回来。
 //!
@@ -13,7 +13,7 @@
 //!   （`on_damaged`）不再记账。
 //! - 缓刑后本该活着的那一下：挂 1 tick 不死，下一 tick 补血时摘掉，不挡同一 tick 里别的致死伤害太久。
 
-use std::collections::HashSet;
+use std::collections::HashMap;
 use mod_api_stable::*;
 // 写死的技能距离在大地图版跟着乘 1.3
 use game_places::skill_scale::sk;
@@ -60,9 +60,12 @@ struct ReprievePassive {
     last_pay_tick: usize,
     last_tally_vfx: usize,
     tally_shown: bool,
-    alive_enemies: HashSet<usize>,
+    /// 每个敌方玩家的 (上次活着, 上次位置)：英雄死了立刻摘掉尸体时也能按倒下位置勾销刑期。
+    enemy_seen: HashMap<usize, (bool, (u64, u64))>,
     /// 这一下扣完以后要加回去的血（满血附近加不上去的那截）。
     owed: usize,
+    /// 为缓刑后本该活着的致死一击挂了 1 tick 不死（owed==0 时也要记得摘掉）。
+    holding: bool,
 }
 
 impl ReprievePassive {
@@ -91,14 +94,18 @@ impl ReprievePassive {
         sim.play_sfx("abysspact_reprieve_absolve", entity, &InputTargetV1::target(entity));
     }
 
-    /// 上一下已经扣完了：把那时加不上去的血补上。
+    /// 上一下已经扣完了：把那时加不上去的血补上，并摘掉临时不死。
     fn pay_owed(&mut self, sim: &mut StableSim<'_>, me: usize) {
-        if self.owed == 0 {
+        if self.owed == 0 && !self.holding {
             return;
         }
         let owed = std::mem::take(&mut self.owed);
+        self.holding = false;
         // 缓刑后本该活着的那一下已经落地：不死只为它挂，摘掉
         sim.entity_remove_buff(me, HOLD);
+        if owed == 0 {
+            return;
+        }
         let Some((now, max)) = sim.get_entity(me).filter(|e| e.is_alive()).map(|e| e.hp()) else { return };
         let hp = now.saturating_add(owed).min(max);
         if hp > now {
@@ -129,8 +136,9 @@ impl StablePassive for ReprievePassive {
         self.last_pay_tick = 0;
         self.last_tally_vfx = 0;
         self.tally_shown = false;
-        self.alive_enemies.clear();
+        self.enemy_seen.clear();
         self.owed = 0;
+        self.holding = false;
         self.payback_echo = None;
         sim.entity_remove_buff(entity, TALLY_LIGHT);
         self.voice.on_spawn(sim, HERO, entity);
@@ -158,18 +166,25 @@ impl StablePassive for ReprievePassive {
                 return;
             }
         }
-        let Some((alive, cur_hp, max_hp)) = sim.get_entity(entity).map(|e| (e.is_alive(), e.hp().0, e.hp().1)) else {
+        let Some((alive, cur_hp, max_hp, shield)) =
+            sim.get_entity(entity).map(|e| (e.is_alive(), e.hp().0, e.hp().1, e.shield()))
+        else {
             return;
         };
         if !alive || max_hp == 0 {
             return;
         }
+        // 护盾吃掉的部分不会扣血：只对穿透护盾、真会掉血的那截做缓刑，免得靠护盾凭空回血
+        let hp_dmg = damage.saturating_sub(shield);
+        if hp_dmg == 0 {
+            return;
+        }
         let guilty = has_buff(sim, entity, GUILT_BUFF);
-        let defer = defer_amount(damage, guilty, self.total_pool(), max_hp);
+        let defer = defer_amount(hp_dmg, guilty, self.total_pool(), max_hp);
         if defer == 0 {
             return;
         }
-        let (set, owed, lethal) = refund_hit(cur_hp, max_hp, defer, damage);
+        let (set, owed, lethal) = refund_hit(cur_hp, max_hp, defer, hp_dmg);
         if set != cur_hp {
             sim.entity_set_hp(entity, set);
         }
@@ -177,8 +192,13 @@ impl StablePassive for ReprievePassive {
             let mut hold = BuffV1::timed(HOLD, 1);
             hold.undying = true;
             sim.add_buff(entity, &hold);
+            self.holding = true;
         }
         self.owed += owed;
+        let tick = sim.tick();
+        if self.buckets.is_empty() {
+            self.last_pay_tick = tick;
+        }
         let pulses = (PAY_TICKS / PAY_STEP).max(1);
         self.buckets.push(DebtBucket {
             remaining: defer,
@@ -186,7 +206,6 @@ impl StablePassive for ReprievePassive {
             attacker,
         });
         self.sync_tally_visual(sim, entity);
-        let tick = sim.tick();
         if tick >= self.last_tally_vfx + 30 {
             self.last_tally_vfx = tick;
             sim.play_view_effect("abysspact_reprieve_tally", entity, &InputTargetV1::target(entity), 0, 0, 0);
@@ -208,12 +227,14 @@ impl StablePassive for ReprievePassive {
     fn on_dead(&mut self, sim: &mut StableSim<'_>, player: usize) {
         self.buckets.clear();
         self.owed = 0;
+        self.holding = false;
         self.payback_echo = None;
         self.tally_shown = false;
         self.voice.on_dead(sim, HERO, player);
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _rng: u64, _player: usize, entity: usize) {
+        self.voice.observe(entity);
         self.pay_owed(sim, entity);
         let Some((alive, my_team, my_pos)) = sim.get_entity(entity).map(|e| (e.is_alive(), e.team(), e.pos())) else {
             return;
@@ -231,21 +252,31 @@ impl StablePassive for ReprievePassive {
             self.voice.play(sim, HERO, entity, Cue::Ult);
         }
 
-        // 6 万内有敌方英雄倒下（不管谁杀的）：刑期勾销
-        let mut now_alive = HashSet::new();
+        // 6 万内有敌方英雄倒下（不管谁杀的，哪怕尸体立刻移除）：刑期勾销
         let mut absolved = false;
         let lim = sk(ABSOLVE_RANGE) * sk(ABSOLVE_RANGE);
-        for i in 0..sim.entity_count() {
-            let Some(e) = sim.entity_at(i) else { continue };
-            if e.is_champion() && e.team() != my_team {
-                if e.is_alive() {
-                    now_alive.insert(e.id());
-                } else if self.alive_enemies.contains(&e.id()) && dist_sq(my_pos, e.pos()) <= lim {
-                    absolved = true;
+        for i in 0..sim.player_count() {
+            let Some(p) = sim.player_at(i) else { continue };
+            if p.team() == my_team {
+                continue;
+            }
+            let pid = p.id();
+            let p_alive = p.is_alive();
+            let at = p.champion().map(|c| c.pos());
+            let prev = self.enemy_seen.get(&pid).copied();
+            if let Some((was_alive, last_pos)) = prev {
+                if was_alive && !p_alive {
+                    let death_pos = at.unwrap_or(last_pos);
+                    if dist_sq(my_pos, death_pos) <= lim {
+                        absolved = true;
+                    }
                 }
             }
+            let keep = if p_alive { at.or(prev.map(|x| x.1)) } else { prev.map(|x| x.1) };
+            if let Some(pos) = keep {
+                self.enemy_seen.insert(pid, (p_alive, pos));
+            }
         }
-        self.alive_enemies = now_alive;
         if absolved {
             self.absolve(sim, entity);
         }

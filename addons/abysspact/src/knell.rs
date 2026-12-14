@@ -14,7 +14,7 @@
 use mod_api_stable::*;
 
 use crate::voice::{Cue, Voice};
-use crate::{animate, can_cast, consume_buff, dist_sq, kit_param, map_box, onto_map, refund_cooldown};
+use crate::{animate, can_cast, consume_buff, dist_sq, kit_param, map_box, onto_map, refund_cooldown, LAND_GRACE};
 
 pub const HERO: &str = "abysspact_knell";
 pub const NATIVE_MARK: &str = "abysspact_knell_native";
@@ -127,6 +127,8 @@ struct KnellPassive {
     realm: Option<BellRealm>,
     armed: Option<usize>,
     leap: Option<Leap>,
+    /// 正常掀钟后待施加击飞的囚犯：(实体, 掀钟 tick)，等其放逐自然到期、恢复可选中后施加，避免击飞被放逐吞掉。
+    pending_knockup: Vec<(usize, usize)>,
 }
 
 impl KnellPassive {
@@ -136,8 +138,7 @@ impl KnellPassive {
         }
         if want {
             let mut b = BuffV1::named(SHELL_BUFF);
-            b.base_attack_damaged_reduce = self.p.shell_dr;
-            b.skill_damaged_reduce = self.p.shell_dr;
+            b.damaged_reduce = self.p.shell_dr;
             sim.add_buff(entity, &b);
         } else {
             sim.entity_remove_buff(entity, SHELL_BUFF);
@@ -147,6 +148,8 @@ impl KnellPassive {
 
     fn end_realm(&mut self, sim: &mut StableSim<'_>, entity: usize, completed: bool) {
         let Some(realm) = self.realm.take() else { return };
+        let tick = sim.tick();
+        let early = !completed || tick < realm.until;
         let pos = InputTargetV1::pos(realm.at.0, realm.at.1);
         sim.play_view_effect("abysspact_knell_bell_lift", entity, &pos, 0, 0, 0);
         sim.play_sfx("abysspact_knell_lift", entity, &pos);
@@ -155,17 +158,46 @@ impl KnellPassive {
             sim.play_sfx("abysspact_knell_open_wave", entity, &pos);
         }
         if sim.get_entity(entity).is_some_and(|e| e.is_alive()) {
-            let_out(sim, entity);
+            if early {
+                let_out(sim, entity);
+            }
             self.set_shell(sim, entity, true);
         }
         for p in realm.prisoners {
-            if sim.get_entity(p.id).is_some_and(|e| e.is_alive()) {
+            let Some(e) = sim.get_entity(p.id) else { continue };
+            if !e.is_alive() {
+                continue;
+            }
+            if !completed {
                 let_out(sim, p.id);
-                if completed {
+            } else {
+                // 正常到期时放逐恰好自然结束，不再多挂 1 tick 放逐以免把掀钟击飞吞掉
+                if e.is_targetable() {
                     sim.apply_cc(p.id, &CcV1::of_kind(CcKindV1::Airborne, self.p.r_air as u64));
+                } else {
+                    self.pending_knockup.push((p.id, tick));
                 }
             }
         }
+    }
+
+    fn flush_knockups(&mut self, sim: &mut StableSim<'_>, tick: usize) {
+        if self.pending_knockup.is_empty() {
+            return;
+        }
+        let mut keep = Vec::new();
+        for (id, since) in std::mem::take(&mut self.pending_knockup) {
+            let Some(e) = sim.get_entity(id) else { continue };
+            if !e.is_alive() {
+                continue;
+            }
+            if e.is_targetable() || tick >= since + LAND_GRACE {
+                sim.apply_cc(id, &CcV1::of_kind(CcKindV1::Airborne, self.p.r_air as u64));
+            } else {
+                keep.push((id, since));
+            }
+        }
+        self.pending_knockup = keep;
     }
 
     fn open_realm(&mut self, sim: &mut StableSim<'_>, entity: usize, my_team: usize, center: (u64, u64)) {
@@ -184,11 +216,13 @@ impl KnellPassive {
         sim.play_view_effect("abysspact_knell_bell_dust", entity, &pos, 0, 0, 0);
         sim.play_sfx("abysspact_knell_giant_drop", entity, &pos);
         if inside.is_empty() {
+            refund_cooldown(sim, entity, SkillSlotV1::Ult, p.keep);
             return;
         }
         let step = BANISH_STEP.min(p.r_t).max(1);
-        // 他自己进不去钟（被拒）就不扣了
+        // 他自己进不去钟（被拒）就不扣了，并退还冷却
         if !sim.entity_banish(entity, entity, step, "", "") {
+            refund_cooldown(sim, entity, SkillSlotV1::Ult, p.keep);
             return;
         }
         let mut prisoners = Vec::new();
@@ -200,6 +234,7 @@ impl KnellPassive {
         }
         if prisoners.is_empty() {
             let_out(sim, entity);
+            refund_cooldown(sim, entity, SkillSlotV1::Ult, p.keep);
             return;
         }
         // 钟扣在地上：没有钟壳的减伤
@@ -225,7 +260,7 @@ impl KnellPassive {
         let reach = (p.r_range as u64).saturating_mul(p.r_range as u64);
         let cands: Vec<(usize, (u64, u64), u64)> = (0..sim.entity_count())
             .filter_map(|i| sim.entity_at(i))
-            .filter(|e| e.is_champion() && e.is_alive() && e.team() != team && e.is_targetable())
+            .filter(|e| e.is_champion() && e.is_alive() && e.team() != team && e.is_targetable() && sim.is_visible(team, e.id()))
             .map(|e| (e.id(), e.pos(), dist_sq(pos, e.pos())))
             .collect();
         // 落点只在射程里挑，数人时射程外的也算
@@ -250,10 +285,19 @@ impl KnellPassive {
         if tick < lp.start_at {
             return;
         }
-        if let Some(t) = sim.get_entity(lp.target).filter(|e| e.is_alive()).map(|e| e.pos()) {
-            lp.to = t;
-        }
         let from = *lp.from.get_or_insert(pos);
+        if let Some(t) = sim.get_entity(lp.target).filter(|e| e.is_alive()).map(|e| e.pos()) {
+            // 目标回城或传送拉远时截断落点，避免被拖进泉水
+            let max_d = self.p.r_range as f64 + 15_000.0;
+            let (dx, dy) = (t.0 as f64 - from.0 as f64, t.1 as f64 - from.1 as f64);
+            let d = dx.hypot(dy);
+            if d > max_d && d > 0.0 {
+                let s = max_d / d;
+                lp.to = onto_map(map_box(sim), from.0 as f64 + dx * s, from.1 as f64 + dy * s);
+            } else {
+                lp.to = t;
+            }
+        }
         let n = self.p.r_leap.max(1);
         let k = (tick - lp.start_at + 1).min(n);
         let f = k as f64 / n as f64;
@@ -275,14 +319,21 @@ impl KnellPassive {
         let Some(mut realm) = self.realm.take() else { return };
         realm.prisoners.retain(|p| sim.get_entity(p.id).is_some_and(|e| e.is_alive()));
 
-        // 续放逐（一段一段给，提前结束时人能马上出来）
-        if tick >= realm.next_renew && tick < realm.until {
+        // 续放逐（一段一段给，提前结束时人能马上出来；若有韧性提前脱控立刻补续）
+        if tick < realm.until {
             let left = realm.until.saturating_sub(tick).min(BANISH_STEP).max(1);
-            sim.entity_banish(entity, entity, left, "", "");
-            for p in &realm.prisoners {
-                sim.entity_banish(entity, p.id, left, "", "");
+            let scheduled = tick >= realm.next_renew;
+            if scheduled || sim.get_entity(entity).is_some_and(|e| e.is_targetable()) {
+                sim.entity_banish(entity, entity, left, "", "");
             }
-            realm.next_renew = tick + BANISH_RENEW;
+            for p in &realm.prisoners {
+                if scheduled || sim.get_entity(p.id).is_some_and(|e| e.is_targetable()) {
+                    sim.entity_banish(entity, p.id, left, "", "");
+                }
+            }
+            if scheduled {
+                realm.next_renew = tick + BANISH_RENEW;
+            }
         }
 
         // 钟响：掀钟那一刻也响，一共响满
@@ -350,6 +401,7 @@ impl StablePassive for KnellPassive {
         self.realm = None;
         self.armed = None;
         self.leap = None;
+        self.pending_knockup.clear();
         self.voice.on_spawn(sim, HERO, entity);
     }
 
@@ -373,11 +425,15 @@ impl StablePassive for KnellPassive {
         self.shell_on = false;
         self.armed = None;
         self.leap = None;
+        self.pending_knockup.clear();
         self.voice.on_dead(sim, HERO, player);
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _rng: u64, _player: usize, entity: usize) {
+        self.voice.observe(entity);
         self.me = entity;
+        let tick = sim.tick();
+        self.flush_knockups(sim, tick);
         let Some((alive, my_team, my_pos, hp, my_atk, my_iv)) = sim
             .get_entity(entity)
             .map(|e| (e.is_alive(), e.team(), e.pos(), e.hp(), e.stat().attack, e.attack_interval()))
@@ -391,7 +447,6 @@ impl StablePassive for KnellPassive {
             self.shell_on = false;
             return;
         }
-        let tick = sim.tick();
 
         if !self.native_marked {
             sim.add_buff(entity, &BuffV1::named(NATIVE_MARK));

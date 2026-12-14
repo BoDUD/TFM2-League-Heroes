@@ -112,7 +112,7 @@ impl CorvusPassive {
                 if e.is_champion() {
                     allies.push((e.id(), e.pos(), e.hp().1));
                 }
-            } else {
+            } else if e.is_targetable() && e.kind() != Some(EntityKindV1::Nexus) {
                 foes.push((e.id(), e.pos(), e.is_champion()));
             }
         }
@@ -235,22 +235,29 @@ impl StablePassive for CorvusPassive {
         else {
             return;
         };
-        if !alive {
-            return;
-        }
         let tick = sim.tick();
+        if tick < self.last_pulse_tick {
+            self.last_pulse_tick = 0;
+            self.plagued.clear();
+            self.immune.clear();
+        }
 
-        if consume_buff(sim, entity, R_CAST_VOICE) {
+        if alive && consume_buff(sim, entity, R_CAST_VOICE) {
             self.voice.play(sim, HERO, entity, Cue::Ult);
         }
 
-        // Q 的瓶子、R 的圈子还在（他身上挂着数据给的 scan）才找疫病请求（W 的啄击是本被动自己种的）
+        // Q 的瓶子、R 的圈子还在（或已种下疫病请求）就处理疫病请求；阵亡后已种下的疫病、隔离区和渡鸦仍继续生效
         let [scan] = buffs_present(sim, entity, [SCAN]);
-        if scan {
+        if scan || !alive {
             let mut to_infect = Vec::new();
             for i in 0..sim.entity_count() {
                 let Some(e) = sim.entity_at(i) else { continue };
-                if e.is_alive() && e.team() != my_team && !e.is_tower() {
+                if e.is_alive()
+                    && e.team() != my_team
+                    && !e.is_tower()
+                    && e.is_targetable()
+                    && e.kind() != Some(EntityKindV1::Nexus)
+                {
                     let id = e.id();
                     if buffs_present(sim, id, [PLAGUE_ASK])[0] {
                         to_infect.push(id);

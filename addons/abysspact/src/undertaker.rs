@@ -144,13 +144,15 @@ impl UndertakerPassive {
     fn home_point(sim: &StableSim<'_>, entity: usize, team: usize, at: (f64, f64)) -> Option<(f64, f64)> {
         let mut sum = (0.0, 0.0);
         let mut n = 0.0;
+        let ally_look = sk(ALLY_LOOK as u64) as f64;
+        let tower_look = sk(TOWER_LOOK as u64) as f64;
         for i in 0..sim.entity_count() {
             let Some(e) = sim.entity_at(i) else { continue };
             if e.id() == entity || !e.is_champion() || !e.is_alive() || e.team() != team {
                 continue;
             }
             let p = fpos(e.pos());
-            if (p.0 - at.0).hypot(p.1 - at.1) <= ALLY_LOOK {
+            if (p.0 - at.0).hypot(p.1 - at.1) <= ally_look {
                 sum = (sum.0 + p.0, sum.1 + p.1);
                 n += 1.0;
             }
@@ -166,7 +168,7 @@ impl UndertakerPassive {
             }
             let p = fpos(t.pos());
             let d = (p.0 - at.0).hypot(p.1 - at.1);
-            if d <= TOWER_LOOK && best.is_none_or(|(bd, _)| d < bd) {
+            if d <= tower_look && best.is_none_or(|(bd, _)| d < bd) {
                 best = Some((d, p));
             }
         }
@@ -184,15 +186,27 @@ impl UndertakerPassive {
             self.slam(sim, entity, victim, v_max);
             return;
         }
+        // 在挂上 CARRYING 移速加成前先读基础移速，避免移速加成被乘两次（1.44x）
+        let base_ms = sim.get_entity(entity).map_or(0, |e| e.stat().move_speed) as f64;
         let mut speed = BuffV1::timed(CARRYING, CARRY_TICKS);
         speed.move_speed_mult = CARRY_MS_PCT;
         sim.entity_remove_buff(entity, CARRYING);
         sim.add_buff(entity, &speed);
         sim.play_sfx("abysspact_undertaker_coffin_close", entity, &InputTargetV1::target(entity));
         // 扛着往自己人那边走：强制位移（画面跟着走），配跑步动作
-        let ms = sim.get_entity(entity).map_or(0, |e| e.stat().move_speed) as f64 * (100 + CARRY_MS_PCT) as f64 / 100.0;
+        let ms = base_ms * (100 + CARRY_MS_PCT) as f64 / 100.0;
         if let Some(home) = Self::home_point(sim, entity, team, me) {
-            if let Some(step) = carry_step(me, home, ms * CARRY_TICKS as f64) {
+            let stop = sk(HOME_STOP as u64) as f64;
+            let dx = home.0 - me.0;
+            let dy = home.1 - me.1;
+            let dist = dx.hypot(dy);
+            let step = if dist > stop && ms * CARRY_TICKS as f64 > 0.0 {
+                let d = (dist - stop).min(ms * CARRY_TICKS as f64);
+                Some((dx / dist * d, dy / dist * d))
+            } else {
+                None
+            };
+            if let Some(step) = step {
                 let len = (step.0 * step.0 + step.1 * step.1).sqrt();
                 let ticks = ((len / ms.max(1.0)).ceil() as u64).clamp(1, CARRY_TICKS as u64);
                 force_move(sim, entity, step, ticks);
@@ -324,6 +338,7 @@ impl StablePassive for UndertakerPassive {
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _rng: u64, _player: usize, entity: usize) {
+        self.voice.observe(entity);
         let Some((alive, team, at)) = sim.get_entity(entity).map(|e| (e.is_alive(), e.team(), e.pos())) else {
             return;
         };
@@ -369,20 +384,30 @@ impl StablePassive for UndertakerPassive {
             }
         }
 
-        // 3. 扛着：到点（或被韧性提前放出来）就摔
+        // 3. 扛着：到点（或被韧性提前放出来）就摔；扛行中途播一次棺材异响
         if let Some(c) = self.carry {
             match sim.get_entity(c.victim).map(|e| (e.is_alive(), e.is_targetable(), e.hp().1)) {
                 Some((true, targetable, max_hp)) => {
                     let out_early = targetable && tick > c.since + 2;
                     if tick < c.until && !out_early {
+                        if tick == c.since + CARRY_TICKS / 2 {
+                            sim.play_sfx("abysspact_undertaker_coffin_leak", entity, &InputTargetV1::target(entity));
+                        }
                         return;
                     }
                     if !targetable && tick < c.until + OUT_GRACE {
                         return;
                     }
+                    if out_early {
+                        // 受害者提前挣脱时立刻停下自身扛行强制位移
+                        sim.entity_clear_cc(entity);
+                    }
                     self.drop_out(sim, entity, c, at, max_hp);
                 }
-                _ => self.give_up(sim, entity),
+                _ => {
+                    sim.entity_clear_cc(entity);
+                    self.give_up(sim, entity);
+                }
             }
         }
     }
@@ -438,5 +463,13 @@ mod tests {
         assert!((s.1 - 120_000.0).abs() < 1e-6, "{s:?}");
         // 已经在队友身边：不走
         assert_eq!(carry_step((0.0, 0.0), (10_000.0, 0.0), 150_000.0), None);
+    }
+
+    #[test]
+    fn w_slow_matches_period_without_double_stacking() {
+        let kit = include_str!("../../../abysspact/champion/abysspact_undertaker.data_champion");
+        let w = &kit[kit.find("\"skill2\": {").expect("W")..kit.find("\"ult\": {").expect("R")];
+        assert!(w.contains("\"name\": \"abysspact_undertaker_w_slow\""));
+        assert!(!w.contains("\"tick\": 45"), "W slow must be 30 ticks (0.5s period), not 45 ticks");
     }
 }

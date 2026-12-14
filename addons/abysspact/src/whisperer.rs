@@ -13,7 +13,7 @@ use mod_api_stable::*;
 use game_places::skill_scale::sk;
 
 use crate::voice::{Cue, Voice};
-use crate::{buffs_present, consume_buff, dist_sq, foe_champions};
+use crate::{consume_buff, dist_sq, foe_champions};
 
 pub const HERO: &str = "abysspact_whisperer";
 pub const ASK_1: &str = "abysspact_whisperer_mad_ask1";
@@ -135,7 +135,13 @@ impl WhispererPassive {
                 for i in 0..n_ent {
                     let Some(e) = sim.entity_at(i) else { continue };
                     let eid = e.id();
-                    if eid == victim || !e.is_alive() || e.team() == my_team || e.is_tower() {
+                    if eid == victim
+                        || !e.is_alive()
+                        || e.team() == my_team
+                        || e.is_tower()
+                        || !e.is_targetable()
+                        || e.kind() == Some(EntityKindV1::Nexus)
+                    {
                         continue;
                     }
                     if dist_sq(vpos, e.pos()) <= rad_sq {
@@ -207,27 +213,20 @@ impl StablePassive for WhispererPassive {
             exp > tick && sim.get_entity(eid).is_some_and(|e| e.is_alive())
         });
 
-        if !alive {
-            return;
-        }
-
-        if consume_buff(sim, entity, R_CAST_VOICE) {
+        if alive && consume_buff(sim, entity, R_CAST_VOICE) {
             self.voice.play(sim, HERO, entity, Cue::Ult);
         }
 
-        // 只看敌方英雄身上的请求标记（小兵、野怪的四 tick 后自己没了）
+        // 只看敌方英雄身上的请求标记（阵亡后残留的睁眼/弹道命中仍应正常结算疯狂）
         let mut triggers: Vec<(usize, u8)> = Vec::new();
         for (eid, _) in foe_champions(sim, my_team) {
-            let [ask3, ask1] = buffs_present(sim, eid, [ASK_3, ASK_1]);
-            if ask3 {
+            let n3 = sim.entity_remove_buff(eid, ASK_3);
+            let n1 = sim.entity_remove_buff(eid, ASK_1);
+            if n3 > 0 {
                 triggers.push((eid, 3));
-            } else if ask1 {
-                triggers.push((eid, 1));
+            } else if n1 > 0 {
+                triggers.push((eid, n1.min(3) as u8));
             }
-        }
-        for &(eid, _) in &triggers {
-            sim.entity_remove_buff(eid, ASK_3);
-            sim.entity_remove_buff(eid, ASK_1);
         }
         if !triggers.is_empty() {
             self.apply_stacks(sim, entity, my_team, my_pos, ap, triggers);

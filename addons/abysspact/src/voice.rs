@@ -47,12 +47,25 @@ pub struct Voice {
     last: HashMap<Cue, usize>,
     started: bool,
     was_dead: bool,
+    last_tick: usize,
     /// 英雄自己的单位（出生、说话、observe 时记下）：阵亡那句在它身上放。
     me: Option<usize>,
 }
 
 impl Voice {
+    fn reset_if_rollback(&mut self, tick: usize) {
+        if self.last_any.is_some_and(|prev| tick < prev) {
+            self.last_any = None;
+            self.last.clear();
+            self.started = false;
+            self.was_dead = false;
+            self.me = None;
+        }
+        self.last_tick = tick;
+    }
+
     pub fn pick(&mut self, cue: Cue, tick: usize) -> Option<&'static str> {
+        self.reset_if_rollback(tick);
         if cue == Cue::Start && self.started {
             return None;
         }
@@ -97,6 +110,7 @@ impl Voice {
     }
 
     pub fn on_spawn(&mut self, sim: &mut StableSim<'_>, hero_id: &str, entity: usize) {
+        self.reset_if_rollback(sim.tick());
         self.me = Some(entity);
         if self.was_dead {
             self.was_dead = false;
@@ -147,5 +161,15 @@ mod tests {
         // 复活是新的单位
         v.observe(1544);
         assert_eq!(v.speaker(), Some(1544));
+    }
+
+    #[test]
+    fn tick_rollback_resets_voice_for_next_set() {
+        let mut v = Voice::default();
+        assert_eq!(v.pick(Cue::Start, 5000), Some("v_start"));
+        assert_eq!(v.pick(Cue::Kill, 5500), Some("v_kill"));
+        // BO3/BO5 第二局 tick 归零重跑：语音不锁死
+        assert_eq!(v.pick(Cue::Start, 100), Some("v_start"));
+        assert_eq!(v.pick(Cue::Ult, 100 + VOICE_GAP), Some("v_ult"));
     }
 }

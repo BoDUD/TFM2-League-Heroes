@@ -7,10 +7,10 @@
       "version": ">=0.4.11"
     }
   ],
-  "description": "Abyss Pact (渊契) 20-champion dark-fantasy original pack for Teamfight Manager 2 — Batch 1: Oathbreaker (断誓), Faceless (无面), Whisperer (呓语), Bonebow (骸弦), Corvus (鸦医); Batch 2: Bloodmoon (血月), Undertaker (入殓), Effigy (替身), Sevenfold (七弹), Vesper (烛灵); Batch 3: Carapace (蜕甲), Leech (附骨), Noctua (千蛾), Anchor (沉锚), Hourglass (返照); Batch 4: Reprieve (缓刑), Debtor (赊命), Traceless (无痕), Starfall (陨夜), Knell (丧钟). Powered by abysspact.dll for dense HD PPU frames, multi-form/giant/aging visual swaps, real summon units, Face-Steal, Spirit Form revival, team 3s rewind, Life Swap, Bell Realm, and natural Mandarin voices.",
-  "last_updated": "2026-12-12",
+  "description": "Abyss Pact (渊契) 20-champion dark-fantasy original pack for Teamfight Manager 2 — Batch 1: Aldric (奥德里克), Nihil (尼希尔), Malachi (马拉基), Sylvie (希尔薇), Corvus (科尔乌斯); Batch 2: Fenrik (芬里克), Mortimer (莫蒂默), Colette (柯蕾特), Kaspar (卡斯帕), Vesper (薇斯珀); Batch 3: Chrysas (克里萨斯), Paras (帕拉斯), Noctua (诺克图娅), Ancora (安可拉), Clotho (克洛托); Batch 4: Barabbas (巴拉巴), Cassius (卡修斯), Blanche (布兰琪), Estella (艾丝黛拉), Lazarus (拉撒路). Powered by abysspact.dll for dense HD PPU hero/FX/projectile frames, multi-form/giant/aging visual swaps, real skeletal summons, Face-Steal, Spirit Form revival, team 3s rewind, Life Swap, Bell Realm, and natural Mandarin voices.",
+  "last_updated": "2026-12-14",
   "mod_id": "abysspact",
   "mod_type": "native",
   "name": "Abyss Pact · 渊契",
-  "version": "0.4.9"
+  "version": "0.5.0"
 }

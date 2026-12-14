@@ -18,7 +18,7 @@
 use mod_api_stable::*;
 
 use crate::voice::{Cue, Voice};
-use crate::{consume_buff, dist_sq, kit_param, map_box, onto_map, refund_cooldown, refund_hit, LateRefund, LAND_GRACE};
+use crate::{consume_buff, dist_sq, has_buff, kit_param, map_box, onto_map, refund_cooldown, refund_hit, LateRefund, LAND_GRACE};
 
 pub const HERO: &str = "abysspact_traceless";
 pub const NATIVE_MARK: &str = "abysspact_traceless_native";
@@ -26,6 +26,8 @@ pub const EDGE_STAT: &str = "abysspact_traceless_edge_stat";
 pub const BLADE_GLOW: &str = "abysspact_traceless_blade_glow";
 pub const STEALTH_BUFF: &str = "abysspact_traceless_stealth";
 pub const HASTE_BUFF: &str = "abysspact_traceless_w_haste";
+pub const W_INVULN: &str = "abysspact_traceless_w_invuln";
+pub const R_INVULN: &str = "abysspact_traceless_r_invuln";
 pub const HOLD: &str = "abysspact_traceless_hold";
 pub const Q_CAST_ASK: &str = "abysspact_traceless_q_cast";
 pub const W_ARM: &str = "abysspact_traceless_w_arm";
@@ -125,11 +127,14 @@ struct TracelessPassive {
     q_cast_tick: usize,
     w_armed: Option<usize>,
     owed: usize,
+    holding: bool,
     r: Option<RPlan>,
     /// R 收剑后要停到谁身后：(那个人, 起手的位置, 收剑的 tick)。她还被放逐着挪不动，等她选得中了再挪。
     r_land: Option<(usize, (u64, u64), usize)>,
     /// Q 打死人要刷新：Q 的冷却要等动作放完才开始走，在动作里面减等于没减，等它开始走了再清掉。
     q_reset: Option<LateRefund>,
+    /// R 范围内无目标时退还冷却。
+    r_refund: Option<LateRefund>,
 }
 
 impl TracelessPassive {
@@ -178,16 +183,21 @@ impl TracelessPassive {
             self.stealthed = false;
             self.stealth_until = None;
             sim.entity_remove_buff(entity, STEALTH_BUFF);
+            sim.entity_set_invisible(entity, 0);
         }
     }
 
     fn pay_owed(&mut self, sim: &mut StableSim<'_>, me: usize) {
-        if self.owed == 0 {
+        if self.owed == 0 && !self.holding {
             return;
         }
         let owed = std::mem::take(&mut self.owed);
+        self.holding = false;
         // 躲开的那一下已经落地：不死只为它挂，摘掉
         sim.entity_remove_buff(me, HOLD);
+        if owed == 0 {
+            return;
+        }
         let Some((now, max)) = sim.get_entity(me).filter(|e| e.is_alive()).map(|e| e.hp()) else { return };
         let hp = now.saturating_add(owed).min(max);
         if hp > now {
@@ -200,6 +210,11 @@ impl TracelessPassive {
         let p = self.p;
         let pos = sim.get_entity(me).map(|e| e.pos()).unwrap_or((0, 0));
         sim.entity_banish(me, me, p.w_banish, "", "");
+        // 放逐窗口内免疫同 tick 后续伤害与持续伤害，避免躲招瞬间反碎锋层
+        let mut invuln = BuffV1::timed(W_INVULN, p.w_banish.max(1));
+        invuln.damaged_reduce = 100;
+        sim.entity_remove_buff(me, W_INVULN);
+        sim.add_buff(me, &invuln);
         let mut haste = BuffV1::timed(HASTE_BUFF, p.w_banish + p.w_inv);
         haste.move_speed_mult = p.w_ms as i32;
         sim.entity_remove_buff(me, HASTE_BUFF);
@@ -220,12 +235,20 @@ impl TracelessPassive {
         let r2 = (self.p.r_range as u64).saturating_mul(self.p.r_range as u64);
         let mut foes: Vec<(usize, u64)> = (0..sim.entity_count())
             .filter_map(|i| sim.entity_at(i))
-            .filter(|e| e.is_champion() && e.is_alive() && e.team() != team && e.is_targetable())
+            .filter(|e| e.is_champion() && e.is_alive() && e.team() != team && e.is_targetable() && sim.is_visible(team, e.id()))
             .map(|e| (e.id(), dist_sq(pos, e.pos())))
             .filter(|&(_, d2)| d2 <= r2)
             .collect();
+        if foes.is_empty() {
+            self.r_refund = Some(LateRefund { slot: SkillSlotV1::Ult, keep: self.p.keep, until: tick + 50 });
+            return;
+        }
         foes.sort_by_key(|&(_, d2)| d2);
         sim.entity_banish(me, me, self.p.r_vanish, "", "");
+        let mut invuln = BuffV1::timed(R_INVULN, self.p.r_vanish.max(1));
+        invuln.damaged_reduce = 100;
+        sim.entity_remove_buff(me, R_INVULN);
+        sim.add_buff(me, &invuln);
         let times = cut_times(&self.p, tick, foes.len());
         self.r = Some(RPlan {
             cuts: times.into_iter().zip(foes.iter().map(|&(id, _)| id)).collect(),
@@ -308,9 +331,11 @@ impl StablePassive for TracelessPassive {
         self.q_cast_tick = 0;
         self.w_armed = None;
         self.owed = 0;
+        self.holding = false;
         self.r = None;
         self.r_land = None;
         self.q_reset = None;
+        self.r_refund = None;
         self.voice.on_spawn(sim, HERO, entity);
     }
 
@@ -341,27 +366,37 @@ impl StablePassive for TracelessPassive {
             return;
         }
         let tick = sim.tick();
-        let Some((team, cur_hp, max_hp)) = sim.get_entity(entity).map(|e| (e.team(), e.hp().0, e.hp().1)) else { return };
+        let Some((team, cur_hp, max_hp, shield)) =
+            sim.get_entity(entity).map(|e| (e.team(), e.hp().0, e.hp().1, e.shield()))
+        else {
+            return;
+        };
         let (foe, champ) = sim
             .get_entity(attacker)
             .map(|a| (a.team() != team, a.is_champion()))
             .unwrap_or((false, false));
         let low = max_hp > 0 && cur_hp.saturating_mul(100) < max_hp.saturating_mul(self.p.w_low);
         let worth = self.edge as usize >= self.p.w_edge || low;
-        if self.w_armed.is_some_and(|t| tick < t) && foe && (champ || low) && worth {
-            // W：躲开这一下（这一下还没扣血，原样加回去）
+        let armed = self.w_armed.is_some_and(|t| tick < t) || has_buff(sim, entity, W_ARM);
+        if armed && foe && (champ || low) && worth {
+            // W：躲开这一下（这一下还没扣血，穿透护盾的部分原样加回去）
             self.w_armed = None;
-            let (set, owed, lethal) = refund_hit(cur_hp, max_hp, damage, damage);
-            if set != cur_hp {
-                sim.entity_set_hp(entity, set);
+            consume_buff(sim, entity, W_ARM);
+            let hp_dmg = damage.saturating_sub(shield);
+            if hp_dmg > 0 {
+                let (set, owed, lethal) = refund_hit(cur_hp, max_hp, hp_dmg, hp_dmg);
+                if set != cur_hp {
+                    sim.entity_set_hp(entity, set);
+                }
+                if lethal {
+                    // 只挡这一下：挂 1 tick，下一 tick 补血时摘掉
+                    let mut hold = BuffV1::timed(HOLD, 1);
+                    hold.undying = true;
+                    sim.add_buff(entity, &hold);
+                    self.holding = true;
+                }
+                self.owed += owed;
             }
-            if lethal {
-                // 只挡这一下：挂 1 tick，下一 tick 补血时摘掉
-                let mut hold = BuffV1::timed(HOLD, 1);
-                hold.undying = true;
-                sim.add_buff(entity, &hold);
-            }
-            self.owed += owed;
             self.last_combat_tick = tick;
             self.dodge(sim, entity, tick);
             return;
@@ -380,7 +415,7 @@ impl StablePassive for TracelessPassive {
         if sim.get_entity(victim).is_some_and(|e| e.is_champion()) {
             self.voice.play(sim, HERO, entity, Cue::Kill);
             let tick = sim.tick();
-            if tick <= self.q_cast_tick + Q_RESET_WINDOW {
+            if has_buff(sim, entity, Q_CAST_ASK) || (self.q_cast_tick > 0 && tick <= self.q_cast_tick + Q_RESET_WINDOW) {
                 self.q_reset = Some(LateRefund { slot: SkillSlotV1::Skill, keep: 0, until: tick + 90 });
             }
         }
@@ -394,13 +429,16 @@ impl StablePassive for TracelessPassive {
         self.ambush_ready = false;
         self.w_armed = None;
         self.owed = 0;
+        self.holding = false;
         self.r = None;
         self.r_land = None;
         self.q_reset = None;
+        self.r_refund = None;
         self.voice.on_dead(sim, HERO, player);
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _rng: u64, _player: usize, entity: usize) {
+        self.voice.observe(entity);
         self.pay_owed(sim, entity);
         let Some((alive, team, pos, cur_hp, ad)) = sim
             .get_entity(entity)
@@ -445,6 +483,11 @@ impl StablePassive for TracelessPassive {
                 self.q_reset = None;
             }
         }
+        if let Some(r) = self.r_refund {
+            if r.poll(sim, entity, tick) {
+                self.r_refund = None;
+            }
+        }
 
         // 真的掉了血（护盾挡下的不算）：锋清零
         if cur_hp < self.last_hp {
@@ -455,9 +498,10 @@ impl StablePassive for TracelessPassive {
         }
         self.last_hp = cur_hp;
 
-        // W 的隐身到点就停
+        // W 的隐身到点就停（重置脱战计时，避免同一 tick 立刻无缝接上永久脱战隐身）
         if self.stealth_until.is_some_and(|t| tick >= t) {
             self.break_stealth(sim, entity);
+            self.last_combat_tick = tick;
         }
         // 脱战隐身
         if !self.stealthed && self.r.is_none() && tick >= self.last_combat_tick + self.p.ooc {

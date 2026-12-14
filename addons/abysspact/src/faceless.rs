@@ -105,11 +105,11 @@ struct FacelessPassive {
     /// Tick when current Face-Steal expires (0 = not masked).
     mask_until: usize,
     mask_cat: Option<&'static str>,
-    noted_view: bool,
+    noted_view: Option<(u64, u64)>,
     last_steal: Option<(String, usize)>,
-    /// 夺面时还没减成的冷却（R 刷新、Q 减一点）：冷却跳起来再减。
-    pending_ult: bool,
-    pending_q: bool,
+    /// 夺面时还没减成的冷却（R 刷新、Q 减一点）：带截止 tick，冷却跳起来再减。
+    pending_ult_until: usize,
+    pending_q_until: usize,
     /// 上一次看到的 tick：变小了就是新的一局（被动实例可能被下一局接着用）。
     last_tick: usize,
 }
@@ -120,8 +120,18 @@ impl FacelessPassive {
         self.lanes.clear();
         self.lanes_at = 0;
         self.last_steal = None;
-        self.pending_ult = false;
-        self.pending_q = false;
+        self.pending_ult_until = 0;
+        self.pending_q_until = 0;
+        self.noted_view = None;
+    }
+
+    fn sync_view(&mut self, sim: &StableSim<'_>) {
+        if let Some(orig) = view_origin(sim) {
+            if self.noted_view != Some(orig) {
+                faceless_view::note_view(orig.0, orig.1);
+                self.noted_view = Some(orig);
+            }
+        }
     }
 
     fn clear_mask(&mut self, sim: &mut StableSim<'_>, entity: usize, play_shards: bool, note_end: bool) {
@@ -184,11 +194,11 @@ impl FacelessPassive {
                 e.cooldown(SkillSlotV1::Skill).map_or(0, |c| c.remaining),
             )
         });
-        self.pending_ult = ult_left == 0;
+        self.pending_ult_until = if ult_left == 0 { tick + 50 } else { 0 };
         if ult_left > 0 {
             sim.entity_reduce_cooldown(entity, SkillSlotV1::Ult, ult_left);
         }
-        self.pending_q = q_left == 0;
+        self.pending_q_until = if q_left == 0 { tick + 50 } else { 0 };
         if q_left > 0 {
             sim.entity_reduce_cooldown(entity, SkillSlotV1::Skill, Q_CUT);
         }
@@ -269,12 +279,7 @@ impl StablePassive for FacelessPassive {
         // 死着的时候记下的击杀不算（复活那一刻突然换脸很怪）
         self.kills_seen = sim.kill_log_count();
         self.voice.on_spawn(sim, HERO, entity);
-        if !self.noted_view {
-            if let Some((m, s)) = view_origin(sim) {
-                faceless_view::note_view(m, s);
-                self.noted_view = true;
-            }
-        }
+        self.sync_view(sim);
     }
 
     fn on_attack(
@@ -310,20 +315,15 @@ impl StablePassive for FacelessPassive {
         }
         self.mask_until = 0;
         self.mask_cat = None;
-        self.pending_ult = false;
-        self.pending_q = false;
+        self.pending_ult_until = 0;
+        self.pending_q_until = 0;
         self.voice.on_dead(sim, HERO, player);
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _rng: u64, player: usize, entity: usize) {
         self.me = Some(entity);
         self.voice.observe(entity);
-        if !self.noted_view {
-            if let Some((m, s)) = view_origin(sim) {
-                faceless_view::note_view(m, s);
-                self.noted_view = true;
-            }
-        }
+        self.sync_view(sim);
         let tick = sim.tick();
         if tick < self.last_tick {
             // tick 变小：新的一局用着上一局的被动实例
@@ -359,24 +359,23 @@ impl StablePassive for FacelessPassive {
                 continue;
             }
             sim.entity_remove_buff(cid, R_EXEC_ASK);
-            let Some((cur, max, name, interval)) =
-                sim.get_entity(cid).map(|e| (e.hp().0, e.hp().1, e.name().unwrap_or_default(), e.attack_interval()))
+            let Some((cur, max, shield)) =
+                sim.get_entity(cid).map(|e| (e.hp().0, e.hp().1, e.shield()))
             else {
                 continue;
             };
             if should_execute(cur, max) {
-                // 真实伤害撕死；击杀的回调也会来夺面，steal_face 按名字去重，只夺一次
-                sim.deal_damage_typed(entity, cid, max.max(9999), DamageTypeV1::Fixed, AttackTypeV1::Skill);
-                self.voice.play(sim, HERO, entity, Cue::Kill);
-                self.steal_face(sim, entity, &name, interval);
+                // 真实斩杀穿透护盾；由 on_kill 在目标真正死亡后触发夺面与语音（免死目标存活时不白嫖夺面）
+                let kill_dmg = cur.saturating_add(shield).max(max).max(9999);
+                sim.deal_damage_typed(entity, cid, kill_dmg, DamageTypeV1::Fixed, AttackTypeV1::Skill);
             }
         }
 
         // 2. 助攻：击杀记录里有他的分路
         self.read_kills(sim, player, my_team, entity);
 
-        // 3. 夺面时记下的减冷却：冷却跳起来的第一拍减（R：借来的大招还没放；Q：脸还戴着）
-        if self.pending_ult || self.pending_q {
+        // 3. 夺面时记下的减冷却：冷却跳起来的第一拍减（超时自动失效，不误减后续技能）
+        if self.pending_ult_until > 0 || self.pending_q_until > 0 {
             let [stolen] = buffs_present(sim, entity, [R_STOLEN]);
             let (ult_left, q_left) = sim.get_entity(entity).map_or((0, 0), |e| {
                 (
@@ -384,13 +383,17 @@ impl StablePassive for FacelessPassive {
                     e.cooldown(SkillSlotV1::Skill).map_or(0, |c| c.remaining),
                 )
             });
-            let (cut, keep) = settle_cut(self.pending_ult, stolen, ult_left);
-            self.pending_ult = keep;
+            let (cut, keep) = settle_cut(self.pending_ult_until > 0 && tick <= self.pending_ult_until, stolen, ult_left);
+            if !keep {
+                self.pending_ult_until = 0;
+            }
             if cut {
                 sim.entity_reduce_cooldown(entity, SkillSlotV1::Ult, ult_left);
             }
-            let (cut, keep) = settle_cut(self.pending_q, self.mask_until > 0, q_left);
-            self.pending_q = keep;
+            let (cut, keep) = settle_cut(self.pending_q_until > 0 && tick <= self.pending_q_until, self.mask_until > 0, q_left);
+            if !keep {
+                self.pending_q_until = 0;
+            }
             if cut {
                 sim.entity_reduce_cooldown(entity, SkillSlotV1::Skill, Q_CUT);
             }

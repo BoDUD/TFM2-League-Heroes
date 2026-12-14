@@ -250,6 +250,7 @@ impl StablePassive for EffigyPassive {
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _rng: u64, _player: usize, entity: usize) {
+        self.voice.observe(entity);
         let Some((alive, my_team, my_pos, ap)) = sim
             .get_entity(entity)
             .map(|e| (e.is_alive(), e.team(), e.pos(), e.stat().magic_power))
@@ -277,26 +278,28 @@ impl StablePassive for EffigyPassive {
             self.settle_refunds(sim, entity, tick);
         }
 
-        // 1. 技能打中挂的扎针请求、W 的同命线请求
+        // 1. 技能打中挂的扎针请求、W 的同命线请求（仅对敌方英雄扎针，防止小兵残留针吞掉大招退冷却；同时按实际层数计次）
         let mut needle_hits = Vec::new();
         let mut link_primary = None;
         let n_ent = sim.entity_count();
         for i in 0..n_ent {
             let Some(e) = sim.entity_at(i) else { continue };
-            if !e.is_alive() || e.team() == my_team || e.is_tower() {
+            if !e.is_alive() || !e.is_champion() || e.team() == my_team {
                 continue;
             }
             let eid = e.id();
             if has_buff(sim, eid, NEEDLE_ASK) {
                 needle_hits.push(eid);
             }
-            if link_primary.is_none() && e.is_champion() && has_buff(sim, eid, LINK_ASK) {
+            if link_primary.is_none() && has_buff(sim, eid, LINK_ASK) {
                 link_primary = Some((eid, e.pos(), e.hp().0));
             }
         }
         for eid in needle_hits {
-            sim.entity_remove_buff(eid, NEEDLE_ASK);
-            self.pin_needle(sim, entity, eid, tick);
+            let cnt = sim.entity_remove_buff(eid, NEEDLE_ASK);
+            for _ in 0..cnt.min(3) {
+                self.pin_needle(sim, entity, eid, tick);
+            }
         }
 
         // 2. W 打中的人（它的针数据已经扎了）和身边 4.5 万内最近的另一个敌方英雄连起来
@@ -332,17 +335,19 @@ impl StablePassive for EffigyPassive {
 
         // 3. 同命线：40% 互传、画线、走远崩断
         if let Some(mut lk) = self.link {
-            let ea = sim.get_entity(lk.a).map(|e| (e.is_alive(), e.pos(), e.hp().0, e.stat().magic_resistance));
-            let eb = sim.get_entity(lk.b).map(|e| (e.is_alive(), e.pos(), e.hp().0, e.stat().magic_resistance));
+            let ea = sim.get_entity(lk.a).map(|e| (e.is_alive(), e.is_targetable(), e.pos(), e.hp().0, e.stat().magic_resistance));
+            let eb = sim.get_entity(lk.b).map(|e| (e.is_alive(), e.is_targetable(), e.pos(), e.hp().0, e.stat().magic_resistance));
             match (ea, eb) {
-                (Some((true, pa, ha, mra)), Some((true, pb, hb, mrb))) if tick < lk.end_tick => {
+                (Some((true, ta, pa, ha, mra)), Some((true, tb, pb, hb, mrb))) if tick < lk.end_tick => {
                     if dist_sq(pa, pb) > sk(SNAP_DIST) * sk(SNAP_DIST) {
-                        // 线崩了：两人一起眩晕，各吃一下
+                        // 线崩了：两人一起眩晕，各吃一下（跳过不可选中目标）
                         let dmg = snap_damage(ap);
-                        for t in [lk.a, lk.b] {
-                            sim.deal_damage_typed(entity, t, dmg, DamageTypeV1::Ap, AttackTypeV1::Skill);
-                            sim.apply_cc(t, &CcV1::stun(SNAP_STUN));
-                            sim.play_view_effect("abysspact_effigy_snap", entity, &InputTargetV1::target(t), 0, 0, 0);
+                        for (t, ok) in [(lk.a, ta), (lk.b, tb)] {
+                            if ok {
+                                sim.deal_damage_typed(entity, t, dmg, DamageTypeV1::Ap, AttackTypeV1::Skill);
+                                sim.apply_cc(t, &CcV1::stun(SNAP_STUN));
+                                sim.play_view_effect("abysspact_effigy_snap", entity, &InputTargetV1::target(t), 0, 0, 0);
+                            }
                         }
                         sim.play_sfx("abysspact_effigy_thread_snap", entity, &InputTargetV1::target(lk.a));
                         self.clear_link(sim);
@@ -351,10 +356,10 @@ impl StablePassive for EffigyPassive {
                         if tick % 3 == 0 {
                             let ((to_a, to_b), (next_a, next_b)) =
                                 share_round((lk.last_hp_a, lk.last_hp_b), (ha, hb), (mra, mrb));
-                            if to_b > 0 {
+                            if to_b > 0 && tb {
                                 sim.deal_damage_typed(entity, lk.b, to_b, DamageTypeV1::Ap, AttackTypeV1::Skill);
                             }
-                            if to_a > 0 {
+                            if to_a > 0 && ta {
                                 sim.deal_damage_typed(entity, lk.a, to_a, DamageTypeV1::Ap, AttackTypeV1::Skill);
                             }
                             lk.last_hp_a = next_a;
@@ -367,7 +372,7 @@ impl StablePassive for EffigyPassive {
             }
         }
 
-        // 4. R「拆线」：拔出 7 万内所有的针
+        // 4. R「拆线」：拔出 7 万内所有可选中敌方英雄身上的针
         if consume_buff(sim, entity, UNPICK_ASK) {
             let r2 = sk(UNPICK_RANGE) * sk(UNPICK_RANGE);
             let targets: Vec<(usize, u8, (u64, u64))> = self
@@ -378,7 +383,8 @@ impl StablePassive for EffigyPassive {
                         return None;
                     }
                     let e = sim.get_entity(eid)?;
-                    (e.is_alive() && dist_sq(my_pos, e.pos()) <= r2).then_some((eid, cnt, e.pos()))
+                    (e.is_alive() && e.is_targetable() && dist_sq(my_pos, e.pos()) <= r2)
+                        .then_some((eid, cnt, e.pos()))
                 })
                 .collect();
             if targets.is_empty() {
