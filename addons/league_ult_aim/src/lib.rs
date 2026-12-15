@@ -17,6 +17,8 @@ use mod_api_stable::*;
 // 写死的技能距离在大地图版跟着乘 1.3
 use game_places::skill_scale::sk;
 
+pub mod combos;
+
 const ID: &str = "league_ult_aim";
 /// 附加包自己的版本（mod.mod_info）：编进 league_addons 时 CARGO_PKG_VERSION 是合集的，合集的 build.rs 把每个附加包的
 /// mod.mod_info 版本给它（ADDON_VERSION_<id>）。
@@ -185,6 +187,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
         LOG_PATH.display()
     ));
     module.add_player_input_ai(Malphite::default());
+    combos::register(module);
     host.log(LogLevel::Info, "league_ult_aim v1 loaded (Malphite's ult aimed at the most champions).");
 }
 

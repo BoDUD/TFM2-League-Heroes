@@ -39,6 +39,8 @@ use std::sync::{LazyLock, Mutex};
 use game_places::skill_scale::sk;
 use mod_api_stable::*;
 
+pub mod combo;
+
 const ID: &str = "league_galio";
 /// 附加包自己的版本（mod.mod_info）：编进 league_addons 时 CARGO_PKG_VERSION 是合集的，合集的 build.rs 把每个附加包的
 /// mod.mod_info 版本给它（ADDON_VERSION_<id>）。
@@ -763,6 +765,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     module.add_native_effect(format!("{ID}:taunt"), Taunt);
     module.add_native_effect(format!("{ID}:entrance"), Entrance);
     module.add_native_effect(format!("{ID}:fly"), Fly);
+    module.add_player_input_ai(combo::GalioCombo::default());
     host.log(LogLevel::Info, "league_galio loaded (Shield of Durand untouched, taunt by champions near, Hero's Entrance by health).");
 }
 

@@ -26,6 +26,8 @@ use std::sync::{LazyLock, Mutex};
 use game_places::skill_scale::sk;
 use mod_api_stable::*;
 
+pub mod riven_combo;
+
 const ID: &str = "league_executes";
 /// 附加包自己的版本（mod.mod_info）：编进 league_addons 时 CARGO_PKG_VERSION 是合集的，合集的 build.rs 把每个附加包的
 /// mod.mod_info 版本给它（ADDON_VERSION_<id>）。
@@ -331,6 +333,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     module.add_native_passive(format!("{ID}:evelynn"), Execute::of(Who::Evelynn));
     module.add_native_passive(format!("{ID}:akali"), Execute::of(Who::Akali));
     module.add_native_passive(format!("{ID}:riven"), Riven::default());
+    module.add_player_input_ai(riven_combo::RivenCombo::default());
     host.log(LogLevel::Info, "league_executes v1 loaded (Evelynn's and Akali's ults on the target's health).");
 }
 

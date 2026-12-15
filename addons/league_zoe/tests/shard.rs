@@ -54,7 +54,7 @@ unsafe fn setup() -> (World, Zoe) {
     ((*proto.vtable).configure.expect("configure"))(passive.userdata, p.as_ptr(), p.len());
     let ais = std::slice::from_raw_parts(ex.player_ai_ptr, ex.player_ai_len);
     let ids: Vec<String> = ais.iter().map(|a| ((*a.vtable).id.unwrap())(a.userdata).as_str().to_string()).collect();
-    assert_eq!(ids, ["league_zoe:shard"], "one AI hook: walking to the shards");
+    assert_eq!(ids, ["league_zoe:shard", "league_zoe:combo"], "shard pickup and sleep-star combo hooks");
     let ai = PlayerAiRegV1 { userdata: ((*ais[0].vtable).clone.unwrap())(ais[0].userdata), vtable: ais[0].vtable };
     assert_eq!(((*ai.vtable).priority.unwrap())(ai.userdata), 110, "after league_ult_press (100)");
 

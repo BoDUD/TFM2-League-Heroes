@@ -28,6 +28,8 @@ use std::sync::{LazyLock, Mutex};
 
 use mod_api_stable::*;
 
+pub mod combo;
+
 const ID: &str = "league_veigar_power";
 /// 附加包自己的版本（mod.mod_info）：编进 league_addons 时 CARGO_PKG_VERSION 是合集的，合集的 build.rs 把每个附加包的
 /// mod.mod_info 版本给它（ADDON_VERSION_<id>）。
@@ -234,6 +236,7 @@ struct Keep {
     /// 牢笼的数字、立着的牢笼、他是哪一队（读不到他时用）。
     p: Params,
     cages: Vec<Cage>,
+    edge_w_done: Vec<(i64, i64, usize)>,
     team: Option<usize>,
 }
 
@@ -270,26 +273,59 @@ impl Keep {
             }
         }
         self.cages.retain(|c| c.until > now);
+        self.edge_w_done.retain(|&(_, _, until)| until > now);
         let Some(team) = self.team else { return };
         if self.cages.is_empty() {
             return;
         }
         let mut champions = Vec::new();
+        let mut champ_spots = Vec::new();
         let units: Vec<Unit> = (0..sim.entity_count())
             .filter_map(|i| sim.entity_at(i))
             .filter(|u| u.team() != team && u.is_alive() && u.is_targetable())
             .filter(|u| !u.is_tower() && !matches!(u.kind(), Some(EntityKindV1::Nexus | EntityKindV1::Tower)))
             .map(|u| {
-                if u.is_champion() {
-                    champions.push(u.id());
-                }
                 let (x, y) = u.pos();
                 let body = u.radius();
-                Unit { id: u.id(), at: (x as f64, y as f64), body: if body > 0 { body as f64 } else { BODY } }
+                let b = if body > 0 { body as f64 } else { BODY };
+                if u.is_champion() {
+                    champions.push(u.id());
+                    champ_spots.push(((x as f64, y as f64), b));
+                }
+                Unit { id: u.id(), at: (x as f64, y as f64), body: b }
             })
             .collect();
         let r = self.p.cage_r as f64;
-        let hit: Vec<usize> = self.cages.iter_mut().flat_map(|c| struck(c, &units, r)).collect();
+        let ap = sim.get_entity(me).map_or(0, |e| e.stat().magic_power);
+        let mut hit = Vec::new();
+        let mut edge_w_victims = Vec::new();
+        for c in &mut self.cages {
+            let key = (c.x.round() as i64, c.y.round() as i64, c.until);
+            for id in struck(c, &units, r) {
+                hit.push(id);
+                if champions.contains(&id) && !self.edge_w_done.contains(&key) {
+                    if let Some(u) = units.iter().find(|u| u.id == id) {
+                        if combo::center_w_misses((c.x, c.y), u.at, u.body, &champ_spots) {
+                            self.edge_w_done.push(key);
+                            edge_w_victims.push(id);
+                        }
+                    }
+                }
+            }
+        }
+        for id in edge_w_victims {
+            let dmg = combo::W_BASE + ap * combo::W_AP / 100;
+            sim.deal_damage_typed(me, id, dmg, DamageTypeV1::Ap, AttackTypeV1::Skill);
+            sim.play_view_effect(combo::W_HIT_VIEW, me, &InputTargetV1::target(id), 0, 0, 0);
+            if alive {
+                let mut stack = BuffV1::named(STACK);
+                stack.magic_power = 1;
+                sim.add_buff(me, &stack);
+            }
+            if let Some(k) = counted("edge_w") {
+                wlog(format!("{} EDGE W #{k}: #{id} stunned on rim while center empty -> {dmg} magic", head(sim, me)));
+            }
+        }
         for id in hit {
             sim.apply_cc(id, &CcV1::stun(self.p.stun as u64));
             let at = InputTargetV1::target(id);
@@ -404,6 +440,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     ));
     module.add_native_effect(format!("{ID}:cage"), CageFx);
     module.add_native_passive(format!("{ID}:keep"), Keep::default());
+    module.add_player_input_ai(combo::VeigarCombo::default());
     host.log(LogLevel::Info, "league_veigar_power v2 loaded (Veigar: ability power stacks kept through death, the cage's edge stuns).");
 }
 

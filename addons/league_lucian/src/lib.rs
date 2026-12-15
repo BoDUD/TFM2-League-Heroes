@@ -50,6 +50,7 @@ use game_places::skill_scale::sk;
 
 #[cfg(windows)]
 pub mod view;
+pub mod combo;
 
 /// The main pack's R channel flag: the display hook swaps his run while it is on.
 pub const FORM: &str = "league_lucian_r_ch";
@@ -247,8 +248,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     // one match hook a mod: in the bundle league_addons's BundleMatch calls Aim
     #[cfg(not(league_bundle))]
     module.set_match_hook(Aim);
-    #[cfg(league_bundle)]
-    let _ = &module;
+    module.add_player_input_ai(combo::LucianCombo::default());
     #[cfg(windows)]
     view::install_once();
     host.log(LogLevel::Info, "league_lucian loaded (his walk while The Culling fires, facing his shots).");

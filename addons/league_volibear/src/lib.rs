@@ -33,6 +33,7 @@ use std::sync::{LazyLock, Mutex};
 use game_places::skill_scale::sk;
 use mod_api_stable::*;
 
+pub mod combo;
 pub mod view;
 
 const ID: &str = "league_volibear";
@@ -361,6 +362,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     module.add_native_effect(format!("{ID}:maul"), Step(maul));
     module.add_native_effect(format!("{ID}:stormbringer"), Step(stormbringer));
     module.add_player_input_ai(Leap);
+    module.add_player_input_ai(combo::VolibearCombo::default());
     view::install_once();
     host.log(LogLevel::Info, "league_volibear loaded (chain lightning, marked maul, leap into the crowd, tower silence, storm colours).");
 }

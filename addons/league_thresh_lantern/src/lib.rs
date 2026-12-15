@@ -36,6 +36,8 @@ use mod_api_stable::*;
 // 灯笼扔多远、飞多快、拉人多快在大地图版跟着乘 1.3（扔的距离、飞的时间和主包数据一致）
 use game_places::skill_scale::sk;
 
+pub mod combo;
+
 const ID: &str = "league_thresh_lantern";
 /// 附加包自己的版本（mod.mod_info）：编进 league_addons 时 CARGO_PKG_VERSION 是合集的，合集的 build.rs 把每个附加包的
 /// mod.mod_info 版本给它（ADDON_VERSION_<id>）。
@@ -369,6 +371,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     module.add_native_effect(format!("{ID}:throw"), Throw);
     module.add_native_effect(format!("{ID}:land"), Land);
     module.add_native_effect(format!("{ID}:watch"), Watch);
+    module.add_player_input_ai(combo::ThreshCombo::default());
     host.log(LogLevel::Info, "league_thresh_lantern v1 loaded (Dark Passage pulls the ally in danger).");
 }
 

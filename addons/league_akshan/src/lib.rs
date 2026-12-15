@@ -53,6 +53,7 @@ use game_places::skill_scale::sk;
 use mod_api_stable::*;
 
 pub mod banner;
+pub mod combo;
 
 const ID: &str = "league_akshan";
 /// 附加包自己的版本（mod.mod_info）：编进 league_addons 时 CARGO_PKG_VERSION 是合集的，合集的 build.rs 把每个附加包的
@@ -881,7 +882,24 @@ fn swing_start(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
         _ => None,
     };
     let Some(t) = target else { return };
-    let (a, a0, dir) = swing_plan_on(map_here(sim), (here.0 as f64, here.1 as f64), (t.0 as f64, t.1 as f64));
+    let my_team = e.team();
+    let target_id = (InputTargetKindV1::from_code(input.kind) == Some(InputTargetKindV1::Target)).then_some(input.target_id);
+    let blockers: Vec<(f64, f64)> = (0..sim.entity_count())
+        .filter_map(|i| sim.entity_at(i))
+        .filter(|u| {
+            u.is_alive()
+                && u.team() != my_team
+                && !u.is_tower()
+                && u.is_targetable()
+                && sim.is_visible(my_team, u.id())
+                && Some(u.id()) != target_id
+        })
+        .map(|u| {
+            let p = u.pos();
+            (p.0 as f64, p.1 as f64)
+        })
+        .collect();
+    let (a, a0, dir) = combo::swing_plan_best(map_here(sim), (here.0 as f64, here.1 as f64), (t.0 as f64, t.1 as f64), &blockers);
     for n in old {
         sim.entity_remove_buff(me, &n);
     }
@@ -1704,6 +1722,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     module.add_native_effect(format!("{ID}:noop"), NoopFx);
     module.add_native_passive(format!("{ID}:rogue"), Rogue::default());
     module.add_player_input_ai(UltAi::default());
+    module.add_player_input_ai(combo::AkshanCombo::default());
     module.add_player_input_ai(banner::Screen::default());
     // the revive banner: a single league_akshan.dll draws it itself; in league_addons the bundle's one client extension
     // (BundleClient) calls banner::draw

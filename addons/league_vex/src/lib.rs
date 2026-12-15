@@ -40,6 +40,8 @@ use std::sync::{LazyLock, Mutex};
 use game_places::skill_scale::sk;
 use mod_api_stable::*;
 
+pub mod combo;
+
 const ID: &str = "league_vex";
 /// 附加包自己的版本（mod.mod_info）：编进 league_addons 时 CARGO_PKG_VERSION 是合集的，合集的 build.rs 把每个附加包的
 /// mod.mod_info 版本给它（ADDON_VERSION_<id>）。
@@ -684,6 +686,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
         LOG_PATH.display()
     ));
     module.add_native_passive(format!("{ID}:gloom"), Gloom::default());
+    module.add_player_input_ai(combo::VexCombo::default());
     host.log(LogLevel::Info, "league_vex v2 loaded (Vex as in League V26.13).");
 }
 

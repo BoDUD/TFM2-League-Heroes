@@ -27,6 +27,7 @@ use std::sync::{LazyLock, Mutex};
 use mod_api_stable::*;
 
 pub mod allies;
+pub mod combo;
 use allies::{Drop, Swing};
 
 const ID: &str = "league_leona";
@@ -308,6 +309,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     ));
     module.add_native_passive(format!("{ID}:sunlight"), Sunlight::default());
     module.add_player_input_ai(allies::Watch::default());
+    module.add_player_input_ai(combo::LeonaCombo::default());
     host.log(LogLevel::Info, "league_leona loaded (Sunlight detonated by allied champions' hits).");
 }
 
