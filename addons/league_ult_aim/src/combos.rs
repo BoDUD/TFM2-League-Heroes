@@ -278,7 +278,8 @@ pub fn rakan_decide(
 
     // 3. 进场打完 W（W 已进冷却）且身陷敌阵/血量偏低，且 E 就绪：
     //    - 实际会被 E 选中的第一档候选池全部安全 -> 主动 E 返回撤离；
-    //    - 若第一档不安全（且第 1 步已确认无紧急救援），而基础 AI 自己想按 E -> 主动返回 BackOff 替换危险 E。
+    //    - 候选池非空但不安全（会飞向被围/塔下队友，且第 1 步已确认无紧急救援），而基础 AI 想按 E ->
+    //      主动返回 BackOff 替换危险 E；若候选池为空则保留基础 AI 的 E 自盾（180 tick 护盾）。
     if me.e_ready && !me.w_ready && !me.r_active {
         let foes_close = foes.iter().filter(|f| dist(me.at, f.at) <= 35_000.0).count();
         if foes_close >= 1 && (me.hp < RAKAN_RETREAT_HP || foes_close >= 2) {
@@ -288,7 +289,7 @@ pub fn rakan_decide(
                 }
                 return None;
             }
-            if matches!(want, RakanWant::E) {
+            if matches!(want, RakanWant::E) && !rakan_e_actual_pool(me.at, me, allies).is_empty() {
                 let retreat = allies
                     .iter()
                     .filter(|a| {
@@ -1342,6 +1343,8 @@ mod tests {
             rakan_decide(&landed, &[foe1, foe2], &[near_trapped_a, far_safe_b], &[], RakanWant::E),
             Some(RakanCall::BackOff(far_safe_b.at, "veto base E: actual first-tier E target is unsafe"))
         );
+        // 第五轮复审回归：独自被围且无任何可选队友（候选池为空）时，保留基础 AI 的 E 自盾（绝不拦成原地停步）！
+        assert_eq!(rakan_decide(&landed, &[foe1, foe2], &[], &[], RakanWant::E), None);
         // 若没有近处被围的 A、只剩 70k 外安全队友 B（落入 90k 档）-> 进场前允许，落地后 E 真正撤向 B！
         assert!(rakan_has_return_from(foe1.at, &rme(true, true, false), &[foe1, foe2], &[far_safe_b], &[]));
         assert_eq!(rakan_decide(&rme(true, true, false), &[foe1, foe2], &[far_safe_b], &[], RakanWant::W(Some(1))), None);
