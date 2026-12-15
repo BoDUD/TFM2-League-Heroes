@@ -168,6 +168,48 @@ def mirror_unit(d, c):
     return d
 
 
+def leblanc_combo_marks(d):
+    """Attach native hit trackers beside Q/RQ mark writes and E tether/root so combo logic knows the exact struck champion."""
+    added = {"q": 0, "rq": 0, "e": 0, "e_root": 0}
+
+    def patch(o):
+        if isinstance(o, dict):
+            if o.get("type") == "Combine" and isinstance(o.get("effects"), list):
+                effs = [patch(x) for x in o["effects"]]
+                has_rm_e_held = False
+                has_bind = False
+                for x in o["effects"]:
+                    if isinstance(x, dict):
+                        if x.get("type") == "AddCasterBuff":
+                            nm = x.get("buff_state", {}).get("name")
+                            if nm == "league_leblanc_q_mark":
+                                effs.append({"type": "Native", "effect_ref": f"{MOD_ID}:lb_q_hit"})
+                                added["q"] += 1
+                            elif nm == "league_leblanc_rq_mark":
+                                effs.append({"type": "Native", "effect_ref": f"{MOD_ID}:lb_rq_hit"})
+                                added["rq"] += 1
+                            elif nm == "league_leblanc_e_held":
+                                effs.append({"type": "Native", "effect_ref": f"{MOD_ID}:lb_e_hit"})
+                                added["e"] += 1
+                        elif x.get("type") == "RemoveCasterBuff" and x.get("name") == "league_leblanc_e_held":
+                            has_rm_e_held = True
+                        elif x.get("type") == "Bind":
+                            has_bind = True
+                if has_rm_e_held and has_bind:
+                    effs.append({"type": "Native", "effect_ref": f"{MOD_ID}:lb_e_root"})
+                    added["e_root"] += 1
+                return dict(o, effects=effs)
+            return {k: patch(v) for k, v in o.items()}
+        if isinstance(o, list):
+            return [patch(v) for v in o]
+        return o
+
+    d = patch(d)
+    if added != {"q": 1, "rq": 1, "e": 2, "e_root": 2}:
+        sys.exit(f"LeBlanc's Q/RQ/E combo hooks changed ({added}): update this script")
+    return d
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
@@ -189,6 +231,7 @@ def main():
             sys.exit(f"{hero}: {len(n)} reads of {count_flag}, expected {reads}: check the main pack and update this script")
         if hero == "league_leblanc":
             d = mirror_unit(d, consts(os.path.join(ADDON, "src", "mirror.rs")))
+            d = leblanc_combo_marks(d)
         if hero == "league_lissandra":
             k = []
             d = strip_thralls(d, k)

@@ -37,6 +37,8 @@ use game_places::skill_scale::sk;
 
 /// LeBlanc's Mirror Image clone as a unit (0.3.0).
 pub mod mirror;
+/// LeBlanc's combo logic: Q->RQ->W / Q->W->RW / E->RE & safe auto-W gate.
+pub mod leblanc_combo;
 /// 0.3.1: her thralls as units (src/thralls.rs).
 pub mod thralls;
 
@@ -335,6 +337,9 @@ impl StablePassive for Low {
         if let Some(m) = self.mirror.as_mut() {
             m.update(sim, player, me);
         }
+        if self.hero == leblanc_combo::HERO {
+            leblanc_combo::gate_auto_w(sim, me);
+        }
         let now = low(hp, max, self.pct);
         if now {
             sim.entity_remove_buff(me, self.flag);
@@ -390,6 +395,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
                  if thralls::KNOBS.off { "OFF by the test knobs: the thrall's picture as before" } else { "ON" },
                  LOG_PATH.with_extension("cfg").display(), thralls::KNOBS.shown()));
     module.add_native_effect(format!("{ID}:thrall"), thralls::ThrallFx);
+    leblanc_combo::register(module);
     host.log(LogLevel::Info, "league_lowhp v1 loaded (three passives on low health).");
 }
 

@@ -39,6 +39,8 @@ use std::sync::{LazyLock, Mutex};
 
 use mod_api_stable::*;
 
+pub mod combo;
+
 const ID: &str = "league_cassiopeia";
 /// 附加包自己的版本（mod.mod_info）：编进 league_addons 时 CARGO_PKG_VERSION 是合集的，合集的 build.rs 把每个附加包的
 /// mod.mod_info 版本给它（ADDON_VERSION_<id>）。
@@ -501,6 +503,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     module.add_native_effect(format!("{ID}:fang"), Step(fang));
     module.add_native_effect(format!("{ID}:gaze"), Step(gaze));
     module.add_native_passive(format!("{ID}:venom"), Venom::default());
+    module.add_player_input_ai(combo::CassiopeiaCombo::default());
     module.add_item_build_hook(NoBoots);
     host.log(LogLevel::Info, "league_cassiopeia loaded (Twin Fang on the poisoned target, Petrifying Gaze by facing, no boots).");
 }

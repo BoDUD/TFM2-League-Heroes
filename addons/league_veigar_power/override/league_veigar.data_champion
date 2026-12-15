@@ -1235,6 +1235,20 @@
                         "type": "ViewEffect",
                         "name": "league_veigar_w_hit"
                       }
+                    },
+                    {
+                      "casting_type": "Targeting",
+                      "effect": {
+                        "type": "AddBuff",
+                        "buff_state": {
+                          "name": "league_veigar_w_uhit",
+                          "duration": {
+                            "Time": {
+                              "tick": 4
+                            }
+                          }
+                        }
+                      }
                     }
                   ]
                 },
@@ -1617,6 +1631,21 @@
                             ]
                           }
                         ]
+                      }
+                    },
+                    {
+                      "casting_type": "Targeting",
+                      "effect": {
+                        "type": "AddCasterBuff",
+                        "buff_state": {
+                          "name": "league_veigar_w_chit",
+                          "duration": {
+                            "Time": {
+                              "tick": 4
+                            }
+                          }
+                        },
+                        "only_to_enemy": false
                       }
                     }
                   ]

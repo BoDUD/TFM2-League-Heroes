@@ -99,6 +99,26 @@ def build():
         b.pop("damaged_amplify")
         b["duration"] = {"Time": {"tick": k["MARK_T"]}}
     champion["passive"] = {"passive_ref": MOD_ID + ":sunlight", "params": {}}
+    # Record the exact champion struck by E (league_leona_e_seek) so Q follows the actual interceptor.
+    e_seek = []
+
+    def patch_e(node):
+        if isinstance(node, dict):
+            if node.get("type") == "LinearProjectile" and node.get("name") == "league_leona_e_seek":
+                e_seek.append(node)
+                node["applied_effects"].append({
+                    "casting_type": "Targeting",
+                    "effect": {"type": "Native", "effect_ref": MOD_ID + ":e_hit"},
+                })
+            for v in node.values():
+                patch_e(v)
+        elif isinstance(node, list):
+            for v in node:
+                patch_e(v)
+
+    patch_e(champion["skill2"])
+    if len(e_seek) != 1:
+        sys.exit(f"Leona's E projectile league_leona_e_seek found {len(e_seek)} times, expected 1: update this script")
     champion[SLOT]["description"] = "#asset/base/text/champion?description." + TEXT_ID + "." + SLOT
 
     with open(lp(os.path.join(ROOT, "league", "text", "champion.i18n")), encoding="utf-8-sig") as f:

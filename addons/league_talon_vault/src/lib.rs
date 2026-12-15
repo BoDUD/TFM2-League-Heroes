@@ -54,6 +54,7 @@ use mod_api_stable::*;
 #[allow(dead_code)]
 #[path = "../../league_camille_wall/src/maps.rs"]
 mod maps;
+pub mod combo;
 
 const ID: &str = "league_talon_vault";
 /// 附加包自己的版本（mod.mod_info）：编进 league_addons 时 CARGO_PKG_VERSION 是合集的，合集的 build.rs 把每个附加包的
@@ -846,7 +847,8 @@ impl StablePassive for Path {
         }
         let Some(g) = grid_now(sim) else { return };
         let mine = hp_pct(sim, me);
-        let out = wants_out(&self.p, here, mine, &foes, allies);
+        let out = wants_out(&self.p, here, mine, &foes, allies)
+            && !(mine >= self.p.e_low && combo::has_melee_three_wound_proc(sim, me, team, here));
         let plan = if out {
             plan_escape(&self.p, g, here, &foes)
         } else {
@@ -912,6 +914,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     module.add_native_passive(format!("{ID}:path"), Path::default());
     module.add_native_effect(WOUND_FX, Fx(wound));
     module.add_native_effect(EDGE_FX, Fx(edge));
+    module.add_player_input_ai(combo::TalonCombo::default());
     host.log(LogLevel::Info, "league_talon_vault v1 loaded (Talon's Assassin's Path vaults over walls, wounds per target).");
 }
 

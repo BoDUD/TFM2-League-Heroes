@@ -65,6 +65,7 @@ use game_places::skill_scale::sk;
 use mod_api_stable::*;
 
 mod maps;
+pub mod combo;
 pub mod star;
 pub mod summon;
 pub mod wall;
@@ -1381,6 +1382,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     module.add_native_passive(format!("{ID}:sparkles"), Sparkles::default());
     // 0.8.3：走过去捡碎片
     module.add_player_input_ai(ShardPick::default());
+    module.add_player_input_ai(combo::ZoeCombo::default());
     // 0.7.0: the missiles' pictures are projectiles spawned piece by piece; a projectile needs an effect to apply on a hit
     module.add_native_effect(format!("{ID}:noop"), Noop);
     host.log(LogLevel::Info, "league_zoe v1 loaded (a sleep any damage breaks, Paddle Star redirected, Spell Thief's shards).");

@@ -14,6 +14,13 @@ use game_places::skill_scale::sk;
 
 use super::{dist, head, noted, on_screen, wlog, Pt, ID, R_ON};
 
+/// 主包 W 分身在场标记。
+pub const W_LIVE: &str = "league_wukong_w_live";
+/// 多人团战判定半径：R 前先放 W 让分身与本体双转击飞。
+pub const CLUSTER_R: f64 = 50_000.0;
+pub const W_BEFORE_R_HP: f64 = 0.45;
+pub const AWAY: f64 = 10_000.0;
+
 /// 排在 league_ult_press（100）之后。
 pub const PRIORITY: i32 = 110;
 /// 主包数据：W 的射程（build_wukong.P w_range，单元测试核对）；两个单位的身体（射程算到身体边上，大约）。
@@ -38,6 +45,19 @@ pub fn call(me: Pt, w_ready: bool, spinning: bool, foes: &[(usize, Pt)], towers:
         .filter(|(_, p)| me_under || !under(*p))
         .min_by(|a, b| dist(me, a.1).total_cmp(&dist(me, b.1)))
         .map(|(id, _)| *id)
+}
+
+/// 多人团战（`>= 2` 名敌方英雄在 `CLUSTER_R` 内）、W 就绪且场上尚无分身（`!w_live`）、自身血量健康（`>= 45%`）时，
+/// AI 或 `league_ult_press` 正要按 R -> 先按一次 W 放下分身，下一 tick 再转 R 实现本体 + 分身双转击飞。
+pub fn w_before_r(me: Pt, hp: f64, w_ready: bool, w_live: bool, spinning: bool, foes: &[(usize, Pt)], towers: &[Pt]) -> Option<usize> {
+    if !w_ready || w_live || spinning || hp < W_BEFORE_R_HP {
+        return None;
+    }
+    let cluster = foes.iter().filter(|(_, p)| dist(me, *p) <= sk(CLUSTER_R)).count();
+    if cluster < 2 {
+        return None;
+    }
+    call(me, w_ready, spinning, foes, towers)
 }
 
 fn pt(e: &StableEntity<'_, '_>) -> Pt {
@@ -75,8 +95,10 @@ impl StablePlayerAi for Trickster {
         if self.recalling {
             return None;
         }
-        // the AI (or league_ult_press) presses a skill or the ult this tick: its own
-        if base.is_some_and(|b| [InputKindV1::Skill, InputKindV1::Skill2, InputKindV1::Ult].iter().any(|k| k.code() == b.kind)) {
+        // the AI presses Q/W this tick: its own; if AI/league_ult_press presses R in a multi-target fight without a live
+        // clone yet, drop W first so both Wukong and his clone spin together (Codex P2-17)
+        let wants_r = base.is_some_and(|b| b.kind == InputKindV1::Ult.code());
+        if base.is_some_and(|b| [InputKindV1::Skill, InputKindV1::Skill2].iter().any(|k| k.code() == b.kind)) {
             return None;
         }
         let player = ctx.player_id();
@@ -89,8 +111,12 @@ impl StablePlayerAi for Trickster {
             // unlocked first: a skill2 pressed before it unlocks stops the game's AI
             let w_ready = e.cooldown(SkillSlotV1::Skill2).is_some_and(|c| c.unlocked && (c.remaining == 0 || c.charges > 0));
             let spinning = e.any_buff(|b| b.name() == R_ON);
+            let w_live = e.any_buff(|b| b.name() == W_LIVE);
+            let (hp, max) = e.hp();
+            let hp_share = if max > 0 { hp as f64 / max as f64 } else { 1.0 };
             let (id, team, me) = (e.id(), e.team(), pt(&e));
             let (mut foes, mut towers) = (Vec::new(), Vec::new());
+            let mut urgent_interrupt = false;
             for i in 0..sim.entity_count() {
                 let Some(u) = sim.entity_at(i) else { continue };
                 if !u.is_alive() || u.team() == team {
@@ -99,14 +125,33 @@ impl StablePlayerAi for Trickster {
                 if u.is_tower() {
                     towers.push(pt(&u));
                 } else if u.is_champion() && u.is_targetable() && sim.is_visible(team, u.id()) {
+                    let up = pt(&u);
+                    if dist(me, up) <= sk(CLUSTER_R)
+                        && (0..u.cc_count()).any(|k| u.cc_at(k).is_some_and(|c| c.kind == CcKindV1::Animation.code()))
+                    {
+                        urgent_interrupt = true;
+                    }
                     // one his team sees (league_mel's and league_ornn's hooks): a W at one in a bush is never cast and
                     // the press held him on the spot every tick (the 2026-10-30 view: 11 ticks, 11356 from Master Yi)
-                    foes.push((u.id(), pt(&u)));
+                    foes.push((u.id(), up));
                 }
             }
-            let t = call(me, w_ready, spinning, &foes, &towers)?;
+            let t = if wants_r {
+                if urgent_interrupt {
+                    return None;
+                }
+                w_before_r(me, hp_share, w_ready, w_live, spinning, &foes, &towers)?
+            } else {
+                call(me, w_ready, spinning, &foes, &towers)?
+            };
             let away = foes.iter().find(|f| f.0 == t).map_or(0.0, |f| dist(me, f.1));
-            (t, format!("{} W PRESS on #{t}, {away:.0} away", head(&sim, id)), on_screen(&sim))
+            if let Some(tp) = foes.iter().find(|f| f.0 == t).map(|f| f.1) {
+                if base.is_some_and(|b| b.kind == InputKindV1::Move.code() && dist((b.x as f64, b.y as f64), tp) > dist(me, tp) + AWAY) {
+                    return None;
+                }
+            }
+            let tag = if wants_r { "W->R cluster clone" } else { "W PRESS" };
+            (t, format!("{} {tag} on #{t}, {away:.0} away", head(&sim, id)), on_screen(&sim))
         };
         let input = InputV1::action(InputKindV1::Skill2, InputTargetV1::target(target));
         if !ctx.is_valid_input(&input) {
@@ -150,5 +195,15 @@ mod tests {
     fn the_range_is_the_kit_s() {
         let src = include_str!("../../../tools/kit/build_wukong.py");
         assert!(src.contains(&format!("\"w_range\": {}", W_RANGE as usize)));
+    }
+
+    #[test]
+    fn drops_w_clone_before_r_in_multi_target_cluster() {
+        let cluster = [(1, (20_000.0, 0.0)), (2, (35_000.0, 10_000.0))];
+        assert_eq!(w_before_r((0.0, 0.0), 0.8, true, false, false, &cluster, &[]), Some(1));
+        // Clone already live -> let R fire!
+        assert_eq!(w_before_r((0.0, 0.0), 0.8, true, true, false, &cluster, &[]), None);
+        // Single target -> no need to delay R
+        assert_eq!(w_before_r((0.0, 0.0), 0.8, true, false, false, &cluster[..1], &[]), None);
     }
 }
