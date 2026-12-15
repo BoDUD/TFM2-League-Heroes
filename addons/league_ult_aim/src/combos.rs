@@ -89,11 +89,14 @@ fn walking_away(base: Option<InputV1>, me: Pt, to: Pt) -> bool {
 // =========================================================================
 
 pub const RAKAN: &str = "league_rakan";
-pub const RAKAN_E_REACH: f64 = 85_000.0;
+pub const RAKAN_E_REACH: f64 = 90_000.0;
+pub const RAKAN_E_XAYAH_REACH: f64 = 130_000.0;
 pub const RAKAN_W_RANGE: f64 = 45_000.0;
 pub const RAKAN_R_RANGE: f64 = 50_000.0;
 pub const RAKAN_R_ON: &str = "league_rakan_r_on";
 pub const RAKAN_R_FAST: &str = "league_rakan_r_fast";
+pub const RAKAN_XAYAH_DUO: &str = "league_xayah_duo";
+pub const RAKAN_XAYAH: &str = "league_xayah";
 pub const RAKAN_W_CHAIN_LEFT: u64 = 32;
 pub const RAKAN_W_OVERLAP: u64 = 42;
 pub const RAKAN_ALLY_DANGER_HP: f64 = 0.40;
@@ -106,6 +109,7 @@ pub struct RakanAlly {
     pub at: Pt,
     pub hp: f64,
     pub in_cc: bool,
+    pub is_xayah: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -126,6 +130,42 @@ pub struct RakanMe {
     pub w_ready: bool,
     pub r_ready: bool,
     pub r_active: bool,
+    pub xayah_duo: bool,
+}
+
+pub fn rakan_e_reach_for(me: &RakanMe, ally: &RakanAlly) -> f64 {
+    if me.xayah_duo || ally.is_xayah {
+        sk(RAKAN_E_XAYAH_REACH)
+    } else {
+        sk(RAKAN_E_REACH)
+    }
+}
+
+/// 从**预计落点 `landing`**检查是否真的存在可用退路：
+/// 必须 E 当前就绪、存在队友在落点到队友的 E 实际距离内（霞组合 130_000 / 普通队友 90_000）、
+/// 且该队友未在敌方塔下、血量健康、所在位置比落点安全。
+pub fn rakan_has_return_from(
+    landing: Pt,
+    me: &RakanMe,
+    foes: &[RakanFoe],
+    allies: &[RakanAlly],
+    towers: &[Pt],
+) -> bool {
+    if !me.e_ready {
+        return false;
+    }
+    let landing_threat = foes.iter().filter(|f| dist(landing, f.at) <= 40_000.0).count();
+    allies.iter().any(|a| {
+        let reach = rakan_e_reach_for(me, a);
+        if dist(landing, a.at) > reach || a.hp < 0.30 {
+            return false;
+        }
+        if towers.iter().any(|&tw| dist(tw, a.at) <= TOWER_REACH) {
+            return false;
+        }
+        let ally_threat = foes.iter().filter(|f| dist(a.at, f.at) <= 35_000.0).count();
+        ally_threat < landing_threat.max(1) || dist(a.at, landing) >= 22_000.0
+    })
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -150,13 +190,12 @@ pub fn rakan_decide(
     towers: &[Pt],
     want: RakanWant,
 ) -> Option<RakanCall> {
-    let e_reach = sk(RAKAN_E_REACH);
     let w_reach = sk(RAKAN_W_RANGE);
 
     // 1. 队友被控或残血遇险 -> 优先 E 飞过去救人（绝不因想进场而放弃救队友）
     if me.e_ready {
         let rescue = allies.iter().any(|a| {
-            dist(me.at, a.at) <= e_reach
+            dist(me.at, a.at) <= rakan_e_reach_for(me, a)
                 && (a.in_cc || (a.hp < RAKAN_ALLY_DANGER_HP && foes.iter().any(|f| dist(a.at, f.at) <= 45_000.0)))
         });
         if rescue {
@@ -166,9 +205,6 @@ pub fn rakan_decide(
             return None;
         }
     }
-
-    let reachable_allies: Vec<&RakanAlly> = allies.iter().filter(|a| dist(me.at, a.at) <= e_reach).collect();
-    let has_return_ally = !reachable_allies.is_empty();
 
     // 2. R 魅惑进行中：等剩余魅惑 <= 32 tick 再接 W 击飞，避免击飞与魅惑大幅重叠
     if me.r_active && me.w_ready {
@@ -184,16 +220,18 @@ pub fn rakan_decide(
                 return None;
             }
             if matches!(want, RakanWant::W(_)) && charmed.charm_left >= RAKAN_W_OVERLAP {
-                // 魅惑还剩 >0.7s，先贴身走位或转去魅惑下一人，别立刻交 W 重叠
                 return Some(RakanCall::BackOff(me.at, "delay W slightly to avoid overlapping R charm"));
             }
         }
     }
 
     // 3. 进场打完 W（W 已进冷却）且身陷敌阵/血量偏低，且 E 就绪、身后有更安全的队友 -> E 返回撤离
-    if me.e_ready && !me.w_ready && !me.r_active && has_return_ally {
+    if me.e_ready && !me.w_ready && !me.r_active {
         let foes_close = foes.iter().filter(|f| dist(me.at, f.at) <= 35_000.0).count();
-        let safe_ally = reachable_allies.iter().any(|a| {
+        let safe_ally = allies.iter().any(|a| {
+            if dist(me.at, a.at) > rakan_e_reach_for(me, a) {
+                return false;
+            }
             let ally_threat = foes.iter().filter(|f| dist(a.at, f.at) <= 35_000.0).count();
             ally_threat < foes_close || dist(a.at, me.at) >= 22_000.0
         });
@@ -205,8 +243,8 @@ pub fn rakan_decide(
         }
     }
 
-    // 4. 进场前检查撤退条件：无可达队友时（单人）禁止往人堆/塔下硬冲 W 或 R
-    if matches!(want, RakanWant::W(_) | RakanWant::R(_)) && !has_return_ally {
+    // 4. 进场前从预计落点检查退路：E 必须可用，且落地后仍够得着安全队友（含霞 130_000 延长距离）
+    if matches!(want, RakanWant::W(_) | RakanWant::R(_)) {
         let target_id = match want {
             RakanWant::W(t) | RakanWant::R(t) => t,
             _ => None,
@@ -215,15 +253,18 @@ pub fn rakan_decide(
             .and_then(|id| foes.iter().find(|f| f.id == id))
             .or_else(|| foes.iter().min_by(|a, b| dist(me.at, a.at).total_cmp(&dist(me.at, b.at))));
         if let Some(t) = target {
-            let crowd = foes.iter().filter(|f| dist(t.at, f.at) <= 50_000.0).count();
-            let under_t = towers.iter().any(|&tw| dist(tw, t.at) <= TOWER_REACH);
-            // 无队友可回：面对多人、塔下或自身非满血且目标非残血收割 -> 取消盲目进场，往最近队友靠拢
-            if (crowd >= 2 || under_t || me.hp < RAKAN_SOLO_ABORT_HP) && t.hp > 0.25 {
-                let retreat = allies
-                    .iter()
-                    .min_by(|a, b| dist(me.at, a.at).total_cmp(&dist(me.at, b.at)))
-                    .map_or(me.at, |a| a.at);
-                return Some(RakanCall::BackOff(retreat, "abort deep W/R engage: no reachable ally for E return"));
+            let landing = t.at;
+            let has_return = rakan_has_return_from(landing, me, foes, allies, towers);
+            if !has_return {
+                let crowd = foes.iter().filter(|f| dist(landing, f.at) <= 50_000.0).count();
+                let under_t = towers.iter().any(|&tw| dist(tw, landing) <= TOWER_REACH);
+                if (crowd >= 2 || under_t || me.hp < RAKAN_SOLO_ABORT_HP) && t.hp > 0.25 {
+                    let retreat = allies
+                        .iter()
+                        .min_by(|a, b| dist(me.at, a.at).total_cmp(&dist(me.at, b.at)))
+                        .map_or(me.at, |a| a.at);
+                    return Some(RakanCall::BackOff(retreat, "abort deep W/R engage: no usable E return from landing"));
+                }
             }
         }
     }
@@ -290,6 +331,7 @@ impl StablePlayerAi for RakanCombo {
                 w_ready: ready(&e, SkillSlotV1::Skill2),
                 r_ready: ready(&e, SkillSlotV1::Ult),
                 r_active: e.any_buff(|b| b.name() == RAKAN_R_ON || b.name() == RAKAN_R_FAST),
+                xayah_duo: e.any_buff(|b| b.name() == RAKAN_XAYAH_DUO),
             };
             let (mut foes, mut allies, mut towers) = (Vec::new(), Vec::new(), Vec::new());
             for i in 0..sim.entity_count() {
@@ -307,6 +349,7 @@ impl StablePlayerAi for RakanCombo {
                             at: pt,
                             hp: if amax > 0 { ahp as f64 / amax as f64 } else { 1.0 },
                             in_cc: any_hard_cc(&u),
+                            is_xayah: u.name().as_deref() == Some(RAKAN_XAYAH),
                         });
                     }
                     continue;
@@ -1171,20 +1214,45 @@ mod tests {
     use super::*;
 
     fn rme(e: bool, w: bool, r_active: bool) -> RakanMe {
-        RakanMe { at: (100_000.0, 100_000.0), r: 3_000.0, hp: 0.7, e_ready: e, w_ready: w, r_ready: true, r_active }
+        RakanMe {
+            at: (100_000.0, 100_000.0),
+            r: 3_000.0,
+            hp: 0.7,
+            e_ready: e,
+            w_ready: w,
+            r_ready: true,
+            r_active,
+            xayah_duo: false,
+        }
     }
 
     #[test]
-    fn rakan_rescues_cc_ally_first_chains_rw_and_aborts_solo_dive() {
-        let foe1 = RakanFoe { id: 1, at: (130_000.0, 100_000.0), r: 3_000.0, hp: 0.8, charm_left: 0 };
-        let foe2 = RakanFoe { id: 2, at: (135_000.0, 105_000.0), r: 3_000.0, hp: 0.8, charm_left: 0 };
+    fn rakan_checks_landing_return_reach_e_cd_and_xayah_extended_range() {
+        let foe1 = RakanFoe { id: 1, at: (140_000.0, 100_000.0), r: 3_000.0, hp: 0.8, charm_left: 0 };
+        let foe2 = RakanFoe { id: 2, at: (145_000.0, 105_000.0), r: 3_000.0, hp: 0.8, charm_left: 0 };
         // Ally in CC -> E rescue immediately
-        let cc_ally = RakanAlly { id: 9, at: (60_000.0, 100_000.0), hp: 0.6, in_cc: true };
+        let cc_ally = RakanAlly { id: 9, at: (60_000.0, 100_000.0), hp: 0.6, in_cc: true, is_xayah: false };
         assert_eq!(rakan_decide(&rme(true, true, false), &[foe1], &[cc_ally], &[], RakanWant::W(Some(1))), Some(RakanCall::PressE("E rescue CC'd or low-HP ally")));
 
-        // No reachable ally -> abort deep W dive into 2 enemies
-        let far_ally = RakanAlly { id: 9, at: (0.0, 100_000.0), hp: 1.0, in_cc: false };
-        assert!(matches!(rakan_decide(&rme(true, true, false), &[foe1, foe2], &[far_ally], &[], RakanWant::W(Some(1))), Some(RakanCall::BackOff(..))));
+        // 队友在起跳前身后 70k（位置 30k），W 向前跳 40k 到 140k -> 落地后相距 110k > 普通 90k -> 不可达，取消硬冲！
+        let behind_70k = RakanAlly { id: 9, at: (30_000.0, 100_000.0), hp: 0.9, in_cc: false, is_xayah: false };
+        assert!(matches!(
+            rakan_decide(&rme(true, true, false), &[foe1, foe2], &[behind_70k], &[], RakanWant::W(Some(1))),
+            Some(RakanCall::BackOff(..))
+        ));
+
+        // 同样位置（落地后 110k），若该队友是霞（E 延长到 130k）且 E 就绪 -> 允许安全进场！
+        let xayah_behind = RakanAlly { is_xayah: true, ..behind_70k };
+        let mut duo_me = rme(true, true, false);
+        duo_me.xayah_duo = true;
+        assert_eq!(rakan_decide(&duo_me, &[foe1, foe2], &[xayah_behind], &[], RakanWant::W(Some(1))), None);
+
+        // 队友很近（落地后 80k <= 90k），但 E 正在冷却 -> 绝不能当成退路，取消深冲！
+        let close_ally = RakanAlly { id: 9, at: (60_000.0, 100_000.0), hp: 0.9, in_cc: false, is_xayah: false };
+        assert!(matches!(
+            rakan_decide(&rme(false, true, false), &[foe1, foe2], &[close_ally], &[], RakanWant::W(Some(1))),
+            Some(RakanCall::BackOff(..))
+        ));
 
         // R active with fresh charm (60 ticks) -> delay W; charm down to 25 ticks -> chain W!
         let fresh_charm = RakanFoe { charm_left: 60, ..foe1 };
@@ -1194,7 +1262,7 @@ mod tests {
 
         // After W engage (w_ready=false) surrounded by enemies with safe ally behind -> E disengage!
         let close_foe = RakanFoe { id: 1, at: (115_000.0, 100_000.0), r: 3_000.0, hp: 0.8, charm_left: 0 };
-        let safe_ally = RakanAlly { id: 9, at: (50_000.0, 100_000.0), hp: 0.9, in_cc: false };
+        let safe_ally = RakanAlly { id: 9, at: (50_000.0, 100_000.0), hp: 0.9, in_cc: false, is_xayah: false };
         let mut after_w = rme(true, false, false);
         after_w.hp = 0.55;
         assert_eq!(rakan_decide(&after_w, &[close_foe], &[safe_ally], &[], RakanWant::Other), Some(RakanCall::PressE("E disengage back to reachable ally after engage")));

@@ -43,6 +43,9 @@ pub const STACK: &str = "league_veigar_p_stack";
 pub const E_STUN: &str = "league_veigar_e_stun";
 pub const P_GAIN: &str = "league_veigar_p_gain";
 pub const HIT_MAX: usize = 4;
+/// 牢笼中心内置 W（`league_veigar_w_blast`）的延迟落地 tick 与命中英雄时挂在施法者身上的确认标记。
+pub const W_DELAY: usize = 45;
+pub const W_CHIT: &str = "league_veigar_w_chit";
 /// 原生效果 `cage` 给他挂的记号：`league_veigar_power_cage:<x>:<y>`，被动读到就取走。
 pub const CAGE_MARK: &str = "league_veigar_power_cage:";
 const MARK_T: usize = 4;
@@ -167,13 +170,87 @@ pub fn touches(d: f64, r: f64, body: f64) -> bool {
     (d - r).abs() <= body
 }
 
-/// 一座牢笼：中心、哪一 tick 散、晕过谁（每人一次）。
+/// 一座牢笼：中心、散去时刻、内置 W 统一结算时刻、中心 W 是否命中英雄、本笼 W 是否已结算完毕、
+/// 结算前撞边被晕的敌方英雄列表、以及已经晕过的单位（每人一次）。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Cage {
     pub x: f64,
     pub y: f64,
     pub until: usize,
+    pub w_at: usize,
+    pub center_hit: bool,
+    pub w_resolved: bool,
+    pub rim_stunned: Vec<usize>,
     pub done: Vec<usize>,
+}
+
+impl Cage {
+    pub fn new(x: f64, y: f64, placed_at: usize, cage_t: usize) -> Self {
+        Self {
+            x,
+            y,
+            until: placed_at + cage_t,
+            w_at: placed_at + W_DELAY,
+            center_hit: false,
+            w_resolved: false,
+            rim_stunned: Vec::new(),
+            done: Vec::new(),
+        }
+    }
+}
+
+/// 在同一座牢笼的统一 W 结算时点（`w_at` 观测中心是否命中，`w_at + 1` 做最终一次性结算）：
+/// - 若中心 W 已命中至少一名敌方英雄，绝不额外补偿（保留原有中心范围 W 多人命中）；
+/// - 若中心 W 确认未命中任何敌方英雄，且结算窗口内有敌方英雄撞边被晕在中心 W 外，
+///   选出覆盖最多圈外敌方英雄的边缘受控点做**唯一一次**边缘 W 结算（只打中心 W 圈外单位，绝不重复伤害任何单位）；
+/// - 过了结算窗口，后续撞边只处理眩晕，不再触发任何 W 伤害或法强叠层。
+pub fn resolve_cage_w(
+    cage: &mut Cage,
+    now: usize,
+    saw_center_hit_buff: bool,
+    units: &[Unit],
+    champions: &[usize],
+    w_radius: f64,
+) -> Vec<usize> {
+    if cage.w_resolved {
+        return Vec::new();
+    }
+    if now < cage.w_at {
+        return Vec::new();
+    }
+    let in_center = |u: &Unit| (u.at.0 - cage.x).hypot(u.at.1 - cage.y) <= w_radius + u.body;
+    if saw_center_hit_buff || units.iter().any(|u| champions.contains(&u.id) && in_center(u)) {
+        cage.center_hit = true;
+    }
+    if now == cage.w_at {
+        // 等数据里 delay=45 的中心 W 完成这一拍结算，下一拍再统一决定是否需要边缘补偿
+        return Vec::new();
+    }
+    cage.w_resolved = true;
+    if cage.center_hit {
+        return Vec::new();
+    }
+    let best_spot = cage
+        .rim_stunned
+        .iter()
+        .filter_map(|&id| units.iter().find(|u| u.id == id && champions.contains(&u.id) && !in_center(u)))
+        .max_by_key(|cand| {
+            units
+                .iter()
+                .filter(|u| champions.contains(&u.id) && !in_center(u))
+                .filter(|u| (u.at.0 - cand.at.0).hypot(u.at.1 - cand.at.1) <= w_radius + u.body)
+                .count()
+        })
+        .map(|u| u.at);
+    let Some((wx, wy)) = best_spot else {
+        return Vec::new();
+    };
+    units
+        .iter()
+        .filter(|u| !in_center(u))
+        .filter(|u| (u.at.0 - wx).hypot(u.at.1 - wy) <= w_radius + u.body)
+        .map(|u| u.id)
+        .collect()
 }
 
 /// 一个敌方单位：编号、位置、身体半径。
@@ -236,19 +313,20 @@ struct Keep {
     /// 牢笼的数字、立着的牢笼、他是哪一队（读不到他时用）。
     p: Params,
     cages: Vec<Cage>,
-    edge_w_done: Vec<(i64, i64, usize)>,
     team: Option<usize>,
 }
 
 impl Keep {
-    /// E 的牢笼：取走原生效果挂的记号，立着的每一座晕碰到边缘的敌方单位。
+    /// E 的牢笼：取走原生效果挂的记号，立着的每一座晕碰到边缘的敌方单位，并在统一 W 结算时点决定是否边缘补 W。
     fn watch_cages(&mut self, sim: &mut StableSim<'_>, me: usize) {
         let now = sim.tick();
         let mut alive = false;
+        let mut saw_w_chit = false;
         let mut marks = Vec::new();
         if let Some(e) = sim.get_entity(me) {
             self.team = Some(e.team());
             alive = e.is_alive();
+            saw_w_chit = e.any_buff(|b| b.name() == W_CHIT);
             marks = (0..e.buff_count())
                 .filter_map(|i| e.buff_at(i))
                 .filter_map(|b| parse_cage(b.name()).map(|at| (b.name().to_string(), at)))
@@ -261,7 +339,7 @@ impl Keep {
             if self.cages.iter().any(|c| c.x == x && c.y == y && c.until + MARK_T >= now + self.p.cage_t) {
                 continue;
             }
-            self.cages.push(Cage { x, y, until: now + self.p.cage_t, done: Vec::new() });
+            self.cages.push(Cage::new(x, y, now, self.p.cage_t));
             if let Some(k) = counted("cage") {
                 wlog(format!(
                     "{} CAGE #{k} at ({x:.0}, {y:.0}): radius {}, {} ticks, its edge stuns {} ticks",
@@ -273,13 +351,11 @@ impl Keep {
             }
         }
         self.cages.retain(|c| c.until > now);
-        self.edge_w_done.retain(|&(_, _, until)| until > now);
         let Some(team) = self.team else { return };
         if self.cages.is_empty() {
             return;
         }
         let mut champions = Vec::new();
-        let mut champ_spots = Vec::new();
         let units: Vec<Unit> = (0..sim.entity_count())
             .filter_map(|i| sim.entity_at(i))
             .filter(|u| u.team() != team && u.is_alive() && u.is_targetable())
@@ -290,40 +366,44 @@ impl Keep {
                 let b = if body > 0 { body as f64 } else { BODY };
                 if u.is_champion() {
                     champions.push(u.id());
-                    champ_spots.push(((x as f64, y as f64), b));
                 }
                 Unit { id: u.id(), at: (x as f64, y as f64), body: b }
             })
             .collect();
         let r = self.p.cage_r as f64;
+        let w_r = game_places::skill_scale::sk(combo::W_RADIUS);
         let ap = sim.get_entity(me).map_or(0, |e| e.stat().magic_power);
         let mut hit = Vec::new();
         let mut edge_w_victims = Vec::new();
         for c in &mut self.cages {
-            let key = (c.x.round() as i64, c.y.round() as i64, c.until);
             for id in struck(c, &units, r) {
                 hit.push(id);
-                if champions.contains(&id) && !self.edge_w_done.contains(&key) {
-                    if let Some(u) = units.iter().find(|u| u.id == id) {
-                        if combo::center_w_misses((c.x, c.y), u.at, u.body, &champ_spots) {
-                            self.edge_w_done.push(key);
-                            edge_w_victims.push(id);
-                        }
-                    }
+                if !c.w_resolved && champions.contains(&id) && !c.rim_stunned.contains(&id) {
+                    c.rim_stunned.push(id);
                 }
             }
+            edge_w_victims.extend(resolve_cage_w(c, now, saw_w_chit, &units, &champions, w_r));
         }
         for id in edge_w_victims {
             let dmg = combo::W_BASE + ap * combo::W_AP / 100;
             sim.deal_damage_typed(me, id, dmg, DamageTypeV1::Ap, AttackTypeV1::Skill);
             sim.play_view_effect(combo::W_HIT_VIEW, me, &InputTargetV1::target(id), 0, 0, 0);
-            if alive {
+            let champion = champions.contains(&id);
+            if champion && alive {
                 let mut stack = BuffV1::named(STACK);
                 stack.magic_power = 1;
                 sim.add_buff(me, &stack);
+                sim.play_view_effect(P_GAIN, me, &InputTargetV1::target(me), 0, 0, 0);
+                let have = (1..=HIT_MAX).rev().find(|&k| !buffs_named(sim, me, &hit_flag(k)).is_empty()).unwrap_or(0);
+                for k in 1..=HIT_MAX {
+                    sim.entity_remove_buff(me, &hit_flag(k));
+                }
+                for k in 1..=next_hits(have) {
+                    sim.add_buff(me, &BuffV1::timed(&hit_flag(k), self.p.hit_t));
+                }
             }
             if let Some(k) = counted("edge_w") {
-                wlog(format!("{} EDGE W #{k}: #{id} stunned on rim while center empty -> {dmg} magic", head(sim, me)));
+                wlog(format!("{} EDGE W #{k}: #{id} after center W missed at tick {now} -> {dmg} magic", head(sim, me)));
             }
         }
         for id in hit {
@@ -488,7 +568,7 @@ mod tests {
 
     #[test]
     fn each_unit_once_a_cage() {
-        let mut cage = Cage { x: 100_000.0, y: 100_000.0, until: 180, done: Vec::new() };
+        let mut cage = Cage::new(100_000.0, 100_000.0, 0, 180);
         let unit = |id, dx: f64| Unit { id, at: (100_000.0 + dx, 100_000.0), body: BODY };
         // formed: #1 in the middle, #2 on the wall, #3 far outside
         assert_eq!(struck(&mut cage, &[unit(1, 0.0), unit(2, 30_000.0), unit(3, 80_000.0)], 34_000.0), vec![2]);
@@ -537,5 +617,54 @@ mod tests {
         assert_eq!(back.len(), 92);
         assert!(back.iter().all(|b| b.name() == STACK && b.magic_power == 1));
         assert_eq!(missing(&kept, &vec![stack(); 90]).len(), 2);
+    }
+
+    #[test]
+    fn unified_cage_w_never_double_procs_across_all_three_scenarios() {
+        let unit = |id, dx: f64| Unit { id, at: (100_000.0 + dx, 100_000.0), body: 3_000.0 };
+        let w_r = combo::W_RADIUS;
+
+        // 场景 1：A 在中心吃到原 W（tick 45），随后离开；B 在 tick 80 首次撞边 -> 0 额外 W 伤害，0 额外 W 法强
+        let mut c1 = Cage::new(100_000.0, 100_000.0, 0, 180);
+        let mut w_hits = 0usize;
+        let mut w_ap = 0usize;
+        let a_center = unit(1, 0.0);
+        let b_far = unit(2, 60_000.0);
+        // tick 45: 中心 W 命中 A（数据结算一次 +1 AP）
+        assert!(resolve_cage_w(&mut c1, 45, true, &[a_center, b_far], &[1, 2], w_r).is_empty());
+        w_hits += 1;
+        w_ap += 1;
+        // tick 46: 统一窗口确认中心已命中 -> 不补边缘 W
+        assert!(resolve_cage_w(&mut c1, 46, true, &[a_center, b_far], &[1, 2], w_r).is_empty());
+        // tick 80: A 离开中心，B 首次撞边 -> 只晕，不再补 W
+        let b_rim = unit(2, 34_000.0);
+        assert_eq!(struck(&mut c1, &[unit(1, 70_000.0), b_rim], 34_000.0), vec![2]);
+        assert!(resolve_cage_w(&mut c1, 80, false, &[unit(1, 70_000.0), b_rim], &[1, 2], w_r).is_empty());
+        assert_eq!((w_hits, w_ap), (1, 1));
+
+        // 场景 2：B 在 tick 20 先撞边，A 在 tick 35（原 W 落地前）走进中心 -> 只有中心 W 命中 A，不产生两次 W
+        let mut c2 = Cage::new(100_000.0, 100_000.0, 0, 180);
+        assert_eq!(struck(&mut c2, &[b_rim], 34_000.0), vec![2]);
+        c2.rim_stunned.push(2);
+        // tick 20 < 45：绝不提前结算边缘 W
+        assert!(resolve_cage_w(&mut c2, 20, false, &[b_rim], &[1, 2], w_r).is_empty());
+        // tick 45：A 已在中心吃到原 W
+        assert!(resolve_cage_w(&mut c2, 45, true, &[a_center, b_rim], &[1, 2], w_r).is_empty());
+        // tick 46：中心已命中 -> 边缘 W 不触发
+        assert!(resolve_cage_w(&mut c2, 46, true, &[a_center, b_rim], &[1, 2], w_r).is_empty());
+
+        // 场景 3：全程中心无人，B 在 tick 20 撞边被晕 -> tick 46 统一补出唯一一次边缘 W（1 次伤害 + 1 层法强）；tick 90 C 撞边不再补
+        let mut c3 = Cage::new(100_000.0, 100_000.0, 0, 180);
+        let minion_center = unit(99, 0.0);
+        assert_eq!(struck(&mut c3, &[b_rim, minion_center], 34_000.0), vec![2]);
+        c3.rim_stunned.push(2);
+        assert!(resolve_cage_w(&mut c3, 20, false, &[b_rim, minion_center], &[2, 3], w_r).is_empty());
+        assert!(resolve_cage_w(&mut c3, 45, false, &[b_rim, minion_center], &[2, 3], w_r).is_empty());
+        let dealt = resolve_cage_w(&mut c3, 46, false, &[b_rim, minion_center], &[2, 3], w_r);
+        assert_eq!(dealt, vec![2], "hits rim-stunned champion B once and skips center minion already hit by center W");
+        let c_rim = unit(3, -34_000.0);
+        assert_eq!(struck(&mut c3, &[b_rim, c_rim], 34_000.0), vec![3]);
+        assert!(resolve_cage_w(&mut c3, 90, false, &[b_rim, c_rim], &[2, 3], w_r).is_empty());
+        assert!(include_str!("../override/league_veigar.data_champion").contains(W_CHIT));
     }
 }

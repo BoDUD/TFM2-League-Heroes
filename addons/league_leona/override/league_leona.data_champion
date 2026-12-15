@@ -258,6 +258,13 @@
                 "name": "e_dash",
                 "tick": 16
               }
+            },
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "Native",
+                "effect_ref": "league_leona:e_hit"
+              }
             }
           ],
           "end_effects": []

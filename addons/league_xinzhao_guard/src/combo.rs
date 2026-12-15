@@ -63,8 +63,10 @@ pub enum Call {
 }
 
 pub fn pick_focus<'a>(me: &Me, foes: &'a [Foe], last_focus: Option<usize>) -> Option<&'a Foe> {
-    // 1. 已被 R 挑战标记或被击飞的优先；2. 上一拍锁定的集火目标仍存活；3. 近战内血量最低的敌方英雄
-    if let Some(f) = foes.iter().find(|f| f.challenged || f.airborne) {
+    // 1. 已被赵信自己的 R 挑战标记的优先；
+    // 2. 紧接着保留已建立的有效集火焦点（绝不被队友击飞的另一名敌人抢走焦点，防止 R 把原本集火的 A 扫走）；
+    // 3. 无既有焦点时，再考虑被击飞的目标或近战内残血目标。
+    if let Some(f) = foes.iter().find(|f| f.challenged) {
         return Some(f);
     }
     if let Some(fid) = last_focus {
@@ -72,9 +74,33 @@ pub fn pick_focus<'a>(me: &Me, foes: &'a [Foe], last_focus: Option<usize>) -> Op
             return Some(f);
         }
     }
+    if let Some(f) = foes.iter().find(|f| f.airborne && dist(me.at, f.at) <= sk(W_RANGE) + me.r + f.r) {
+        return Some(f);
+    }
     foes.iter()
         .filter(|f| dist(me.at, f.at) <= AA_RANGE + 8_000.0 + me.r + f.r)
         .min_by(|a, b| a.hp.total_cmp(&b.hp))
+}
+
+/// 根据 E 突进目标或 Q1 第一击建立/维护本轮集火焦点（即使基础 AI 正常出招未触发改写也会留存焦点）。
+pub fn update_focus(current: Option<usize>, q_stage: usize, want_e: Option<usize>, want_aa: Option<usize>, foes: &[Foe]) -> Option<usize> {
+    if let Some(et) = want_e {
+        if foes.iter().any(|f| f.id == et) {
+            return Some(et);
+        }
+    }
+    let alive = current.filter(|&fid| foes.iter().any(|f| f.id == fid));
+    if alive.is_some() {
+        return alive;
+    }
+    if q_stage > 0 {
+        if let Some(at) = want_aa {
+            if foes.iter().any(|f| f.id == at) {
+                return Some(at);
+            }
+        }
+    }
+    None
 }
 
 pub fn decide(me: &Me, foes: &[Foe], last_focus: Option<usize>, want: Want) -> Option<Call> {
@@ -174,14 +200,8 @@ impl StablePlayerAi for XinZhaoCombo {
         let target_of = |b: InputV1| {
             (InputTargetKindV1::from_code(b.target.kind) == Some(InputTargetKindV1::Target)).then_some(b.target.target_id)
         };
-        // 记住 E 突进时瞄准的敌方英雄作为本轮集火目标
-        if let Some(b) = base {
-            if b.kind == InputKindV1::Skill.code() {
-                if let Some(t) = target_of(b) {
-                    self.focus = Some(t);
-                }
-            }
-        }
+        let want_e = base.filter(|b| b.kind == InputKindV1::Skill.code()).and_then(target_of);
+        let want_aa = base.filter(|b| b.kind == InputKindV1::Attack.code()).and_then(target_of);
         let want = match base.and_then(|b| InputKindV1::from_code(b.kind).map(|k| (k, b))) {
             Some((InputKindV1::Attack, b)) => Want::Attack(target_of(b)),
             Some((InputKindV1::Skill2, b)) => Want::W(target_of(b)),
@@ -227,9 +247,8 @@ impl StablePlayerAi for XinZhaoCombo {
                     challenged: u.any_buff(|b| b.name() == R_CHAL),
                 });
             }
-            if self.focus.is_some_and(|fid| !foes.iter().any(|f| f.id == fid)) {
-                self.focus = None;
-            }
+            // 即使基础 AI 正常出招未触发改写，也从 E 瞄准或 Q1-Q3 普攻建立并保持当前焦点
+            self.focus = update_focus(self.focus, m.q_stage, want_e, want_aa, &foes);
             let c = decide(&m, &foes, self.focus, want)?;
             let tid = match c {
                 Call::FocusAttack(t, _) | Call::PressW(t, _) | Call::RetargetR(t, _) => t,
@@ -273,5 +292,20 @@ mod tests {
         // Once Q3 knocks up #1 -> immediate W thrust!
         let knocked = Foe { airborne: true, ..focus };
         assert_eq!(decide(&m, &[knocked, tank], Some(1), Want::Other), Some(Call::PressW(1, "Q3 knockup -> guaranteed W thrust on focus target")));
+
+        // 审查回归场景：A (#1) 通过 Q1 普攻建立焦点（未触发任何改写），队友击飞 B (#2) ->
+        // 绝不被 B 的击飞抢走焦点！R 必须保住 A，W 不得转向 B！
+        let b_ally_knocked = Foe { airborne: true, ..tank };
+        let established = update_focus(None, 1, None, Some(1), &[focus, b_ally_knocked]);
+        assert_eq!(established, Some(1), "Q1 natural attack establishes focus on A");
+        assert_eq!(
+            decide(&m, &[focus, b_ally_knocked], established, Want::R(Some(2))),
+            Some(Call::RetargetR(1, "aim R at focus target so others are swept away, not focus"))
+        );
+        assert_eq!(
+            decide(&m, &[focus, b_ally_knocked], established, Want::Other),
+            None,
+            "ally knockup on B must not hijack W away from focused A"
+        );
     }
 }

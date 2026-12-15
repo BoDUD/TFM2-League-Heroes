@@ -199,6 +199,10 @@
                     ],
                     "end_effects": [
                       {
+                        "type": "Native",
+                        "effect_ref": "league_xayah_feathers:drop"
+                      },
+                      {
                         "type": "ViewEffect",
                         "name": "league_xayah_f_drop"
                       },
@@ -3188,6 +3192,10 @@
                         }
                       },
                       "only_to_enemy": false
+                    },
+                    {
+                      "type": "Native",
+                      "effect_ref": "league_xayah_feathers:recall"
                     }
                   ]
                 },
@@ -4248,6 +4256,10 @@
                         }
                       },
                       "only_to_enemy": false
+                    },
+                    {
+                      "type": "Native",
+                      "effect_ref": "league_xayah_feathers:recall"
                     }
                   ]
                 },

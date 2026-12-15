@@ -152,7 +152,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
         LOG_PATH.display()
     ));
     module.add_native_effect(format!("{ID}:hit"), Hit);
-    module.add_player_input_ai(combo::XayahCombo::default());
+    combo::register(module);
     host.log(LogLevel::Info, "league_xayah_feathers v1 loaded (three feathers on one enemy root him).");
 }
 

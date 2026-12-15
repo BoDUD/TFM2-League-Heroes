@@ -309,7 +309,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     ));
     module.add_native_passive(format!("{ID}:sunlight"), Sunlight::default());
     module.add_player_input_ai(allies::Watch::default());
-    module.add_player_input_ai(combo::LeonaCombo::default());
+    combo::register(module);
     host.log(LogLevel::Info, "league_leona loaded (Sunlight detonated by allied champions' hits).");
 }
 

@@ -1,9 +1,11 @@
-//! 蕾欧娜连招逻辑（Codex P1-07）：把 E 禁锢 → Q 眩晕 → R 日炎耀斑三段控制无缝错开，不乱换人、不重叠加控。
+//! 蕾欧娜连招逻辑（Codex P1-07 + PR #903 审查修复）：
 //!
-//! - 技能二（E）命中首名英雄禁锢 30 tick 并突进；技能一（Q）近身眩晕 60 tick；大招（R）起手 12 tick + 延时 38 tick = 50 tick 后中心眩晕 105 tick。
+//! - 技能二（E）弹道 `league_leona_e_seek` 命中首名敌方英雄时，副本挂载原生效果 `league_leona:e_hit` 写入短时按施法者隔离标记
+//!   `league_leona_ehit:{caster}`（45 tick），避免把视觉特效名 `league_leona_e_root` 误当状态读取，也避免与队友禁锢混淆；
 //! - **保后排优先**：若友方残血英雄（< 45%）身边有敌方英雄突脸且 Q 就绪 → 优先用 Q 晕住突进者保人；
-//! - **E 命中锁定 Q**：跟踪被 E 禁锢（`league_leona_e_root`）的实际敌方英雄，落地后把 Q 锁定在同一人身上（剩余禁锢 ≤ 15 tick 时衔接，避免重叠），纠正多人混战时乱换目标；
-//! - **Q 接 R 无缝预放**：对已被 Q 眩晕且带日光的目标，在 Q 剩余眩晕 ≤ `R_PRECAST_MAX`（52 tick）时预放 R，使 R 落地正好接上 Q 眩晕结束；若目标仍有 > 55 tick 控制且非多人团控，暂缓过早的 R 避免重叠浪费控制；
+//! - **E 命中锁定 Q**：落地后把 Q 严格锁定在实际被本蕾欧娜 E 命中的英雄身上（剩余禁锢 ≤ 18 tick 时衔接，避免重叠），
+//!   前排挡 E 且另有敌人被队友禁锢时，Q 仍准确跟随实际拦截者；
+//! - **Q 接 R 无缝预放**：对已被 Q 眩晕且带日光的目标，在剩余眩晕 ≤ `R_PRECAST_MAX`（52 tick）时预放 R（精确对齐 50 tick 落地）；
 //! - **远程多人开团**：远处有 ≥ 2 名敌方英雄聚团且队友在附近时，允许 R 远距离开团。
 
 use game_places::skill_scale::sk;
@@ -12,14 +14,16 @@ use mod_api_stable::*;
 use super::{counted, head, wlog, ID, MARK};
 
 pub const PRIORITY: i32 = 110;
-pub const E_ROOT: &str = "league_leona_e_root";
+/// `league_leona:e_hit` 写在被 E 实际撞中的敌方英雄身上的按施法者隔离标记：`league_leona_ehit:{caster}`。
+pub const E_HIT_PREFIX: &str = "league_leona_ehit:";
+pub const E_HIT_TICKS: usize = 45;
 
 pub const Q_RANGE: f64 = 26_000.0;
 pub const R_RANGE: f64 = 80_000.0;
 pub const R_CORE_R: f64 = 16_000.0;
 pub const PEEL_ALLY_HP: f64 = 0.45;
 pub const PEEL_THREAT_R: f64 = 32_000.0;
-/// Q 眩晕 60 tick，R 起手+延时落地约 50 tick：剩余控制 ≤ 52 tick 时预放 R 几乎零重叠。
+/// Q 眩晕 60 tick，R 起手 12 + 延时 38 = 50 tick：剩余控制 ≤ 52 tick 时预放 R 几乎零重叠。
 pub const R_PRECAST_MAX: u64 = 52;
 pub const R_OVERLAP_WAIT: u64 = 56;
 pub const E_CHAIN_Q_LEFT: u64 = 18;
@@ -30,6 +34,16 @@ pub type Pt = (f64, f64);
 
 pub fn dist(a: Pt, b: Pt) -> f64 {
     ((a.0 - b.0).powi(2) + (a.1 - b.1).powi(2)).sqrt()
+}
+
+pub fn e_hit_name(caster: usize) -> String {
+    format!("{E_HIT_PREFIX}{caster}")
+}
+
+/// 敌方英雄身上的真实 buff 列表 -> 是否被**这位蕾欧娜**的 E 实际命中。
+pub fn is_e_victim_of(caster: usize, enemy_buffs: &[&str]) -> bool {
+    let tag = e_hit_name(caster);
+    enemy_buffs.iter().any(|&n| n == tag)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -82,10 +96,16 @@ pub fn decide(me: &Me, foes: &[Foe], allies: &[Ally], want: Want) -> Option<Call
         let peel_threat = foes
             .iter()
             .filter(|f| dist(me.at, f.at) <= q_reach + me.r + f.r)
-            .filter(|f| {
-                allies.iter().any(|a| a.hp < PEEL_ALLY_HP && dist(a.at, f.at) <= sk(PEEL_THREAT_R))
+            .filter_map(|f| {
+                let d_ally = allies
+                    .iter()
+                    .filter(|a| a.hp < PEEL_ALLY_HP && dist(a.at, f.at) <= sk(PEEL_THREAT_R))
+                    .map(|a| dist(a.at, f.at))
+                    .min_by(f64::total_cmp)?;
+                Some((f, d_ally))
             })
-            .min_by(|a, b| a.stun_left.cmp(&b.stun_left));
+            .min_by(|(a, da), (b, db)| a.stun_left.cmp(&b.stun_left).then_with(|| da.total_cmp(db)))
+            .map(|(f, _)| f);
         if let Some(d) = peel_threat {
             if !matches!(want, Want::Q(Some(id)) if id == d.id) {
                 return Some(Call::PressQ(d.id, "defensive Q peel for low-HP ally"));
@@ -94,7 +114,7 @@ pub fn decide(me: &Me, foes: &[Foe], allies: &[Ally], want: Want) -> Option<Call
         }
     }
 
-    // 2. E 命中锁人 -> 落地 Q 严格跟进 E 实际撞到的目标（不在多人混战时乱切人）
+    // 2. E 实际命中锁人 -> 落地 Q 严格跟进 E 实际撞到的目标（不受队友禁锢或多人混战干扰）
     if me.q_ready {
         if let Some(e_victim) = foes
             .iter()
@@ -123,7 +143,6 @@ pub fn decide(me: &Me, foes: &[Foe], allies: &[Ally], want: Want) -> Option<Call
                 }
                 return None;
             }
-            // 若 AI 在刚晕住时（> 56 tick）过早交 R 且周围没有多人可砸，先普攻拖几 tick 错开控制
             if matches!(want, Want::R(_)) && stunned.stun_left >= R_OVERLAP_WAIT {
                 let cluster = foes.iter().filter(|g| dist(stunned.at, g.at) <= r_core + g.r).count();
                 if cluster < 2 && dist(me.at, stunned.at) <= 25_000.0 + me.r + stunned.r {
@@ -135,14 +154,13 @@ pub fn decide(me: &Me, foes: &[Foe], allies: &[Ally], want: Want) -> Option<Call
         // 4. 远距离多人聚团开团（队友在附近可跟进）
         let team_near = allies.iter().any(|a| dist(me.at, a.at) <= sk(TEAM_FOLLOW_R));
         if team_near {
-            if let Some((best, count)) = foes
+            if let Some((best, _count)) = foes
                 .iter()
                 .filter(|f| dist(me.at, f.at) <= r_reach + me.r + f.r)
                 .map(|f| (f, foes.iter().filter(|g| dist(f.at, g.at) <= r_core + g.r).count()))
                 .filter(|&(_, n)| n >= 2)
                 .max_by_key(|&(_, n)| n)
             {
-                let _ = count;
                 if !matches!(want, Want::R(_)) {
                     return Some(Call::PressR(best.id, best.at, "R multi-target cluster engage"));
                 }
@@ -153,7 +171,37 @@ pub fn decide(me: &Me, foes: &[Foe], allies: &[Ally], want: Want) -> Option<Call
     None
 }
 
-// ===================== 运行时 =====================
+// ===================== 运行时：E 实际命中原生效果 + AI 钩子 =====================
+
+struct EHitFx;
+
+impl StableEffectType for EHitFx {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        if InputTargetKindV1::from_code(input.kind) != Some(InputTargetKindV1::Target) {
+            return;
+        }
+        let target = input.target_id;
+        let Some(my_team) = sim.get_entity(caster).filter(|e| e.is_alive()).map(|e| e.team()) else {
+            return;
+        };
+        let tag = e_hit_name(caster);
+        // 清掉这位蕾欧娜此前挂在别的敌人身上的旧 E 标记
+        let prev: Vec<usize> = (0..sim.entity_count())
+            .filter_map(|i| sim.entity_at(i))
+            .filter(|u| u.team() != my_team && u.any_buff(|b| b.name() == tag))
+            .map(|u| u.id())
+            .collect();
+        for id in prev {
+            sim.entity_remove_buff(id, &tag);
+        }
+        if sim
+            .get_entity(target)
+            .is_some_and(|u| u.is_alive() && u.is_champion() && u.team() != my_team)
+        {
+            sim.add_buff(target, &BuffV1::timed(&tag, E_HIT_TICKS));
+        }
+    }
+}
 
 const STOP: [CcKindV1; 9] = [
     CcKindV1::Airborne,
@@ -236,6 +284,7 @@ impl StablePlayerAi for LeonaCombo {
             }
             let (x, y) = e.pos();
             let team = e.team();
+            let my_ehit = e_hit_name(id);
             let m = Me {
                 at: (x as f64, y as f64),
                 r: e.radius() as f64,
@@ -260,7 +309,7 @@ impl StablePlayerAi for LeonaCombo {
                 if !u.is_targetable() || !sim.is_visible(team, u.id()) {
                     continue;
                 }
-                let e_rooted = u.any_buff(|b| b.name() == E_ROOT);
+                let e_rooted = u.any_buff(|b| b.name() == my_ehit);
                 let sunlight = u.any_buff(|b| b.name() == MARK);
                 foes.push(Foe {
                     id: u.id(),
@@ -301,6 +350,11 @@ impl StablePlayerAi for LeonaCombo {
     }
 }
 
+pub fn register(module: &mut StableMod) {
+    module.add_native_effect(format!("{ID}:e_hit"), EHitFx);
+    module.add_player_input_ai(LeonaCombo::default());
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -309,29 +363,69 @@ mod tests {
         Me { at: (100_000.0, 100_000.0), r: 3_000.0, q_ready: q, r_ready: r }
     }
 
-    fn foe(id: usize, x: f64, e_rooted: bool, sunlight: bool, stun_left: u64, bind_left: u64) -> Foe {
-        Foe { id, at: (x, 100_000.0), r: 3_000.0, hp: 0.8, e_rooted, sunlight, stun_left, bind_left }
+    #[test]
+    fn e_locks_q_onto_actual_interceptor_ignoring_ally_bind_and_other_casters() {
+        let leona_id = 5;
+        let other_leona = 9;
+        let my_tag = e_hit_name(leona_id);
+        let other_tag = e_hit_name(other_leona);
+        // 前排 #1 挡下我方蕾欧娜的 E（写入 league_leona_ehit:5），另一名敌人 #2 被队友禁锢（只有 Bind、无 e_hit 标记），
+        // #3 带着另一名施法者的标记 -> Q 必须锁定实际拦截者 #1！
+        let front_buf = [my_tag.as_str(), MARK];
+        let ally_bound_buf = [MARK];
+        let other_caster_buf = [other_tag.as_str()];
+        let front = Foe {
+            id: 1,
+            at: (118_000.0, 100_000.0),
+            r: 3_000.0,
+            hp: 0.9,
+            e_rooted: is_e_victim_of(leona_id, &front_buf),
+            sunlight: true,
+            stun_left: 0,
+            bind_left: 12,
+        };
+        let ally_bound = Foe {
+            id: 2,
+            at: (116_000.0, 100_000.0),
+            r: 3_000.0,
+            hp: 0.3,
+            e_rooted: is_e_victim_of(leona_id, &ally_bound_buf),
+            sunlight: true,
+            stun_left: 0,
+            bind_left: 10,
+        };
+        let other_hit = Foe {
+            id: 3,
+            at: (117_000.0, 100_000.0),
+            r: 3_000.0,
+            hp: 0.4,
+            e_rooted: is_e_victim_of(leona_id, &other_caster_buf),
+            sunlight: false,
+            stun_left: 0,
+            bind_left: 10,
+        };
+        assert!(front.e_rooted && !ally_bound.e_rooted && !other_hit.e_rooted);
+        assert_eq!(
+            decide(&me(true, true), &[ally_bound, other_hit, front], &[], Want::Q(Some(2))),
+            Some(Call::PressQ(1, "E->Q lock onto E-rooted target"))
+        );
+
+        // Q 眩晕刚起手 58 tick -> 先延迟 R 避免控制重叠；剩余 <= 52 tick -> 预放 R 无缝接控
+        let q_fresh = Foe { e_rooted: false, bind_left: 0, stun_left: 58, ..front };
+        assert_eq!(decide(&me(false, true), &[q_fresh], &[], Want::R(Some(1))), Some(Call::DelayR(1, "delay R slightly to avoid overlapping Q stun")));
+        let q_ending = Foe { stun_left: 48, ..q_fresh };
+        assert_eq!(decide(&me(false, true), &[q_ending], &[], Want::Other), Some(Call::PressR(1, q_ending.at, "Q->R precast chain stun")));
+
+        // 确认 override 已将 league_leona:e_hit 挂进 E 弹道，且标记长度合法
+        assert!(include_str!("../override/league_leona.data_champion").contains("\"effect_ref\": \"league_leona:e_hit\""));
+        assert!(e_hit_name(999_999).len() <= BUFF_NAME_CAP);
     }
 
     #[test]
-    fn e_locks_q_onto_actual_e_victim_and_r_precasts_near_q_end() {
-        let e_hit = foe(1, 118_000.0, true, true, 0, 12);
-        let other = foe(2, 115_000.0, false, false, 0, 0);
-        // AI wants Q on #2, but #1 is the E-rooted victim -> redirect Q to #1
-        assert_eq!(decide(&me(true, true), &[e_hit, other], &[], Want::Q(Some(2))), Some(Call::PressQ(1, "E->Q lock onto E-rooted target")));
-
-        // #1 just stunned by Q (59 ticks left > 56) -> delay premature R slightly
-        let fresh_q = foe(1, 118_000.0, false, true, 59, 0);
-        assert!(matches!(decide(&me(false, true), &[fresh_q], &[], Want::R(Some(1))), Some(Call::DelayR(1, _))));
-        // #1 has 48 ticks of Q stun left (<= 52) -> precast R so stun chains seamlessly!
-        let chain_q = foe(1, 118_000.0, false, true, 48, 0);
-        assert!(matches!(decide(&me(false, true), &[chain_q], &[], Want::Other), Some(Call::PressR(1, _, _))));
-    }
-
-    #[test]
-    fn defensive_peel_takes_priority_over_engage() {
-        let diver = foe(2, 118_000.0, false, false, 0, 0);
-        let ally = Ally { at: (110_000.0, 100_000.0), hp: 0.30 };
-        assert_eq!(decide(&me(true, true), &[diver], &[ally], Want::Other), Some(Call::PressQ(2, "defensive Q peel for low-HP ally")));
+    fn peels_for_low_hp_ally_before_chasing_e_target() {
+        let diver = Foe { id: 2, at: (104_000.0, 100_000.0), r: 3_000.0, hp: 0.8, e_rooted: false, sunlight: false, stun_left: 0, bind_left: 0 };
+        let e_target = Foe { id: 1, at: (124_000.0, 100_000.0), r: 3_000.0, hp: 0.7, e_rooted: true, sunlight: true, stun_left: 0, bind_left: 10 };
+        let low_ally = Ally { at: (86_000.0, 100_000.0), hp: 0.30 };
+        assert_eq!(decide(&me(true, true), &[e_target, diver], &[low_ally], Want::Q(Some(1))), Some(Call::PressQ(2, "defensive Q peel for low-HP ally")));
     }
 }

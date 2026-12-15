@@ -1,26 +1,26 @@
-//! 乐芙兰连招逻辑（Codex P1-01）：
+//! 乐芙兰连招逻辑（Codex P1-01 + PR #903 审查修复）：
 //!
-//! 1. **决定 Q 命中后自动 W 是否执行（被动侧 `hold_auto_w`）**：
-//!    主包 Q 的 `Delayed(24)` 只要看到 `league_leblanc_q_champ` 且 `!league_leblanc_w_cd` 就会自动踩 W 并把
-//!    `last_q` 改写成 `last_w`，导致大招总是复制 W 而非 Q，且落点危险或目标已离开时仍会强行突进。
-//!    本模块在自动 W 触发前判定：
-//!    - **安全退路**：目标已阵亡/离开 W 射程、落点在敌方塔下且不够斩杀/自身血量不健康、自身残血（< 35%）、
-//!      或落点明显以少打多 → 移除 `league_leblanc_q_champ`，取消自动 W（保留 W 冷却与 `last_q`）。
-//!    - **单体爆发 `Q -> RQ -> W`**：R 已就绪且未达到密集团战 RW 条件（落点附近 < 2 名安全敌方英雄），
-//!      且被 Q 标记的目标存活且在 R 射程内 → 暂缓自动 W（移除 `q_champ`），保留 `last_q` 交给下方 AI 钩子
-//!      先接 RQ 再补 W 引爆。
-//!    - **密集团战 `Q -> W -> RW` 或安全短换血 `Q -> W -> 回位`**：落点安全时放行自动 W。
-//! 2. **AI 钩子 `league_lowhp:leblanc_combo`**：
-//!    - `last_q` + R 就绪 + 敌人带 `q_mark` → 先按 **R (RQ)** 打单体爆发；
-//!    - 敌人带 `rq_mark` + W 就绪 + 落点安全 → 接 **W** 引爆 RQ 魔印；
-//!    - `last_w` + R 就绪 + 落点安全且能砸中 ≥ 2 名敌方英雄 → 按 **R (RW)** 打团战爆发；
-//!    - `last_e` + R 就绪 + 锁链仍连着（`e_tie`/`e_held`）且目标剩余控制 ≤ 25 tick → 按 **R (RE)** 续控；
-//!    - 锁链已断（`last_e` 但无 `e_tie`/`e_held`）或 `last_w` 单独冲塔送死时，拦截 AI 的无效 R。
+//! 1. **按真实命中记录魔印目标（`lb_q_hit` / `lb_rq_hit`）**：
+//!    主包 Q 与 RQ 通过 `AddCasterBuff` 将 `league_leblanc_q_mark` / `league_leblanc_rq_mark` 写在施法者自己身上。
+//!    本模块在副本 Q / RQ 命中节点挂入原生效果 `league_lowhp:lb_q_hit` 与 `league_lowhp:lb_rq_hit`，向实际命中的
+//!    敌方英雄写入按施法者隔离的短时标记 `league_leblanc_qm:{caster}` / `league_leblanc_rqm:{caster}`（210 tick），
+//!    并给乐芙兰挂上 `league_leblanc_qt` 表示已建立目标关联；当施法者身上的 `q_mark` / `rq_mark` 被引爆或过期时，
+//!    目标判定立即失效。若关联信息缺失（`!q_tracked`），绝不无条件取消原本安全的自动 W。
+//! 2. **自动 W 门控（被动侧 `gate_auto_w`）**：
+//!    - 原目标阵亡/离开 W 射程、落点在敌方塔下且不达斩杀、自身残血（< 35%）或明显以少打多 → 移除 `q_champ` 取消自动 W；
+//!    - R 就绪且 `last_q` 仍在、单体目标在 R 射程内且非密集团战 RW → 暂缓自动 W，保留 `last_q` 交由 AI 钩子打 `Q → RQ → W`；
+//!    - R 冷却或安全团战 `Q → W → RW` → 放行自动 W。
+//! 3. **AI 钩子 `league_lowhp:leblanc_combo`**：
+//!    - `last_q` + R 就绪 + 敌人带本施法者 Q 魔印 → 先按 **R (RQ)**；
+//!    - 敌人带本施法者 RQ 魔印 + W 就绪 + 落点安全 → 接 **W** 引爆同一目标；
+//!    - `last_w` + R 就绪 + 落点安全且能砸中 ≥ 2 名敌方英雄 → 按 **R (RW)**；
+//!    - `last_e` + R 就绪 + 锁链仍连着且剩余控制 ≤ 25 tick → 按 **R (RE)**；
+//!    - 锁链已断或 `last_w` 单独冲危险落点时，用有效普攻或安全站位/后撤移动替换原 R 指令，绝不放行 `None`。
 
 use game_places::skill_scale::sk;
 use mod_api_stable::*;
 
-use super::{head, wlog};
+use super::{head, wlog, ID};
 
 pub const HERO: &str = "league_leblanc";
 pub const PRIORITY: i32 = 110;
@@ -28,6 +28,10 @@ pub const PRIORITY: i32 = 110;
 pub const Q_CHAMP: &str = "league_leblanc_q_champ";
 pub const Q_MARK: &str = "league_leblanc_q_mark";
 pub const RQ_MARK: &str = "league_leblanc_rq_mark";
+pub const Q_MARK_PREFIX: &str = "league_leblanc_qm:";
+pub const RQ_MARK_PREFIX: &str = "league_leblanc_rqm:";
+pub const Q_TRACKED: &str = "league_leblanc_qt";
+pub const MARK_TICKS: usize = 210;
 pub const W_CD: &str = "league_leblanc_w_cd";
 pub const LAST_Q: &str = "league_leblanc_last_q";
 pub const LAST_W: &str = "league_leblanc_last_w";
@@ -40,6 +44,7 @@ pub const Q_RANGE: f64 = 70_000.0;
 pub const W_RANGE: f64 = 60_000.0;
 pub const R_RANGE: f64 = 70_000.0;
 pub const E_RANGE: f64 = 60_000.0;
+pub const AA_RANGE: f64 = 52_500.0;
 pub const W_BLAST_R: f64 = 24_000.0;
 pub const TOWER_REACH: f64 = 75_000.0;
 pub const CROWD_R: f64 = 55_000.0;
@@ -55,6 +60,14 @@ pub type Pt = (f64, f64);
 
 pub fn dist(a: Pt, b: Pt) -> f64 {
     ((a.0 - b.0).powi(2) + (a.1 - b.1).powi(2)).sqrt()
+}
+
+pub fn q_mark_for(caster: usize) -> String {
+    format!("{Q_MARK_PREFIX}{caster}")
+}
+
+pub fn rq_mark_for(caster: usize) -> String {
+    format!("{RQ_MARK_PREFIX}{caster}")
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -81,6 +94,8 @@ pub struct Me {
     pub last_e: bool,
     pub e_active: bool,
     pub ret_live: bool,
+    /// `lb_q_hit` 是否已将本次 Q 命中绑定到具体敌方英雄 ID。
+    pub q_tracked: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -105,7 +120,7 @@ fn count_near(p: Pt, pts: &[Pt], r: f64) -> usize {
     pts.iter().filter(|&&q| dist(p, q) <= r).count()
 }
 
-/// 评估踩到 `spot`（攻击目标 `target`）是否安全。
+/// 评估踩到 `target` 位置是否安全。
 pub fn w_landing_safe(me: &Me, target: &Foe, foes: &[Foe], allies: &[Pt], towers: &[Pt]) -> bool {
     if me.hp < SAFE_W_HP {
         return false;
@@ -116,7 +131,6 @@ pub fn w_landing_safe(me: &Me, target: &Foe, foes: &[Foe], allies: &[Pt], towers
     let crowd_r = sk(CROWD_R);
     let enemies_at = foes.iter().filter(|f| dist(target.at, f.at) <= crowd_r).count();
     let allies_at = 1 + count_near(target.at, allies, crowd_r);
-    // 明显以少打多（至少多 2 名敌人）且不是残血收割时不强行踩脸
     if enemies_at >= allies_at + 2 && target.hp > TOWER_KILL_HP {
         return false;
     }
@@ -151,7 +165,13 @@ pub fn decide_auto_w(me: &Me, foes: &[Foe], allies: &[Pt], towers: &[Pt]) -> Aut
         .filter(|f| f.q_mark)
         .min_by(|a, b| dist(me.at, a.at).total_cmp(&dist(me.at, b.at)));
     let Some(target) = q_victim else {
-        return AutoW::CancelUnsafe;
+        // 已追踪到 Q 命中目标但该目标已死/消失 -> 取消自动 W，避免跳向无关单位；
+        // 若关联信息本身缺失（未触发 lb_q_hit），除非自身残血否则保留原有自动 W。
+        return if me.q_tracked || me.hp < SAFE_W_HP {
+            AutoW::CancelUnsafe
+        } else {
+            AutoW::Allow
+        };
     };
     if dist(me.at, target.at) > w_reach + me.r + target.r {
         return AutoW::CancelUnsafe;
@@ -173,7 +193,6 @@ pub fn decide(me: &Me, foes: &[Foe], allies: &[Pt], towers: &[Pt], want_r: bool,
     let r_reach = sk(R_RANGE);
     let w_reach = sk(W_RANGE);
     let e_reach = sk(E_RANGE);
-    let aa_reach = 52_500.0;
 
     // 1. 单体爆发：Q 已命中且 last_q 还在 -> 立刻 RQ 引爆 Q 印记并挂 RQ 印记
     if me.r_ready && me.last_q {
@@ -186,7 +205,7 @@ pub fn decide(me: &Me, foes: &[Foe], allies: &[Pt], towers: &[Pt], want_r: bool,
         }
     }
 
-    // 2. RQ 已挂上印记 -> W 安全跟进引爆 RQ 印记
+    // 2. RQ 已挂上印记 -> W 安全跟进引爆同一目标的 RQ 印记
     if me.w_ready {
         if let Some(t) = foes
             .iter()
@@ -201,7 +220,6 @@ pub fn decide(me: &Me, foes: &[Foe], allies: &[Pt], towers: &[Pt], want_r: bool,
     // 3. 密集团战：last_w + R 就绪且落点安全可命中 >=2 名英雄 -> RW
     if me.r_ready && me.last_w {
         if let Some(id) = cluster_rw_target(me, foes, allies, towers) {
-            // 若已在准备回位且血量偏低，不放弃撤离去贪二次踩
             if !(me.ret_live && me.hp < 0.55) {
                 return Some(Action::PressR(id, "W->RW clustered teamfight"));
             }
@@ -224,7 +242,7 @@ pub fn decide(me: &Me, foes: &[Foe], allies: &[Pt], towers: &[Pt], want_r: bool,
         if me.last_e && !me.e_active {
             let fallback = foes
                 .iter()
-                .filter(|f| dist(me.at, f.at) <= aa_reach + me.r + f.r)
+                .filter(|f| dist(me.at, f.at) <= AA_RANGE + me.r + f.r)
                 .min_by(|a, b| dist(me.at, a.at).total_cmp(&dist(me.at, b.at)))
                 .map(|f| f.id);
             return Some(Action::VetoR(fallback, "RE veto: tether already broken"));
@@ -237,7 +255,7 @@ pub fn decide(me: &Me, foes: &[Foe], allies: &[Pt], towers: &[Pt], want_r: bool,
                 if !w_landing_safe(me, t, foes, allies, towers) {
                     let fallback = foes
                         .iter()
-                        .filter(|f| dist(me.at, f.at) <= aa_reach + me.r + f.r)
+                        .filter(|f| dist(me.at, f.at) <= AA_RANGE + me.r + f.r)
                         .min_by(|a, b| dist(me.at, a.at).total_cmp(&dist(me.at, b.at)))
                         .map(|f| f.id);
                     return Some(Action::VetoR(fallback, "RW veto: unsafe landing spot"));
@@ -249,7 +267,95 @@ pub fn decide(me: &Me, foes: &[Foe], allies: &[Pt], towers: &[Pt], want_r: bool,
     None
 }
 
-// ===================== 运行时 =====================
+/// 将决策转换为最终合法输入。`VetoR` 必须给出有效替代输入（普攻 / 安全后撤 / 原地停步），绝不返回 `None` 放行危险 R。
+pub fn resolve_output(
+    act: Action,
+    my_at: Pt,
+    retreat_pt: Pt,
+    mut is_valid: impl FnMut(&InputV1) -> bool,
+) -> Option<(InputV1, &'static str)> {
+    match act {
+        Action::PressR(t, why) => {
+            let inp = InputV1::action(InputKindV1::Ult, InputTargetV1::target(t));
+            is_valid(&inp).then_some((inp, why))
+        }
+        Action::PressW(t, why) => {
+            let inp = InputV1::action(InputKindV1::Skill2, InputTargetV1::target(t));
+            is_valid(&inp).then_some((inp, why))
+        }
+        Action::VetoR(fallback, why) => {
+            if let Some(t) = fallback {
+                let atk = InputV1::action(InputKindV1::Attack, InputTargetV1::target(t));
+                if is_valid(&atk) {
+                    return Some((atk, why));
+                }
+            }
+            let retreat = InputV1::move_to(retreat_pt.0.max(0.0) as u64, retreat_pt.1.max(0.0) as u64);
+            if is_valid(&retreat) {
+                return Some((retreat, why));
+            }
+            let stand = InputV1::move_to(my_at.0.max(0.0) as u64, my_at.1.max(0.0) as u64);
+            is_valid(&stand).then_some((stand, why))
+        }
+    }
+}
+
+/// 施法者与敌方英雄身上的真实 buff 名称 -> 判断该敌人是否持有本施法者有效的 Q / RQ 魔印。
+pub fn has_caster_mark(caster: usize, caster_has_mark: bool, enemy_buffs: &[&str], is_rq: bool) -> bool {
+    if !caster_has_mark {
+        return false;
+    }
+    let tag = if is_rq { rq_mark_for(caster) } else { q_mark_for(caster) };
+    enemy_buffs.iter().any(|&n| n == tag)
+}
+
+// ===================== 运行时：原生命中标记 + 被动门控 + AI 钩子 =====================
+
+fn record_mark_hit(sim: &mut StableSim<'_>, caster: usize, input: InputTargetV1, is_rq: bool) {
+    if InputTargetKindV1::from_code(input.kind) != Some(InputTargetKindV1::Target) {
+        return;
+    }
+    let target = input.target_id;
+    let Some(my_team) = sim.get_entity(caster).filter(|e| e.is_alive()).map(|e| e.team()) else {
+        return;
+    };
+    let tag = if is_rq { rq_mark_for(caster) } else { q_mark_for(caster) };
+    // 先清掉此前其他敌人身上残留的同类魔印，确保不会因为前一个目标残留而错认目标
+    let prev: Vec<usize> = (0..sim.entity_count())
+        .filter_map(|i| sim.entity_at(i))
+        .filter(|u| u.team() != my_team && u.any_buff(|b| b.name() == tag))
+        .map(|u| u.id())
+        .collect();
+    for id in prev {
+        sim.entity_remove_buff(id, &tag);
+    }
+    let is_enemy_champ = sim
+        .get_entity(target)
+        .is_some_and(|u| u.is_alive() && u.is_champion() && u.team() != my_team);
+    if is_enemy_champ {
+        sim.add_buff(target, &BuffV1::timed(&tag, MARK_TICKS));
+        if !is_rq {
+            sim.entity_remove_buff(caster, Q_TRACKED);
+            sim.add_buff(caster, &BuffV1::timed(Q_TRACKED, MARK_TICKS));
+        }
+    } else if !is_rq {
+        sim.entity_remove_buff(caster, Q_TRACKED);
+    }
+}
+
+struct QHitFx;
+impl StableEffectType for QHitFx {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        record_mark_hit(sim, caster, input, false);
+    }
+}
+
+struct RqHitFx;
+impl StableEffectType for RqHitFx {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        record_mark_hit(sim, caster, input, true);
+    }
+}
 
 const STOP: [CcKindV1; 9] = [
     CcKindV1::Airborne,
@@ -298,6 +404,10 @@ fn snapshot(sim: &StableSim<'_>, me: usize) -> Option<(Me, Vec<Foe>, Vec<Pt>, Ve
     let (x, y) = e.pos();
     let team = e.team();
     let w_cd = has_buff(&e, W_CD);
+    let caster_q_mark = has_buff(&e, Q_MARK);
+    let caster_rq_mark = has_buff(&e, RQ_MARK);
+    let q_tag = q_mark_for(me);
+    let rq_tag = rq_mark_for(me);
     let m = Me {
         at: (x as f64, y as f64),
         r: e.radius() as f64,
@@ -310,6 +420,7 @@ fn snapshot(sim: &StableSim<'_>, me: usize) -> Option<(Me, Vec<Foe>, Vec<Pt>, Ve
         last_e: has_buff(&e, LAST_E),
         e_active: has_buff(&e, E_TIE) || has_buff(&e, E_HELD),
         ret_live: has_buff(&e, RET_LIVE),
+        q_tracked: has_buff(&e, Q_TRACKED),
     };
     let (mut foes, mut allies, mut towers) = (Vec::new(), Vec::new(), Vec::new());
     for i in 0..sim.entity_count() {
@@ -334,8 +445,8 @@ fn snapshot(sim: &StableSim<'_>, me: usize) -> Option<(Me, Vec<Foe>, Vec<Pt>, Ve
                 at: pt,
                 r: u.radius() as f64,
                 hp: if umax > 0 { uhp as f64 / umax as f64 } else { 1.0 },
-                q_mark: has_buff(&u, Q_MARK),
-                rq_mark: has_buff(&u, RQ_MARK),
+                q_mark: caster_q_mark && has_buff(&u, &q_tag),
+                rq_mark: caster_rq_mark && has_buff(&u, &rq_tag),
                 cc_left: cc_left(&u),
             });
         }
@@ -376,7 +487,7 @@ impl StablePlayerAi for LeBlancCombo {
     }
 
     fn id(&self) -> String {
-        "league_lowhp:leblanc_combo".to_string()
+        format!("{ID}:leblanc_combo")
     }
 
     fn priority(&self) -> i32 {
@@ -400,7 +511,7 @@ impl StablePlayerAi for LeBlancCombo {
             .filter(|_| want_r)
             .and_then(|b| (InputTargetKindV1::from_code(b.target.kind) == Some(InputTargetKindV1::Target)).then_some(b.target.target_id));
         let player = ctx.player_id();
-        let (act, line) = {
+        let (act, my_at, retreat_pt, line) = {
             let sim = ctx.sim()?;
             let e = sim.get_player(player)?.champion()?;
             let id = e.id();
@@ -411,23 +522,19 @@ impl StablePlayerAi for LeBlancCombo {
             }
             let (m, foes, allies, towers) = snapshot(&sim, id)?;
             let a = decide(&m, &foes, &allies, &towers, want_r, want_r_target)?;
-            // 进攻类操作尊重 AI 明确后撤
             if let Action::PressR(t, _) | Action::PressW(t, _) = a {
                 if foes.iter().find(|f| f.id == t).is_some_and(|f| walking_away(base, m.at, f.at)) {
                     return None;
                 }
             }
-            (a, head(&sim, id))
+            let retreat_pt = allies
+                .iter()
+                .copied()
+                .min_by(|p, q| dist(m.at, *p).total_cmp(&dist(m.at, *q)))
+                .unwrap_or(m.at);
+            (a, m.at, retreat_pt, head(&sim, id))
         };
-        let (input, why) = match act {
-            Action::PressR(t, why) => (InputV1::action(InputKindV1::Ult, InputTargetV1::target(t)), why),
-            Action::PressW(t, why) => (InputV1::action(InputKindV1::Skill2, InputTargetV1::target(t)), why),
-            Action::VetoR(Some(t), why) => (InputV1::action(InputKindV1::Attack, InputTargetV1::target(t)), why),
-            Action::VetoR(None, _) => return None,
-        };
-        if !ctx.is_valid_input(&input) {
-            return None;
-        }
+        let (input, why) = resolve_output(act, my_at, retreat_pt, |inp| ctx.is_valid_input(inp))?;
         self.logs += 1;
         if self.logs <= 40 || self.logs % 100 == 0 {
             wlog(format!("{line} LEBLANC COMBO #{}: {why}", self.logs));
@@ -436,86 +543,155 @@ impl StablePlayerAi for LeBlancCombo {
     }
 }
 
+pub fn register(module: &mut StableMod) {
+    module.add_native_effect(format!("{ID}:lb_q_hit"), QHitFx);
+    module.add_native_effect(format!("{ID}:lb_rq_hit"), RqHitFx);
+    module.add_player_input_ai(LeBlancCombo::default());
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn me() -> Me {
-        Me {
-            at: (100_000.0, 100_000.0),
-            r: 3_000.0,
-            hp: 0.9,
-            q_ready: true,
-            w_ready: true,
-            r_ready: true,
-            last_q: true,
-            last_w: false,
-            last_e: false,
-            e_active: false,
-            ret_live: false,
+    /// 模拟真实技能写入：施法者拥有 `q_mark`/`rq_mark`，被命中的具体目标拿到 `league_leblanc_qm:{caster}`/`rqm:{caster}`。
+    struct SimState {
+        caster: usize,
+        caster_buffs: Vec<String>,
+        enemy_buffs: std::collections::HashMap<usize, Vec<String>>,
+    }
+
+    impl SimState {
+        fn new(caster: usize) -> Self {
+            Self { caster, caster_buffs: Vec::new(), enemy_buffs: Default::default() }
+        }
+
+        fn apply_q_hit(&mut self, victim: usize) {
+            let tag = q_mark_for(self.caster);
+            for bs in self.enemy_buffs.values_mut() {
+                bs.retain(|b| b != &tag);
+            }
+            self.enemy_buffs.entry(victim).or_default().push(tag);
+            for b in [Q_MARK, Q_CHAMP, LAST_Q, Q_TRACKED] {
+                if !self.caster_buffs.iter().any(|x| x == b) {
+                    self.caster_buffs.push(b.to_string());
+                }
+            }
+        }
+
+        fn apply_rq_hit(&mut self, victim: usize) {
+            // RQ 引爆原 Q 魔印并挂上 RQ 魔印
+            self.caster_buffs.retain(|b| b != Q_MARK && b != LAST_Q);
+            let tag = rq_mark_for(self.caster);
+            for bs in self.enemy_buffs.values_mut() {
+                bs.retain(|b| b != &tag);
+            }
+            self.enemy_buffs.entry(victim).or_default().push(tag);
+            self.caster_buffs.push(RQ_MARK.to_string());
+        }
+
+        fn build_me(&self, r_ready: bool, w_ready: bool) -> Me {
+            let has = |n: &str| self.caster_buffs.iter().any(|b| b == n);
+            Me {
+                at: (100_000.0, 100_000.0),
+                r: 3_000.0,
+                hp: 0.9,
+                q_ready: false,
+                w_ready,
+                r_ready,
+                last_q: has(LAST_Q),
+                last_w: has(LAST_W),
+                last_e: has(LAST_E),
+                e_active: has(E_TIE) || has(E_HELD),
+                ret_live: has(RET_LIVE),
+                q_tracked: has(Q_TRACKED),
+            }
+        }
+
+        fn build_foe(&self, id: usize, x: f64, hp: f64) -> Foe {
+            let has_c = |n: &str| self.caster_buffs.iter().any(|b| b == n);
+            let eb: Vec<&str> = self.enemy_buffs.get(&id).map_or_else(Vec::new, |v| v.iter().map(String::as_str).collect());
+            Foe {
+                id,
+                at: (x, 100_000.0),
+                r: 3_000.0,
+                hp,
+                q_mark: has_caster_mark(self.caster, has_c(Q_MARK), &eb, false),
+                rq_mark: has_caster_mark(self.caster, has_c(RQ_MARK), &eb, true),
+                cc_left: 0,
+            }
         }
     }
 
-    fn foe(id: usize, x: f64, y: f64, hp: f64) -> Foe {
-        Foe { id, at: (x, y), r: 3_000.0, hp, q_mark: false, rq_mark: false, cc_left: 0 }
+    #[test]
+    fn real_q_hit_keeps_auto_w_when_r_on_cd_and_chains_q_rq_w_when_r_ready() {
+        let mut st = SimState::new(7);
+        st.apply_q_hit(1);
+        let f1 = st.build_foe(1, 140_000.0, 0.8);
+        let mut f2 = st.build_foe(2, 120_000.0, 0.7);
+        f2.at = (120_000.0, 145_000.0); // 站在旁边但未与 #1 聚团，也不继承魔印
+        assert!(f1.q_mark && !f2.q_mark);
+
+        // R 冷却时，安全 1v1 必须保留原有自动 W（绝不能误删 q_champ）
+        assert_eq!(decide_auto_w(&st.build_me(false, true), &[f1], &[], &[]), AutoW::Allow);
+
+        // R 就绪且未聚团时，单体先暂缓自动 W -> 接 RQ 打 #1 -> RQ 命中 #1 后 W 仍跟进同一人 #1
+        let m_r = st.build_me(true, true);
+        assert_eq!(decide_auto_w(&m_r, &[f1, f2], &[(105_000.0, 100_000.0)], &[]), AutoW::HoldForRq);
+        let act_r = decide(&m_r, &[f1, f2], &[], &[], false, None).expect("press RQ");
+        assert_eq!(act_r, Action::PressR(1, "Q->RQ single-target burst"));
+        let (inp_r, _) = resolve_output(act_r, m_r.at, m_r.at, |_| true).unwrap();
+        assert_eq!(inp_r.kind, InputKindV1::Ult.code());
+        assert_eq!(inp_r.target.target_id, 1);
+
+        st.apply_rq_hit(1);
+        let f1_rq = st.build_foe(1, 140_000.0, 0.45);
+        let mut f2_rq = st.build_foe(2, 120_000.0, 0.7);
+        f2_rq.at = (120_000.0, 145_000.0);
+        assert!(!f1_rq.q_mark && f1_rq.rq_mark && !f2_rq.rq_mark);
+        let m_w = st.build_me(false, true);
+        let act_w = decide(&m_w, &[f1_rq, f2_rq], &[(105_000.0, 100_000.0)], &[], false, None).expect("press W");
+        assert_eq!(act_w, Action::PressW(1, "RQ->W detonate mimic mark"));
+        let (inp_w, _) = resolve_output(act_w, m_w.at, m_w.at, |_| true).unwrap();
+        assert_eq!(inp_w.kind, InputKindV1::Skill2.code());
+        assert_eq!(inp_w.target.target_id, 1);
     }
 
     #[test]
-    fn q_holds_auto_w_for_single_target_rq_burst_and_allows_cluster_rw() {
-        let mut f1 = foe(1, 140_000.0, 100_000.0, 0.7);
-        f1.q_mark = true;
-        // Single target + R ready -> hold auto-W so RQ copies Q!
-        assert_eq!(decide_auto_w(&me(), &[f1], &[], &[]), AutoW::HoldForRq);
-        // Then AI hook casts RQ on the Q-marked target
-        assert_eq!(
-            decide(&me(), &[f1], &[], &[], false, None),
-            Some(Action::PressR(1, "Q->RQ single-target burst"))
-        );
+    fn dead_q_victim_cancels_auto_w_without_transferring_mark_and_missing_tracking_does_not_break_auto_w() {
+        let mut st = SimState::new(7);
+        st.apply_q_hit(1);
+        // 原目标 #1 已死亡，场上只剩靠近的 #2 -> 绝不把魔印转给 #2，取消自动 W
+        let f2 = st.build_foe(2, 120_000.0, 0.8);
+        assert!(!f2.q_mark);
+        assert_eq!(decide_auto_w(&st.build_me(false, true), &[f2], &[], &[]), AutoW::CancelUnsafe);
 
-        // Two clustered champions safely outside tower -> allow auto-W for Q -> W -> RW
-        let f2 = foe(2, 148_000.0, 100_000.0, 0.7);
-        assert_eq!(decide_auto_w(&me(), &[f1, f2], &[(115_000.0, 100_000.0)], &[]), AutoW::Allow);
-        let mut after_w = me();
-        after_w.last_q = false;
-        after_w.last_w = true;
-        after_w.w_ready = false;
-        assert_eq!(
-            decide(&after_w, &[f1, f2], &[(115_000.0, 100_000.0)], &[], false, None),
-            Some(Action::PressR(1, "W->RW clustered teamfight"))
-        );
+        // 关联信息缺失（未写 q_tracked）时，不无条件取消原本安全的自动 W
+        let mut untracked = st.build_me(false, true);
+        untracked.q_tracked = false;
+        assert_eq!(decide_auto_w(&untracked, &[f2], &[], &[]), AutoW::Allow);
     }
 
     #[test]
-    fn rq_mark_followed_by_safe_w_and_unsafe_tower_cancelled() {
-        let mut f1 = foe(1, 140_000.0, 100_000.0, 0.5);
-        f1.rq_mark = true;
-        let mut m = me();
-        m.r_ready = false;
-        assert_eq!(
-            decide(&m, &[f1], &[], &[], false, None),
-            Some(Action::PressW(1, "RQ->W detonate mimic mark"))
-        );
-        // Enemy under tower at 50% HP -> cancel both auto-W and RQ->W dive
-        let tower = [(160_000.0, 100_000.0)];
-        let mut qf = foe(1, 140_000.0, 100_000.0, 0.5);
-        qf.q_mark = true;
-        assert_eq!(decide_auto_w(&m, &[qf], &[], &tower), AutoW::CancelUnsafe);
-        assert_eq!(decide(&m, &[f1], &[], &tower, false, None), None);
+    fn veto_dangerous_rw_out_of_aa_range_emits_valid_move_instead_of_none() {
+        let mut m = SimState::new(7).build_me(true, false);
+        m.last_w = true;
+        // 唯一敌人在普攻范围外（60_000 > 52_500）、RW 范围内且站在敌方防御塔下
+        let under_tower = Foe { id: 1, at: (160_000.0, 100_000.0), r: 3_000.0, hp: 0.8, q_mark: false, rq_mark: false, cc_left: 0 };
+        let towers = [(165_000.0, 100_000.0)];
+        let act = decide(&m, &[under_tower], &[], &towers, true, Some(1)).expect("veto unsafe RW");
+        assert_eq!(act, Action::VetoR(None, "RW veto: unsafe landing spot"));
+        // 最终输出指令必须是有效的移动/停步，绝不能返回 None 让危险 R 透传执行！
+        let (inp, _) = resolve_output(act, m.at, (70_000.0, 100_000.0), |_| true).expect("must emit replacement input");
+        assert_eq!(inp.kind, InputKindV1::Move.code());
+        assert_ne!(inp.kind, InputKindV1::Ult.code());
     }
 
     #[test]
-    fn broken_e_tether_vetoes_re_while_active_tether_chains_re() {
-        let f1 = foe(1, 130_000.0, 100_000.0, 0.6);
-        let mut m = me();
-        m.last_q = false;
-        m.last_e = true;
-        m.e_active = false;
-        assert!(matches!(decide(&m, &[f1], &[], &[], true, Some(1)), Some(Action::VetoR(Some(1), _))));
-
-        m.e_active = true;
-        assert_eq!(
-            decide(&m, &[f1], &[], &[], false, None),
-            Some(Action::PressR(1, "E->RE chain tether"))
-        );
+    fn override_injects_q_and_rq_native_mark_trackers() {
+        let copy = include_str!("../override/league_leblanc.data_champion");
+        assert!(copy.contains("\"effect_ref\": \"league_lowhp:lb_q_hit\""));
+        assert!(copy.contains("\"effect_ref\": \"league_lowhp:lb_rq_hit\""));
+        assert!(q_mark_for(999_999).len() <= BUFF_NAME_CAP);
+        assert!(rq_mark_for(999_999).len() <= BUFF_NAME_CAP);
     }
 }

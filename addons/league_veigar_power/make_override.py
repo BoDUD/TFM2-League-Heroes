@@ -149,6 +149,18 @@ def cage_edge(champion):
     at = effects.index(zone)
     effects[:] = [e for e in effects if e is not zone and e is not champ]
     effects.insert(at, dict(CAGE))
+    # Mark when the cage's built-in center W hits any enemy champion so native edge-W fallback never double-procs.
+    w_champ = next((e for e in effects if isinstance(e, dict) and e.get("name") == N + "w_blast_champ"), None)
+    if w_champ is None or w_champ.get("type") != "RangeProjectile" or w_champ.get("apply") != 45:
+        sys.exit("w_blast_champ (apply=45) beside e_zone changed: update this script and src/lib.rs")
+    w_champ["applied_effects"].append({
+        "casting_type": "Targeting",
+        "effect": {
+            "type": "AddCasterBuff",
+            "buff_state": {"name": N + "w_chit", "duration": {"Time": {"tick": 4}}},
+            "only_to_enemy": False,
+        },
+    })
     return {"cage_r": shape["Circle"]["radius"], "cage_t": tick, "stun": stun, "hit_t": durations.pop()}
 
 

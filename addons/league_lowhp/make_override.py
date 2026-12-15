@@ -168,6 +168,35 @@ def mirror_unit(d, c):
     return d
 
 
+def leblanc_combo_marks(d):
+    """Attach native hit trackers beside Q's and RQ's AddCasterBuff marks so combo logic knows the exact struck champion."""
+    added = {"q": 0, "rq": 0}
+
+    def patch(o):
+        if isinstance(o, dict):
+            if o.get("type") == "Combine" and isinstance(o.get("effects"), list):
+                effs = [patch(x) for x in o["effects"]]
+                for x in o["effects"]:
+                    if isinstance(x, dict) and x.get("type") == "AddCasterBuff":
+                        nm = x.get("buff_state", {}).get("name")
+                        if nm == "league_leblanc_q_mark":
+                            effs.append({"type": "Native", "effect_ref": f"{MOD_ID}:lb_q_hit"})
+                            added["q"] += 1
+                        elif nm == "league_leblanc_rq_mark":
+                            effs.append({"type": "Native", "effect_ref": f"{MOD_ID}:lb_rq_hit"})
+                            added["rq"] += 1
+                return dict(o, effects=effs)
+            return {k: patch(v) for k, v in o.items()}
+        if isinstance(o, list):
+            return [patch(v) for v in o]
+        return o
+
+    d = patch(d)
+    if added != {"q": 1, "rq": 1}:
+        sys.exit(f"LeBlanc's q_mark/rq_mark writes changed ({added}): update this script")
+    return d
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
@@ -189,6 +218,7 @@ def main():
             sys.exit(f"{hero}: {len(n)} reads of {count_flag}, expected {reads}: check the main pack and update this script")
         if hero == "league_leblanc":
             d = mirror_unit(d, consts(os.path.join(ADDON, "src", "mirror.rs")))
+            d = leblanc_combo_marks(d)
         if hero == "league_lissandra":
             k = []
             d = strip_thralls(d, k)

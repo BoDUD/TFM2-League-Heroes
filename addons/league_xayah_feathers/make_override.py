@@ -73,6 +73,28 @@ def build():
     left = re.findall(r'"buff_name": "(league_xayah_rh[12])"', json.dumps(champion))
     if left:
         sys.exit(f"recall counters left in the copy: {left}")
+    # Record exact ground feather coordinates from passive AA projectile end_effects and clear on recall (rc).
+    drops, recalls = [], []
+
+    def patch_feathers(o):
+        if isinstance(o, dict):
+            if o.get("type") == "LinearProjectile" and o.get("name") == "league_xayah_a_pierce":
+                drops.append(o)
+                o["end_effects"].insert(0, {"type": "Native", "effect_ref": MOD_ID + ":drop"})
+            if o.get("type") == "Combine" and isinstance(o.get("effects"), list):
+                if any(isinstance(e, dict) and e.get("type") == "AddCasterBuff"
+                       and e.get("buff_state", {}).get("name") == "league_xayah_rc" for e in o["effects"]):
+                    recalls.append(o)
+                    o["effects"].append({"type": "Native", "effect_ref": MOD_ID + ":recall"})
+            for v in o.values():
+                patch_feathers(v)
+        elif isinstance(o, list):
+            for v in o:
+                patch_feathers(v)
+
+    patch_feathers(champion)
+    if len(drops) != 1 or len(recalls) != 2:
+        sys.exit(f"Xayah feather hooks changed (drops={len(drops)}, recalls={len(recalls)}): update this script")
     champion[SLOT]["description"] = "#asset/base/text/champion?" + TEXT_KEY
     with open(lp(os.path.join(ROOT, "league", "text", "champion.i18n")), encoding="utf-8-sig") as f:
         main_text = json.load(f)

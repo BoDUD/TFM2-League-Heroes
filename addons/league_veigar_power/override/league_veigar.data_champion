@@ -1618,6 +1618,21 @@
                           }
                         ]
                       }
+                    },
+                    {
+                      "casting_type": "Targeting",
+                      "effect": {
+                        "type": "AddCasterBuff",
+                        "buff_state": {
+                          "name": "league_veigar_w_chit",
+                          "duration": {
+                            "Time": {
+                              "tick": 4
+                            }
+                          }
+                        },
+                        "only_to_enemy": false
+                      }
                     }
                   ]
                 },

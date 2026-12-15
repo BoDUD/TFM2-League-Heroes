@@ -1536,6 +1536,10 @@
                       }
                     },
                     "only_to_enemy": false
+                  },
+                  {
+                    "type": "Native",
+                    "effect_ref": "league_lowhp:lb_q_hit"
                   }
                 ]
               }
@@ -3261,6 +3265,10 @@
                               }
                             },
                             "only_to_enemy": false
+                          },
+                          {
+                            "type": "Native",
+                            "effect_ref": "league_lowhp:lb_rq_hit"
                           }
                         ]
                       }

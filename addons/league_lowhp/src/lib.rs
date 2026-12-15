@@ -395,7 +395,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
                  if thralls::KNOBS.off { "OFF by the test knobs: the thrall's picture as before" } else { "ON" },
                  LOG_PATH.with_extension("cfg").display(), thralls::KNOBS.shown()));
     module.add_native_effect(format!("{ID}:thrall"), thralls::ThrallFx);
-    module.add_player_input_ai(leblanc_combo::LeBlancCombo::default());
+    leblanc_combo::register(module);
     host.log(LogLevel::Info, "league_lowhp v1 loaded (three passives on low health).");
 }
 

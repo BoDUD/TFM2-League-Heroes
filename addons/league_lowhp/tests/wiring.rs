@@ -49,7 +49,7 @@ fn mirror_image_spawns_its_clone_as_a_unit_through_the_export() {
         let fx: Effects = regs.iter().map(|e| (e.name.as_str().to_string(), e)).collect();
         let mut keys = fx.keys().map(|k| k.as_str()).collect::<Vec<_>>();
         keys.sort_unstable(); // a HashMap: its order is not the registration order
-        assert_eq!(keys, ["league_lowhp:mirror", "league_lowhp:thrall"]);
+        assert_eq!(keys, ["league_lowhp:lb_q_hit", "league_lowhp:lb_rq_hit", "league_lowhp:mirror", "league_lowhp:thrall"]);
         let proto = &passives[1].passive;
         let passive = PassiveRegV1 { userdata: ((*proto.vtable).clone.unwrap())(proto.userdata), vtable: proto.vtable };
 

@@ -1,14 +1,15 @@
-//! 霞连招逻辑（Codex P1-03）：倒钩（Q 内置 E 收回）前先凑足穿过同一目标的第三根羽毛。
+//! 霞连招逻辑（Codex P1-03 + PR #903 审查修复）：倒钩（Q 内置 E 收回）前先凑足穿过同一目标的第三根羽毛。
 //!
-//! 技能一（Q）只放出 2 根羽毛并在 `Delayed(70)` 后自动收回全部羽毛，空地起手只有 2 根、无法对同一目标触发
-//! 3 羽禁锢（`league_xayah_feathers:hit`）。
-//! 本钩子追踪霞近期落地羽毛的位置（来自强化普攻 `p1..p5`、Q、R），计算有多少根落地羽毛的回收直线会穿过同一名
-//! 敌方英雄（距离线段 `霞 -> 羽毛` ≤ 羽毛宽度 + 目标半径）：
-//! - **先铺羽**：AI 想在空地（该目标身上对齐旧羽 = 0）直接交 Q，且目标在普攻射程内、不是残血收割时：
-//!   若 W（技能二）就绪先开 W 装填被动羽毛与攻速；若已有被动羽毛（`p1..p5`）则先打一发强化普攻把第 1 根羽毛铺到目标身后；
-//! - **三羽对齐立刻倒钩**：一旦已有 ≥ 1 根旧羽的回收路径穿过某敌方英雄（加上 Q 的 2 根即 ≥ 3 根穿过同一人），
-//!   且 Q 就绪 → 立刻朝该目标按 Q+内置 E，稳定禁锢；
-//! - **保留自保与远程消耗**：目标超出普攻射程、残血（≤ 25%）或 W 冷却且无被动羽毛时放行 Q；绝不干涉 R（大招）紧急自保。
+//! - **真实落羽坐标记录（`league_xayah_feathers:drop` / `:recall`）**：
+//!   副本在被动强化普攻 `league_xayah_a_pierce` 的 `end_effects` 挂载原生效果 `drop`，将**实际落羽坐标**
+//!   写成定时标记 `league_xayah_fd:<x>:<y>`（360 tick，与主包 18×20 tick 地面羽毛寿命一致）挂在霞身上；
+//!   并在 Q / R 触发收回（`league_xayah_rc`）时通过 `recall` 清空已收回旧羽。
+//!   这样被动层数自然过期不会误记羽毛，强化 A 打侧面小兵也按小兵方向记录，绝不凭空对齐正前方英雄。
+//! - **先铺羽 & 纠正 Q 方向**：
+//!   1. 一旦场上已有 ≥ 1 根真实落地旧羽的回收直线穿过某敌方英雄，且 Q 就绪：
+//!      即便基础 AI 已打算按 Q，若原 Q 方向偏离该对齐目标，也会纠正为朝向该目标放 Q（加上 Q 的 2 羽 = ≥ 3 羽必禁锢）；
+//!   2. 若场上尚无对齐旧羽且射程内有健康敌方英雄，AI 想空地交 Q 时先开 W 或打一发强化 A 铺羽；
+//!   3. 绝不干涉 R（大招）紧急自保。
 
 use game_places::skill_scale::sk;
 use mod_api_stable::*;
@@ -26,6 +27,7 @@ pub const PASSIVE_FEATHERS: [&str; 5] = [
     "league_xayah_p5",
 ];
 pub const W_ON: &str = "league_xayah_w_on";
+pub const FEATHER_MARK_PREFIX: &str = "league_xayah_fd:";
 
 pub const AA_RANGE: f64 = 57_500.0;
 pub const Q_RANGE: f64 = 75_000.0;
@@ -39,6 +41,17 @@ pub type Pt = (f64, f64);
 
 pub fn dist(a: Pt, b: Pt) -> f64 {
     ((a.0 - b.0).powi(2) + (a.1 - b.1).powi(2)).sqrt()
+}
+
+pub fn feather_mark(x: u64, y: u64) -> String {
+    format!("{FEATHER_MARK_PREFIX}{x}:{y}")
+}
+
+pub fn parse_feather_mark(name: &str) -> Option<Pt> {
+    let (xs, ys) = name.strip_prefix(FEATHER_MARK_PREFIX)?.split_once(':')?;
+    let x: f64 = xs.parse().ok()?;
+    let y: f64 = ys.parse().ok()?;
+    Some((x, y))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -66,9 +79,10 @@ pub struct Me {
     pub passive_charges: usize,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Want {
-    Q,
+    /// 基础 AI 准备放 Q，附带其实际瞄准落点/方向终点（用于核对是否已对齐目标）。
+    Q(Option<Pt>),
     W,
     R,
     Attack(Option<usize>),
@@ -101,7 +115,7 @@ pub fn aligned_feathers(me: Pt, feathers: &[Feather], foe: &Foe) -> usize {
     feathers.iter().filter(|f| feather_hits(me, f.at, foe)).count()
 }
 
-/// 估算强化普攻穿过目标后羽毛落点（沿 `me -> target` 延伸到 `FEATHER_DROP_DIST`）。
+/// 估算弹道沿 `me -> target` 延伸后的羽毛落点（仅在原生回调拿到 Target/Dir 而非精确 Pos 时兜底）。
 pub fn drop_spot(me: Pt, target: Pt) -> Pt {
     let d = dist(me, target);
     if d < 1.0 {
@@ -111,6 +125,13 @@ pub fn drop_spot(me: Pt, target: Pt) -> Pt {
     (me.0 + (target.0 - me.0) * far / d, me.1 + (target.1 - me.1) * far / d)
 }
 
+/// 检查基础 Q 瞄准方向 `aim_pt` 是否足以让 Q 的两根羽毛穿过 `target`。
+pub fn q_aim_aligned(me: Pt, aim_pt: Option<Pt>, target: &Foe) -> bool {
+    let Some(p) = aim_pt else { return false };
+    let far = drop_spot(me, p);
+    feather_hits(me, far, target)
+}
+
 pub fn decide(me: &Me, foes: &[Foe], feathers: &[Feather], want: Want) -> Option<Call> {
     // 绝不干扰 R 紧急自保
     if matches!(want, Want::R) {
@@ -118,24 +139,25 @@ pub fn decide(me: &Me, foes: &[Foe], feathers: &[Feather], want: Want) -> Option
     }
     let q_reach = sk(Q_RANGE);
 
-    // 1. 场上已有 >=1 根羽毛穿过某名敌方英雄 -> Q 放出 2 根 + E 收回 = >=3 羽稳定禁锢同一目标！
+    // 1. 场上已有 >=1 根真实落地羽毛穿过某名敌方英雄 -> Q 放出 2 根 + E 收回 = >=3 羽稳定禁锢同一目标！
     if me.q_ready {
-        if let Some((id, _)) = foes
+        if let Some((best, _)) = foes
             .iter()
             .filter(|f| dist(me.at, f.at) <= q_reach + me.r + f.r)
-            .map(|f| (f.id, aligned_feathers(me.at, feathers, f)))
+            .map(|f| (f, aligned_feathers(me.at, feathers, f)))
             .filter(|&(_, n)| n >= 1)
             .max_by_key(|&(_, n)| n)
         {
-            if !matches!(want, Want::Q) {
-                return Some(Call::PressQ(id, "aligned feather ready -> Q+E 3-feather root"));
+            match want {
+                Want::Q(aim) if q_aim_aligned(me.at, aim, best) => return None,
+                Want::Q(_) => return Some(Call::PressQ(best.id, "re-aim Q squarely onto aligned-feather target")),
+                _ => return Some(Call::PressQ(best.id, "aligned feather ready -> Q+E 3-feather root")),
             }
-            return None;
         }
     }
 
     // 2. AI 想空地直接交 Q（没有任何敌方英雄背后有对齐旧羽）：若射程内有健康敌方英雄且可以 W/强化A 先铺羽，先铺 1 根再 Q+E
-    if matches!(want, Want::Q) {
+    if matches!(want, Want::Q(_)) {
         let in_aa = foes
             .iter()
             .filter(|f| dist(me.at, f.at) <= AA_RANGE + me.r + f.r)
@@ -155,7 +177,47 @@ pub fn decide(me: &Me, foes: &[Foe], feathers: &[Feather], want: Want) -> Option
     None
 }
 
-// ===================== 运行时 =====================
+// ===================== 运行时：原生落羽记录 + 收回清空 + AI 钩子 =====================
+
+struct DropFx;
+impl StableEffectType for DropFx {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        let Some(me_pos) = sim.get_entity(caster).filter(|e| e.is_alive()).map(|e| e.pos()) else {
+            return;
+        };
+        let me_pt = (me_pos.0 as f64, me_pos.1 as f64);
+        let landed = match InputTargetKindV1::from_code(input.kind) {
+            Some(InputTargetKindV1::Pos) => Some((input.x as f64, input.y as f64)),
+            Some(InputTargetKindV1::Target) => sim.get_entity(input.target_id).map(|t| {
+                let p = t.pos();
+                drop_spot(me_pt, (p.0 as f64, p.1 as f64))
+            }),
+            Some(InputTargetKindV1::Dir) => Some(drop_spot(me_pt, (me_pt.0 + input.dir_x as f64, me_pt.1 + input.dir_y as f64))),
+            _ => None,
+        };
+        let Some((x, y)) = landed else { return };
+        let mark = feather_mark(x.max(0.0).round() as u64, y.max(0.0).round() as u64);
+        sim.add_buff(caster, &BuffV1::timed(&mark, FEATHER_LIFE));
+    }
+}
+
+struct RecallFx;
+impl StableEffectType for RecallFx {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, _: InputTargetV1) {
+        let old: Vec<String> = sim
+            .get_entity(caster)
+            .map_or_else(Vec::new, |e| {
+                (0..e.buff_count())
+                    .filter_map(|i| e.buff_at(i))
+                    .map(|b| b.name().to_string())
+                    .filter(|n| n.starts_with(FEATHER_MARK_PREFIX))
+                    .collect()
+            });
+        for name in old {
+            sim.entity_remove_buff(caster, &name);
+        }
+    }
+}
 
 const STOP: [CcKindV1; 9] = [
     CcKindV1::Airborne,
@@ -188,13 +250,19 @@ fn walking_away(base: Option<InputV1>, me: Pt, to: Pt) -> bool {
     })
 }
 
+fn read_feathers(e: &StableEntity<'_, '_>, tick: usize) -> Vec<Feather> {
+    (0..e.buff_count())
+        .filter_map(|i| e.buff_at(i))
+        .filter_map(|b| {
+            let at = parse_feather_mark(b.name())?;
+            Some(Feather { at, until: tick + b.duration_tick })
+        })
+        .collect()
+}
+
 #[derive(Clone, Default)]
 pub struct XayahCombo {
     recalling: bool,
-    feathers: Vec<Feather>,
-    last_passive: usize,
-    last_q_cd: usize,
-    last_r_cd: usize,
     logs: usize,
 }
 
@@ -224,36 +292,43 @@ impl StablePlayerAi for XayahCombo {
             return None;
         }
         let tick = ctx.tick();
-        self.feathers.retain(|f| f.until > tick);
-        let want = match base.and_then(|b| InputKindV1::from_code(b.kind)) {
-            Some(InputKindV1::Skill) => Want::Q,
-            Some(InputKindV1::Skill2) => Want::W,
-            Some(InputKindV1::Ult) => Want::R,
-            Some(InputKindV1::Attack) => {
-                let t = base.and_then(|b| {
-                    (InputTargetKindV1::from_code(b.target.kind) == Some(InputTargetKindV1::Target)).then_some(b.target.target_id)
-                });
-                Want::Attack(t)
-            }
-            _ => Want::Other,
-        };
-
         let player = ctx.player_id();
         let (call, target_pt, my_at, line) = {
             let sim = ctx.sim()?;
             let e = sim.get_player(player)?.champion()?;
             let id = e.id();
-            if !e.is_alive() {
-                self.feathers.clear();
-                self.last_passive = 0;
+            if !e.is_alive()
+                || (0..e.cc_count()).any(|i| e.cc_at(i).is_some_and(|c| STOP.iter().any(|k| k.code() == c.kind)))
+            {
                 return None;
             }
             let (x, y) = e.pos();
             let my_at = (x as f64, y as f64);
             let team = e.team();
-            let p_now = passive_count(&e);
-            let q_cd_now = e.cooldown(SkillSlotV1::Skill).map_or(0, |c| c.remaining);
-            let r_cd_now = e.cooldown(SkillSlotV1::Ult).map_or(0, |c| c.remaining);
+            let feathers = read_feathers(&e, tick);
+
+            let want = match base.and_then(|b| InputKindV1::from_code(b.kind).map(|k| (k, b))) {
+                Some((InputKindV1::Skill, b)) => {
+                    let aim = match InputTargetKindV1::from_code(b.target.kind) {
+                        Some(InputTargetKindV1::Target) => sim.get_entity(b.target.target_id).map(|t| {
+                            let p = t.pos();
+                            (p.0 as f64, p.1 as f64)
+                        }),
+                        Some(InputTargetKindV1::Pos) => Some((b.target.x as f64, b.target.y as f64)),
+                        Some(InputTargetKindV1::Dir) => Some((my_at.0 + b.target.dir_x as f64, my_at.1 + b.target.dir_y as f64)),
+                        _ => None,
+                    };
+                    Want::Q(aim)
+                }
+                Some((InputKindV1::Skill2, _)) => Want::W,
+                Some((InputKindV1::Ult, _)) => Want::R,
+                Some((InputKindV1::Attack, b)) => {
+                    let t = (InputTargetKindV1::from_code(b.target.kind) == Some(InputTargetKindV1::Target))
+                        .then_some(b.target.target_id);
+                    Want::Attack(t)
+                }
+                _ => Want::Other,
+            };
 
             let mut foes = Vec::new();
             for i in 0..sim.entity_count() {
@@ -270,24 +345,6 @@ impl StablePlayerAi for XayahCombo {
                     hp: if umax > 0 { uhp as f64 / umax as f64 } else { 1.0 },
                 });
             }
-
-            // 观察落地羽毛：被动羽毛数减少 1 = 打出了一发留羽普攻；Q/R 刚进入冷却（随后收回全部旧羽）
-            if self.last_passive > p_now {
-                if let Some(near) = foes.iter().min_by(|a, b| dist(my_at, a.at).total_cmp(&dist(my_at, b.at))) {
-                    self.feathers.push(Feather { at: drop_spot(my_at, near.at), until: tick + FEATHER_LIFE });
-                }
-            }
-            if q_cd_now > self.last_q_cd + 30 || r_cd_now > self.last_r_cd + 30 {
-                // Q/R 内置 E 会在不久后把旧羽全部收回
-                self.feathers.clear();
-            }
-            self.last_passive = p_now;
-            self.last_q_cd = q_cd_now;
-            self.last_r_cd = r_cd_now;
-
-            if (0..e.cc_count()).any(|i| e.cc_at(i).is_some_and(|c| STOP.iter().any(|k| k.code() == c.kind))) {
-                return None;
-            }
             let (hp, max) = e.hp();
             let m = Me {
                 at: my_at,
@@ -296,9 +353,9 @@ impl StablePlayerAi for XayahCombo {
                 q_ready: ready(&e, SkillSlotV1::Skill),
                 w_ready: ready(&e, SkillSlotV1::Skill2),
                 w_on: e.any_buff(|b| b.name() == W_ON),
-                passive_charges: p_now,
+                passive_charges: passive_count(&e),
             };
-            let c = decide(&m, &foes, &self.feathers, want)?;
+            let c = decide(&m, &foes, &feathers, want)?;
             let tp = match c {
                 Call::PressQ(t, _) | Call::AttackFirst(t, _) => foes.iter().find(|f| f.id == t).map(|f| f.at),
                 Call::PressW(_) => None,
@@ -315,11 +372,18 @@ impl StablePlayerAi for XayahCombo {
             Call::PressW(why) => (vec![InputV1::action(InputKindV1::Skill2, InputTargetV1::NONE)], why),
             Call::AttackFirst(t, why) => (vec![InputV1::action(InputKindV1::Attack, InputTargetV1::target(t))], why),
             Call::PressQ(t, why) => {
-                let mut v = vec![InputV1::action(InputKindV1::Skill, InputTargetV1::target(t))];
+                let mut v = Vec::new();
                 if let Some(p) = target_pt {
-                    v.push(InputV1::action(InputKindV1::Skill, InputTargetV1::dir((p.0 - my_at.0) as i64, (p.1 - my_at.1) as i64)));
-                    v.push(InputV1::action(InputKindV1::Skill, InputTargetV1::pos(p.0.max(0.0) as u64, p.1.max(0.0) as u64)));
+                    v.push(InputV1::action(
+                        InputKindV1::Skill,
+                        InputTargetV1::dir((p.0 - my_at.0) as i64, (p.1 - my_at.1) as i64),
+                    ));
+                    v.push(InputV1::action(
+                        InputKindV1::Skill,
+                        InputTargetV1::pos(p.0.max(0.0) as u64, p.1.max(0.0) as u64),
+                    ));
                 }
+                v.push(InputV1::action(InputKindV1::Skill, InputTargetV1::target(t)));
                 (v, why)
             }
         };
@@ -332,48 +396,51 @@ impl StablePlayerAi for XayahCombo {
     }
 }
 
+pub fn register(module: &mut StableMod) {
+    module.add_native_effect(format!("{ID}:drop"), DropFx);
+    module.add_native_effect(format!("{ID}:recall"), RecallFx);
+    module.add_player_input_ai(XayahCombo::default());
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn me() -> Me {
-        Me { at: (100_000.0, 100_000.0), r: 3_000.0, hp: 0.9, q_ready: true, w_ready: true, w_on: false, passive_charges: 0 }
-    }
-
-    fn foe(id: usize, x: f64, y: f64, hp: f64) -> Foe {
-        Foe { id, at: (x, y), r: 3_000.0, hp }
+    fn me(q: bool, w: bool, passive: usize) -> Me {
+        Me { at: (100_000.0, 100_000.0), r: 3_000.0, hp: 0.9, q_ready: q, w_ready: w, w_on: false, passive_charges: passive }
     }
 
     #[test]
-    fn clean_ground_sets_up_w_and_passive_aa_before_qe() {
-        let f = foe(1, 145_000.0, 100_000.0, 0.8);
-        // Zero feathers + W ready -> press W first
-        assert_eq!(decide(&me(), &[f], &[], Want::Q), Some(Call::PressW("setup W before Q+E to lay 3rd feather")));
-        // Passive feather charged + 0 aligned -> AA first to drop 1 feather behind target
-        let mut m2 = me();
-        m2.w_ready = false;
-        m2.w_on = true;
-        m2.passive_charges = 3;
+    fn feather_to_right_minion_does_not_fabricate_alignment_on_front_champion_and_misaligned_q_is_corrected() {
+        let m = me(true, true, 1);
+        // 最近敌方英雄 #1 在正上方（100k, 140k），而强化普攻打的是右侧小兵（150k, 100k）-> 落羽落在右侧 (168k, 100k)
+        let front_champ = Foe { id: 1, at: (100_000.0, 140_000.0), r: 3_000.0, hp: 0.9 };
+        let right_minion_drop = drop_spot(m.at, (150_000.0, 100_000.0));
+        let mark = feather_mark(right_minion_drop.0 as u64, right_minion_drop.1 as u64);
+        assert!(mark.len() <= BUFF_NAME_CAP);
+        let parsed = Feather { at: parse_feather_mark(&mark).unwrap(), until: 360 };
+
+        // 正前方英雄 #1 没有对齐羽毛（右侧羽毛不穿过正前方），因此 AI 想交 Q 时会先铺羽而不是误以为已有 1 羽
+        assert_eq!(aligned_feathers(m.at, &[parsed], &front_champ), 0);
         assert_eq!(
-            decide(&m2, &[f], &[], Want::Q),
+            decide(&m, &[front_champ], &[parsed], Want::Q(Some(front_champ.at))),
             Some(Call::AttackFirst(1, "lay passive feather before Q+E root"))
         );
-    }
 
-    #[test]
-    fn aligned_old_feather_triggers_qe_while_off_axis_does_not() {
-        let f = foe(1, 145_000.0, 100_000.0, 0.8);
-        // Off-axis feather (y = 140_000) does NOT pass through target on y = 100_000
-        let off = [Feather { at: (165_000.0, 140_000.0), until: 500 }];
-        assert_eq!(aligned_feathers(me().at, &off, &f), 0);
-        // Aligned feather behind target passes right through them
-        let aligned = [Feather { at: (170_000.0, 100_000.0), until: 500 }];
-        assert_eq!(aligned_feathers(me().at, &aligned, &f), 1);
+        // 当真实羽毛确实落在正前方英雄 #1 身后 (100k, 170k) 时：
+        let aligned = Feather { at: (100_000.0, 170_000.0), until: 360 };
+        // 基础 AI 的 Q 偏到了右侧 (150k, 100k) -> 必须纠正 Q 方向朝向 #1！
         assert_eq!(
-            decide(&me(), &[f], &aligned, Want::Attack(Some(1))),
-            Some(Call::PressQ(1, "aligned feather ready -> Q+E 3-feather root"))
+            decide(&m, &[front_champ], &[aligned], Want::Q(Some((150_000.0, 100_000.0)))),
+            Some(Call::PressQ(1, "re-aim Q squarely onto aligned-feather target"))
         );
-        // Never override emergency R self-peel
-        assert_eq!(decide(&me(), &[f], &aligned, Want::R), None);
+        // 基础 AI 的 Q 本身就对准 #1 -> 直接放行
+        assert_eq!(decide(&m, &[front_champ], &[aligned], Want::Q(Some(front_champ.at))), None);
+        // 绝不打断 R 紧急自保
+        assert_eq!(decide(&m, &[front_champ], &[aligned], Want::R), None);
+        // 验证 override 已注入 drop & recall 原生效果
+        let copy = include_str!("../override/league_xayah.data_champion");
+        assert!(copy.contains("\"effect_ref\": \"league_xayah_feathers:drop\""));
+        assert!(copy.contains("\"effect_ref\": \"league_xayah_feathers:recall\""));
     }
 }
