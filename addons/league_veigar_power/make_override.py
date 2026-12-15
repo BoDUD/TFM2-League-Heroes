@@ -17,6 +17,7 @@ with these changes:
     tooltip points to description.league_veigar_power.skill2, the main text with "touches it" swapped for the edge.
 Run it again whenever the main pack's Veigar or his text changes.
 """
+import argparse
 import json
 import os
 import re
@@ -149,7 +150,17 @@ def cage_edge(champion):
     at = effects.index(zone)
     effects[:] = [e for e in effects if e is not zone and e is not champ]
     effects.insert(at, dict(CAGE))
-    # Mark when the cage's built-in center W hits any enemy champion so native edge-W fallback never double-procs.
+    # Mark when the cage's built-in center W hits any enemy unit or champion so native edge-W fallback never double-procs.
+    w_blast = next((e for e in effects if isinstance(e, dict) and e.get("name") == N + "w_blast"), None)
+    if w_blast is None or w_blast.get("type") != "RangeProjectile" or w_blast.get("apply") != 45:
+        sys.exit("w_blast (apply=45) beside e_zone changed: update this script and src/lib.rs")
+    w_blast["applied_effects"].append({
+        "casting_type": "Targeting",
+        "effect": {
+            "type": "AddBuff",
+            "buff_state": {"name": N + "w_uhit", "duration": {"Time": {"tick": 4}}},
+        },
+    })
     w_champ = next((e for e in effects if isinstance(e, dict) and e.get("name") == N + "w_blast_champ"), None)
     if w_champ is None or w_champ.get("type") != "RangeProjectile" or w_champ.get("apply") != 45:
         sys.exit("w_blast_champ (apply=45) beside e_zone changed: update this script and src/lib.rs")
@@ -165,6 +176,9 @@ def cage_edge(champion):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true")
+    args = ap.parse_args()
     with open(lp(os.path.join(ROOT, "league", "champion", HERO + ".data_champion")), encoding="utf-8-sig") as f:
         champion = json.load(f)
     if "passive" in champion:
@@ -203,14 +217,21 @@ def main():
         sys.exit("no add-on text for %s" % sorted(missing))
 
     out = os.path.join(ADDON, "override", HERO + ".data_champion")
-    os.makedirs(lp(os.path.dirname(out)), exist_ok=True)
-    with open(lp(out), "w", encoding="utf-8", newline="\n") as f:
-        f.write(json.dumps(champion, ensure_ascii=False, indent=2) + "\n")
     out_text = os.path.join(ADDON, "text", "champion.i18n")
-    os.makedirs(lp(os.path.dirname(out_text)), exist_ok=True)
-    with open(lp(out_text), "w", encoding="utf-8", newline="\n") as f:
-        f.write(json.dumps({lang: {"description": {MOD_ID: {"attack": texts[lang], "skill2": texts_e[lang]}}}
-                            for lang in main_text}, ensure_ascii=False, indent=2) + "\n")
+    files = {
+        out: json.dumps(champion, ensure_ascii=False, indent=2) + "\n",
+        out_text: json.dumps({lang: {"description": {MOD_ID: {"attack": texts[lang], "skill2": texts_e[lang]}}}
+                              for lang in main_text}, ensure_ascii=False, indent=2) + "\n",
+    }
+    if args.check:
+        stale = [os.path.relpath(p, ROOT) for p, t in files.items()
+                 if not os.path.exists(lp(p)) or open(lp(p), encoding="utf-8").read().replace("\r\n", "\n") != t]
+        print(MOD_ID + ":", "stale " + ", ".join(stale) if stale else "up to date")
+        sys.exit(1 if stale else 0)
+    for p, t in files.items():
+        os.makedirs(lp(os.path.dirname(p)), exist_ok=True)
+        with open(lp(p), "w", encoding="utf-8", newline="\n") as f:
+            f.write(t)
     print("wrote", os.path.relpath(out, ROOT), "and", os.path.relpath(out_text, ROOT), "- passive =",
           champion["passive"]["passive_ref"], json.dumps(params), "-", len(stacks), "stack adds checked")
     print("tooltip lengths", {lang: f"{shown_length(t)}/{TOOLTIP_MAX[lang]}" for lang, t in texts.items()},

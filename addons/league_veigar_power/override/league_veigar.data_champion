@@ -1235,6 +1235,20 @@
                         "type": "ViewEffect",
                         "name": "league_veigar_w_hit"
                       }
+                    },
+                    {
+                      "casting_type": "Targeting",
+                      "effect": {
+                        "type": "AddBuff",
+                        "buff_state": {
+                          "name": "league_veigar_w_uhit",
+                          "duration": {
+                            "Time": {
+                              "tick": 4
+                            }
+                          }
+                        }
+                      }
                     }
                   ]
                 },

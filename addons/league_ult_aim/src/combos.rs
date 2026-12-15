@@ -61,6 +61,15 @@ fn ready(e: &StableEntity<'_, '_>, slot: SkillSlotV1) -> bool {
     e.cooldown(slot).is_some_and(|c| c.unlocked && (c.remaining == 0 || c.charges > 0))
 }
 
+fn buff_left(e: &StableEntity<'_, '_>, name: &str) -> usize {
+    (0..e.buff_count())
+        .filter_map(|i| e.buff_at(i))
+        .filter(|b| b.name() == name)
+        .map(|b| b.duration_tick)
+        .max()
+        .unwrap_or(0)
+}
+
 fn cc_left(e: &StableEntity<'_, '_>, kind: CcKindV1) -> u64 {
     (0..e.cc_count())
         .filter_map(|i| e.cc_at(i))
@@ -97,6 +106,8 @@ pub const RAKAN_R_ON: &str = "league_rakan_r_on";
 pub const RAKAN_R_FAST: &str = "league_rakan_r_fast";
 pub const RAKAN_XAYAH_DUO: &str = "league_xayah_duo";
 pub const RAKAN_XAYAH: &str = "league_xayah";
+/// W 突进约 24 tick，`league_xayah_duo` 剩余时长需足以覆盖落地后按出 E。
+pub const RAKAN_DUO_MIN_TICKS: usize = 25;
 pub const RAKAN_W_CHAIN_LEFT: u64 = 32;
 pub const RAKAN_W_OVERLAP: u64 = 42;
 pub const RAKAN_ALLY_DANGER_HP: f64 = 0.40;
@@ -134,7 +145,8 @@ pub struct RakanMe {
 }
 
 pub fn rakan_e_reach_for(me: &RakanMe, ally: &RakanAlly) -> f64 {
-    if me.xayah_duo || ally.is_xayah {
+    // 130_000 延长距离仅在洛身上实际带有有效的 `league_xayah_duo` 标记且目标队友是霞时成立
+    if me.xayah_duo && ally.is_xayah {
         sk(RAKAN_E_XAYAH_REACH)
     } else {
         sk(RAKAN_E_REACH)
@@ -142,8 +154,8 @@ pub fn rakan_e_reach_for(me: &RakanMe, ally: &RakanAlly) -> f64 {
 }
 
 /// 从**预计落点 `landing`**检查是否真的存在可用退路：
-/// 必须 E 当前就绪、存在队友在落点到队友的 E 实际距离内（霞组合 130_000 / 普通队友 90_000）、
-/// 且该队友未在敌方塔下、血量健康、所在位置比落点安全。
+/// 必须 E 当前就绪、存在队友在落点到队友的 E 实际距离内（带有效双人标记的霞 130_000 / 其余 90_000）、
+/// 且该队友未在敌方塔下、血量健康、所在位置威胁**严格低于**落点（绝不把同样被敌方贴身包围的位置当安全退路）。
 pub fn rakan_has_return_from(
     landing: Pt,
     me: &RakanMe,
@@ -164,7 +176,7 @@ pub fn rakan_has_return_from(
             return false;
         }
         let ally_threat = foes.iter().filter(|f| dist(a.at, f.at) <= 35_000.0).count();
-        ally_threat < landing_threat.max(1) || dist(a.at, landing) >= 22_000.0
+        ally_threat < landing_threat.max(1)
     })
 }
 
@@ -233,7 +245,7 @@ pub fn rakan_decide(
                 return false;
             }
             let ally_threat = foes.iter().filter(|f| dist(a.at, f.at) <= 35_000.0).count();
-            ally_threat < foes_close || dist(a.at, me.at) >= 22_000.0
+            ally_threat < foes_close
         });
         if foes_close >= 1 && (me.hp < RAKAN_RETREAT_HP || foes_close >= 2) && safe_ally {
             if !matches!(want, RakanWant::E) {
@@ -331,7 +343,7 @@ impl StablePlayerAi for RakanCombo {
                 w_ready: ready(&e, SkillSlotV1::Skill2),
                 r_ready: ready(&e, SkillSlotV1::Ult),
                 r_active: e.any_buff(|b| b.name() == RAKAN_R_ON || b.name() == RAKAN_R_FAST),
-                xayah_duo: e.any_buff(|b| b.name() == RAKAN_XAYAH_DUO),
+                xayah_duo: buff_left(&e, RAKAN_XAYAH_DUO) >= RAKAN_DUO_MIN_TICKS,
             };
             let (mut foes, mut allies, mut towers) = (Vec::new(), Vec::new(), Vec::new());
             for i in 0..sim.entity_count() {
@@ -1241,11 +1253,27 @@ mod tests {
             Some(RakanCall::BackOff(..))
         ));
 
-        // 同样位置（落地后 110k），若该队友是霞（E 延长到 130k）且 E 就绪 -> 允许安全进场！
+        // 同样位置（落地后 110k），霞在场但洛身上没有 `league_xayah_duo` 标记 -> 仍按普通 90k 不可达，取消硬冲！
         let xayah_behind = RakanAlly { is_xayah: true, ..behind_70k };
+        assert!(matches!(
+            rakan_decide(&rme(true, true, false), &[foe1, foe2], &[xayah_behind], &[], RakanWant::W(Some(1))),
+            Some(RakanCall::BackOff(..))
+        ));
+
+        // 洛身上实际持有有效 `league_xayah_duo` 标记且队友是霞（130k）且 E 就绪 -> 允许安全进场！
         let mut duo_me = rme(true, true, false);
         duo_me.xayah_duo = true;
         assert_eq!(rakan_decide(&duo_me, &[foe1, foe2], &[xayah_behind], &[], RakanWant::W(Some(1))), None);
+
+        // 两名敌人同时覆盖落点（140k）与距落点 25k 的队友（115k）-> 威胁同样为 2，绝不当作安全退路！
+        let trapped_ally = RakanAlly { id: 9, at: (115_000.0, 100_000.0), hp: 0.9, in_cc: false, is_xayah: false };
+        let cover1 = RakanFoe { id: 1, at: (130_000.0, 100_000.0), r: 3_000.0, hp: 0.8, charm_left: 0 };
+        let cover2 = RakanFoe { id: 2, at: (132_000.0, 105_000.0), r: 3_000.0, hp: 0.8, charm_left: 0 };
+        assert!(!rakan_has_return_from(cover1.at, &rme(true, true, false), &[cover1, cover2], &[trapped_ally], &[]));
+        assert!(matches!(
+            rakan_decide(&rme(true, true, false), &[cover1, cover2], &[trapped_ally], &[], RakanWant::W(Some(1))),
+            Some(RakanCall::BackOff(..))
+        ));
 
         // 队友很近（落地后 80k <= 90k），但 E 正在冷却 -> 绝不能当成退路，取消深冲！
         let close_ally = RakanAlly { id: 9, at: (60_000.0, 100_000.0), hp: 0.9, in_cc: false, is_xayah: false };

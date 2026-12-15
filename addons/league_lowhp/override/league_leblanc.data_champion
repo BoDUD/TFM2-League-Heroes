@@ -370,6 +370,10 @@
                                                             }
                                                           },
                                                           "only_to_enemy": false
+                                                        },
+                                                        {
+                                                          "type": "Native",
+                                                          "effect_ref": "league_lowhp:lb_e_hit"
                                                         }
                                                       ]
                                                     }
@@ -613,6 +617,10 @@
                                                                                 ]
                                                                               }
                                                                             ]
+                                                                          },
+                                                                          {
+                                                                            "type": "Native",
+                                                                            "effect_ref": "league_lowhp:lb_e_root"
                                                                           }
                                                                         ]
                                                                       },
@@ -1047,6 +1055,10 @@
                                                               }
                                                             },
                                                             "only_to_enemy": false
+                                                          },
+                                                          {
+                                                            "type": "Native",
+                                                            "effect_ref": "league_lowhp:lb_e_hit"
                                                           }
                                                         ]
                                                       }
@@ -1290,6 +1302,10 @@
                                                                                   ]
                                                                                 }
                                                                               ]
+                                                                            },
+                                                                            {
+                                                                              "type": "Native",
+                                                                              "effect_ref": "league_lowhp:lb_e_root"
                                                                             }
                                                                           ]
                                                                         },

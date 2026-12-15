@@ -43,9 +43,10 @@ pub const STACK: &str = "league_veigar_p_stack";
 pub const E_STUN: &str = "league_veigar_e_stun";
 pub const P_GAIN: &str = "league_veigar_p_gain";
 pub const HIT_MAX: usize = 4;
-/// 牢笼中心内置 W（`league_veigar_w_blast`）的延迟落地 tick 与命中英雄时挂在施法者身上的确认标记。
+/// 牢笼中心内置 W（`league_veigar_w_blast`）的延迟落地 tick 与命中英雄/单位时的确认标记。
 pub const W_DELAY: usize = 45;
 pub const W_CHIT: &str = "league_veigar_w_chit";
+pub const W_UHIT: &str = "league_veigar_w_uhit";
 /// 原生效果 `cage` 给他挂的记号：`league_veigar_power_cage:<x>:<y>`，被动读到就取走。
 pub const CAGE_MARK: &str = "league_veigar_power_cage:";
 const MARK_T: usize = 4;
@@ -170,8 +171,8 @@ pub fn touches(d: f64, r: f64, body: f64) -> bool {
     (d - r).abs() <= body
 }
 
-/// 一座牢笼：中心、散去时刻、内置 W 统一结算时刻、中心 W 是否命中英雄、本笼 W 是否已结算完毕、
-/// 结算前撞边被晕的敌方英雄列表、以及已经晕过的单位（每人一次）。
+/// 一座牢笼：中心、散去时刻、内置 W 统一结算时刻、中心 W 是否命中英雄、中心 W 已命中的所有单位、
+/// 本笼 W 是否已结算完毕、结算前撞边被晕的敌方英雄列表、以及已经晕过的单位（每人一次）。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Cage {
     pub x: f64,
@@ -179,6 +180,7 @@ pub struct Cage {
     pub until: usize,
     pub w_at: usize,
     pub center_hit: bool,
+    pub center_units: Vec<usize>,
     pub w_resolved: bool,
     pub rim_stunned: Vec<usize>,
     pub done: Vec<usize>,
@@ -192,6 +194,7 @@ impl Cage {
             until: placed_at + cage_t,
             w_at: placed_at + W_DELAY,
             center_hit: false,
+            center_units: Vec::new(),
             w_resolved: false,
             rim_stunned: Vec::new(),
             done: Vec::new(),
@@ -199,10 +202,11 @@ impl Cage {
     }
 }
 
-/// 在同一座牢笼的统一 W 结算时点（`w_at` 观测中心是否命中，`w_at + 1` 做最终一次性结算）：
+/// 在同一座牢笼的统一 W 结算时点（`w_at` 记录中心 W 命中的所有单位并观测是否命中英雄，`w_at + 1` 做最终一次性结算）：
 /// - 若中心 W 已命中至少一名敌方英雄，绝不额外补偿（保留原有中心范围 W 多人命中）；
 /// - 若中心 W 确认未命中任何敌方英雄，且结算窗口内有敌方英雄撞边被晕在中心 W 外，
-///   选出覆盖最多圈外敌方英雄的边缘受控点做**唯一一次**边缘 W 结算（只打中心 W 圈外单位，绝不重复伤害任何单位）；
+///   选出覆盖最多圈外敌方英雄的边缘受控点做**唯一一次**边缘 W 结算，并严格排除 `center_units`（含已受中心 W
+///   伤害后于第 46 tick 走出中心圈的小兵）及仍在中心圈内的单位，绝不重复伤害任何单位；
 /// - 过了结算窗口，后续撞边只处理眩晕，不再触发任何 W 伤害或法强叠层。
 pub fn resolve_cage_w(
     cage: &mut Cage,
@@ -219,7 +223,17 @@ pub fn resolve_cage_w(
         return Vec::new();
     }
     let in_center = |u: &Unit| (u.at.0 - cage.x).hypot(u.at.1 - cage.y) <= w_radius + u.body;
-    if saw_center_hit_buff || units.iter().any(|u| champions.contains(&u.id) && in_center(u)) {
+    for u in units {
+        if in_center(u) {
+            if !cage.center_units.contains(&u.id) {
+                cage.center_units.push(u.id);
+            }
+            if champions.contains(&u.id) {
+                cage.center_hit = true;
+            }
+        }
+    }
+    if saw_center_hit_buff {
         cage.center_hit = true;
     }
     if now == cage.w_at {
@@ -230,14 +244,15 @@ pub fn resolve_cage_w(
     if cage.center_hit {
         return Vec::new();
     }
+    let already_center = |u: &Unit| cage.center_units.contains(&u.id) || in_center(u);
     let best_spot = cage
         .rim_stunned
         .iter()
-        .filter_map(|&id| units.iter().find(|u| u.id == id && champions.contains(&u.id) && !in_center(u)))
+        .filter_map(|&id| units.iter().find(|u| u.id == id && champions.contains(&u.id) && !already_center(u)))
         .max_by_key(|cand| {
             units
                 .iter()
-                .filter(|u| champions.contains(&u.id) && !in_center(u))
+                .filter(|u| champions.contains(&u.id) && !already_center(u))
                 .filter(|u| (u.at.0 - cand.at.0).hypot(u.at.1 - cand.at.1) <= w_radius + u.body)
                 .count()
         })
@@ -247,7 +262,7 @@ pub fn resolve_cage_w(
     };
     units
         .iter()
-        .filter(|u| !in_center(u))
+        .filter(|u| !already_center(u))
         .filter(|u| (u.at.0 - wx).hypot(u.at.1 - wy) <= w_radius + u.body)
         .map(|u| u.id)
         .collect()
@@ -356,6 +371,7 @@ impl Keep {
             return;
         }
         let mut champions = Vec::new();
+        let mut center_struck_units = Vec::new();
         let units: Vec<Unit> = (0..sim.entity_count())
             .filter_map(|i| sim.entity_at(i))
             .filter(|u| u.team() != team && u.is_alive() && u.is_targetable())
@@ -366,6 +382,9 @@ impl Keep {
                 let b = if body > 0 { body as f64 } else { BODY };
                 if u.is_champion() {
                     champions.push(u.id());
+                }
+                if u.any_buff(|bf| bf.name() == W_UHIT) {
+                    center_struck_units.push(u.id());
                 }
                 Unit { id: u.id(), at: (x as f64, y as f64), body: b }
             })
@@ -380,6 +399,13 @@ impl Keep {
                 hit.push(id);
                 if !c.w_resolved && champions.contains(&id) && !c.rim_stunned.contains(&id) {
                     c.rim_stunned.push(id);
+                }
+            }
+            if !c.w_resolved && now >= c.w_at {
+                for &uid in &center_struck_units {
+                    if !c.center_units.contains(&uid) {
+                        c.center_units.push(uid);
+                    }
                 }
             }
             edge_w_victims.extend(resolve_cage_w(c, now, saw_w_chit, &units, &champions, w_r));
@@ -665,6 +691,21 @@ mod tests {
         let c_rim = unit(3, -34_000.0);
         assert_eq!(struck(&mut c3, &[b_rim, c_rim], 34_000.0), vec![3]);
         assert!(resolve_cage_w(&mut c3, 90, false, &[b_rim, c_rim], &[2, 3], w_r).is_empty());
-        assert!(include_str!("../override/league_veigar.data_champion").contains(W_CHIT));
+
+        // 场景 4（二次审查 P1 回归）：第 45 tick 小兵 99（半径 3_000）在 24_900 处吃到了中心 W，
+        // 第 46 tick 移动到 25_100（离开中心圈但落入边缘英雄 2 的 W 圈）-> 严禁重复进入补伤名单！
+        let mut c4 = Cage::new(100_000.0, 100_000.0, 0, 180);
+        assert_eq!(struck(&mut c4, &[b_rim], 34_000.0), vec![2]);
+        c4.rim_stunned.push(2);
+        let minion_t45 = unit(99, 24_900.0);
+        let minion_t46 = unit(99, 25_100.0);
+        assert!(resolve_cage_w(&mut c4, 45, false, &[b_rim, minion_t45], &[2], w_r).is_empty());
+        assert_eq!(
+            resolve_cage_w(&mut c4, 46, false, &[b_rim, minion_t46], &[2], w_r),
+            vec![2],
+            "minion 99 hit by center W at tick 45 must never be double-hit at tick 46 after stepping to 25_100"
+        );
+        let copy = include_str!("../override/league_veigar.data_champion");
+        assert!(copy.contains(W_CHIT) && copy.contains(W_UHIT));
     }
 }

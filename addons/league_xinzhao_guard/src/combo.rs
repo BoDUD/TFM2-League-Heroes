@@ -82,16 +82,21 @@ pub fn pick_focus<'a>(me: &Me, foes: &'a [Foe], last_focus: Option<usize>) -> Op
         .min_by(|a, b| a.hp.total_cmp(&b.hp))
 }
 
-/// 根据 E 突进目标或 Q1 第一击建立/维护本轮集火焦点（即使基础 AI 正常出招未触发改写也会留存焦点）。
+/// 根据 E 突进目标或 Q1 第一击建立/维护本轮集火焦点：
+/// - 新一轮 E 施放（`want_e.is_some()`）时必然重置旧焦点：若 E 点的是敌方英雄则锁定该英雄；
+///   若 E 借小兵/野怪进场（非英雄），则清空上一轮残留焦点，允许本轮首次有效英雄普攻建立新焦点；
+/// - 三段 Q 结束后（`q_stage == 0`），仅当旧焦点正处于击飞或 R 挑战中才保留（供收尾 W/R），否则清空防止带入下一轮；
+/// - 同一轮 Q1-Q3 期间稳定保留当前有效焦点，绝不被队友击飞的其他敌人抢走。
 pub fn update_focus(current: Option<usize>, q_stage: usize, want_e: Option<usize>, want_aa: Option<usize>, foes: &[Foe]) -> Option<usize> {
     if let Some(et) = want_e {
-        if foes.iter().any(|f| f.id == et) {
-            return Some(et);
-        }
+        return foes.iter().any(|f| f.id == et).then_some(et);
     }
-    let alive = current.filter(|&fid| foes.iter().any(|f| f.id == fid));
-    if alive.is_some() {
-        return alive;
+    let alive = current.and_then(|fid| foes.iter().find(|f| f.id == fid));
+    if let Some(f) = alive {
+        if q_stage > 0 || f.airborne || f.challenged {
+            return Some(f.id);
+        }
+        return None;
     }
     if q_stage > 0 {
         if let Some(at) = want_aa {
@@ -170,6 +175,8 @@ fn walking_away(base: Option<InputV1>, me: Pt, to: Pt) -> bool {
 pub struct XinZhaoCombo {
     recalling: bool,
     focus: Option<usize>,
+    last_q_stage: usize,
+    e_focus_until: usize,
 }
 
 impl StablePlayerAi for XinZhaoCombo {
@@ -215,6 +222,8 @@ impl StablePlayerAi for XinZhaoCombo {
             let id = e.id();
             if !e.is_alive() {
                 self.focus = None;
+                self.last_q_stage = 0;
+                self.e_focus_until = 0;
                 return None;
             }
             if (0..e.cc_count()).any(|i| e.cc_at(i).is_some_and(|c| STOP.iter().any(|k| k.code() == c.kind))) {
@@ -247,8 +256,18 @@ impl StablePlayerAi for XinZhaoCombo {
                     challenged: u.any_buff(|b| b.name() == R_CHAL),
                 });
             }
-            // 即使基础 AI 正常出招未触发改写，也从 E 瞄准或 Q1-Q3 普攻建立并保持当前焦点
-            self.focus = update_focus(self.focus, m.q_stage, want_e, want_aa, &foes);
+            let tick = sim.tick();
+            if want_e.is_some() {
+                // 新一轮 E 施放（冲刺约 16 tick）：给 30 tick 过渡窗保留对英雄的 E 焦点，若点的是小兵则立刻清掉旧焦点
+                self.e_focus_until = tick + 30;
+            } else if m.q_stage == 1 && self.last_q_stage != 1 && tick > self.e_focus_until {
+                // 未观测到 E 按键但新挂起 Q1，清掉上一轮残留焦点让本轮首击建立新焦点
+                self.focus = None;
+            }
+            self.last_q_stage = m.q_stage;
+            // E 冲刺过渡窗内等效保留焦点，结束后按 q_stage 与击飞/挑战状态维护
+            let effective_stage = if tick <= self.e_focus_until { m.q_stage.max(1) } else { m.q_stage };
+            self.focus = update_focus(self.focus, effective_stage, want_e, want_aa, &foes);
             let c = decide(&m, &foes, self.focus, want)?;
             let tid = match c {
                 Call::FocusAttack(t, _) | Call::PressW(t, _) | Call::RetargetR(t, _) => t,
@@ -306,6 +325,20 @@ mod tests {
             decide(&m, &[focus, b_ally_knocked], established, Want::Other),
             None,
             "ally knockup on B must not hijack W away from focused A"
+        );
+
+        // 二次审查跨轮回归：上一轮焦点 A (#1) 仍可见、Q3 已结束 -> 下一轮 E 借小兵 (#99) 进场 ->
+        // 旧焦点 A 必须被重置，基础 AI 对 B (#2) 打第一下时绝不强行切回 A！
+        let after_q_end = update_focus(Some(1), 0, None, None, &[focus, tank]);
+        assert_eq!(after_q_end, None, "stale focus clears after Q cycle finishes");
+        let after_minion_e = update_focus(Some(1), 1, Some(99), None, &[focus, tank]);
+        assert_eq!(after_minion_e, None, "E onto minion #99 resets previous cycle focus #1");
+        let new_cycle_focus = update_focus(after_minion_e, 1, None, Some(2), &[focus, tank]);
+        assert_eq!(new_cycle_focus, Some(2), "first AA on B establishes new cycle focus #2");
+        assert_eq!(
+            decide(&Me { q_stage: 1, ..m }, &[focus, tank], new_cycle_focus, Want::Attack(Some(2))),
+            None,
+            "must not pull B's Q1 attack back to stale previous-cycle target A"
         );
     }
 }

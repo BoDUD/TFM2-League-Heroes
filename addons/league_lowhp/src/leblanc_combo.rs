@@ -30,8 +30,12 @@ pub const Q_MARK: &str = "league_leblanc_q_mark";
 pub const RQ_MARK: &str = "league_leblanc_rq_mark";
 pub const Q_MARK_PREFIX: &str = "league_leblanc_qm:";
 pub const RQ_MARK_PREFIX: &str = "league_leblanc_rqm:";
+pub const E_TETHER_PREFIX: &str = "league_leblanc_et:";
+pub const E_ROOT_PREFIX: &str = "league_leblanc_er:";
 pub const Q_TRACKED: &str = "league_leblanc_qt";
 pub const MARK_TICKS: usize = 210;
+pub const E_TETHER_TICKS: usize = 94;
+pub const E_ROOT_TICKS: usize = 90;
 pub const W_CD: &str = "league_leblanc_w_cd";
 pub const LAST_Q: &str = "league_leblanc_last_q";
 pub const LAST_W: &str = "league_leblanc_last_w";
@@ -70,6 +74,14 @@ pub fn rq_mark_for(caster: usize) -> String {
     format!("{RQ_MARK_PREFIX}{caster}")
 }
 
+pub fn e_tether_for(caster: usize) -> String {
+    format!("{E_TETHER_PREFIX}{caster}")
+}
+
+pub fn e_root_for(caster: usize) -> String {
+    format!("{E_ROOT_PREFIX}{caster}")
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Foe {
     pub id: usize,
@@ -78,6 +90,10 @@ pub struct Foe {
     pub hp: f64,
     pub q_mark: bool,
     pub rq_mark: bool,
+    /// 本施法者 E 锁链正在牵引该目标（尚未触发二段禁锢）。
+    pub e_tethered: bool,
+    /// 本施法者 E 锁链已二段禁锢该目标（`Bind 90` 正在生效）。
+    pub e_rooted: bool,
     pub cc_left: u64,
 }
 
@@ -226,20 +242,22 @@ pub fn decide(me: &Me, foes: &[Foe], allies: &[Pt], towers: &[Pt], want_r: bool,
         }
     }
 
-    // 4. 留人/反打：last_e + 锁链仍连着 -> 视剩余控制时间接 RE 续控
-    if me.r_ready && me.last_e && me.e_active {
+    // 4. 留人/反打：仅对**本施法者 E 实际禁锢的目标**在其禁锢即将结束（0 < cc_left <= RE_CHAIN_LEFT）时接 RE 续控；
+    //    一段牵引中（cc_left == 0）绝不提前交 RE，也绝不误选旁人！
+    if me.r_ready && me.last_e {
         if let Some(t) = foes
             .iter()
-            .filter(|f| dist(me.at, f.at) <= e_reach + me.r + f.r && f.cc_left <= RE_CHAIN_LEFT)
-            .min_by(|a, b| dist(me.at, a.at).total_cmp(&dist(me.at, b.at)))
+            .filter(|f| f.e_rooted && f.cc_left > 0 && f.cc_left <= RE_CHAIN_LEFT && dist(me.at, f.at) <= e_reach + me.r + f.r)
+            .min_by_key(|f| f.cc_left)
         {
             return Some(Action::PressR(t.id, "E->RE chain tether"));
         }
     }
 
-    // 5. 拦截明显错误的 AI 大招：E 链已断却复制 E，或 last_w 单体冲危险落点
+    // 5. 拦截明显错误的 AI 大招：E 链已断且目标并未处于 E 禁锢却复制 E，或 last_w 单体冲危险落点
     if want_r {
-        if me.last_e && !me.e_active {
+        let e_chain_live = me.e_active || foes.iter().any(|f| f.e_rooted && f.cc_left > 0);
+        if me.last_e && !e_chain_live {
             let fallback = foes
                 .iter()
                 .filter(|f| dist(me.at, f.at) <= AA_RANGE + me.r + f.r)
@@ -343,6 +361,61 @@ fn record_mark_hit(sim: &mut StableSim<'_>, caster: usize, input: InputTargetV1,
     }
 }
 
+/// 施法者与敌方英雄身上的真实 buff 名称 -> 判断该敌人是否被本施法者 E 牵引或 E 禁锢。
+pub fn has_caster_e_state(caster: usize, caster_e_held: bool, enemy_buffs: &[&str]) -> (bool, bool) {
+    let et = e_tether_for(caster);
+    let er = e_root_for(caster);
+    (caster_e_held && enemy_buffs.iter().any(|&n| n == et), enemy_buffs.iter().any(|&n| n == er))
+}
+
+fn record_e_phase(sim: &mut StableSim<'_>, caster: usize, input: InputTargetV1, is_root: bool) {
+    if InputTargetKindV1::from_code(input.kind) != Some(InputTargetKindV1::Target) {
+        return;
+    }
+    let target = input.target_id;
+    let Some(my_team) = sim.get_entity(caster).filter(|e| e.is_alive()).map(|e| e.team()) else {
+        return;
+    };
+    let et = e_tether_for(caster);
+    let er = e_root_for(caster);
+    let clear_tag = if is_root { &er } else { &et };
+    let prev: Vec<usize> = (0..sim.entity_count())
+        .filter_map(|i| sim.entity_at(i))
+        .filter(|u| u.team() != my_team && (u.any_buff(|b| b.name() == clear_tag) || (is_root && u.any_buff(|b| b.name() == et))))
+        .map(|u| u.id())
+        .collect();
+    for id in prev {
+        sim.entity_remove_buff(id, clear_tag);
+        if is_root {
+            sim.entity_remove_buff(id, &et);
+        }
+    }
+    if sim
+        .get_entity(target)
+        .is_some_and(|u| u.is_alive() && u.is_champion() && u.team() != my_team)
+    {
+        if is_root {
+            sim.add_buff(target, &BuffV1::timed(&er, E_ROOT_TICKS));
+        } else {
+            sim.add_buff(target, &BuffV1::timed(&et, E_TETHER_TICKS));
+        }
+    }
+}
+
+struct EHitFx;
+impl StableEffectType for EHitFx {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        record_e_phase(sim, caster, input, false);
+    }
+}
+
+struct ERootFx;
+impl StableEffectType for ERootFx {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        record_e_phase(sim, caster, input, true);
+    }
+}
+
 struct QHitFx;
 impl StableEffectType for QHitFx {
     fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
@@ -406,8 +479,11 @@ fn snapshot(sim: &StableSim<'_>, me: usize) -> Option<(Me, Vec<Foe>, Vec<Pt>, Ve
     let w_cd = has_buff(&e, W_CD);
     let caster_q_mark = has_buff(&e, Q_MARK);
     let caster_rq_mark = has_buff(&e, RQ_MARK);
+    let caster_e_held = has_buff(&e, E_HELD);
     let q_tag = q_mark_for(me);
     let rq_tag = rq_mark_for(me);
+    let et_tag = e_tether_for(me);
+    let er_tag = e_root_for(me);
     let m = Me {
         at: (x as f64, y as f64),
         r: e.radius() as f64,
@@ -418,7 +494,7 @@ fn snapshot(sim: &StableSim<'_>, me: usize) -> Option<(Me, Vec<Foe>, Vec<Pt>, Ve
         last_q: has_buff(&e, LAST_Q),
         last_w: has_buff(&e, LAST_W),
         last_e: has_buff(&e, LAST_E),
-        e_active: has_buff(&e, E_TIE) || has_buff(&e, E_HELD),
+        e_active: has_buff(&e, E_TIE) || caster_e_held,
         ret_live: has_buff(&e, RET_LIVE),
         q_tracked: has_buff(&e, Q_TRACKED),
     };
@@ -440,6 +516,7 @@ fn snapshot(sim: &StableSim<'_>, me: usize) -> Option<(Me, Vec<Foe>, Vec<Pt>, Ve
             towers.push(pt);
         } else if u.is_champion() && u.is_targetable() && sim.is_visible(team, u.id()) {
             let (uhp, umax) = u.hp();
+            let ccl = cc_left(&u);
             foes.push(Foe {
                 id: u.id(),
                 at: pt,
@@ -447,7 +524,9 @@ fn snapshot(sim: &StableSim<'_>, me: usize) -> Option<(Me, Vec<Foe>, Vec<Pt>, Ve
                 hp: if umax > 0 { uhp as f64 / umax as f64 } else { 1.0 },
                 q_mark: caster_q_mark && has_buff(&u, &q_tag),
                 rq_mark: caster_rq_mark && has_buff(&u, &rq_tag),
-                cc_left: cc_left(&u),
+                e_tethered: caster_e_held && has_buff(&u, &et_tag),
+                e_rooted: has_buff(&u, &er_tag) && ccl > 0,
+                cc_left: ccl,
             });
         }
     }
@@ -546,6 +625,8 @@ impl StablePlayerAi for LeBlancCombo {
 pub fn register(module: &mut StableMod) {
     module.add_native_effect(format!("{ID}:lb_q_hit"), QHitFx);
     module.add_native_effect(format!("{ID}:lb_rq_hit"), RqHitFx);
+    module.add_native_effect(format!("{ID}:lb_e_hit"), EHitFx);
+    module.add_native_effect(format!("{ID}:lb_e_root"), ERootFx);
     module.add_player_input_ai(LeBlancCombo::default());
 }
 
@@ -607,9 +688,38 @@ mod tests {
             }
         }
 
+        fn apply_e_hit(&mut self, victim: usize) {
+            let tag = e_tether_for(self.caster);
+            for bs in self.enemy_buffs.values_mut() {
+                bs.retain(|b| b != &tag);
+            }
+            self.enemy_buffs.entry(victim).or_default().push(tag);
+            for b in [E_HELD, LAST_E] {
+                if !self.caster_buffs.iter().any(|x| x == b) {
+                    self.caster_buffs.push(b.to_string());
+                }
+            }
+        }
+
+        fn apply_e_root(&mut self, victim: usize) {
+            // 真实数据：E 触发禁锢时先移除施法者身上的 e_held，再给目标挂 Bind(90) 与 lb_e_root
+            self.caster_buffs.retain(|b| b != E_HELD && b != E_TIE);
+            let et = e_tether_for(self.caster);
+            let er = e_root_for(self.caster);
+            for bs in self.enemy_buffs.values_mut() {
+                bs.retain(|b| b != &et && b != &er);
+            }
+            self.enemy_buffs.entry(victim).or_default().push(er);
+        }
+
         fn build_foe(&self, id: usize, x: f64, hp: f64) -> Foe {
+            self.build_foe_cc(id, x, hp, 0)
+        }
+
+        fn build_foe_cc(&self, id: usize, x: f64, hp: f64, cc_left: u64) -> Foe {
             let has_c = |n: &str| self.caster_buffs.iter().any(|b| b == n);
             let eb: Vec<&str> = self.enemy_buffs.get(&id).map_or_else(Vec::new, |v| v.iter().map(String::as_str).collect());
+            let (e_tethered, e_rooted_mark) = has_caster_e_state(self.caster, has_c(E_HELD), &eb);
             Foe {
                 id,
                 at: (x, 100_000.0),
@@ -617,7 +727,9 @@ mod tests {
                 hp,
                 q_mark: has_caster_mark(self.caster, has_c(Q_MARK), &eb, false),
                 rq_mark: has_caster_mark(self.caster, has_c(RQ_MARK), &eb, true),
-                cc_left: 0,
+                e_tethered,
+                e_rooted: e_rooted_mark && cc_left > 0,
+                cc_left,
             }
         }
     }
@@ -676,7 +788,17 @@ mod tests {
         let mut m = SimState::new(7).build_me(true, false);
         m.last_w = true;
         // 唯一敌人在普攻范围外（60_000 > 52_500）、RW 范围内且站在敌方防御塔下
-        let under_tower = Foe { id: 1, at: (160_000.0, 100_000.0), r: 3_000.0, hp: 0.8, q_mark: false, rq_mark: false, cc_left: 0 };
+        let under_tower = Foe {
+            id: 1,
+            at: (160_000.0, 100_000.0),
+            r: 3_000.0,
+            hp: 0.8,
+            q_mark: false,
+            rq_mark: false,
+            e_tethered: false,
+            e_rooted: false,
+            cc_left: 0,
+        };
         let towers = [(165_000.0, 100_000.0)];
         let act = decide(&m, &[under_tower], &[], &towers, true, Some(1)).expect("veto unsafe RW");
         assert_eq!(act, Action::VetoR(None, "RW veto: unsafe landing spot"));
@@ -687,11 +809,42 @@ mod tests {
     }
 
     #[test]
-    fn override_injects_q_and_rq_native_mark_trackers() {
+    fn e_to_re_tracks_actual_chained_target_and_chains_at_root_expiry_never_bystander() {
+        let mut st = SimState::new(7);
+        // E 链住 40_000 外的 A (#1)，20_000 处站着旁人 B (#2)；一段牵引尚未触发禁锢（两人 cc_left == 0）
+        st.apply_e_hit(1);
+        let a_teth = st.build_foe_cc(1, 140_000.0, 0.8, 0);
+        let b_near = st.build_foe_cc(2, 120_000.0, 0.7, 0);
+        assert!(a_teth.e_tethered && !a_teth.e_rooted && !b_near.e_tethered);
+        let m_teth = st.build_me(true, true);
+        // 绝不能选旁人 B，也不能把尚未开始的 0 tick 控制当成快结束！
+        assert_eq!(decide(&m_teth, &[a_teth, b_near], &[], &[], false, None), None);
+
+        // E 二段触发禁锢：数据清掉 e_held、给 A (#1) 挂 90 tick 禁锢 + lb_e_root
+        st.apply_e_root(1);
+        let m_rooted = st.build_me(true, true);
+        assert!(!m_rooted.e_active, "real kit removes e_held right as Bind(90) lands");
+        // 刚禁锢还剩 70 tick -> 先等，既不重叠也不误判为断链拦截 R
+        let a_fresh = st.build_foe_cc(1, 140_000.0, 0.7, 70);
+        assert_eq!(decide(&m_rooted, &[a_fresh, b_near], &[], &[], true, Some(1)), None);
+        // 禁锢剩 20 tick -> 精准把 RE 接在实际被禁锢的 A (#1) 身上，绝不给旁人 B (#2)！
+        let a_ending = st.build_foe_cc(1, 140_000.0, 0.7, 20);
+        assert_eq!(
+            decide(&m_rooted, &[a_ending, b_near], &[], &[], false, None),
+            Some(Action::PressR(1, "E->RE chain tether"))
+        );
+    }
+
+    #[test]
+    fn override_injects_q_rq_and_e_native_mark_trackers() {
         let copy = include_str!("../override/league_leblanc.data_champion");
         assert!(copy.contains("\"effect_ref\": \"league_lowhp:lb_q_hit\""));
         assert!(copy.contains("\"effect_ref\": \"league_lowhp:lb_rq_hit\""));
+        assert!(copy.contains("\"effect_ref\": \"league_lowhp:lb_e_hit\""));
+        assert!(copy.contains("\"effect_ref\": \"league_lowhp:lb_e_root\""));
         assert!(q_mark_for(999_999).len() <= BUFF_NAME_CAP);
         assert!(rq_mark_for(999_999).len() <= BUFF_NAME_CAP);
+        assert!(e_tether_for(999_999).len() <= BUFF_NAME_CAP);
+        assert!(e_root_for(999_999).len() <= BUFF_NAME_CAP);
     }
 }
