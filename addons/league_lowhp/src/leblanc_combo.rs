@@ -254,16 +254,34 @@ pub fn decide(me: &Me, foes: &[Foe], allies: &[Pt], towers: &[Pt], want_r: bool,
         }
     }
 
-    // 5. 拦截明显错误的 AI 大招：E 链已断且目标并未处于 E 禁锢却复制 E，或 last_w 单体冲危险落点
+    // 5. 拦截明显错误的 AI 大招：
+    //    - E 链已断却复制 E；
+    //    - E 仍在一段牵引中（尚未触发禁锢）或二段禁锢尚余 > RE_CHAIN_LEFT tick（此时基础 AI 按 R 会误选旁人或重叠控制，
+    //      必须主动返回 VetoR 替换指令，绝不能返回 None 放行原 R）；
+    //    - last_w 单体冲危险落点。
     if want_r {
-        let e_chain_live = me.e_active || foes.iter().any(|f| f.e_rooted && f.cc_left > 0);
-        if me.last_e && !e_chain_live {
-            let fallback = foes
+        if me.last_e {
+            let e_chain_live = me.e_active || foes.iter().any(|f| f.e_rooted && f.cc_left > 0);
+            let e_victim_in_aa = foes
                 .iter()
-                .filter(|f| dist(me.at, f.at) <= AA_RANGE + me.r + f.r)
+                .filter(|f| (f.e_tethered || f.e_rooted) && dist(me.at, f.at) <= AA_RANGE + me.r + f.r)
                 .min_by(|a, b| dist(me.at, a.at).total_cmp(&dist(me.at, b.at)))
                 .map(|f| f.id);
-            return Some(Action::VetoR(fallback, "RE veto: tether already broken"));
+            let fallback = e_victim_in_aa.or_else(|| {
+                foes.iter()
+                    .filter(|f| dist(me.at, f.at) <= AA_RANGE + me.r + f.r)
+                    .min_by(|a, b| dist(me.at, a.at).total_cmp(&dist(me.at, b.at)))
+                    .map(|f| f.id)
+            });
+            if !e_chain_live {
+                return Some(Action::VetoR(fallback, "RE veto: tether already broken"));
+            }
+            let why = if foes.iter().any(|f| f.e_rooted && f.cc_left > RE_CHAIN_LEFT) {
+                "RE wait: delay R to avoid overlapping E root"
+            } else {
+                "RE wait: hold R while E tether has not rooted yet"
+            };
+            return Some(Action::VetoR(fallback, why));
         }
         if me.last_w {
             let target = want_r_target
@@ -606,11 +624,18 @@ impl StablePlayerAi for LeBlancCombo {
                     return None;
                 }
             }
-            let retreat_pt = allies
-                .iter()
-                .copied()
-                .min_by(|p, q| dist(m.at, *p).total_cmp(&dist(m.at, *q)))
-                .unwrap_or(m.at);
+            // 若正在维持 E 牵引/禁锢等待续链，原地保持距离以免往友军后撤把链拉断
+            let holding_e_chain = matches!(a, Action::VetoR(..))
+                && (m.e_active || foes.iter().any(|f| f.e_tethered || f.e_rooted));
+            let retreat_pt = if holding_e_chain {
+                m.at
+            } else {
+                allies
+                    .iter()
+                    .copied()
+                    .min_by(|p, q| dist(m.at, *p).total_cmp(&dist(m.at, *q)))
+                    .unwrap_or(m.at)
+            };
             (a, m.at, retreat_pt, head(&sim, id))
         };
         let (input, why) = resolve_output(act, my_at, retreat_pt, |inp| ctx.is_valid_input(inp))?;
@@ -817,20 +842,29 @@ mod tests {
         let b_near = st.build_foe_cc(2, 120_000.0, 0.7, 0);
         assert!(a_teth.e_tethered && !a_teth.e_rooted && !b_near.e_tethered);
         let m_teth = st.build_me(true, true);
-        // 绝不能选旁人 B，也不能把尚未开始的 0 tick 控制当成快结束！
+        // 无基础 R 指令时等待；基础 AI 想对旁人 B 放 R 时必须主动拦截（绝不返回 None 放行！）
         assert_eq!(decide(&m_teth, &[a_teth, b_near], &[], &[], false, None), None);
+        let veto_teth = decide(&m_teth, &[a_teth, b_near], &[], &[], true, Some(2)).expect("must veto premature RE on B");
+        assert!(matches!(veto_teth, Action::VetoR(Some(1), _)));
+        let (inp_teth, _) = resolve_output(veto_teth, m_teth.at, m_teth.at, |_| true).unwrap();
+        assert_ne!(inp_teth.kind, InputKindV1::Ult.code());
 
         // E 二段触发禁锢：数据清掉 e_held、给 A (#1) 挂 90 tick 禁锢 + lb_e_root
         st.apply_e_root(1);
         let m_rooted = st.build_me(true, true);
         assert!(!m_rooted.e_active, "real kit removes e_held right as Bind(90) lands");
-        // 刚禁锢还剩 70 tick -> 先等，既不重叠也不误判为断链拦截 R
+        // 刚禁锢还剩 70 tick -> 无基础 R 时等待；基础 AI 想提前放 R 时必须主动拦截防控制重叠！
         let a_fresh = st.build_foe_cc(1, 140_000.0, 0.7, 70);
-        assert_eq!(decide(&m_rooted, &[a_fresh, b_near], &[], &[], true, Some(1)), None);
-        // 禁锢剩 20 tick -> 精准把 RE 接在实际被禁锢的 A (#1) 身上，绝不给旁人 B (#2)！
+        assert_eq!(decide(&m_rooted, &[a_fresh, b_near], &[], &[], false, None), None);
+        let veto_early = decide(&m_rooted, &[a_fresh, b_near], &[], &[], true, Some(1)).expect("must hold overlapping RE at 70t");
+        assert!(matches!(veto_early, Action::VetoR(Some(1), _)));
+        let (inp_early, _) = resolve_output(veto_early, m_rooted.at, m_rooted.at, |_| true).unwrap();
+        assert_ne!(inp_early.kind, InputKindV1::Ult.code());
+
+        // 禁锢剩 20 tick -> 即便基础 AI 想对旁人 B 放 R，也精准改到实际被禁锢的 A (#1) 身上！
         let a_ending = st.build_foe_cc(1, 140_000.0, 0.7, 20);
         assert_eq!(
-            decide(&m_rooted, &[a_ending, b_near], &[], &[], false, None),
+            decide(&m_rooted, &[a_ending, b_near], &[], &[], true, Some(2)),
             Some(Action::PressR(1, "E->RE chain tether"))
         );
     }

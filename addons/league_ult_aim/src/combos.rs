@@ -100,6 +100,9 @@ fn walking_away(base: Option<InputV1>, me: Pt, to: Pt) -> bool {
 pub const RAKAN: &str = "league_rakan";
 pub const RAKAN_E_REACH: f64 = 90_000.0;
 pub const RAKAN_E_XAYAH_REACH: f64 = 130_000.0;
+/// 与主包 `league_rakan.data_champion` 中 E 技能由近到远的分档 `RandomTarget` 严格一致：
+/// 先 90_000 内被控队友 -> 25_000 内队友 -> 50_000 内队友 -> 90_000 内队友 -> （带 `league_xayah_duo`）130_000 内霞。
+pub const RAKAN_E_TIERS: [f64; 3] = [25_000.0, 50_000.0, 90_000.0];
 pub const RAKAN_W_RANGE: f64 = 45_000.0;
 pub const RAKAN_R_RANGE: f64 = 50_000.0;
 pub const RAKAN_R_ON: &str = "league_rakan_r_on";
@@ -153,11 +156,32 @@ pub fn rakan_e_reach_for(me: &RakanMe, ally: &RakanAlly) -> f64 {
     }
 }
 
-/// 从**预计落点 `landing`**检查是否真的存在可用退路：
-/// 必须 E 当前就绪、存在队友在落点到队友的 E 实际距离内（带有效双人标记的霞 130_000 / 其余 90_000）、
-/// 且该队友未在敌方塔下、血量健康、所在位置威胁**严格低于**落点（绝不把同样被敌方贴身包围的位置当安全退路）。
-pub fn rakan_has_return_from(
-    landing: Pt,
+/// 模拟 `league_rakan.data_champion` 中 E 的真实分档目标池：
+/// 实际按下 E 时引擎只会在命中的**第一个非空档位**里随机选人，绝不会越过近处的 25_000 档去飞 70_000 外的队友。
+pub fn rakan_e_actual_pool<'a>(from: Pt, me: &RakanMe, allies: &'a [RakanAlly]) -> Vec<&'a RakanAlly> {
+    let r90 = sk(RAKAN_E_REACH);
+    let cc_pool: Vec<&RakanAlly> = allies.iter().filter(|a| a.in_cc && dist(from, a.at) <= r90).collect();
+    if !cc_pool.is_empty() {
+        return cc_pool;
+    }
+    for &tier_r in &RAKAN_E_TIERS {
+        let r = sk(tier_r);
+        let pool: Vec<&RakanAlly> = allies.iter().filter(|a| dist(from, a.at) <= r).collect();
+        if !pool.is_empty() {
+            return pool;
+        }
+    }
+    if me.xayah_duo {
+        let r130 = sk(RAKAN_E_XAYAH_REACH);
+        return allies.iter().filter(|a| dist(from, a.at) <= r130).collect();
+    }
+    Vec::new()
+}
+
+/// 检查从 `from` 按下 E 时，实际命中的第一档目标池是否**全部**处于安全位置（威胁严格小于 `from_threat`）。
+pub fn rakan_e_pool_safe(
+    from: Pt,
+    from_threat: usize,
     me: &RakanMe,
     foes: &[RakanFoe],
     allies: &[RakanAlly],
@@ -166,18 +190,33 @@ pub fn rakan_has_return_from(
     if !me.e_ready {
         return false;
     }
-    let landing_threat = foes.iter().filter(|f| dist(landing, f.at) <= 40_000.0).count();
-    allies.iter().any(|a| {
-        let reach = rakan_e_reach_for(me, a);
-        if dist(landing, a.at) > reach || a.hp < 0.30 {
-            return false;
-        }
-        if towers.iter().any(|&tw| dist(tw, a.at) <= TOWER_REACH) {
+    let pool = rakan_e_actual_pool(from, me, allies);
+    if pool.is_empty() {
+        return false;
+    }
+    pool.iter().all(|a| {
+        if a.hp < 0.30 || towers.iter().any(|&tw| dist(tw, a.at) <= TOWER_REACH) {
             return false;
         }
         let ally_threat = foes.iter().filter(|f| dist(a.at, f.at) <= 35_000.0).count();
-        ally_threat < landing_threat.max(1)
+        ally_threat < from_threat.max(1)
     })
+}
+
+/// 从**预计落点 `landing`**检查是否真的存在可用退路：
+/// 1. 必须 E 当前就绪；
+/// 2. 按 E 真实分档目标池（`rakan_e_actual_pool`）算出按下 E 实际会飞向哪一档队友，
+///    绝不因为远处有安全队友 B（70_000）而忽略近处会被 E 优先选中的被围队友 A（10_000）；
+/// 3. 该实际档位内的候选队友均未在敌方塔下、血量健康、且所在位置威胁**严格低于**落点。
+pub fn rakan_has_return_from(
+    landing: Pt,
+    me: &RakanMe,
+    foes: &[RakanFoe],
+    allies: &[RakanAlly],
+    towers: &[Pt],
+) -> bool {
+    let landing_threat = foes.iter().filter(|f| dist(landing, f.at) <= 40_000.0).count();
+    rakan_e_pool_safe(landing, landing_threat, me, foes, allies, towers)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -237,17 +276,13 @@ pub fn rakan_decide(
         }
     }
 
-    // 3. 进场打完 W（W 已进冷却）且身陷敌阵/血量偏低，且 E 就绪、身后有更安全的队友 -> E 返回撤离
+    // 3. 进场打完 W（W 已进冷却）且身陷敌阵/血量偏低，且 E 就绪、实际会被 E 选中的档位队友安全 -> E 返回撤离
     if me.e_ready && !me.w_ready && !me.r_active {
         let foes_close = foes.iter().filter(|f| dist(me.at, f.at) <= 35_000.0).count();
-        let safe_ally = allies.iter().any(|a| {
-            if dist(me.at, a.at) > rakan_e_reach_for(me, a) {
-                return false;
-            }
-            let ally_threat = foes.iter().filter(|f| dist(a.at, f.at) <= 35_000.0).count();
-            ally_threat < foes_close
-        });
-        if foes_close >= 1 && (me.hp < RAKAN_RETREAT_HP || foes_close >= 2) && safe_ally {
+        if foes_close >= 1
+            && (me.hp < RAKAN_RETREAT_HP || foes_close >= 2)
+            && rakan_e_pool_safe(me.at, foes_close, me, foes, allies, towers)
+        {
             if !matches!(want, RakanWant::E) {
                 return Some(RakanCall::PressE("E disengage back to reachable ally after engage"));
             }
@@ -1274,6 +1309,28 @@ mod tests {
             rakan_decide(&rme(true, true, false), &[cover1, cover2], &[trapped_ally], &[], RakanWant::W(Some(1))),
             Some(RakanCall::BackOff(..))
         ));
+
+        // 三轮审查回归：落点附近 10k 有同样被敌人包围的队友 A，70k 外有安全队友 B ->
+        // 实际 E 的 25k 档会优先选中 A 而飞不到 B，因此绝不能因为 B 安全就放行进场！
+        let near_trapped_a = RakanAlly { id: 10, at: (130_000.0, 100_000.0), hp: 0.9, in_cc: false, is_xayah: false };
+        let far_safe_b = RakanAlly { id: 11, at: (70_000.0, 100_000.0), hp: 0.9, in_cc: false, is_xayah: false };
+        assert!(!rakan_has_return_from(foe1.at, &rme(true, true, false), &[foe1, foe2], &[near_trapped_a, far_safe_b], &[]));
+        assert!(matches!(
+            rakan_decide(&rme(true, true, false), &[foe1, foe2], &[near_trapped_a, far_safe_b], &[], RakanWant::W(Some(1))),
+            Some(RakanCall::BackOff(..))
+        ));
+        // 落地后（在 140k、W 已冷却）若近处 10k 仍有被围队友 A，即使 70k 外有安全队友 B 也不盲目按 E 飞到 A 身上！
+        let mut landed = rme(true, false, false);
+        landed.at = foe1.at;
+        landed.hp = 0.55;
+        assert_eq!(rakan_decide(&landed, &[foe1, foe2], &[near_trapped_a, far_safe_b], &[], RakanWant::Other), None);
+        // 若没有近处被围的 A、只剩 70k 外安全队友 B（落入 90k 档）-> 进场前允许，落地后 E 真正撤向 B！
+        assert!(rakan_has_return_from(foe1.at, &rme(true, true, false), &[foe1, foe2], &[far_safe_b], &[]));
+        assert_eq!(rakan_decide(&rme(true, true, false), &[foe1, foe2], &[far_safe_b], &[], RakanWant::W(Some(1))), None);
+        assert_eq!(
+            rakan_decide(&landed, &[foe1, foe2], &[far_safe_b], &[], RakanWant::Other),
+            Some(RakanCall::PressE("E disengage back to reachable ally after engage"))
+        );
 
         // 队友很近（落地后 80k <= 90k），但 E 正在冷却 -> 绝不能当成退路，取消深冲！
         let close_ally = RakanAlly { id: 9, at: (60_000.0, 100_000.0), hp: 0.9, in_cc: false, is_xayah: false };
