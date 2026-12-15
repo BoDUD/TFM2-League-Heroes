@@ -276,17 +276,29 @@ pub fn rakan_decide(
         }
     }
 
-    // 3. 进场打完 W（W 已进冷却）且身陷敌阵/血量偏低，且 E 就绪、实际会被 E 选中的档位队友安全 -> E 返回撤离
+    // 3. 进场打完 W（W 已进冷却）且身陷敌阵/血量偏低，且 E 就绪：
+    //    - 实际会被 E 选中的第一档候选池全部安全 -> 主动 E 返回撤离；
+    //    - 若第一档不安全（且第 1 步已确认无紧急救援），而基础 AI 自己想按 E -> 主动返回 BackOff 替换危险 E。
     if me.e_ready && !me.w_ready && !me.r_active {
         let foes_close = foes.iter().filter(|f| dist(me.at, f.at) <= 35_000.0).count();
-        if foes_close >= 1
-            && (me.hp < RAKAN_RETREAT_HP || foes_close >= 2)
-            && rakan_e_pool_safe(me.at, foes_close, me, foes, allies, towers)
-        {
-            if !matches!(want, RakanWant::E) {
-                return Some(RakanCall::PressE("E disengage back to reachable ally after engage"));
+        if foes_close >= 1 && (me.hp < RAKAN_RETREAT_HP || foes_close >= 2) {
+            if rakan_e_pool_safe(me.at, foes_close, me, foes, allies, towers) {
+                if !matches!(want, RakanWant::E) {
+                    return Some(RakanCall::PressE("E disengage back to reachable ally after engage"));
+                }
+                return None;
             }
-            return None;
+            if matches!(want, RakanWant::E) {
+                let retreat = allies
+                    .iter()
+                    .filter(|a| {
+                        !towers.iter().any(|&tw| dist(tw, a.at) <= TOWER_REACH)
+                            && foes.iter().filter(|f| dist(a.at, f.at) <= 35_000.0).count() < foes_close
+                    })
+                    .min_by(|a, b| dist(me.at, a.at).total_cmp(&dist(me.at, b.at)))
+                    .map_or(me.at, |a| a.at);
+                return Some(RakanCall::BackOff(retreat, "veto base E: actual first-tier E target is unsafe"));
+            }
         }
     }
 
@@ -1319,11 +1331,17 @@ mod tests {
             rakan_decide(&rme(true, true, false), &[foe1, foe2], &[near_trapped_a, far_safe_b], &[], RakanWant::W(Some(1))),
             Some(RakanCall::BackOff(..))
         ));
-        // 落地后（在 140k、W 已冷却）若近处 10k 仍有被围队友 A，即使 70k 外有安全队友 B 也不盲目按 E 飞到 A 身上！
+        // 落地后（在 140k、W 已冷却）若近处 10k 仍有被围队友 A，即使 70k 外有安全队友 B：
+        // - 基础 AI 未按 E 时保持原操作（不主动按 E）；
+        // - 基础 AI 试图按 E 时必须主动返回 BackOff 替换掉会飞向被围队友 A 的危险 E！
         let mut landed = rme(true, false, false);
         landed.at = foe1.at;
         landed.hp = 0.55;
         assert_eq!(rakan_decide(&landed, &[foe1, foe2], &[near_trapped_a, far_safe_b], &[], RakanWant::Other), None);
+        assert_eq!(
+            rakan_decide(&landed, &[foe1, foe2], &[near_trapped_a, far_safe_b], &[], RakanWant::E),
+            Some(RakanCall::BackOff(far_safe_b.at, "veto base E: actual first-tier E target is unsafe"))
+        );
         // 若没有近处被围的 A、只剩 70k 外安全队友 B（落入 90k 档）-> 进场前允许，落地后 E 真正撤向 B！
         assert!(rakan_has_return_from(foe1.at, &rme(true, true, false), &[foe1, foe2], &[far_safe_b], &[]));
         assert_eq!(rakan_decide(&rme(true, true, false), &[foe1, foe2], &[far_safe_b], &[], RakanWant::W(Some(1))), None);

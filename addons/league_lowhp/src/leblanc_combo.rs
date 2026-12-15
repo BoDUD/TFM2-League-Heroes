@@ -267,21 +267,23 @@ pub fn decide(me: &Me, foes: &[Foe], allies: &[Pt], towers: &[Pt], want_r: bool,
                 .filter(|f| (f.e_tethered || f.e_rooted) && dist(me.at, f.at) <= AA_RANGE + me.r + f.r)
                 .min_by(|a, b| dist(me.at, a.at).total_cmp(&dist(me.at, b.at)))
                 .map(|f| f.id);
-            let fallback = e_victim_in_aa.or_else(|| {
-                foes.iter()
-                    .filter(|f| dist(me.at, f.at) <= AA_RANGE + me.r + f.r)
-                    .min_by(|a, b| dist(me.at, a.at).total_cmp(&dist(me.at, b.at)))
-                    .map(|f| f.id)
-            });
             if !e_chain_live {
+                let fallback = e_victim_in_aa.or_else(|| {
+                    foes.iter()
+                        .filter(|f| dist(me.at, f.at) <= AA_RANGE + me.r + f.r)
+                        .min_by(|a, b| dist(me.at, a.at).total_cmp(&dist(me.at, b.at)))
+                        .map(|f| f.id)
+                });
                 return Some(Action::VetoR(fallback, "RE veto: tether already broken"));
             }
+            // 持链/禁锢等待期：仅当被链目标自己在普攻射程内时平 A 它；若被链目标在射程外，
+            // 即使附近有旁人 B 也不转火（保持原地等链落地，绝不误打旁人）。
             let why = if foes.iter().any(|f| f.e_rooted && f.cc_left > RE_CHAIN_LEFT) {
                 "RE wait: delay R to avoid overlapping E root"
             } else {
                 "RE wait: hold R while E tether has not rooted yet"
             };
-            return Some(Action::VetoR(fallback, why));
+            return Some(Action::VetoR(e_victim_in_aa, why));
         }
         if me.last_w {
             let target = want_r_target
@@ -867,6 +869,18 @@ mod tests {
             decide(&m_rooted, &[a_ending, b_near], &[], &[], true, Some(2)),
             Some(Action::PressR(1, "E->RE chain tether"))
         );
+
+        // 四轮复审回归：E 牵引 60_000 外的 A（超出普攻射程 58_500），旁人 B 在 20_000 处且基础 AI 想对 B 放 R ->
+        // 必须原地保持（VetoR(None) -> Move(my_at)），绝不转火平 A 旁人 B！
+        let mut st2 = SimState::new(7);
+        st2.apply_e_hit(1);
+        let a_far = st2.build_foe_cc(1, 160_000.0, 0.8, 0);
+        let b_close = st2.build_foe_cc(2, 120_000.0, 0.7, 0);
+        let m_far = st2.build_me(true, true);
+        let hold_far = decide(&m_far, &[a_far, b_close], &[], &[], true, Some(2)).expect("must hold R while tethering far A");
+        assert_eq!(hold_far, Action::VetoR(None, "RE wait: hold R while E tether has not rooted yet"));
+        let (inp_far, _) = resolve_output(hold_far, m_far.at, m_far.at, |_| true).unwrap();
+        assert_eq!(inp_far.kind, InputKindV1::Move.code());
     }
 
     #[test]
