@@ -143,9 +143,9 @@ def is_fx(tag):
 
 # a hero's tags another tool makes from its own frames: not thinned here, made again by that tool from the thinned ones
 DERIVED = {
-    # tools/art/hover_aatrox.py: the hover (r_hover, r_run), r_hit's push back and flash, r_ult settling on the hover -
-    # REST and ult's frames moved, bent or flashed (its --check in CI wants them as it makes them)
-    "league_aatrox": ("r_hover", "r_run", "r_hit", "r_ult"),
+    # tools/art/hover_aatrox.py: V3 World Ender R clips (attack_r, r_hover, r_run, r_hit, r_ult) written from
+    # assets/source/league_aatrox/r_v3/ (its --check in CI wants them as it makes them)
+    "league_aatrox": ("attack_r", "r_hover", "r_run", "r_hit", "r_ult"),
 }
 
 

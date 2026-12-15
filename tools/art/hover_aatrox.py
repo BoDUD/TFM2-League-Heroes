@@ -57,6 +57,7 @@ fill, dilation and distance transforms done in numpy - the same squares out (che
 """
 import argparse
 import json
+import math
 import os
 import re
 import sys
@@ -71,6 +72,7 @@ import strips as G  # noqa: E402  (write_sheet; numpy and Pillow only)
 
 HERO = "aatrox"
 STEM = os.path.join(ROOT, "league", "champions", f"league_{HERO}")
+R_V3_DIR = os.path.join(ROOT, "assets", "source", f"league_{HERO}", "r_v3")
 PREFIX, LO, UI_PPU = "hd_", "lo_", 1.5                        # ppu_hd's dense and UI copies of a tag
 PPU = 91 / 40                                                 # tools/art/ppu_hd.py PPU, addons/league_main/src/hd.rs HEROES
 DENSITY = {"": 1.0, PREFIX: PPU, LO: UI_PPU}                  # pixels a game pixel: 1x, hd_, lo_
@@ -78,8 +80,8 @@ FEET = 11.5                                                   # game px from a f
 DARK = 26                                                     # inbetween.DARK: a square this dark is outline already
 HOVER_HD = 16                                                 # dense px: 7.03 game px
 HOVER = HOVER_HD / PPU
-REST = ("attack_r", -1)                                       # the last frame of every R cast
-LIFT_ALL = ("attack_r", "attack_p_r", "skill2_r")
+REST = ("attack_r", -1)                                       # legacy REST reference
+LIFT_ALL = ("attack_p_r", "skill2_r")
 LIFT_SOME = {"skill_r": (0, 1), "q2_r": (0, 1), "q3_r": (0, 1)}
 ULT_SETTLE = (5, 6, 7)                                        # r_ult's frames on the hover (from 0)
 HIT_BACK = (2.0, 1.0)                                         # game px r_hit's two frames are pushed back
@@ -87,10 +89,9 @@ HIT_BACK = (2.0, 1.0)                                         # game px r_hit's 
 # flash frame keeps that band dark and whitens what is inside it
 OUTLINE = (11, 2, 13)
 OUTLINE_HD = 3
-# the wing beat: the tips' drop per frame (dense rows down; 0 = REST's wings, the top of the stroke) - down in three
-# frames, back up in four - and each frame's ms in the hover and in the glide
+# the wing beat timing for V3 World Ender R hover & glide
 FLAP = (0, 6, 12, 16, 14, 10, 6, 2)
-FLAP_MS, RUN_MS = 130, 80
+FLAP_MS, RUN_MS = 130, 110
 BEND = 1.0                                                    # the bend's profile along the wing: (distance / length) ** BEND
 # where the wings are cut off the body, game px from the frame's centre (its pivot; + right, + down): the near wing is
 # what lies left of WING_CUT[0] and above the line SWORD_LINE (clear of the greatsword under it), the far wing what lies
@@ -369,9 +370,71 @@ def beat(hover, k, drop_hd):
     return out
 
 
+def _center_dense(im_arr, pivot_x, pivot_y, pad_hd=2):
+    """Center tight dense V3 RGBA sprite at (W_hd/2, H_hd/2) with odd 1x size matching PPU."""
+    h, w = im_arr.shape[:2]
+    hw_need = int(math.ceil(max(pivot_x, w - pivot_x))) + pad_hd
+    hh_need = int(math.ceil(max(pivot_y, h - pivot_y))) + pad_hd
+    W_1x = 2 * max(1, int(math.ceil(hw_need / PPU))) + 1
+    H_1x = 2 * max(1, int(math.ceil(hh_need / PPU))) + 1
+    W_hd, H_hd = int(round(W_1x * PPU)), int(round(H_1x * PPU))
+    while int(round(W_hd / 2.0 - pivot_x)) < 0 or int(round(W_hd / 2.0 - pivot_x)) + w > W_hd:
+        W_1x += 2
+        W_hd = int(round(W_1x * PPU))
+    while int(round(H_hd / 2.0 - pivot_y)) < 0 or int(round(H_hd / 2.0 - pivot_y)) + h > H_hd:
+        H_1x += 2
+        H_hd = int(round(H_1x * PPU))
+    canvas = np.zeros((H_hd, W_hd, 4), np.uint8)
+    ox = int(round(W_hd / 2.0 - pivot_x))
+    oy = int(round(H_hd / 2.0 - pivot_y))
+    canvas[oy:oy + h, ox:ox + w] = im_arr
+    return canvas, (W_1x, H_1x)
+
+
+def _scale_centered_np(hd_arr, scale, target_wh):
+    """Pure numpy+Pillow pivot-centered nearest-grid resample (CI-safe, no scipy)."""
+    H_hd, W_hd = hd_arr.shape[:2]
+    W, H = target_wh
+    # Map each output pixel centre (x + 0.5 - W/2) / scale + W_hd/2 into hd_arr
+    sx = np.floor((np.arange(W) + 0.5 - W / 2.0) / scale + W_hd / 2.0).astype(int)
+    sy = np.floor((np.arange(H) + 0.5 - H / 2.0) / scale + H_hd / 2.0).astype(int)
+    okx = (sx >= 0) & (sx < W_hd)
+    oky = (sy >= 0) & (sy < H_hd)
+    out = np.zeros((H, W, 4), np.uint8)
+    out[np.ix_(oky, okx)] = hd_arr[np.ix_(sy[oky], sx[okx])]
+    # Preserve crisp outline ring on downscaled 1x / lo_ frames where opaque borders transparent
+    op = out[..., 3] > 0
+    if op.any():
+        # Ensure clean alpha (hard 0/255)
+        out[..., 3] = np.where(op, 255, 0)
+        out[~op, :3] = 0
+    return out
+
+
+def load_v3_clips():
+    """Load approved V3 World Ender clips from assets/source/league_aatrox/r_v3/ -> {clip: {pre: [arr0..3]}}."""
+    with open(os.path.join(R_V3_DIR, "anchors.json"), encoding="utf-8") as f:
+        anchors = json.load(f)
+    clips = {}
+    for act in ("r_ult", "r_hover", "r_run", "attack_r"):
+        per_den = {"": [], PREFIX: [], LO: []}
+        for i in range(4):
+            meta = anchors[act][i]
+            im_arr = np.asarray(Image.open(os.path.join(R_V3_DIR, f"{act}_f{i + 1}.png")).convert("RGBA"))
+            hd_arr, (w1, h1) = _center_dense(im_arr, meta["px"], meta["py"], pad_hd=2)
+            one_arr = _scale_centered_np(hd_arr, 1.0 / PPU, (w1, h1))
+            lo_arr = _scale_centered_np(hd_arr, UI_PPU / PPU, (int(round(w1 * UI_PPU)), int(round(h1 * UI_PPU))))
+            per_den[""].append(one_arr)
+            per_den[PREFIX].append(hd_arr)
+            per_den[LO].append(lo_arr)
+        clips[act] = per_den
+    return clips
+
+
 def build(sheet):
-    """{tag: [(frame, ms)]} of the tags this writes (the lifted casts and the hover tags at every density) from `sheet`
-    (ppu_hd.read_sheet)."""
+    """{tag: [(frame, ms)]} of the tags this writes (the V3 World Ender clips + lifted casts at every density)
+    from `sheet` (ppu_hd.read_sheet) and assets/source/league_aatrox/r_v3/."""
+    v3 = load_v3_clips()
     out = {}
     for pre, k in DENSITY.items():
         target = feet(sheet[pre + "idle_base"][0][0], k) + px(HOVER, k)
@@ -381,19 +444,24 @@ def build(sheet):
                 a, ms = frames[i]
                 frames[i] = (lift(a, round(target - feet(a, k))), ms)
             out[pre + tag] = frames
-        hover = out[pre + REST[0]][REST[1]][0]
-        flap = [beat(hover, k, d) for d in FLAP]
-        for tag, timing in NEW.items():
-            if tag == "r_hit":
-                ms = [m for _, m in sheet[timing]]
-                out[pre + tag] = [(flash_inside(back(hover, px(HIT_BACK[0], k)), k), ms[0]),
-                                  (back(hover, px(HIT_BACK[1], k)), ms[1])]
-            elif tag == "r_ult":
-                ult = sheet[pre + "ult"]
-                out[pre + tag] = [(lift(a, round(target - feet(a, k))) if i in ULT_SETTLE else a, m)
-                                  for i, (a, m) in enumerate(ult)]
-            else:
-                out[pre + tag] = [(f, float(FLAP_MS if tag == "r_hover" else RUN_MS)) for f in flap]
+
+        # Approved V3 World Ender R attack (6 frames matching native attack_r durations)
+        atk_durs = [m for _, m in sheet[pre + "attack_r"]]
+        atk_idxs = [0, 1, 1, 2, 2, 3] if len(atk_durs) == 6 else [min(3, int(i * 4 / len(atk_durs))) for i in range(len(atk_durs))]
+        out[pre + "attack_r"] = [(v3["attack_r"][pre][fi], m) for fi, m in zip(atk_idxs, atk_durs)]
+
+        # Approved V3 World Ender R hover / glide / hit / transform
+        hover0 = v3["r_hover"][pre][0]
+        hit_durs = [m for _, m in sheet[pre + "hit"]]
+        out[pre + "r_hit"] = [
+            (flash_inside(back(hover0, px(HIT_BACK[0], k)), k), hit_durs[0]),
+            (back(hover0, px(HIT_BACK[1], k)), hit_durs[1]),
+        ]
+        ult_durs = [m for _, m in sheet[pre + "ult"]]
+        ult_idxs = [0, 0, 1, 1, 2, 2, 3, 3] if len(ult_durs) == 8 else [min(3, int(i * 4 / len(ult_durs))) for i in range(len(ult_durs))]
+        out[pre + "r_ult"] = [(v3["r_ult"][pre][fi], m) for fi, m in zip(ult_idxs, ult_durs)]
+        out[pre + "r_hover"] = [(v3["r_hover"][pre][fi], float(FLAP_MS)) for fi in (0, 1, 2, 3, 3, 2, 1, 0)]
+        out[pre + "r_run"] = [(v3["r_run"][pre][fi], float(RUN_MS)) for fi in (0, 1, 2, 3, 0, 1, 2, 3)]
     return out
 
 
