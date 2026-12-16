@@ -143,12 +143,19 @@ STOLEN = {"tft_silco": ("build_silco", "sylas_ult"), "tft_maddie": ("build_maddi
 
 
 # a robbed champion's own animation tags -> Sylas's (his sheet has none of theirs): a dash, a leap or a flight his leap,
+# a looping forced animation (ends in `loop`, or the engine's fixed loop names) his channeled ult_loop,
 # anything else his stolen ult's cast
 DASH_WORDS = ("dash", "leap", "jump", "fly", "air", "hop")
+LOOP_TAGS = ("ult_carry", "skill2_hold")
 
 
 def sylas_tag(tag):
-    return "ult_dash" if any(w in tag.lower() for w in DASH_WORDS) else "ult_cast"
+    t = tag.lower()
+    if any(w in t for w in DASH_WORDS):
+        return "ult_dash"
+    if t.endswith("loop") or t in LOOP_TAGS:
+        return "ult_loop"
+    return "ult_cast"
 
 
 def names_in(o, out):

@@ -188,7 +188,7 @@ def build(p, is_native=False):
                        tsfx("q_hit")) for k in range(p["q_n"])]
     flurry = p["q_first"] + p["q_n"] * p["q_gap"]
     skill = action("skill", p["q_dur"], p["q_cd"], 1, p["q_range"], "Targeting", "EnemyWithoutTower",
-                   combine(sfx("q"), anim("dash", p["q_dur"]),
+                   combine(sfx("q"), anim("dash_loop", p["q_dur"]),
                            {"type": "MoveToTarget", "speed": p["q_speed"], "range": p["q_range"] + 40000,
                             "end_effects": [anim("skill", flurry), *punches]}))
 

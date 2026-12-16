@@ -825,7 +825,7 @@
         },
         {
           "type": "CasterAnimation",
-          "name": "dash",
+          "name": "dash_loop",
           "tick": 70
         },
         {

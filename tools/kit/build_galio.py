@@ -282,7 +282,7 @@ def build(p):
                                 *([{"type": "Native", "effect_ref": "league_galio:taunt"}] if native else
                                   [{"type": "Taunt", "duration": p["w_taunt"]}, buff("w_taunt", p["w_taunt"])])]),
                         around(p["w_r"], "EnemyChampion", [fast])))
-        return combine(flag("w_cd", p["w_cd"]), anim("w_charge", p["w_ch"]), cview("w_charge"), sfx("w"),
+        return combine(flag("w_cd", p["w_cd"]), anim("w_charge_loop", p["w_ch"]), cview("w_charge"), sfx("w"),
                        voice("vo_w", p),
                        refresh("w_dr", p["w_ch"] + p["w_lin"], damaged_reduce=p["w_dr"]),
                        refresh("w_slow", p["w_ch"], move_speed_mult=-p["w_slow"]),

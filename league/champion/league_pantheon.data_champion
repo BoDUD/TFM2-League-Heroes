@@ -1850,7 +1850,7 @@
                 },
                 {
                   "type": "CasterAnimation",
-                  "name": "e_hold",
+                  "name": "e_hold_loop",
                   "tick": 90
                 },
                 {

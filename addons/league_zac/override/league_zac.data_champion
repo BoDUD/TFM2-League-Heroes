@@ -4667,7 +4667,7 @@
                     "effects": [
                       {
                         "type": "CasterAnimation",
-                        "name": "skill2_fly",
+                        "name": "skill2_fly_loop",
                         "tick": 60
                       },
                       {

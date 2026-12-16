@@ -1534,7 +1534,7 @@
               },
               {
                 "type": "CasterAnimation",
-                "name": "skill2",
+                "name": "skill2_loop",
                 "tick": 44
               },
               {

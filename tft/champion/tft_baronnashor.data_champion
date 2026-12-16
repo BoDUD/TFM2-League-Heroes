@@ -245,7 +245,7 @@
               "effects": [
                 {
                   "type": "CasterAnimation",
-                  "name": "dig",
+                  "name": "dig_loop",
                   "tick": 60
                 },
                 {

@@ -3974,7 +3974,7 @@
         },
         {
           "type": "CasterAnimation",
-          "name": "ult",
+          "name": "ult_loop",
           "tick": 150
         },
         {
@@ -4733,7 +4733,7 @@
                     },
                     {
                       "type": "RemoveCasterAnimation",
-                      "name": "ult"
+                      "name": "ult_loop"
                     }
                   ]
                 }
@@ -4762,7 +4762,7 @@
                         },
                         {
                           "type": "RemoveCasterAnimation",
-                          "name": "ult"
+                          "name": "ult_loop"
                         }
                       ]
                     }
@@ -4797,7 +4797,7 @@
                             },
                             {
                               "type": "RemoveCasterAnimation",
-                              "name": "ult"
+                              "name": "ult_loop"
                             }
                           ]
                         }

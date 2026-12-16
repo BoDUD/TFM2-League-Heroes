@@ -358,7 +358,7 @@ def build(p):
     # he passes through terrain while he charges (League; both packs)
     e_cast = combine(refresh("e_cd", p["e_cd"]), refresh("e_far", p["e_cd"] - p["e_cut"]),
                      refresh("e_ghost", p["e_anim"] + p["e_kb_t"], ignore_wall=True),
-                     anim("skill2", p["e_anim"] + p["e_kb_t"]), sfx("e"), voice("vo_e", p), charge)
+                     anim("skill2_loop", p["e_anim"] + p["e_kb_t"]), sfx("e"), voice("vo_e", p), charge)
 
     # ------------------------------------------------------------------ R Impale
     haste = on_me(refresh("r_haste", p["r_ms_t"], move_speed_mult=p["r_ms"]))

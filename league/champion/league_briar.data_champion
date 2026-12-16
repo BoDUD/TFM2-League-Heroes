@@ -1346,7 +1346,7 @@
                   },
                   {
                     "type": "CasterAnimation",
-                    "name": "ult_fly",
+                    "name": "ult_fly_loop",
                     "tick": 60
                   },
                   {

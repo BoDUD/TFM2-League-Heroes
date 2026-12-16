@@ -4181,7 +4181,7 @@
                           "effects": [
                             {
                               "type": "RemoveCasterAnimation",
-                              "name": "q_pull"
+                              "name": "q_pull_loop"
                             },
                             {
                               "type": "CasterAnimation",
@@ -4235,7 +4235,7 @@
                             "effects": [
                               {
                                 "type": "RemoveCasterAnimation",
-                                "name": "q_pull"
+                                "name": "q_pull_loop"
                               },
                               {
                                 "type": "CasterAnimation",
@@ -4289,7 +4289,7 @@
                               "effects": [
                                 {
                                   "type": "RemoveCasterAnimation",
-                                  "name": "q_pull"
+                                  "name": "q_pull_loop"
                                 },
                                 {
                                   "type": "CasterAnimation",
@@ -4343,7 +4343,7 @@
                                 "effects": [
                                   {
                                     "type": "RemoveCasterAnimation",
-                                    "name": "q_pull"
+                                    "name": "q_pull_loop"
                                   },
                                   {
                                     "type": "CasterAnimation",
@@ -4397,7 +4397,7 @@
                                   "effects": [
                                     {
                                       "type": "RemoveCasterAnimation",
-                                      "name": "q_pull"
+                                      "name": "q_pull_loop"
                                     },
                                     {
                                       "type": "CasterAnimation",
@@ -4452,7 +4452,7 @@
                                     "effects": [
                                       {
                                         "type": "RemoveCasterAnimation",
-                                        "name": "q_pull"
+                                        "name": "q_pull_loop"
                                       },
                                       {
                                         "type": "CasterAnimation",
@@ -4507,7 +4507,7 @@
                                       "effects": [
                                         {
                                           "type": "RemoveCasterAnimation",
-                                          "name": "q_pull"
+                                          "name": "q_pull_loop"
                                         },
                                         {
                                           "type": "CasterAnimation",
@@ -4562,7 +4562,7 @@
                                         "effects": [
                                           {
                                             "type": "RemoveCasterAnimation",
-                                            "name": "q_pull"
+                                            "name": "q_pull_loop"
                                           },
                                           {
                                             "type": "CasterAnimation",
@@ -4617,7 +4617,7 @@
                                           "effects": [
                                             {
                                               "type": "RemoveCasterAnimation",
-                                              "name": "q_pull"
+                                              "name": "q_pull_loop"
                                             },
                                             {
                                               "type": "CasterAnimation",
@@ -4672,7 +4672,7 @@
                                             "effects": [
                                               {
                                                 "type": "RemoveCasterAnimation",
-                                                "name": "q_pull"
+                                                "name": "q_pull_loop"
                                               },
                                               {
                                                 "type": "CasterAnimation",
@@ -4727,7 +4727,7 @@
                                               "effects": [
                                                 {
                                                   "type": "RemoveCasterAnimation",
-                                                  "name": "q_pull"
+                                                  "name": "q_pull_loop"
                                                 },
                                                 {
                                                   "type": "CasterAnimation",
@@ -4782,7 +4782,7 @@
                                                 "effects": [
                                                   {
                                                     "type": "RemoveCasterAnimation",
-                                                    "name": "q_pull"
+                                                    "name": "q_pull_loop"
                                                   },
                                                   {
                                                     "type": "CasterAnimation",
@@ -4837,7 +4837,7 @@
                                                   "effects": [
                                                     {
                                                       "type": "RemoveCasterAnimation",
-                                                      "name": "q_pull"
+                                                      "name": "q_pull_loop"
                                                     },
                                                     {
                                                       "type": "CasterAnimation",
@@ -4889,7 +4889,7 @@
                                                   "effects": [
                                                     {
                                                       "type": "RemoveCasterAnimation",
-                                                      "name": "q_pull"
+                                                      "name": "q_pull_loop"
                                                     },
                                                     {
                                                       "type": "CasterAnimation",
@@ -5528,7 +5528,7 @@
               "casting_type": "Targeting",
               "effect": {
                 "type": "CasterAnimation",
-                "name": "q_pull",
+                "name": "q_pull_loop",
                 "tick": 60
               }
             },

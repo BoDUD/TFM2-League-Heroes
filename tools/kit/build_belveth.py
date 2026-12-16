@@ -321,7 +321,7 @@ def build(p):
     # ------------------------------------------------------------------ E Royal Maelstrom (in the true form)
     slash = homing("e_slash", "EnemyChampionRecentlyAttacked",
                    [attack(p["e_dmg"], p["e_ratio"]), view("e_hit"), tsfx("e_hit")])
-    storm = combine(refresh("e_cd", p["e_cd"]), anim("skill_e", p["e_t"]), sfx("e"), voice("vo_e", p), frenzy(),
+    storm = combine(refresh("e_cd", p["e_cd"]), anim("skill_e_loop", p["e_t"]), sfx("e"), voice("vo_e", p), frenzy(),
                     refresh("e_on", p["e_t"], damaged_reduce=p["e_dr"], vamp=p["e_vamp"]),
                     on_me(casted(p["e_t"], p["e_p"], alive(pick(p["e_r"], "EnemyChampionRecentlyAttacked", slash)))))
     if p["native"]:   # the add-on raises `low` from her real health
