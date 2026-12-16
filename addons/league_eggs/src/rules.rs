@@ -7,14 +7,22 @@ pub const MAX_LEVEL: usize = 12;
 /// 英雄联盟的宿命任务在 18 级里的 16 级开始：按 1–12 级线性换算 1 + 15 × 11 / 17 = 10.7，取 11 级
 /// （卡兹克的第三次进化也在 11 级：league_khazix 的 lv_r）。
 pub const HUNT_LEVEL: usize = 11;
+/// S14+ / 双城宿命对决在 18 级里的 11–13 级开始：按 1–12 级换算取 9 级（双方都到 9 级后触发）。
+pub const NEMESIS_LEVEL: usize = 9;
 /// 弗雷尔卓德之战：全场击杀 + 助攻到这么多时开始。
 pub const QUEEN_KA: usize = 20;
 /// 警察抓小偷：每次击杀或助攻对面的金币。
 pub const COP_GOLD: i64 = 1;
+/// 同队拍档联合击杀（一人击杀、另一人助攻）：各得的金币。
+pub const PARTNER_GOLD: i64 = 1;
+/// 宿敌互杀赏金（格雷福斯 vs 崔斯特、亚索 vs 永恩、盖伦 vs 德莱厄斯）：击杀对方的金币。
+pub const RIVAL_GOLD: i64 = 2;
 /// 时光老头与装甲熊：击杀对方的金币。
 pub const BEAR_GOLD: i64 = 11;
 /// 植物大战僵尸（婕拉 vs 赛恩）：击杀对方的金币。
 pub const ZOMBIE_GOLD: i64 = 2;
+/// 艺术之争（烬 vs 彗）：胜者额外获得的一次性金币（44）。
+pub const ART_GOLD: i64 = 44;
 /// 钓鱼执法：锤石每吸收一次赛娜的灵魂加的护甲、法强；赛娜 / 卢锡安每解放一次灵魂加的暴击（%）、射程。最多叠 `SOUL_CAP` 次。
 pub const SOUL_DEF: i32 = 10;
 pub const SOUL_AP: i32 = 15;
@@ -26,6 +34,10 @@ pub const SOUL_CAP: usize = 3;
 /// 婕拉和茂凯同队、离得这么近时各加的移速（%：buff 只有百分比移速，没有固定值）。
 pub const PLANTS_R: u64 = 60_000;
 pub const PLANTS_MS: i32 = 1;
+/// 皮城最佳拍档（凯特琳 + 蔚）同行移速加成（%）；为爱加速（兰博靠近崔丝塔娜）移速加成（%）。
+pub const PARTNERS_R: u64 = 60_000;
+pub const PILTOVER_MS: i32 = 1;
+pub const RUMBLE_LOVE_MS: i32 = 2;
 /// 熟女的魅力：每隔多久、多近、给多少（经验写不进去，给同样数目的金币，见 README）。
 pub const CHARM_EVERY: usize = 300;
 pub const CHARM_R: u64 = 60_000;
@@ -80,9 +92,30 @@ pub enum Hero {
     Cassiopeia,
     Xayah,
     Rakan,
+    // 0.3.0：8 组 S14+/双城宿命对决与 7 组经典隐藏被动/阵营联动
+    Nasus,
+    Renekton,
+    Jax,
+    Belveth,
+    Jhin,
+    Hwei,
+    Jayce,
+    Viktor,
+    Ornn,
+    Kayle,
+    Morgana,
+    Aatrox,
+    Pantheon,
+    Graves,
+    TwistedFate,
+    Yasuo,
+    Yone,
+    Garen,
+    Darius,
+    Draven,
 }
 
-pub const HEROES: [Hero; 43] = [
+pub const HEROES: [Hero; 63] = [
     Hero::Rengar,
     Hero::Khazix,
     Hero::Ashe,
@@ -126,6 +159,26 @@ pub const HEROES: [Hero; 43] = [
     Hero::Cassiopeia,
     Hero::Xayah,
     Hero::Rakan,
+    Hero::Nasus,
+    Hero::Renekton,
+    Hero::Jax,
+    Hero::Belveth,
+    Hero::Jhin,
+    Hero::Hwei,
+    Hero::Jayce,
+    Hero::Viktor,
+    Hero::Ornn,
+    Hero::Kayle,
+    Hero::Morgana,
+    Hero::Aatrox,
+    Hero::Pantheon,
+    Hero::Graves,
+    Hero::TwistedFate,
+    Hero::Yasuo,
+    Hero::Yone,
+    Hero::Garen,
+    Hero::Darius,
+    Hero::Draven,
 ];
 
 pub const QUEENS: [Hero; 3] = [Hero::Ashe, Hero::Sejuani, Hero::Lissandra];
@@ -201,6 +254,26 @@ impl Hero {
             Hero::Cassiopeia => "league_cassiopeia",
             Hero::Xayah => "league_xayah",
             Hero::Rakan => "league_rakan",
+            Hero::Nasus => "league_nasus",
+            Hero::Renekton => "league_renekton",
+            Hero::Jax => "league_jax",
+            Hero::Belveth => "league_belveth",
+            Hero::Jhin => "league_jhin",
+            Hero::Hwei => "league_hwei",
+            Hero::Jayce => "league_jayce",
+            Hero::Viktor => "league_viktor",
+            Hero::Ornn => "league_ornn",
+            Hero::Kayle => "league_kayle",
+            Hero::Morgana => "league_morgana",
+            Hero::Aatrox => "league_aatrox",
+            Hero::Pantheon => "league_pantheon",
+            Hero::Graves => "league_graves",
+            Hero::TwistedFate => "league_twistedfate",
+            Hero::Yasuo => "league_yasuo",
+            Hero::Yone => "league_yone",
+            Hero::Garen => "league_garen",
+            Hero::Darius => "league_darius",
+            Hero::Draven => "league_draven",
         }
     }
 
@@ -368,11 +441,276 @@ pub fn bounty(td: &Takedown, cast: &[Seat], a: Hero, b: Hero, gold: i64) -> Opti
     (pair && killer.team != victim.team).then_some((killer.player, gold))
 }
 
-/// 两个英雄在对面两队（基兰 / 沃利贝尔、婕拉 / 赛恩）：(a 的玩家, b 的玩家)。
+/// 两个英雄在对面两队（基兰 / 沃利贝尔、婕拉 / 赛恩、宿敌互杀等）：(a 的玩家, b 的玩家)。
 pub fn rivals(cast: &[Seat], a: Hero, b: Hero) -> Option<(usize, usize)> {
     let x = seats(cast, a);
     let y = seats(cast, b);
     x.iter().find_map(|p| y.iter().find(|q| q.team != p.team).map(|q| (p.player, q.player)))
+}
+
+/// 两个英雄在同队：(a 的玩家, b 的玩家)。
+pub fn allies(cast: &[Seat], a: Hero, b: Hero) -> Option<(usize, usize)> {
+    let x = seats(cast, a);
+    let y = seats(cast, b);
+    x.iter().find_map(|p| y.iter().find(|q| q.team == p.team && q.player != p.player).map(|q| (p.player, q.player)))
+}
+
+// ===================== 0.3.0：S14+/双城 8 组宿命对决 =====================
+
+/// 8 组宿命对决（双方在对面两队、都到 9 级时开启；先击杀或助攻击杀对方者获胜并拿永久属性奖励）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Nemesis {
+    /// 怒沙宿仇：内瑟斯 vs 雷克顿
+    Sands,
+    /// 均衡与暗影：慎 vs 劫
+    Balance,
+    /// 虚空垂钓：贾克斯 vs 卑尔维斯
+    VoidFish,
+    /// 艺术之争：烬 vs 彗
+    Art,
+    /// 光荣进化：杰斯 vs 维克托
+    Evolution,
+    /// 冰火神匠：奥恩 vs 沃利贝尔
+    Forge,
+    /// 审判与宽恕：凯尔 vs 莫甘娜
+    Sisters,
+    /// 弑神之战：亚托克斯 vs 潘森
+    Godslayer,
+}
+
+pub const NEMESES: [Nemesis; 8] = [
+    Nemesis::Sands,
+    Nemesis::Balance,
+    Nemesis::VoidFish,
+    Nemesis::Art,
+    Nemesis::Evolution,
+    Nemesis::Forge,
+    Nemesis::Sisters,
+    Nemesis::Godslayer,
+];
+
+/// 宿命对决胜者的永久属性与一次性金币奖励。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct NemesisReward {
+    pub attack_mult: i32,
+    pub hp_mult: i32,
+    pub magic_power: i32,
+    pub magic_power_mult: i32,
+    pub defence: i32,
+    pub magic_resistance: i32,
+    pub attack_speed_mult: i32,
+    pub skill_cooldown_mult: i32,
+    pub vamp: i32,
+    pub crit_chance: i32,
+    pub gold: i64,
+}
+
+impl Nemesis {
+    pub fn pair(self) -> (Hero, Hero) {
+        match self {
+            Nemesis::Sands => (Hero::Nasus, Hero::Renekton),
+            Nemesis::Balance => (Hero::Shen, Hero::Zed),
+            Nemesis::VoidFish => (Hero::Jax, Hero::Belveth),
+            Nemesis::Art => (Hero::Jhin, Hero::Hwei),
+            Nemesis::Evolution => (Hero::Jayce, Hero::Viktor),
+            Nemesis::Forge => (Hero::Ornn, Hero::Volibear),
+            Nemesis::Sisters => (Hero::Kayle, Hero::Morgana),
+            Nemesis::Godslayer => (Hero::Aatrox, Hero::Pantheon),
+        }
+    }
+
+    pub fn log_name(self) -> &'static str {
+        match self {
+            Nemesis::Sands => "sands",
+            Nemesis::Balance => "balance",
+            Nemesis::VoidFish => "voidfish",
+            Nemesis::Art => "art",
+            Nemesis::Evolution => "evolution",
+            Nemesis::Forge => "forge",
+            Nemesis::Sisters => "sisters",
+            Nemesis::Godslayer => "godslayer",
+        }
+    }
+
+    pub fn buff_name(self) -> &'static str {
+        match self {
+            Nemesis::Sands => "league_eggs_q_sands",
+            Nemesis::Balance => "league_eggs_q_balance",
+            Nemesis::VoidFish => "league_eggs_q_void",
+            Nemesis::Art => "league_eggs_q_art",
+            Nemesis::Evolution => "league_eggs_q_evo",
+            Nemesis::Forge => "league_eggs_q_forge",
+            Nemesis::Sisters => "league_eggs_q_sisters",
+            Nemesis::Godslayer => "league_eggs_q_god",
+        }
+    }
+
+    /// `a_won == true` 表示 `pair().0` 获胜，`false` 表示 `pair().1` 获胜。
+    pub fn reward(self, a_won: bool) -> NemesisReward {
+        let r = NemesisReward::default();
+        match (self, a_won) {
+            // 怒沙宿仇（内瑟斯 / 雷克顿）：胜者均获「飞升之力」+10% 攻击力、+10% 最大生命
+            (Nemesis::Sands, _) => NemesisReward { attack_mult: 10, hp_mult: 10, ..r },
+            // 均衡与暗影：慎胜 +10 护甲/+10 魔抗/+8% 生命；劫胜 +10% 攻击/+8% 攻速
+            (Nemesis::Balance, true) => NemesisReward { defence: 10, magic_resistance: 10, hp_mult: 8, ..r },
+            (Nemesis::Balance, false) => NemesisReward { attack_mult: 10, attack_speed_mult: 8, ..r },
+            // 虚空垂钓：贾克斯胜 +15 法强/+8% 攻速；卑尔维斯胜 +10% 攻速/+5% 全能吸血
+            (Nemesis::VoidFish, true) => NemesisReward { magic_power: 15, attack_speed_mult: 8, ..r },
+            (Nemesis::VoidFish, false) => NemesisReward { attack_speed_mult: 10, vamp: 5, ..r },
+            // 艺术之争：烬胜 +4% 攻击/+4% 暴击/+44 金币；彗胜 +4% 法强/+4 技能急速/+44 金币
+            (Nemesis::Art, true) => NemesisReward { attack_mult: 4, crit_chance: 4, gold: ART_GOLD, ..r },
+            (Nemesis::Art, false) => NemesisReward { magic_power_mult: 4, skill_cooldown_mult: 4, gold: ART_GOLD, ..r },
+            // 光荣进化：杰斯胜 +8% 攻击/+8 技能急速；维克托胜 +18 法强/+8 技能急速
+            (Nemesis::Evolution, true) => NemesisReward { attack_mult: 8, skill_cooldown_mult: 8, ..r },
+            (Nemesis::Evolution, false) => NemesisReward { magic_power: 18, skill_cooldown_mult: 8, ..r },
+            // 冰火神匠：奥恩胜 +12 护甲/+12 魔抗；沃利贝尔胜 +10% 攻击/+15 法强
+            (Nemesis::Forge, true) => NemesisReward { defence: 12, magic_resistance: 12, ..r },
+            (Nemesis::Forge, false) => NemesisReward { attack_mult: 10, magic_power: 15, ..r },
+            // 审判与宽恕：凯尔胜 +8% 攻速/+10 法强；莫甘娜胜 +15 法强/+8 技能急速
+            (Nemesis::Sisters, true) => NemesisReward { attack_speed_mult: 8, magic_power: 10, ..r },
+            (Nemesis::Sisters, false) => NemesisReward { magic_power: 15, skill_cooldown_mult: 8, ..r },
+            // 弑神之战：亚托克斯胜 +10% 攻击/+5% 吸血；潘森胜 +8% 攻击/+10 护甲/+10 魔抗
+            (Nemesis::Godslayer, true) => NemesisReward { attack_mult: 10, vamp: 5, ..r },
+            (Nemesis::Godslayer, false) => NemesisReward { attack_mult: 8, defence: 10, magic_resistance: 10, ..r },
+        }
+    }
+}
+
+/// 这一局里对上的所有宿命对决：(任务种类, a 玩家, b 玩家)。
+pub fn nemeses(cast: &[Seat]) -> Vec<(Nemesis, usize, usize)> {
+    NEMESES.iter().filter_map(|&q| {
+        let (ha, hb) = q.pair();
+        rivals(cast, ha, hb).map(|(pa, pb)| (q, pa, pb))
+    }).collect()
+}
+
+/// 宿命对决的等级门槛（双方都到 9 级）。
+pub fn nemesis_on(levels: (usize, usize)) -> bool {
+    levels.0 >= NEMESIS_LEVEL && levels.1 >= NEMESIS_LEVEL
+}
+
+/// 宿命对决胜者（与狩猎相同：先击杀或助攻击杀对方者胜）。
+pub fn nemesis_winner(td: &Takedown, pair: (usize, usize)) -> Option<usize> {
+    hunt_winner(td, pair)
+}
+
+// ===================== 0.3.0：经典同队拍档与阵营宿敌 =====================
+
+/// 同队拍档联合击杀彩蛋（一人击杀、另一人助攻 -> 各 +1 金币）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum PartnerKind {
+    /// 皮城最佳拍档：凯特琳 + 蔚（另有同行 +1% 移速）
+    Piltover,
+    /// 法外拍档：格雷福斯 + 崔斯特
+    Outlaws,
+    /// 光之哨兵：卢锡安 + 赛娜
+    Sentinels,
+    /// 双风宿缘：亚索 + 永恩
+    Wind,
+    /// 血脉兄弟：德莱厄斯 + 德莱文
+    Blood,
+}
+
+impl PartnerKind {
+    pub fn pair(self) -> (Hero, Hero) {
+        match self {
+            PartnerKind::Piltover => (Hero::Caitlyn, Hero::Vi),
+            PartnerKind::Outlaws => (Hero::Graves, Hero::TwistedFate),
+            PartnerKind::Sentinels => (Hero::Lucian, Hero::Senna),
+            PartnerKind::Wind => (Hero::Yasuo, Hero::Yone),
+            PartnerKind::Blood => (Hero::Darius, Hero::Draven),
+        }
+    }
+
+    pub fn log_name(self) -> &'static str {
+        match self {
+            PartnerKind::Piltover => "piltover",
+            PartnerKind::Outlaws => "outlaws",
+            PartnerKind::Sentinels => "sentinels",
+            PartnerKind::Wind => "wind_allies",
+            PartnerKind::Blood => "blood_brothers",
+        }
+    }
+}
+
+pub const PARTNER_KINDS: [PartnerKind; 5] = [
+    PartnerKind::Piltover,
+    PartnerKind::Outlaws,
+    PartnerKind::Sentinels,
+    PartnerKind::Wind,
+    PartnerKind::Blood,
+];
+
+/// 对面宿敌互杀赏金彩蛋（击杀对方 -> 击杀者 +2 金币）。
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum RivalKind {
+    /// 比尔吉沃特恩怨：格雷福斯 vs 崔斯特
+    Bilgewater,
+    /// 双风宿缘：亚索 vs 永恩
+    Wind,
+    /// 德玛西亚 vs 诺克萨斯：盖伦 vs 德莱厄斯
+    DemaciaNoxus,
+}
+
+impl RivalKind {
+    pub fn pair(self) -> (Hero, Hero) {
+        match self {
+            RivalKind::Bilgewater => (Hero::Graves, Hero::TwistedFate),
+            RivalKind::Wind => (Hero::Yasuo, Hero::Yone),
+            RivalKind::DemaciaNoxus => (Hero::Garen, Hero::Darius),
+        }
+    }
+
+    pub fn log_name(self) -> &'static str {
+        match self {
+            RivalKind::Bilgewater => "bilgewater",
+            RivalKind::Wind => "wind_rivals",
+            RivalKind::DemaciaNoxus => "demacia_noxus",
+        }
+    }
+}
+
+pub const RIVAL_KINDS: [RivalKind; 3] = [
+    RivalKind::Bilgewater,
+    RivalKind::Wind,
+    RivalKind::DemaciaNoxus,
+];
+
+pub fn partners(cast: &[Seat]) -> Vec<(PartnerKind, usize, usize)> {
+    PARTNER_KINDS.iter().filter_map(|&k| {
+        let (ha, hb) = k.pair();
+        allies(cast, ha, hb).map(|(pa, pb)| (k, pa, pb))
+    }).collect()
+}
+
+pub fn rival_bounties(cast: &[Seat]) -> Vec<(RivalKind, usize, usize)> {
+    RIVAL_KINDS.iter().filter_map(|&k| {
+        let (ha, hb) = k.pair();
+        rivals(cast, ha, hb).map(|(pa, pb)| (k, pa, pb))
+    }).collect()
+}
+
+/// 同队拍档联合击杀：一人拿人头、另一人拿助攻 -> `Some((击杀者, 助攻搭档))`。
+pub fn joint_takedown(td: &Takedown, pair: (usize, usize)) -> Option<(usize, usize)> {
+    let killer = td.killer?;
+    let (a, b) = pair;
+    if killer == a && td.assists.contains(&b) {
+        Some((a, b))
+    } else if killer == b && td.assists.contains(&a) {
+        Some((b, a))
+    } else {
+        None
+    }
+}
+
+/// 同队两人是否都活着且距离在 `PARTNERS_R` 以内（皮城最佳拍档、为爱加速）。
+pub fn pair_near(alive: (bool, bool), dist_sq: u64) -> bool {
+    alive.0 && alive.1 && dist_sq <= PARTNERS_R * PARTNERS_R
+}
+
+/// 为爱加速：同队的 (兰博, 崔丝塔娜)。
+pub fn rumble_love(cast: &[Seat]) -> Option<(usize, usize)> {
+    allies(cast, Hero::Rumble, Hero::Tristana)
 }
 
 // ===================== 二、趣味属性互动 =====================
@@ -479,6 +817,11 @@ pub struct Active {
     pub sun: Option<(usize, usize)>,
     pub barefoot: Vec<usize>,
     pub duo: Option<(usize, usize)>,
+    /// 0.3.0：8 组 S14+/双城宿命对决；5 组同队拍档联合击杀；3 组对面宿敌赏金；为爱加速 (兰博, 崔丝塔娜)。
+    pub nemeses: Vec<(Nemesis, usize, usize)>,
+    pub partners: Vec<(PartnerKind, usize, usize)>,
+    pub rival_bounties: Vec<(RivalKind, usize, usize)>,
+    pub rumble_love: Option<(usize, usize)>,
 }
 
 impl Active {
@@ -498,6 +841,10 @@ impl Active {
             sun: sun_pair(cast),
             barefoot: barefoot(cast),
             duo: duo(cast),
+            nemeses: nemeses(cast),
+            partners: partners(cast),
+            rival_bounties: rival_bounties(cast),
+            rumble_love: rumble_love(cast),
         }
     }
 
@@ -550,6 +897,18 @@ impl Active {
         if self.duo.is_some() {
             v.push("duo");
         }
+        for &(q, _, _) in &self.nemeses {
+            v.push(q.log_name());
+        }
+        for &(k, _, _) in &self.partners {
+            v.push(k.log_name());
+        }
+        for &(k, _, _) in &self.rival_bounties {
+            v.push(k.log_name());
+        }
+        if self.rumble_love.is_some() {
+            v.push("love");
+        }
         v
     }
 }
@@ -571,7 +930,7 @@ mod tests {
         for h in HEROES {
             assert_eq!(Hero::of(h.id()), Some(h));
         }
-        assert_eq!(Hero::of("league_garen"), None);
+        assert_eq!(Hero::of("league_malphite"), None);
     }
 
     #[test]
@@ -757,5 +1116,61 @@ mod tests {
         // Cassiopeia alone is an egg (her opening notice); Xayah alone is none
         assert!(Active::of(&[s(5, 1, Hero::Cassiopeia)]).any());
         assert!(!Active::of(&[s(3, 0, Hero::Xayah)]).any());
+    }
+
+    #[test]
+    fn all_eight_nemesis_quests_trigger_at_level_9_and_award_their_rewards() {
+        assert!(!nemesis_on((8, 9)) && !nemesis_on((9, 8)) && nemesis_on((9, 9)) && nemesis_on((12, 9)));
+        for q in NEMESES {
+            let (ha, hb) = q.pair();
+            // opposing teams: detected
+            let opp = [s(0, 0, ha), s(5, 1, hb)];
+            assert_eq!(nemeses(&opp), vec![(q, 0, 5)], "{q:?}");
+            // same team: not a nemesis quest
+            assert!(nemeses(&[s(0, 0, ha), s(1, 0, hb)]).is_empty(), "{q:?}");
+            // kill or assist on rival wins
+            assert_eq!(nemesis_winner(&td(5, Some(0), &[]), (0, 5)), Some(0));
+            assert_eq!(nemesis_winner(&td(5, Some(1), &[0]), (0, 5)), Some(0));
+            assert_eq!(nemesis_winner(&td(0, Some(6), &[5]), (0, 5)), Some(5));
+            assert_eq!(nemesis_winner(&td(0, Some(6), &[7]), (0, 5)), None);
+            // both sides have a non-empty reward
+            assert_ne!(q.reward(true), NemesisReward::default(), "{q:?} a");
+            assert_ne!(q.reward(false), NemesisReward::default(), "{q:?} b");
+        }
+        // spot-check key rewards
+        assert_eq!(Nemesis::Sands.reward(true), NemesisReward { attack_mult: 10, hp_mult: 10, ..Default::default() });
+        assert_eq!(Nemesis::Art.reward(true).gold, 44);
+        assert_eq!(Nemesis::Art.reward(false).gold, 44);
+        assert_eq!(Nemesis::Forge.reward(true), NemesisReward { defence: 12, magic_resistance: 12, ..Default::default() });
+        assert_eq!(Nemesis::Godslayer.reward(true), NemesisReward { attack_mult: 10, vamp: 5, ..Default::default() });
+    }
+
+    #[test]
+    fn partners_joint_takedowns_rival_bounties_and_rumble_love() {
+        // 5 allied partner pairs
+        for k in PARTNER_KINDS {
+            let (ha, hb) = k.pair();
+            assert_eq!(partners(&[s(1, 0, ha), s(2, 0, hb)]), vec![(k, 1, 2)], "{k:?}");
+            assert!(partners(&[s(1, 0, ha), s(6, 1, hb)]).is_empty(), "{k:?} opposing");
+        }
+        // joint takedown requires one killer + one assist from the pair
+        assert_eq!(joint_takedown(&td(7, Some(1), &[2]), (1, 2)), Some((1, 2)));
+        assert_eq!(joint_takedown(&td(7, Some(2), &[3, 1]), (1, 2)), Some((2, 1)));
+        assert_eq!(joint_takedown(&td(7, Some(1), &[3]), (1, 2)), None);
+        assert_eq!(joint_takedown(&td(7, Some(3), &[1, 2]), (1, 2)), None);
+
+        // 3 opposing rival bounties
+        for k in RIVAL_KINDS {
+            let (ha, hb) = k.pair();
+            assert_eq!(rival_bounties(&[s(1, 0, ha), s(6, 1, hb)]), vec![(k, 1, 6)], "{k:?}");
+            assert!(rival_bounties(&[s(1, 0, ha), s(2, 0, hb)]).is_empty(), "{k:?} same team");
+        }
+
+        // Rumble + Tristana love speed: same team & within PARTNERS_R
+        assert_eq!(rumble_love(&[s(0, 0, Hero::Rumble), s(3, 0, Hero::Tristana)]), Some((0, 3)));
+        assert_eq!(rumble_love(&[s(0, 0, Hero::Rumble), s(8, 1, Hero::Tristana)]), None);
+        assert!(pair_near((true, true), PARTNERS_R * PARTNERS_R));
+        assert!(!pair_near((true, true), PARTNERS_R * PARTNERS_R + 1));
+        assert!(!pair_near((true, false), 0));
     }
 }

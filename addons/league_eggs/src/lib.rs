@@ -46,7 +46,7 @@ pub mod rules;
 pub mod shades_shark;
 
 use notice::{Badge, BadgeKind, Note, What};
-use rules::{Active, Hero, Near, Seat, Soul, Takedown};
+use rules::{Active, Hero, Near, Nemesis, NemesisReward, PartnerKind, Seat, Soul, Takedown};
 
 const ID: &str = "league_eggs";
 /// 附加包自己的版本（mod.mod_info）：编进 league_addons 时 CARGO_PKG_VERSION 是合集的，合集的 build.rs 把每个附加包的
@@ -70,6 +70,9 @@ pub const GRUDGE: &str = "league_eggs_old_grudge";
 /// 婕拉和茂凯结伴；忍者的孤独。
 pub const PLANTS: &str = "league_eggs_plants";
 pub const NINJA: &str = "league_eggs_ninja";
+/// 0.3.0：皮城最佳拍档同行移速；为爱加速（兰博靠近崔丝塔娜）。
+pub const PILTOVER: &str = "league_eggs_piltover";
+pub const RUMBLE_LOVE: &str = "league_eggs_love";
 /// 主包奈德丽的美洲狮形态（tools/kit/build_nidalee.py 的 `cg`）。
 pub const COUGAR: &str = "league_nidalee_cg";
 
@@ -489,6 +492,13 @@ struct Sim {
     duo_w: Option<usize>,
     duo_e: Option<usize>,
     rewards: Vec<(usize, &'static str)>,
+    /// 0.3.0：8 组 S14+/双城宿命对决（开启 tick、胜者玩家与是否 a 胜）；皮城最佳拍档 & 为爱加速靠近状态。
+    nemesis_on: BTreeMap<Nemesis, usize>,
+    nemesis_won: BTreeMap<Nemesis, (usize, bool)>,
+    piltover_met: bool,
+    piltover_on: bool,
+    love_met: bool,
+    love_on: bool,
 }
 
 impl Sim {
@@ -527,6 +537,12 @@ impl Sim {
             duo_w: None,
             duo_e: None,
             rewards: Vec::new(),
+            nemesis_on: BTreeMap::new(),
+            nemesis_won: BTreeMap::new(),
+            piltover_met: false,
+            piltover_on: false,
+            love_met: false,
+            love_on: false,
         }
     }
 
@@ -674,6 +690,12 @@ impl Sim {
         if let Some((x, r)) = a.duo {
             self.note(screen, now, What::DuoStart { xayah: self.id(x), rakan: self.id(r) });
         }
+        // 0.3.0: 同队拍档开局提示（皮城最佳拍档由初次同行提示，其余四组开局提示）
+        for &(kind, pa, pb) in &a.partners {
+            if kind != PartnerKind::Piltover {
+                self.note(screen, now, What::PartnersStart { kind, a: self.id(pa), b: self.id(pb) });
+            }
+        }
     }
 
     /// 击杀记录的一条换成玩家：位置就是分路，死的那个在击杀者的对面。
@@ -804,9 +826,52 @@ impl Sim {
                 });
             }
         }
+        // 0.3.0: 8 组 S14+/双城宿命对决（双方到 9 级后，先击杀或助攻击杀对方者胜）
+        for &(q, pa, pb) in &a.nemeses {
+            if self.nemesis_on.contains_key(&q) && !self.nemesis_won.contains_key(&q) {
+                if let Some(w) = rules::nemesis_winner(td, (pa, pb)) {
+                    let a_won = w == pa;
+                    let loser = if a_won { pb } else { pa };
+                    self.nemesis_won.insert(q, (w, a_won));
+                    let rew = q.reward(a_won);
+                    let gold_msg = if rew.gold > 0 {
+                        let paid = self.gold(sim, w, rew.gold);
+                        format!(" (+{} gold {})", rew.gold, if paid { "paid" } else { "REFUSED" })
+                    } else {
+                        String::new()
+                    };
+                    say(screen.is_some(), "nemesis", format!("{line}: NEMESIS {} WON by {}{gold_msg}", q.log_name(), self.who(w)));
+                    self.note(screen, now, What::NemesisWon { quest: q, winner: self.id(w), loser: self.id(loser), a_won });
+                    self.badge(screen, now, w, BadgeKind::Nemesis, 1);
+                }
+            }
+        }
+        // 0.3.0: 同队拍档联合击杀（一人击杀、另一人助攻 -> 各 +1 金币）
+        for &(kind, pa, pb) in &a.partners {
+            if let Some((killer, helper)) = rules::joint_takedown(td, (pa, pb)) {
+                let p1 = self.gold(sim, killer, rules::PARTNER_GOLD);
+                let p2 = self.gold(sim, helper, rules::PARTNER_GOLD);
+                say(screen.is_some(), "partners", format!("{line}: PARTNERS {} {} + {} (+{} gold each {}/{})",
+                                                          kind.log_name(), self.who(killer), self.who(helper),
+                                                          rules::PARTNER_GOLD,
+                                                          if p1 { "paid" } else { "REFUSED" },
+                                                          if p2 { "paid" } else { "REFUSED" }));
+                self.note(screen, now, What::PartnersTakedown { kind, killer: self.id(killer), helper: self.id(helper) });
+            }
+        }
+        // 0.3.0: 对面宿敌互杀赏金（比尔吉沃特恩怨、双风宿缘、德玛西亚 vs 诺克萨斯 -> 击杀者 +2 金币）
+        for &(kind, _, _) in &a.rival_bounties {
+            let (ha, hb) = kind.pair();
+            if let Some((p, g)) = rules::bounty(td, &self.cast, ha, hb, rules::RIVAL_GOLD) {
+                let paid = self.gold(sim, p, g);
+                say(screen.is_some(), "rival", format!("{line}: RIVAL {} {} +{g} gold {}", kind.log_name(), self.who(p),
+                                                       if paid { "paid" } else { "REFUSED" }));
+                self.note(screen, now, What::RivalBounty { kind, killer: self.id(p), victim: self.id(td.victim) });
+            }
+        }
     }
 
-    /// 任务的开始：雷恩加尔、卡兹克都到 11 级；全场击杀 + 助攻到 20。
+    /// 任务的开始：雷恩加尔、卡兹克都到 11 级；全场击杀 + 助攻到 20；8 组 S14+/双城宿命对决双方都到 9 级。
     fn stages(&mut self, sim: &mut StableSim<'_>, a: &Active, now: usize, screen: Option<(u64, u64)>) {
         let quiet = self.late && now <= self.born + 1;
         if let (Some((r, k)), None) = (a.hunt, self.hunt_on) {
@@ -834,6 +899,22 @@ impl Sim {
                 }
             }
         }
+        for &(q, pa, pb) in &a.nemeses {
+            if self.nemesis_on.contains_key(&q) {
+                continue;
+            }
+            let lv = |p: usize| sim.get_player(p).map_or(0, |x| x.level());
+            let levels = (lv(pa), lv(pb));
+            if rules::nemesis_on(levels) {
+                self.nemesis_on.insert(q, now);
+                say(screen.is_some(), "nemesis", format!("{} NEMESIS {} ON: {} level {} and {} level {}{}",
+                                                         head(sim), q.log_name(), self.who(pa), levels.0,
+                                                         self.who(pb), levels.1, if quiet { " (late: no notice)" } else { "" }));
+                if !quiet {
+                    self.note(screen, now, What::NemesisStart { quest: q, a: self.id(pa), b: self.id(pb) });
+                }
+            }
+        }
     }
 
     /// 这个玩家活着的英雄身上有没有这个 buff（属性也一样）；没有就挂上。-> 挂了（Some(英雄 id)）
@@ -842,12 +923,27 @@ impl Sim {
         let e = p.champion()?;
         let id = e.id();
         let have = (0..e.buff_count()).filter_map(|i| e.buff_at(i)).find(|b| b.name() == want.name());
-        let same = |b: &BuffV1| {
-            (b.hp, b.defence, b.magic_power, b.crit_chance, b.range, b.move_speed_mult)
-                == (want.hp, want.defence, want.magic_power, want.crit_chance, want.range, want.move_speed_mult)
+        let key_fields = |b: &BuffV1| {
+            (
+                [
+                    b.hp,
+                    b.hp_mult,
+                    b.attack_mult,
+                    b.magic_power,
+                    b.magic_power_mult,
+                    b.defence,
+                    b.magic_resistance,
+                    b.attack_speed_mult,
+                    b.skill_cooldown_mult,
+                    b.vamp,
+                    b.crit_chance,
+                    b.move_speed_mult,
+                ],
+                b.range,
+            )
         };
         match have {
-            Some(b) if same(&b) => return None,
+            Some(b) if key_fields(&b) == key_fields(want) => return None,
             Some(_) => {
                 sim.entity_remove_buff(id, want.name());
             }
@@ -858,9 +954,13 @@ impl Sim {
         let first = !self.hung.contains(&key);
         if first {
             self.hung.push(key);
-            say(screen, "buff", format!("{} BUFF {} on {} #{id} (hp {:+}, armor +{}, ap +{}, crit +{}%, range +{}, move speed +{}%)",
-                                        head(sim), want.name(), self.who(player), want.hp, want.defence, want.magic_power,
-                                        want.crit_chance, want.range, want.move_speed_mult));
+            say(screen, "buff", format!(
+                "{} BUFF {} on {} #{id} (hp {:+}/{:+}%, ad {:+}%, ap {:+}/{:+}%, ar {:+}, mr {:+}, as {:+}%, ah {:+}, vamp {:+}%, crit {:+}%, rng +{}, ms {:+}%)",
+                head(sim), want.name(), self.who(player),
+                want.hp, want.hp_mult, want.attack_mult, want.magic_power, want.magic_power_mult,
+                want.defence, want.magic_resistance, want.attack_speed_mult, want.skill_cooldown_mult,
+                want.vamp, want.crit_chance, want.range, want.move_speed_mult
+            ));
         } else {
             self.keeps += 1;
             say(screen, "keep", format!("{} KEEP {} on {} #{id} (back after a death or changed)", head(sim), want.name(),
@@ -924,6 +1024,69 @@ impl Sim {
                 self.plants_on = false;
                 let n = self.drop_buff(sim, z, PLANTS) + self.drop_buff(sim, m, PLANTS);
                 say(on, "plants", format!("{} PLANTS off: {} and {} apart ({n} buffs off)", head(sim), self.who(z), self.who(m)));
+            }
+        }
+        // 0.3.0: 8 组宿命对决胜者的永久属性 buff（死了复活自动补回）
+        let won: Vec<(Nemesis, usize, bool)> = self.nemesis_won.iter().map(|(&q, &(w, a_won))| (q, w, a_won)).collect();
+        for (q, w, a_won) in won {
+            let b = nemesis_buff(q.buff_name(), q.reward(a_won));
+            self.hang(sim, w, &b, on);
+        }
+        // 0.3.0: 皮城最佳拍档同行移速（凯特琳 + 蔚同队，靠近各 +1% 移速，分开去掉）
+        if let Some(&(_, c, v)) = a.partners.iter().find(|&&(k, _, _)| k == PartnerKind::Piltover) {
+            let alive = |p: usize| sim.get_player(p).is_some_and(|x| x.is_alive());
+            let ids = |p: usize| sim.get_player(p).and_then(|x| x.champion()).map(|e| e.id());
+            let near = match (ids(c), ids(v)) {
+                (Some(i), Some(j)) => rules::pair_near((alive(c), alive(v)), sim.distance_sq(i, j)),
+                _ => false,
+            };
+            if near {
+                let mut b = BuffV1::named(PILTOVER);
+                b.move_speed_mult = rules::PILTOVER_MS;
+                self.hang(sim, c, &b, on);
+                self.hang(sim, v, &b, on);
+                if !self.piltover_met {
+                    self.piltover_met = true;
+                    self.note(screen, now, What::PiltoverNear { caitlyn: self.id(c), vi: self.id(v) });
+                }
+                if !self.piltover_on {
+                    self.piltover_on = true;
+                    say(on, "piltover", format!("{} PILTOVER on: {} and {} together (+{}% move speed)",
+                                                head(sim), self.who(c), self.who(v), rules::PILTOVER_MS));
+                }
+            } else if self.piltover_on {
+                self.piltover_on = false;
+                let n = self.drop_buff(sim, c, PILTOVER) + self.drop_buff(sim, v, PILTOVER);
+                say(on, "piltover", format!("{} PILTOVER off: {} and {} apart ({n} buffs off)",
+                                            head(sim), self.who(c), self.who(v)));
+            }
+        }
+        // 0.3.0: 为爱加速（兰博靠近同队崔丝塔娜时，兰博自己 +2% 移速，分开去掉）
+        if let Some((r, t)) = a.rumble_love {
+            let alive = |p: usize| sim.get_player(p).is_some_and(|x| x.is_alive());
+            let ids = |p: usize| sim.get_player(p).and_then(|x| x.champion()).map(|e| e.id());
+            let near = match (ids(r), ids(t)) {
+                (Some(i), Some(j)) => rules::pair_near((alive(r), alive(t)), sim.distance_sq(i, j)),
+                _ => false,
+            };
+            if near {
+                let mut b = BuffV1::named(RUMBLE_LOVE);
+                b.move_speed_mult = rules::RUMBLE_LOVE_MS;
+                self.hang(sim, r, &b, on);
+                if !self.love_met {
+                    self.love_met = true;
+                    self.note(screen, now, What::LoveSpeed { rumble: self.id(r), tristana: self.id(t) });
+                }
+                if !self.love_on {
+                    self.love_on = true;
+                    say(on, "love", format!("{} LOVE on: {} near {} (+{}% move speed)",
+                                            head(sim), self.who(r), self.who(t), rules::RUMBLE_LOVE_MS));
+                }
+            } else if self.love_on {
+                self.love_on = false;
+                let n = self.drop_buff(sim, r, RUMBLE_LOVE);
+                say(on, "love", format!("{} LOVE off: {} apart from {} ({n} buffs off)",
+                                        head(sim), self.who(r), self.who(t)));
             }
         }
     }
@@ -1082,10 +1245,32 @@ impl Sim {
         if a.duo.is_some() {
             parts.push(format!("duo W {:?} E {:?}", self.duo_w, self.duo_e));
         }
+        if !a.nemeses.is_empty() {
+            let n: Vec<String> = a.nemeses.iter().map(|&(q, _, _)| {
+                let w = self.nemesis_won.get(&q).map_or("-".into(), |&(p, _)| self.who(p));
+                format!("{}:on={:?},won={w}", q.log_name(), self.nemesis_on.get(&q))
+            }).collect();
+            parts.push(format!("nemeses [{}]", n.join(", ")));
+        }
         parts.push(format!("gold given {}", self.gold));
         parts.push(format!("buffs put back {}", self.keeps));
         say(screen.is_some(), "end", format!("{} END sim #{}: {}", head(sim), self.no, parts.join("; ")));
     }
+}
+
+fn nemesis_buff(name: &str, r: NemesisReward) -> BuffV1 {
+    let mut b = BuffV1::named(name);
+    b.attack_mult = r.attack_mult;
+    b.hp_mult = r.hp_mult;
+    b.magic_power = r.magic_power;
+    b.magic_power_mult = r.magic_power_mult;
+    b.defence = r.defence;
+    b.magic_resistance = r.magic_resistance;
+    b.attack_speed_mult = r.attack_speed_mult;
+    b.skill_cooldown_mult = r.skill_cooldown_mult;
+    b.vamp = r.vamp;
+    b.crit_chance = r.crit_chance;
+    b
 }
 
 // ===================== 比赛钩子 =====================
@@ -1192,7 +1377,7 @@ mod tests {
         // ---- a presim: the hunt, the queens, cops and robbers, the bears, the cougar
         let base = World::new(9001, SimOriginKindV1::ServerPresim, [
             "league_rengar", "league_nidalee", "league_ashe", "league_jinx", "league_zilean",
-            "league_khazix", "league_volibear", "league_sejuani", "league_caitlyn", "league_garen",
+            "league_khazix", "league_volibear", "league_sejuani", "league_caitlyn", "league_malphite",
         ]);
         let mut a = base.clone();
         start(&mut a);
@@ -1263,7 +1448,7 @@ mod tests {
         assert!(BOOK.lock().unwrap().sims.get(&no).is_some_and(|s| s.ended));
 
         // ---- no egg hero: quiet after the first look
-        let mut q = World::new(9002, SimOriginKindV1::ServerPresim, ["league_garen"; 10]);
+        let mut q = World::new(9002, SimOriginKindV1::ServerPresim, ["league_malphite"; 10]);
         start(&mut q);
         tick(&mut q);
         assert!(QUIET.lock().unwrap().contains_key(&origin(&q)));
@@ -1271,23 +1456,23 @@ mod tests {
         // ---- 0.1.1 (11-06's audit): the same origin with another cast (a presim carries no set: another set of the match
         // differs only by its seed) is not taken for quiet - its own eggs
         let mut q2 = World::new(9002, SimOriginKindV1::ServerPresim, [
-            "league_zilean", "league_garen", "league_garen", "league_garen", "league_garen",
-            "league_volibear", "league_garen", "league_garen", "league_garen", "league_garen",
+            "league_zilean", "league_malphite", "league_malphite", "league_malphite", "league_malphite",
+            "league_volibear", "league_malphite", "league_malphite", "league_malphite", "league_malphite",
         ]);
         assert_eq!(origin(&q2), origin(&q));
         start(&mut q2);
         tick(&mut q2);
         assert!(q2.has(0, DISSIDENT).is_some(), "the bears' grudge in the other cast");
         // and the quiet one stays quiet
-        let mut q3 = World::new(9002, SimOriginKindV1::ServerPresim, ["league_garen"; 10]);
+        let mut q3 = World::new(9002, SimOriginKindV1::ServerPresim, ["league_malphite"; 10]);
         start(&mut q3);
         tick(&mut q3);
         assert!(q3.units.iter().all(|u| u.buffs.is_empty()));
         assert!(!quiet_for(None, Some(1)) && !quiet_for(Some(1), None) && !quiet_for(Some(1), Some(2)) && quiet_for(Some(3), Some(3)));
         // ---- nexuses that take no buff: the towers carry the number
         let mut t = World::new(9005, SimOriginKindV1::ServerPresim, [
-            "league_zilean", "league_garen", "league_garen", "league_garen", "league_garen",
-            "league_volibear", "league_garen", "league_garen", "league_garen", "league_garen",
+            "league_zilean", "league_malphite", "league_malphite", "league_malphite", "league_malphite",
+            "league_volibear", "league_malphite", "league_malphite", "league_malphite", "league_malphite",
         ]);
         t.refuse = vec![EntityKindV1::Nexus];
         start(&mut t);
@@ -1296,8 +1481,8 @@ mod tests {
         assert!(t.has(0, DISSIDENT).is_some());
         // ---- buildings that take no buff: no eggs in that simulation
         let mut s = World::new(9003, SimOriginKindV1::ServerPresim, [
-            "league_zilean", "league_garen", "league_garen", "league_garen", "league_garen",
-            "league_volibear", "league_garen", "league_garen", "league_garen", "league_garen",
+            "league_zilean", "league_malphite", "league_malphite", "league_malphite", "league_malphite",
+            "league_volibear", "league_malphite", "league_malphite", "league_malphite", "league_malphite",
         ]);
         s.refuse = vec![EntityKindV1::Nexus, EntityKindV1::Tower];
         start(&mut s);
@@ -1355,8 +1540,8 @@ mod tests {
         // at RETRY 600 as late, no opening note on screen); the cougar's note names a non-egg ally by his champion (0.1.0:
         // 「熟女的魅力：奈德丽 带着 player8」)
         let mut c = World::new(9006, SimOriginKindV1::ClientMatchView, [
-            "league_garen", "league_nidalee", "league_jinx", "league_garen", "league_garen",
-            "league_caitlyn", "league_garen", "league_garen", "league_garen", "league_garen",
+            "league_malphite", "league_nidalee", "league_jinx", "league_malphite", "league_malphite",
+            "league_caitlyn", "league_malphite", "league_malphite", "league_malphite", "league_malphite",
         ]);
         for u in &mut c.units[..4] {
             u.alive = false;
@@ -1396,12 +1581,12 @@ mod tests {
             What::Charm { nidalee, allies } => Some((nidalee.clone(), allies.clone())),
             _ => None,
         });
-        assert_eq!(charm, Some(("league_nidalee".to_string(), vec!["league_garen".to_string()])));
-        assert_eq!(BOOK.lock().unwrap().sims.get(&no_c).map(|s| s.who(0)), Some("garen(p0)".to_string()));
+        assert_eq!(charm, Some(("league_nidalee".to_string(), vec!["league_malphite".to_string()])));
+        assert_eq!(BOOK.lock().unwrap().sims.get(&no_c).map(|s| s.who(0)), Some("malphite(p0)".to_string()));
         // ---- no building at all past LATE: NO ANCHOR, looked for again RETRY ticks later
         let mut d = World::new(9007, SimOriginKindV1::ServerPresim, [
-            "league_zilean", "league_garen", "league_garen", "league_garen", "league_garen",
-            "league_volibear", "league_garen", "league_garen", "league_garen", "league_garen",
+            "league_zilean", "league_malphite", "league_malphite", "league_malphite", "league_malphite",
+            "league_volibear", "league_malphite", "league_malphite", "league_malphite", "league_malphite",
         ]);
         for u in &mut d.units[..4] {
             u.alive = false;
@@ -1427,8 +1612,8 @@ mod tests {
         };
         // Leona, Fizz and Vayne on one side; Lee Sin and Heimerdinger (shades), Tristana and Lulu (yordles) across
         let base = World::new(9101, SimOriginKindV1::ServerPresim, [
-            "league_leona", "league_fizz", "league_vayne", "league_garen", "league_garen",
-            "league_leesin", "league_tristana", "league_heimerdinger", "league_lulu", "league_garen",
+            "league_leona", "league_fizz", "league_vayne", "league_malphite", "league_malphite",
+            "league_leesin", "league_tristana", "league_heimerdinger", "league_lulu", "league_malphite",
         ]);
         let mut a = base.clone();
         start(&mut a);
@@ -1489,8 +1674,8 @@ mod tests {
         }
         // a host that refuses the banish: the body stays, the log says so
         let mut r = World::new(9102, SimOriginKindV1::ServerPresim, [
-            "league_fizz", "league_garen", "league_garen", "league_garen", "league_garen",
-            "league_annie", "league_garen", "league_garen", "league_garen", "league_garen",
+            "league_fizz", "league_malphite", "league_malphite", "league_malphite", "league_malphite",
+            "league_annie", "league_malphite", "league_malphite", "league_malphite", "league_malphite",
         ]);
         r.refuse_banish = true;
         start(&mut r);
@@ -1681,12 +1866,171 @@ mod tests {
 
     #[test]
     fn buff_names_fit() {
-        for name in [SOUL, FREED, DISSIDENT, GRUDGE, PLANTS, NINJA, "league_eggs_crown_lissandra", SUN_GREW, RAKAN_DUO_W] {
+        for name in [
+            SOUL, FREED, DISSIDENT, GRUDGE, PLANTS, NINJA, PILTOVER, RUMBLE_LOVE,
+            "league_eggs_crown_lissandra", SUN_GREW, RAKAN_DUO_W,
+        ] {
             assert!(name.len() <= BUFF_NAME_CAP && !name.contains("_sim:"), "{name}");
         }
         for q in rules::QUEENS {
             assert!(format!("{CROWN}{}", q.id().trim_start_matches("league_")).len() <= BUFF_NAME_CAP);
         }
+        for n in rules::NEMESES {
+            assert!(n.buff_name().len() <= BUFF_NAME_CAP && !n.buff_name().contains("_sim:"), "{n:?}");
+        }
+    }
+
+    /// 0.3.0: S14+/Arcane nemesis quests activate at level 9, award permanent stats (+44 gold for Jhin/Hwei),
+    /// persist across respawns, and emit banners + portrait badges on screen (not on presims).
+    #[test]
+    fn nemesis_quests_run_and_persist_through_respawn() {
+        std::env::set_var("LEAGUE_EGGS_LOG", std::env::temp_dir().join("league_eggs_test.log"));
+        // 5 simultaneous nemesis quests in one match:
+        // (0 vs 5) Nasus vs Renekton, (1 vs 6) Jax vs Bel'Veth, (2 vs 7) Jayce vs Viktor,
+        // (3 vs 8) Jhin vs Hwei, (4 vs 9) Aatrox vs Pantheon
+        let mut w = World::new(9301, SimOriginKindV1::ClientMatchView, [
+            "league_nasus", "league_jax", "league_jayce", "league_jhin", "league_aatrox",
+            "league_renekton", "league_belveth", "league_viktor", "league_hwei", "league_pantheon",
+        ]);
+        start(&mut w);
+        tick(&mut w);
+        // Kills at level 8 do NOT win any nemesis quest
+        (w.players[0].level, w.players[5].level) = (8, 9);
+        tick(&mut w);
+        w.kill(5, 0, &[]);
+        tick(&mut w);
+        assert!(w.has(0, Nemesis::Sands.buff_name()).is_none(), "level 8 kill must not trigger quest");
+
+        // All players hit level 9: all 5 quests activate
+        for p in &mut w.players {
+            p.level = 9;
+        }
+        tick(&mut w);
+
+        // Nasus assists on Renekton -> Nasus wins Sands (+10% AD, +10% Max HP)
+        w.kill(5, 1, &[0]);
+        // Bel'Veth kills Jax -> Bel'Veth wins VoidFish (+10% AS, +5% Vamp)
+        w.kill(1, 6, &[]);
+        // Viktor kills Jayce -> Viktor wins Evolution (+18 AP, +8 Haste)
+        w.kill(2, 7, &[]);
+        // Jhin kills Hwei -> Jhin wins Art (+4% AD, +4% Crit, +44 Gold)
+        w.kill(8, 3, &[]);
+        // Pantheon kills Aatrox -> Pantheon wins Godslayer (+8% AD, +10 Armor, +10 MR)
+        w.kill(4, 9, &[]);
+        tick(&mut w);
+
+        let sands = w.has(0, Nemesis::Sands.buff_name()).expect("Nasus Ascended Power");
+        assert_eq!((sands.attack_mult, sands.hp_mult), (10, 10));
+        let void = w.has(6, Nemesis::VoidFish.buff_name()).expect("Bel'Veth VoidFish");
+        assert_eq!((void.attack_speed_mult, void.vamp), (10, 5));
+        let evo = w.has(7, Nemesis::Evolution.buff_name()).expect("Viktor Evolution");
+        assert_eq!((evo.magic_power, evo.skill_cooldown_mult), (18, 8));
+        let art = w.has(3, Nemesis::Art.buff_name()).expect("Jhin Art");
+        assert_eq!((art.attack_mult, art.crit_chance, w.players[3].gold), (4, 4, 44));
+        let god = w.has(9, Nemesis::Godslayer.buff_name()).expect("Pantheon Godslayer");
+        assert_eq!((god.attack_mult, god.defence, god.magic_resistance), (8, 10, 10));
+
+        // Respawn persistence: Viktor dies and respawns, then gets his buff back on the next tick
+        w.respawn(7);
+        assert!(w.has(7, Nemesis::Evolution.buff_name()).is_none());
+        tick(&mut w);
+        let evo2 = w.has(7, Nemesis::Evolution.buff_name()).expect("Viktor Evolution kept after respawn");
+        assert_eq!((evo2.magic_power, evo2.skill_cooldown_mult), (18, 8));
+
+        // Second kill on rival does not overwrite winner or re-pay +44 gold
+        w.kill(3, 8, &[]);
+        tick(&mut w);
+        assert_eq!(w.players[8].gold, 0);
+        assert!(w.has(8, Nemesis::Art.buff_name()).is_none());
+
+        // Check big banners & portrait badges recorded on screen
+        let notes = notice::NOTES.lock().unwrap().clone();
+        let mine: Vec<&Note> = notes.iter().filter(|n| (n.m, n.s) == (77, 2)).collect();
+        assert!(mine.iter().any(|n| matches!(n.what, What::NemesisStart { quest: Nemesis::Sands, .. }) && n.what.big()));
+        assert!(mine.iter().any(|n| matches!(n.what, What::NemesisWon { quest: Nemesis::Art, a_won: true, .. }) && n.what.big()));
+        let badges = notice::BADGES.lock().unwrap().clone();
+        assert!(badges.iter().any(|b| b.kind == BadgeKind::Nemesis && (b.team, b.lane, b.value) == (0, 0, 1)));
+        assert!(badges.iter().any(|b| b.kind == BadgeKind::Nemesis && (b.team, b.lane, b.value) == (0, 3, 1)));
+        assert!(badges.iter().any(|b| b.kind == BadgeKind::Nemesis && (b.team, b.lane, b.value) == (1, 2, 1)));
+    }
+
+    /// 0.3.0: Classic partner joint takedowns, Piltover proximity, rival kill bounties, and Rumble+Tristana love speed.
+    #[test]
+    fn partners_rival_bounties_and_rumble_love_in_simulation() {
+        std::env::set_var("LEAGUE_EGGS_LOG", std::env::temp_dir().join("league_eggs_test.log"));
+        // Team 0: Caitlyn (0), Vi (1), Rumble (2), Tristana (3), Darius (4)
+        // Team 1: Graves (5), TwistedFate (6), Garen (7), Yasuo (8), Yone (9)
+        let mut w = World::new(9302, SimOriginKindV1::ClientMatchView, [
+            "league_caitlyn", "league_vi", "league_rumble", "league_tristana", "league_darius",
+            "league_graves", "league_twistedfate", "league_garen", "league_yasuo", "league_yone",
+        ]);
+        start(&mut w);
+        tick(&mut w);
+
+        // 1. Piltover proximity: Caitlyn & Vi move close -> +1% MS each; apart -> dropped
+        let c_pos = w.units[w.players[0].champ].at;
+        let vi = w.players[1].champ;
+        w.units[vi].at = (c_pos.0 + 20_000, c_pos.1);
+        // 2. Rumble + Tristana proximity: Rumble gets +2% MS, Tristana gets none
+        let t_pos = w.units[w.players[3].champ].at;
+        let rum = w.players[2].champ;
+        w.units[rum].at = (t_pos.0 + 30_000, t_pos.1);
+        tick(&mut w);
+        assert_eq!(w.has(0, PILTOVER).map(|b| b.move_speed_mult), Some(1));
+        assert_eq!(w.has(1, PILTOVER).map(|b| b.move_speed_mult), Some(1));
+        assert_eq!(w.has(2, RUMBLE_LOVE).map(|b| b.move_speed_mult), Some(2));
+        assert!(w.has(3, RUMBLE_LOVE).is_none(), "only Rumble gets love speed");
+
+        // Move them apart -> buffs dropped cleanly
+        w.units[vi].at = (c_pos.0 + 200_000, c_pos.1);
+        w.units[rum].at = (t_pos.0 + 200_000, t_pos.1);
+        tick(&mut w);
+        assert!(w.has(0, PILTOVER).is_none() && w.has(1, PILTOVER).is_none());
+        assert!(w.has(2, RUMBLE_LOVE).is_none());
+
+        // 3. Joint takedowns: Caitlyn kills Graves with Vi assist -> +1 gold each
+        w.kill(5, 0, &[1]);
+        // Graves kills Rumble with TF assist -> +1 gold each
+        w.kill(2, 5, &[6]);
+        // Yasuo kills Tristana with Yone assist -> +1 gold each
+        w.kill(3, 8, &[9]);
+        // Solo kill by Yasuo (no Yone assist) -> +0
+        w.kill(0, 8, &[]);
+        // 4. Opposing Demacia vs Noxus: Garen kills Darius -> +2 gold (killer only)
+        w.kill(4, 7, &[8]);
+        // Assist on Garen's death by Darius (not killer) -> +0
+        w.kill(7, 0, &[4]);
+        tick(&mut w);
+
+        assert_eq!((w.players[0].gold, w.players[1].gold), (1, 1));
+        assert_eq!((w.players[5].gold, w.players[6].gold), (1, 1));
+        assert_eq!((w.players[8].gold, w.players[9].gold), (1, 1));
+        assert_eq!((w.players[7].gold, w.players[4].gold), (2, 0));
+
+        // Also verify opposing Graves vs TF & Yasuo vs Yone bounties + Blood Brothers & Sentinels joint takedowns
+        let mut w2 = World::new(9303, SimOriginKindV1::ServerPresim, [
+            "league_graves", "league_yasuo", "league_darius", "league_draven", "league_malphite",
+            "league_twistedfate", "league_yone", "league_lucian", "league_senna", "league_malphite",
+        ]);
+        start(&mut w2);
+        tick(&mut w2);
+        w2.kill(5, 0, &[]); // Graves kills TF -> +2
+        w2.kill(1, 6, &[]); // Yone kills Yasuo -> +2
+        w2.kill(9, 2, &[3]); // Darius kills enemy with Draven assist -> +1 each
+        w2.kill(4, 7, &[8]); // Lucian kills enemy with Senna assist -> +1 each
+        tick(&mut w2);
+        assert_eq!((w2.players[0].gold, w2.players[6].gold), (2, 2));
+        assert_eq!((w2.players[2].gold, w2.players[3].gold), (1, 1));
+        assert_eq!((w2.players[7].gold, w2.players[8].gold), (1, 1));
+
+        // Verify screen toasts for w (ClientMatchView)
+        let notes = notice::NOTES.lock().unwrap().clone();
+        let mine: Vec<&Note> = notes.iter().filter(|n| (n.m, n.s) == (77, 2)).collect();
+        assert!(mine.iter().any(|n| matches!(n.what, What::PiltoverNear { .. })));
+        assert!(mine.iter().any(|n| matches!(n.what, What::LoveSpeed { .. })));
+        assert!(mine.iter().any(|n| matches!(n.what, What::PartnersStart { kind: PartnerKind::Outlaws, .. })));
+        assert!(mine.iter().any(|n| matches!(n.what, What::PartnersTakedown { kind: PartnerKind::Piltover, .. })));
+        assert!(mine.iter().any(|n| matches!(n.what, What::RivalBounty { kind: rules::RivalKind::DemaciaNoxus, .. })));
     }
 
     fn sim(read: usize) -> Sim {
