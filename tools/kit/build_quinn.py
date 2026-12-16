@@ -306,7 +306,7 @@ def build(p):
                        "effects": [sw("r_end", skystrike())]})]
     else:
         land = [anim("ult_land", p["r_land"]), skystrike()]
-        ride = [anim("ult_ride", 240), sfx("r_ride"),
+        ride = [anim("ult_ride_loop", 240), sfx("r_ride"),
                 {"type": "MoveToTarget", "speed": p["r_speed"], "range": 400000, "end_effects": land}]
     # the add-on's ride is a no-target cast (11-05: the engine took no Targeting R on a champion 100000+ away, however
     # long the range, and the hook's roam has nobody in sight anyway - Kindred's / Galio's R: None on EnemyChampion)

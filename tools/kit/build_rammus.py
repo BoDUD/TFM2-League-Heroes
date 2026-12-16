@@ -321,7 +321,7 @@ def build(p):
         roll = [refresh("q_ball", p["q_ball_t"]), cview("q_dust"),
                 on_me(casted(p["q_ball_t"] + 2, 1, sw("q_go", combine(*rm("q_go"), *q_hit))))]
     else:
-        roll = [refresh("q_ball", p["q_roll"]), anim("skill_roll", p["q_roll"]), cview("q_dust"),
+        roll = [refresh("q_ball", p["q_roll"]), anim("skill_roll_loop", p["q_roll"]), cview("q_dust"),
                 {"type": "MoveToTarget", "speed": p["q_speed"], "range": p["q_range"] + 60000, "end_effects": q_hit}]
     # the add-on: the target carries q_aim through the curl (the passive reads it on the ball's first tick)
     aim = [buff("q_aim", p["q_curl"] + 2)] if nat else []
