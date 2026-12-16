@@ -32,7 +32,7 @@
 //! （吞掉一具尸体；宿主不收放逐时带 `REFUSED by the host`）、`SIGHT`（第一次看见对方）、`TROPHY` / `EVOLVED`、`SUNLIT`、
 //! `DUO W` / `DUO E`、`END`（一局的汇总），屏幕上的 `VIEW`、`NOTE`、`BADGE`。
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
@@ -564,9 +564,11 @@ struct Sim {
     duo_w: Option<usize>,
     duo_e: Option<usize>,
     rewards: Vec<(usize, &'static str)>,
-    /// 0.3.0：8 组 S14+/双城宿命对决（开启 tick、胜者玩家与是否 a 胜）；皮城最佳拍档 & 为爱加速靠近状态。
+    /// 0.3.0：8 组 S14+/双城宿命对决（开启 tick、胜者玩家与是否 a 胜）；皮城最佳拍档 & 为爱加速靠近状态；
+    /// 按 (拍档, 实际击杀 tick) 累计联合击杀次数（支持同帧多杀分批读取）。
     nemesis_on: BTreeMap<Nemesis, usize>,
     nemesis_won: BTreeMap<Nemesis, (usize, bool)>,
+    partner_hits: BTreeMap<(PartnerKind, usize), (usize, usize, usize)>,
     piltover_met: bool,
     piltover_on: bool,
     love_met: bool,
@@ -611,6 +613,7 @@ impl Sim {
             rewards: Vec::new(),
             nemesis_on: BTreeMap::new(),
             nemesis_won: BTreeMap::new(),
+            partner_hits: BTreeMap::new(),
             piltover_met: false,
             piltover_on: false,
             love_met: false,
@@ -787,6 +790,25 @@ impl Sim {
         if anchor_has(sim, &self.anchors, MET_LOVE) {
             self.love_met = true;
         }
+        // 从已消费且仍在 RECENT 窗口内的击杀日志还原同帧拍档连杀计数，防止同帧多杀中途遭遇缓存淘汰时丢失前批计数。
+        if !a.partners.is_empty() {
+            let consumed = self.read.min(sim.kill_log_count());
+            for i in 0..consumed {
+                let Some(k) = sim.kill_log_at(i) else { break };
+                if k.tick + RECENT < now {
+                    continue;
+                }
+                let Some(td) = self.takedown(&k) else { continue };
+                for &(kind, pa, pb) in &a.partners {
+                    if let Some((killer, helper)) = rules::joint_takedown(&td, (pa, pb)) {
+                        self.partner_hits
+                            .entry((kind, td.tick))
+                            .and_modify(|e| e.2 += 1)
+                            .or_insert((killer, helper, 1));
+                    }
+                }
+            }
+        }
     }
 
     /// 开局的公告：一里的警察抓小偷、钓鱼执法、时光老头与装甲熊是大字，二里的忍者、三里的蛇女不需要鞋和霞洛联动是小提示
@@ -853,7 +875,7 @@ impl Sim {
         if self.read > n {
             self.read = 0;
         }
-        let mut partner_hits: BTreeMap<(PartnerKind, usize), (usize, usize, usize)> = BTreeMap::new();
+        let mut touched_partners: BTreeSet<(PartnerKind, usize)> = BTreeSet::new();
         while self.read < n {
             let Some(k) = sim.kill_log_at(self.read) else { break };
             self.read += 1;
@@ -865,14 +887,17 @@ impl Sim {
                                                          head(sim), self.read - 1, k.killed_position));
                 continue;
             };
-            self.on_takedown(sim, a, &td, now, screen, &mut partner_hits);
+            self.on_takedown(sim, a, &td, now, screen, &mut touched_partners);
         }
         if self.read != before {
             self.persist_read(sim);
         }
-        for ((kind, ev_tick), (killer, helper, count)) in partner_hits {
-            self.note(screen, ev_tick, What::PartnersTakedown { kind, killer: self.id(killer), helper: self.id(helper), count });
+        for (kind, ev_tick) in touched_partners {
+            if let Some(&(killer, helper, count)) = self.partner_hits.get(&(kind, ev_tick)) {
+                self.note(screen, ev_tick, What::PartnersTakedown { kind, killer: self.id(killer), helper: self.id(helper), count });
+            }
         }
+        self.partner_hits.retain(|&(_, ev_tick), _| ev_tick + RECENT >= now);
     }
 
     fn gold(&mut self, sim: &mut StableSim<'_>, player: usize, gold: i64) -> bool {
@@ -890,7 +915,7 @@ impl Sim {
         td: &Takedown,
         now: usize,
         screen: Option<(u64, u64)>,
-        partner_hits: &mut BTreeMap<(PartnerKind, usize), (usize, usize, usize)>,
+        touched_partners: &mut BTreeSet<(PartnerKind, usize)>,
     ) {
         let line = {
             let assists: Vec<String> = td.assists.iter().map(|&p| self.who(p)).collect();
@@ -999,7 +1024,7 @@ impl Sim {
                 self.badge(screen, now, w, BadgeKind::Nemesis, 1);
             }
         }
-        // 0.3.0: 同队拍档联合击杀（一人击杀、另一人助攻 -> 各 +1 金币；仅合并同一实际击杀 tick 的多次联合击杀）
+        // 0.3.0: 同队拍档联合击杀（一人击杀、另一人助攻 -> 各 +1 金币；按拍档与实际击杀 tick 持续累计，分批读取也能正确合并）
         for &(kind, pa, pb) in &a.partners {
             if let Some((killer, helper)) = rules::joint_takedown(td, (pa, pb)) {
                 let p1 = self.gold(sim, killer, rules::PARTNER_GOLD);
@@ -1009,10 +1034,11 @@ impl Sim {
                                                           rules::PARTNER_GOLD,
                                                           if p1 { "paid" } else { "REFUSED" },
                                                           if p2 { "paid" } else { "REFUSED" }));
-                partner_hits
+                self.partner_hits
                     .entry((kind, td.tick))
                     .and_modify(|e| e.2 += 1)
                     .or_insert((killer, helper, 1));
+                touched_partners.insert((kind, td.tick));
             }
         }
         // 0.3.0: 对面宿敌互杀赏金（比尔吉沃特恩怨、双风宿缘、德玛西亚 vs 诺克萨斯 -> 击杀者 +2 金币）
@@ -2380,6 +2406,99 @@ mod tests {
             })
             .collect();
         assert_eq!(hits, vec![(1, 1), (101, 1)]);
+    }
+
+    /// Round-3 P3 regression: same-tick partner multi-kills arriving across multiple `read_kills` batches
+    /// (double in 1+1, triple in 1+2, second simulation replay with different batching, and split-batch across
+    /// cache eviction) must merge in-place into a single toast carrying the confirmed max count.
+    #[test]
+    fn same_tick_partner_multi_kill_merges_across_batches_replays_and_eviction() {
+        let _sim_guard = TEST_SIM_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        std::env::set_var("LEAGUE_EGGS_LOG", std::env::temp_dir().join("league_eggs_test.log"));
+        let make_world = |match_id: u64| {
+            let mut w = World::new(match_id, SimOriginKindV1::ClientMatchView, [
+                "league_jhin", "league_vi", "league_caitlyn", "league_malphite", "league_malphite",
+                "league_hwei", "league_malphite", "league_malphite", "league_malphite", "league_malphite",
+            ]);
+            w.origin.as_mut().unwrap().match_id = match_id;
+            w
+        };
+        let piltover_notes = |match_id: u64| -> Vec<(usize, usize)> {
+            notice::NOTES
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|n| n.m == match_id)
+                .filter_map(|n| match n.what {
+                    What::PartnersTakedown { kind: PartnerKind::Piltover, count, .. } => Some((n.tick, count)),
+                    _ => None,
+                })
+                .collect()
+        };
+
+        // 1) Same-tick double kill split across two ticks (1 + 1) -> single toast with count=2
+        let mut w1 = make_world(9601);
+        tick(&mut w1);
+        w1.kill(5, 1, &[2]);
+        w1.kill(6, 1, &[2]);
+        let k2 = w1.kills.pop().unwrap();
+        tick(&mut w1);
+        assert_eq!(piltover_notes(9601), vec![(1, 1)]);
+        w1.kills.push(k2);
+        tick(&mut w1);
+        assert_eq!((w1.players[1].gold, w1.players[2].gold), (2, 2));
+        assert_eq!(piltover_notes(9601), vec![(1, 2)]);
+
+        // 2) Same-tick triple kill split across two ticks (1 + 2) -> single toast with count=3
+        let mut w2 = make_world(9602);
+        tick(&mut w2);
+        w2.kill(5, 1, &[2]);
+        w2.kill(6, 1, &[2]);
+        w2.kill(7, 2, &[1]); // Caitlyn kills with Vi assist on same tick
+        let k3 = w2.kills.pop().unwrap();
+        let k2 = w2.kills.pop().unwrap();
+        tick(&mut w2);
+        assert_eq!(piltover_notes(9602), vec![(1, 1)]);
+        w2.kills.push(k2);
+        w2.kills.push(k3);
+        tick(&mut w2);
+        assert_eq!((w2.players[1].gold, w2.players[2].gold), (3, 3));
+        assert_eq!(piltover_notes(9602), vec![(1, 3)]);
+
+        // 3) Second run of the same match with different delivery batching (run 1: [2], run 2: [1, 1]) -> single count=2
+        let mut r1 = make_world(9603);
+        let mut r2 = r1.clone();
+        tick(&mut r1);
+        r1.kill(5, 1, &[2]);
+        r1.kill(6, 1, &[2]);
+        tick(&mut r1);
+        assert_eq!(piltover_notes(9603), vec![(1, 2)]);
+
+        tick(&mut r2);
+        r2.kill(5, 1, &[2]);
+        r2.kill(6, 2, &[1]);
+        let held = r2.kills.pop().unwrap();
+        tick(&mut r2);
+        assert_eq!(piltover_notes(9603), vec![(1, 2)], "batch 1 of replay must not downgrade or duplicate count=2");
+        r2.kills.push(held);
+        tick(&mut r2);
+        assert_eq!(piltover_notes(9603), vec![(1, 2)], "batch 2 of replay must not double-stack past count=2");
+
+        // 4) Split-batch same-tick double kill with cache eviction in between batches -> restores from kill log -> count=2
+        let mut w4 = make_world(9604);
+        tick(&mut w4);
+        w4.kill(5, 1, &[2]);
+        w4.kill(6, 1, &[2]);
+        let held = w4.kills.pop().unwrap();
+        tick(&mut w4);
+        assert_eq!(piltover_notes(9604), vec![(1, 1)]);
+        let no4 = number(&w4);
+        force_evict(90_000);
+        assert!(!BOOK.lock().unwrap().sims.contains_key(&no4));
+        w4.kills.push(held);
+        tick(&mut w4);
+        assert_eq!((w4.players[1].gold, w4.players[2].gold), (2, 2));
+        assert_eq!(piltover_notes(9604), vec![(1, 2)]);
     }
 
     /// Round-2 P3-2 regression: first-near toasts (LoveSpeed, PiltoverNear, Plants) must stay once-per-match

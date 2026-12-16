@@ -164,9 +164,21 @@ pub fn note_view(m: u64, s: u64) {
     }
 }
 
-/// 屏幕模拟里发生了一件（同一场再放一遍时同样的一条不再记）。
+/// 屏幕模拟里发生了一件（同一场再放一遍时同样的一条不再记；同一场同一 tick 同一组拍档的联合击杀
+/// 若分批读取或在两遍模拟中批次不同，原地合并为已确认的最大连杀数，避免重复提示或漏记）。
 pub fn note(n: Note) {
     if let Ok(mut l) = NOTES.lock() {
+        if let What::PartnersTakedown { kind, count, .. } = n.what {
+            if let Some(prev) = l.iter_mut().find(|e| {
+                (e.m, e.s, e.tick) == (n.m, n.s, n.tick)
+                    && matches!(e.what, What::PartnersTakedown { kind: k, .. } if k == kind)
+            }) {
+                if let What::PartnersTakedown { count: c, .. } = &mut prev.what {
+                    *c = (*c).max(count);
+                }
+                return;
+            }
+        }
         if !l.contains(&n) {
             l.push(n);
         }
