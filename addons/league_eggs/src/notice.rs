@@ -14,6 +14,8 @@ use std::sync::Mutex;
 
 use mod_api_stable::*;
 
+use super::rules::{Nemesis, PartnerKind, RivalKind};
+
 /// 大字（宿命对决的开始和结果）停多久、小提示停多久（tick，60 一秒）、最后多久淡出。
 pub const BIG_T: usize = 240;
 pub const SMALL_T: usize = 180;
@@ -63,10 +65,25 @@ pub enum What {
     DuoStart { xayah: String, rakan: String },
     DuoW { rakan: String, xayah: String },
     DuoE { rakan: String, xayah: String },
+    // ---- 0.3.0：8 组 S14+/双城宿命对决 + 7 组经典隐藏被动/阵营联动
+    /// 宿命对决开始（双方均到 9 级，大字）。
+    NemesisStart { quest: Nemesis, a: String, b: String },
+    /// 宿命对决胜负已分（胜者拿永久属性奖励，大字）。
+    NemesisWon { quest: Nemesis, winner: String, loser: String, a_won: bool },
+    /// 同队拍档开局提示（法外拍档、光之哨兵、双风宿缘、血脉兄弟）。
+    PartnersStart { kind: PartnerKind, a: String, b: String },
+    /// 同队拍档联合击杀（一人击杀、另一人助攻，同 tick 多次则合并为一条，每次各 +1 金币）。
+    PartnersTakedown { kind: PartnerKind, killer: String, helper: String, count: usize },
+    /// 皮城最佳拍档：凯特琳和蔚第一次同行（各 +1% 移速）。
+    PiltoverNear { caitlyn: String, vi: String },
+    /// 对面宿敌互杀赏金（比尔吉沃特恩怨、双风宿缘、德玛西亚 vs 诺克萨斯，+2 金币）。
+    RivalBounty { kind: RivalKind, killer: String, victim: String },
+    /// 为爱加速：兰博第一次靠近同队崔丝塔娜（+2% 移速）。
+    LoveSpeed { rumble: String, tristana: String },
 }
 
 impl What {
-    /// 宿命对决（一）的公告是大字，其余是小提示。
+    /// 宿命对决的公告是大字，其余是小提示。
     pub fn big(&self) -> bool {
         matches!(
             self,
@@ -77,6 +94,8 @@ impl What {
                 | What::CopsStart { .. }
                 | What::FishStart { .. }
                 | What::BearsStart { .. }
+                | What::NemesisStart { .. }
+                | What::NemesisWon { .. }
         )
     }
 }
@@ -102,6 +121,8 @@ pub enum BadgeKind {
     Freed,
     /// 弗雷尔卓德的女王。
     Crown,
+    /// S14+/双城宿命对决胜者（头像上缘金色纹章）。
+    Nemesis,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -143,9 +164,21 @@ pub fn note_view(m: u64, s: u64) {
     }
 }
 
-/// 屏幕模拟里发生了一件（同一场再放一遍时同样的一条不再记）。
+/// 屏幕模拟里发生了一件（同一场再放一遍时同样的一条不再记；同一场同一 tick 同一组拍档的联合击杀
+/// 若分批读取或在两遍模拟中批次不同，原地合并为已确认的最大连杀数，避免重复提示或漏记）。
 pub fn note(n: Note) {
     if let Ok(mut l) = NOTES.lock() {
+        if let What::PartnersTakedown { kind, count, .. } = n.what {
+            if let Some(prev) = l.iter_mut().find(|e| {
+                (e.m, e.s, e.tick) == (n.m, n.s, n.tick)
+                    && matches!(e.what, What::PartnersTakedown { kind: k, .. } if k == kind)
+            }) {
+                if let What::PartnersTakedown { count: c, .. } = &mut prev.what {
+                    *c = (*c).max(count);
+                }
+                return;
+            }
+        }
         if !l.contains(&n) {
             l.push(n);
         }
@@ -402,6 +435,70 @@ pub fn words(lang: Lang, what: &What, name: &dyn Fn(&str) -> String) -> (String,
             hant = format!("情侶聯動：{r} 的「戰鬥舞踊」飛到 {x} 身邊，給她一層護盾|");
             en = format!("Lovers' Duo: {r}'s Battle Dance carries him to {x}'s side|");
         }
+        What::NemesisStart { quest, a, b } => {
+            let (na, nb) = (name(a), name(b));
+            let (ts, tt, te) = nemesis_title(*quest);
+            hans = format!("{ts}！|{na} 与 {nb} 的宿命对决：先击杀或助攻击杀对方者获胜");
+            hant = format!("{tt}！|{na} 與 {nb} 的宿命對決：先擊殺或助攻擊殺對方者獲勝");
+            en = format!("{te}!|{na} vs {nb}: the first to take the other down wins");
+        }
+        What::NemesisWon { quest, winner, loser, a_won } => {
+            let (w, l) = (name(winner), name(loser));
+            let (ts, tt, te) = nemesis_title(*quest);
+            let (rs, rt, re) = nemesis_reward_text(*quest, *a_won);
+            hans = format!("{ts} · 胜负已分|{w} 击败了 {l}，获得{rs}");
+            hant = format!("{tt} · 勝負已分|{w} 擊敗了 {l}，獲得{rt}");
+            en = format!("{te}: Victor|{w} defeated {l} ({re})");
+        }
+        What::PartnersStart { kind, a, b } => {
+            let (na, nb) = (name(a), name(b));
+            let (ts, tt, te) = partner_title(*kind);
+            hans = format!("{ts}：{na} 与 {nb} 并肩作战，联合击杀各 +1 金币|");
+            hant = format!("{tt}：{na} 與 {nb} 並肩作戰，聯合擊殺各 +1 金幣|");
+            en = format!("{te}: {na} & {nb} fight together (+1 gold each on joint takedowns)|");
+        }
+        What::PartnersTakedown { kind, killer, helper, count } => {
+            let (k, h) = (name(killer), name(helper));
+            let (ts, tt, te) = partner_title(*kind);
+            let n = (*count).max(1);
+            let gold = n as i64 * super::rules::PARTNER_GOLD;
+            match n {
+                1 => {
+                    hans = format!("{ts}：{k} 与 {h} 默契配合，各 +{gold} 金币|");
+                    hant = format!("{tt}：{k} 與 {h} 默契配合，各 +{gold} 金幣|");
+                    en = format!("{te}: {k} & {h} joint takedown (+{gold} gold each)|");
+                }
+                2 => {
+                    hans = format!("{ts}：{k} 与 {h} 默契双杀，各 +{gold} 金币|");
+                    hant = format!("{tt}：{k} 與 {h} 默契雙殺，各 +{gold} 金幣|");
+                    en = format!("{te}: {k} & {h} joint double takedown (+{gold} gold each)|");
+                }
+                _ => {
+                    hans = format!("{ts}：{k} 与 {h} 连续默契配合 ×{n}，各 +{gold} 金币|");
+                    hant = format!("{tt}：{k} 與 {h} 連續默契配合 ×{n}，各 +{gold} 金幣|");
+                    en = format!("{te}: {k} & {h} joint takedown x{n} (+{gold} gold each)|");
+                }
+            }
+        }
+        What::PiltoverNear { caitlyn, vi } => {
+            let (c, v) = (name(caitlyn), name(vi));
+            hans = format!("皮城最佳拍档：{c} 与 {v} 并肩出击，移速 +1%|");
+            hant = format!("皮城最佳拍檔：{c} 與 {v} 並肩出擊，移速 +1%|");
+            en = format!("Piltover's Finest: {c} & {v} move together (+1% move speed)|");
+        }
+        What::RivalBounty { kind, killer, victim } => {
+            let (k, v) = (name(killer), name(victim));
+            let (ts, tt, te) = rival_title(*kind);
+            hans = format!("{ts}：{k} 击杀了 {v}，+2 金币|");
+            hant = format!("{tt}：{k} 擊殺了 {v}，+2 金幣|");
+            en = format!("{te}: {k} took down {v} (+2 gold)|");
+        }
+        What::LoveSpeed { rumble, tristana } => {
+            let (r, t) = (name(rumble), name(tristana));
+            hans = format!("为爱加速：{r} 靠近 {t}，移速 +2%|");
+            hant = format!("為愛加速：{r} 靠近 {t}，移速 +2%|");
+            en = format!("Overdrive for Love: {r} speeds up near {t} (+2% move speed)|");
+        }
     }
     let line = match lang {
         Lang::Hans => hans,
@@ -410,6 +507,57 @@ pub fn words(lang: Lang, what: &What, name: &dyn Fn(&str) -> String) -> (String,
     };
     let (a, b) = line.split_once('|').unwrap_or((&line, ""));
     (a.to_string(), b.to_string())
+}
+
+fn nemesis_title(q: Nemesis) -> (&'static str, &'static str, &'static str) {
+    match q {
+        Nemesis::Sands => ("怒沙宿仇", "怒沙宿仇", "Bad Blood"),
+        Nemesis::Balance => ("均衡与暗影", "均衡與暗影", "Shadow and Balance"),
+        Nemesis::VoidFish => ("虚空垂钓", "虛空垂釣", "Fishing in the Void"),
+        Nemesis::Art => ("艺术之争", "藝術之爭", "A Brush with Death"),
+        Nemesis::Evolution => ("光荣进化", "光榮進化", "Glorious Evolution"),
+        Nemesis::Forge => ("冰火神匠", "冰火神匠", "Storm and Forge"),
+        Nemesis::Sisters => ("审判与宽恕", "審判與寬恕", "Light and Shadow"),
+        Nemesis::Godslayer => ("弑神之战", "弒神之戰", "The God Killer"),
+    }
+}
+
+fn nemesis_reward_text(q: Nemesis, a_won: bool) -> (&'static str, &'static str, &'static str) {
+    match (q, a_won) {
+        (Nemesis::Sands, _) => ("「飞升之力」（攻击 +10%、生命 +10%）", "「飛升之力」（攻擊 +10%、生命 +10%）", "Ascended Power: +10% AD, +10% Max HP"),
+        (Nemesis::Balance, true) => ("护甲 +10、魔抗 +10、生命 +8%", "護甲 +10、魔抗 +10、生命 +8%", "+10 Armor, +10 MR, +8% Max HP"),
+        (Nemesis::Balance, false) => ("攻击 +10%、攻速 +8%", "攻擊 +10%、攻速 +8%", "+10% AD, +8% AS"),
+        (Nemesis::VoidFish, true) => ("法强 +15、攻速 +8%", "法強 +15、攻速 +8%", "+15 AP, +8% AS"),
+        (Nemesis::VoidFish, false) => ("攻速 +10%、全能吸血 +5%", "攻速 +10%、全能吸血 +5%", "+10% AS, +5% Vamp"),
+        (Nemesis::Art, true) => ("攻击 +4%、暴击 +4%、+44 金币", "攻擊 +4%、暴擊 +4%、+44 金幣", "+4% AD, +4% Crit, +44 Gold"),
+        (Nemesis::Art, false) => ("法强 +4%、技能急速 +4、+44 金币", "法強 +4%、技能急速 +4、+44 金幣", "+4% AP, +4 Haste, +44 Gold"),
+        (Nemesis::Evolution, true) => ("攻击 +8%、技能急速 +8", "攻擊 +8%、技能急速 +8", "+8% AD, +8 Haste"),
+        (Nemesis::Evolution, false) => ("法强 +18、技能急速 +8", "法強 +18、技能急速 +8", "+18 AP, +8 Haste"),
+        (Nemesis::Forge, true) => ("护甲 +12、魔抗 +12", "護甲 +12、魔抗 +12", "+12 Armor, +12 MR"),
+        (Nemesis::Forge, false) => ("攻击 +10%、法强 +15", "攻擊 +10%、法強 +15", "+10% AD, +15 AP"),
+        (Nemesis::Sisters, true) => ("攻速 +8%、法强 +10", "攻速 +8%、法強 +10", "+8% AS, +10 AP"),
+        (Nemesis::Sisters, false) => ("法强 +15、技能急速 +8", "法強 +15、技能急速 +8", "+15 AP, +8 Haste"),
+        (Nemesis::Godslayer, true) => ("攻击 +10%、吸血 +5%", "攻擊 +10%、吸血 +5%", "+10% AD, +5% Vamp"),
+        (Nemesis::Godslayer, false) => ("攻击 +8%、护甲 +10、魔抗 +10", "攻擊 +8%、護甲 +10、魔抗 +10", "+8% AD, +10 Armor, +10 MR"),
+    }
+}
+
+fn partner_title(k: PartnerKind) -> (&'static str, &'static str, &'static str) {
+    match k {
+        PartnerKind::Piltover => ("皮城最佳拍档", "皮城最佳拍檔", "Piltover's Finest"),
+        PartnerKind::Outlaws => ("法外拍档", "法外拍檔", "Partners in Crime"),
+        PartnerKind::Sentinels => ("光之哨兵", "光之哨兵", "Sentinels of Light"),
+        PartnerKind::Wind => ("双风宿缘", "雙風宿緣", "Wind Brothers"),
+        PartnerKind::Blood => ("血脉兄弟", "血脈兄弟", "Blood Brothers"),
+    }
+}
+
+fn rival_title(k: RivalKind) -> (&'static str, &'static str, &'static str) {
+    match k {
+        RivalKind::Bilgewater => ("比尔吉沃特恩怨", "比爾吉沃特恩怨", "Bilgewater Rivalry"),
+        RivalKind::Wind => ("双风宿缘", "雙風宿緣", "Wind Brothers"),
+        RivalKind::DemaciaNoxus => ("德玛西亚 vs 诺克萨斯", "蒂瑪西亞 vs 諾克薩斯", "Demacia vs Noxus"),
+    }
 }
 
 /// 游戏的一条文字（league_akshan banner.rs：先带 `#` 查，再不带查，查到空的或原样的键都不算）。
@@ -514,7 +662,22 @@ pub fn badge_colour(kind: BadgeKind) -> u32 {
         BadgeKind::Souls => 0x6c_ff_c8_00,
         BadgeKind::Freed => 0xff_f0_a0_00,
         BadgeKind::Crown => 0xc8_f4_ff_00,
+        BadgeKind::Nemesis => 0xff_d8_5a_00,
     }
+}
+
+/// 宿命对决胜者的金色星芒纹章：头像上缘中央的五块（十字星 + 底座高光），最高伸出头像上缘 2/10 个头像宽（同冰冠冕，碰不到上一行）。
+pub fn victor_parts(icon: (f32, f32, f32, f32)) -> [(f32, f32, f32, f32); 5] {
+    let (x, y, w, _) = icon;
+    let u = w / 10.0;
+    let cx = x + w / 2.0;
+    [
+        (cx - 2.6 * u, y + 0.4 * u, 5.2 * u, 1.2 * u),
+        (cx - 0.8 * u, y - 1.8 * u, 1.6 * u, 4.2 * u),
+        (cx - 1.6 * u, y - 0.6 * u, 3.2 * u, 2.2 * u),
+        (cx - 0.8 * u, y - 1.8 * u, 1.6 * u, 0.9 * u),
+        (cx - 0.6 * u, y + 0.1 * u, 1.2 * u, 1.0 * u),
+    ]
 }
 
 /// 冰冠冕：头像上缘的底座和三个尖（(x, y, w, h) 的方块，最后三个是尖上的亮点）。尖最高伸出头像上缘 2/10 个头像宽
@@ -534,7 +697,14 @@ pub fn crown_parts(icon: (f32, f32, f32, f32)) -> [(f32, f32, f32, f32); 7] {
     ]
 }
 
-const KINDS: [BadgeKind; 5] = [BadgeKind::Arrests, BadgeKind::Escapes, BadgeKind::Souls, BadgeKind::Freed, BadgeKind::Crown];
+const KINDS: [BadgeKind; 6] = [
+    BadgeKind::Arrests,
+    BadgeKind::Escapes,
+    BadgeKind::Souls,
+    BadgeKind::Freed,
+    BadgeKind::Crown,
+    BadgeKind::Nemesis,
+];
 
 /// 玩家栏头像上的计数和冠冕。
 fn badges(ctx: &mut StableClient<'_>, t: usize, view: Option<(u64, u64)>) {
@@ -579,6 +749,15 @@ fn badges(ctx: &mut StableClient<'_>, t: usize, view: Option<(u64, u64)>) {
                         for (i, p) in parts.iter().enumerate() {
                             let c = if i >= 4 { 0xff_ff_ff_ff } else { 0x9c_e6_ff_f0 };
                             ctx.draw_rect(UI, p.0 - 1.0, p.1 - 1.0, p.2 + 2.0, p.3 + 2.0, 906, 0.0, 0x1c_3c_64_d0);
+                            ctx.draw_rect(UI, p.0, p.1, p.2, p.3, 907, 0.0, c);
+                        }
+                        continue;
+                    }
+                    if kind == BadgeKind::Nemesis {
+                        let parts = victor_parts(r);
+                        for (i, p) in parts.iter().enumerate() {
+                            let c = if i >= 3 { 0xff_fa_d4_ff } else { 0xf2_c4_4a_f8 };
+                            ctx.draw_rect(UI, p.0 - 1.0, p.1 - 1.0, p.2 + 2.0, p.3 + 2.0, 906, 0.0, 0x3a_24_08_d0);
                             ctx.draw_rect(UI, p.0, p.1, p.2, p.3, 907, 0.0, c);
                         }
                         continue;
@@ -726,8 +905,25 @@ mod tests {
             What::DuoStart { xayah: s(), rakan: s() },
             What::DuoW { rakan: s(), xayah: s() },
             What::DuoE { rakan: s(), xayah: s() },
+            What::PiltoverNear { caitlyn: s(), vi: s() },
+            What::LoveSpeed { rumble: s(), tristana: s() },
         ];
-        for w in &all {
+        let mut all_vec = all.to_vec();
+        for q in super::super::rules::NEMESES {
+            all_vec.push(What::NemesisStart { quest: q, a: s(), b: s() });
+            all_vec.push(What::NemesisWon { quest: q, winner: s(), loser: s(), a_won: true });
+            all_vec.push(What::NemesisWon { quest: q, winner: s(), loser: s(), a_won: false });
+        }
+        for k in super::super::rules::PARTNER_KINDS {
+            all_vec.push(What::PartnersStart { kind: k, a: s(), b: s() });
+            all_vec.push(What::PartnersTakedown { kind: k, killer: s(), helper: s(), count: 1 });
+            all_vec.push(What::PartnersTakedown { kind: k, killer: s(), helper: s(), count: 2 });
+            all_vec.push(What::PartnersTakedown { kind: k, killer: s(), helper: s(), count: 3 });
+        }
+        for k in super::super::rules::RIVAL_KINDS {
+            all_vec.push(What::RivalBounty { kind: k, killer: s(), victim: s() });
+        }
+        for w in &all_vec {
             for lang in [Lang::Hans, Lang::Hant, Lang::En] {
                 let (t, sub) = words(lang, w, &|x| x.to_string());
                 assert!(!t.is_empty() && !t.contains('|') && !sub.contains('|'), "{w:?} {lang:?}");
@@ -822,5 +1018,12 @@ mod tests {
         assert!(p.iter().all(|r| r.1 >= 194.0 && r.1 + r.3 <= 215.0));
         // the spikes stand on the band
         assert!((p[1].1 + p[1].3 - p[0].1).abs() < 0.01);
+    }
+
+    #[test]
+    fn the_victor_crest_sits_cleanly_on_the_icon_top() {
+        let p = victor_parts((100.0, 200.0, 30.0, 30.0));
+        assert!(p.iter().all(|r| r.0 >= 100.0 && r.0 + r.2 <= 130.0));
+        assert!(p.iter().all(|r| r.1 >= 194.0 && r.1 + r.3 <= 215.0));
     }
 }
