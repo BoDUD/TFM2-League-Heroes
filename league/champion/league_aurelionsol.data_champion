@@ -1034,7 +1034,7 @@
                                                       "effects": [
                                                         {
                                                           "type": "CasterAnimation",
-                                                          "name": "skill",
+                                                          "name": "skill_loop",
                                                           "tick": 150
                                                         },
                                                         {
@@ -2299,7 +2299,7 @@
                     "effects": [
                       {
                         "type": "CasterAnimation",
-                        "name": "skill",
+                        "name": "skill_loop",
                         "tick": 150
                       },
                       {
@@ -5163,7 +5163,7 @@
                                                       "effects": [
                                                         {
                                                           "type": "CasterAnimation",
-                                                          "name": "skill",
+                                                          "name": "skill_loop",
                                                           "tick": 150
                                                         },
                                                         {

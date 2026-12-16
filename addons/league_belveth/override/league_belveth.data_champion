@@ -1478,7 +1478,7 @@
                                           },
                                           {
                                             "type": "CasterAnimation",
-                                            "name": "skill_e",
+                                            "name": "skill_e_loop",
                                             "tick": 90
                                           },
                                           {
@@ -4427,7 +4427,7 @@
                                           },
                                           {
                                             "type": "CasterAnimation",
-                                            "name": "skill_e",
+                                            "name": "skill_e_loop",
                                             "tick": 90
                                           },
                                           {

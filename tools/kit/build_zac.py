@@ -408,7 +408,7 @@ def build(p):
     fling = {"type": "MoveToTarget", "speed": p["e_speed"], "range": p["e_range"] + 60000, "end_effects": landing}
     skill2 = action("skill2", p["e_wind"], p["e_cd"], 1, p["e_range"], "Targeting", "EnemyWithoutTower",
                     combine(decoy(p["e_dmg"], p["e_ap"]), sfx("e"), voice("vo_e", p),
-                            delayed(p["e_wind"] - 1, alive(anim("skill2_fly", 60), fling))))
+                            delayed(p["e_wind"] - 1, alive(anim("skill2_fly_loop", 60), fling))))
 
     # ------------------------------------------------------------------ views (the step-3 effects pack; drafts)
     E = lambda name, anim_=FX, z=2, follow=True: {"type": "Animation", "name": n(name), "anim": anim_, "tag": name,

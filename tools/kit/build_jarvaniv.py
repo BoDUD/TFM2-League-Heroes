@@ -294,7 +294,7 @@ def build(p):
 
     # ------------------------------------------------------------------ skill: E -> Q
     q_hit = [attack(p["q_dmg"], p["q_ratio"]), shred, view("q_hit"), tsfx("q_hit")]
-    drag = [refresh("busy", 30), anim("skill_dash", 40), sfx("q_dash"),
+    drag = [refresh("busy", 30), anim("skill_dash_loop", 40), sfx("q_dash"),
             line("eq_line", p["q_speed"] + p["q_line"], p["e_range"] + 20000, p["q_w"], q_hit + [up]),
             line("eq_twin", p["q_speed"] + p["q_line"], p["e_range"] + 20000, p["q_w"],
                  marked + [refresh("eq_up", 90)], target="EnemyChampion"),

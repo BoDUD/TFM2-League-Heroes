@@ -169,7 +169,7 @@ def build(p, is_native=False):
         delayed(k * p["q_gap"], around(0, "EnemyWithoutTower", ground, {"Forward": {"offset": 1000}}, cone))
         for k in range(p["q_n"])]
     skill = action("skill", p["q_dur"], p["q_cd"], 1, p["q_range"], "Targeting", "EnemyWithoutTower",
-                   combine(sfx("q"), anim("charge", p["q_dur"]),
+                   combine(sfx("q"), anim("charge_loop", p["q_dur"]),
                            {"type": "MoveToTarget", "speed": p["q_speed"], "range": p["q_range"] + 40000,
                             "end_effects": grind}))
 

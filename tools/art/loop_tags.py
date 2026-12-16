@@ -31,8 +31,26 @@ PREFIXES = ("", "hd_", "lo_")
 # 包 -> 英雄 -> {循环标签: 照着哪个标签}
 LOOPS = {
     "league": {
-        "league_akshan": {"e_swing_loop": "e_swing"},  # 骄行荡寇：荡 84 tick，一圈 0.230 秒
-        "league_wukong": {"spin_loop": "spin"},     # 大闹天宫：转 120 tick，一圈 0.304 秒
+        "league_akshan": {"e_swing_loop": "e_swing"},      # 骄行荡寇：荡 84 tick，一圈 0.230 秒
+        "league_wukong": {"spin_loop": "spin"},            # 大闹天宫：转 120 tick，一圈 0.304 秒
+        "league_belveth": {"skill_e_loop": "skill_e"},     # 皇室漩涡：90 tick，一圈 0.300 秒
+        "league_nunu": {
+            "skill_roll_loop": "skill_roll",               # 史上最大雪球：推球 90 tick，一圈 0.380 秒
+            "ult_loop": "ult",                             # 绝对零度：蓄力 100/150 tick，一圈 0.500 秒
+        },
+        "league_skarner": {"skill2_loop": "skill2"},       # 以绪塔尔冲击：冲锋 44 tick，一圈 0.340 秒
+        "league_galio": {"w_charge_loop": "w_charge"},     # 杜朗护盾：蓄力 50 tick，一圈 0.400 秒
+        "league_zac": {"skill2_fly_loop": "skill2_fly"},   # 橡筋弹弓：腾空 60 tick，一圈 0.400 秒
+        "league_jarvaniv": {"skill_dash_loop": "skill_dash"},  # EQ 冲刺：40 tick，一圈 0.320 秒
+        "league_pantheon": {"e_hold_loop": "e_hold"},      # 神佑枪阵：持续举盾 90 tick，一圈 0.500 秒
+        "league_blitzcrank": {"q_pull_loop": "q_pull"},    # 机械飞爪：出钩回拉 60 tick，一圈 0.400 秒
+        "league_briar": {"ult_fly_loop": "ult_fly"},       # 必死无疑：大招飞扑 60 tick，一圈 0.400 秒
+    },
+    "tft": {
+        "tft_shiohyu": {"dash_loop": "dash"},              # 玉龙突进：60 tick，一圈 0.320 秒
+        "tft_sevika": {"dash_loop": "dash"},               # 塞薇卡突进：70 tick，一圈 0.400 秒
+        "tft_renni": {"charge_loop": "charge"},            # 荏妮链锯冲锋：50 tick，一圈 0.400 秒
+        "tft_baronnashor": {"dig_loop": "dig"},            # 纳什男爵钻地：60 tick，一圈 0.400 秒
     },
 }
 # --scan 用：强制动作比自己的帧长出这么多才算（短一点的是摆个姿势收尾，不算毛病）

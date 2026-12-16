@@ -382,7 +382,7 @@ def build(p):
                     delayed(rel, casted(t - rel + 1, p["q_p"], alive(cc_break, sw("q_ch", pulse)))),
                     delayed(rel + p["q_sec"], casted(t - rel - p["q_sec"] + 1, p["q_p"], alive(sw("q_ch", held))))]
         ground = combine(refresh("q_cd", p["q_cd"]), anim("skill", p["q_t"]), *channel(p["q_t"]))
-        flown = combine(anim("skill", p["q_t_f"]), *channel(p["q_t_f"]))
+        flown = combine(anim("skill_loop", p["q_t_f"]), *channel(p["q_t_f"]))
         return sw("q_live", NONE, combine(sw("w_fly", flown, ground), sfx("q"), voice("vo_q", p)))
 
     def sized(make):

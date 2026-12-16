@@ -293,9 +293,9 @@ def build(p):
            *rm("w1", "w2"),
            {"type": "SwitchByLevel3", "effect_start": NONE, "effect_level3": sw("e_cd", NONE, combine(   # W -> E
                refresh("e_cd", p["e_cd"]), anim("skill2", p["e_dur"]), delayed(p["e_rel"] - 1, alive(e_cast()))))}]
-    stop = combine(*rm("w_roll", "w1", "w2", "w_tgt"), unanim("skill_roll"))
+    stop = combine(*rm("w_roll", "w1", "w2", "w_tgt"), unanim("skill_roll_loop"))
     watch = on_me(delayed(3, casted("Heal", p["w_max"], 1, sw("w_roll", sw("w_tgt", NONE, stop)))))
-    roll = [refresh("w_roll", p["w_max"]), anim("skill_roll", p["w_max"]), cview("w_dust"),
+    roll = [refresh("w_roll", p["w_max"]), anim("skill_roll_loop", p["w_max"]), cview("w_dust"),
             casted("Heal", p["w_max"], 1, refresh("w_tgt", 3)), watch,
             delayed(p["w_g1"], sw("w_roll", refresh("w1", 600))), delayed(p["w_g2"], sw("w_roll", refresh("w2", 600))),
             {"type": "MoveToTarget", "speed": p["w_speed"], "range": p["w_range"] + 60000, "end_effects": hit}]
@@ -308,7 +308,7 @@ def build(p):
         slow = lambda k: around(p["r_r"], "EnemyWithoutTower", buff(
             "r_slow", p["r_pp"] + 2, move_speed_mult=-(p["r_slow0"] + (p["r_slow1"] - p["r_slow0"]) * k // len(pulses))))
         # 爆发时连暴风雪的画面一起收掉（引导满了、被打断都一样）
-        burst = lambda share: combine(*rm("r_ch", "r_storm"), unanim("ult"), anim("ult_end", p["r_end"]), sfx("r_boom"),
+        burst = lambda share: combine(*rm("r_ch", "r_storm"), unanim("ult_loop"), anim("ult_end", p["r_end"]), sfx("r_boom"),
                                       cview("r_burst"),
                                       around(p["r_r"], "EnemyWithoutTower", ap(p["r_dmg"] * share // 100,
                                                                                p["r_ap"] * share // 100),
@@ -324,7 +324,7 @@ def build(p):
                                                                                              bite("EnemyChampion"))))))))))
         # 暴风雪的画面是他身上的一个 buff（r_storm，循环播），引导多久就转多久。以前是放大时播一次的 CasterViewEffect，
         # 那张图只有 0.66 秒，引导 2.5 秒，后面将近 2 秒冰圈就没了（用户 2026-11-27：「努努大招的动画提前消失」）。
-        return combine(refresh("r_ch", t + 2), anim("ult", t), refresh("r_storm", t + 2),
+        return combine(refresh("r_ch", t + 2), anim("ult_loop", t), refresh("r_storm", t + 2),
                        on_me(shield(p["r_sh"], p["r_sh_ap"], t), buff("r_shield", t)), *steps, end)
 
     ult = action("ult", p["r_t"] + 4, p["r_cd"], 1, p["r_range"], "Targeting", "EnemyChampion",

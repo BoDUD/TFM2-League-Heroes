@@ -628,7 +628,7 @@
                       },
                       {
                         "type": "CasterAnimation",
-                        "name": "w_charge",
+                        "name": "w_charge_loop",
                         "tick": 50
                       },
                       {
@@ -1594,7 +1594,7 @@
                                                                                               },
                                                                                               {
                                                                                                 "type": "CasterAnimation",
-                                                                                                "name": "w_charge",
+                                                                                                "name": "w_charge_loop",
                                                                                                 "tick": 50
                                                                                               },
                                                                                               {
@@ -2353,7 +2353,7 @@
                                                                                                       },
                                                                                                       {
                                                                                                         "type": "CasterAnimation",
-                                                                                                        "name": "w_charge",
+                                                                                                        "name": "w_charge_loop",
                                                                                                         "tick": 50
                                                                                                       },
                                                                                                       {

@@ -328,7 +328,7 @@ def build(p):
     hold = [refresh("e_hold", p["e_t"], cc_immune=True)]
     if not nat:   # the add-on blocks the front itself
         hold.append(refresh("e_red", p["e_t"], damaged_reduce=p["e_red"]))
-    e_post = [anim("e_hold", p["e_t"]), sfx("e"), voice("vo_e", p), cview("e_shield"), *hold, *stabs, bash]
+    e_post = [anim("e_hold_loop", p["e_t"]), sfx("e"), voice("vo_e", p), cview("e_shield"), *hold, *stabs, bash]
     near = combine(*rm("e_near"), pick(p["e_trig"], "EnemyChampion", flag("e_near", 1)))
     # W with w_cd off; else E with e_cd off and an enemy champion within e_trig (e_near, its 1-tick find); else nothing.
     # Mortal Will's cast is written once for both (skill-tree slimming, 2026-10-18): W raises e_near too, and both take

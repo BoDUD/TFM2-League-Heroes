@@ -254,7 +254,7 @@ def build(p, is_native=False):
                       for k in range(p["r_n"])],
                     *[delayed(k * bl + bl, attack(0, p["r_bl_ad"] // 5)) for k in range(5)]])]
     ult = action("ult", p["r_dur"], p["r_cd"], 1, p["r_range"], "Targeting", "EnemyChampion",
-                 combine(roll(), sfx("r"), anim("dash", p["r_dur"]),
+                 combine(roll(), sfx("r"), anim("dash_loop", p["r_dur"]),
                          flag("r_rush", p["r_dur"], cc_immune=True),
                          {"type": "MoveToTarget", "speed": p["r_speed"], "range": p["r_range"] + 40000,
                           "end_effects": [sfx("r_dash"), *bite]}))

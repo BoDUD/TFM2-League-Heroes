@@ -1537,7 +1537,7 @@
                                 },
                                 {
                                   "type": "CasterAnimation",
-                                  "name": "skill_dash",
+                                  "name": "skill_dash_loop",
                                   "tick": 40
                                 },
                                 {

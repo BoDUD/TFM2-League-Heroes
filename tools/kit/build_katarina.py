@@ -353,7 +353,7 @@ def build(p):
     # ------------------------------------------------------------------ ult: R Death Lotus
     runs = p["r_t"] // p["r_p"]
     breaks = casted(p["r_t"], p["r_brk"], pick(1, "AllyChampionInCC", *rm("r_ch"),
-                                               {"type": "RemoveCasterAnimation", "name": "ult"}))
+                                               {"type": "RemoveCasterAnimation", "name": "ult_loop"}))
     knife = homing("r_dagger", p["r_speed"], p["r_y"], "EnemyChampion",
                    [magic(round(p["r_dmg"] / runs), round(p["r_ap"] / runs)),
                     buff("r_gw", p["r_gw_t"], heal_reduce=p["r_gw"]), view("r_hit"), tsfx("r_hit")])
@@ -371,12 +371,12 @@ def build(p):
         volley = sw("r_ch", combine(*rm(*ks), around(p["r_r"], "EnemyChampion", [sw(ks[-1], NONE, combine(climb, *throw))])))
     else:
         volley = sw("r_ch", around(p["r_r"], "EnemyChampion", throw))
-    stop = combine(*rm("r_ch"), {"type": "RemoveCasterAnimation", "name": "ult"})
+    stop = combine(*rm("r_ch"), {"type": "RemoveCasterAnimation", "name": "ult_loop"})
     idle_end = sw("r_ch", sw("r_seen", NONE, stop))
     marks = sw("r_ch", around(p["r_r"], "EnemyChampion", [track()]))
     ring = sw("r_ch", cview("r_lotus"))
     ult = action("ult", 3, p["r_cd"], 1, p["r_range"], "Targeting", p["r_tgt"], flat(combine(
-        arm, refresh("r_ch", p["r_t"] + 1), anim("ult", p["r_t"]), sfx("r_lotus"), sfx("vo_r"),
+        arm, refresh("r_ch", p["r_t"] + 1), anim("ult_loop", p["r_t"]), sfx("r_lotus"), sfx("vo_r"),
         on_me(volley, casted(p["r_t"] - 1, p["r_p"], volley), marks, casted(p["r_t"] - 1, p["r_track"], marks),
               ring, casted(p["r_t"] - 1, p["r_ring"], ring), breaks,
               delayed(2 * p["r_p"] - 1, idle_end, casted(p["r_t"] - 2 * p["r_p"], p["r_p"], idle_end))))), key="ult")

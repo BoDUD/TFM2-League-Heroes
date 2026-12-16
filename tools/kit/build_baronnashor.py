@@ -201,7 +201,7 @@ def build(p, is_native=False):
     burst = [sfx("e_up"), sfx("e_hit"), anim("rise", p["e_rise"]), cview("e_burst"),
              around(p["e_r"], "EnemyWithoutTower", [attack(p["e_dmg"], p["e_ad"]),
                                                     {"type": "Airborne", "duration": p["e_up"]}, view("e_hit")])]
-    dive = combine(anim("dig", 60), {"type": "MoveToTarget", "speed": p["e_speed"], "range": p["e_range"] + 40000,
+    dive = combine(anim("dig_loop", 60), {"type": "MoveToTarget", "speed": p["e_speed"], "range": p["e_range"] + 40000,
                                      "end_effects": burst})
     skill2 = action("skill2", p["e_dur"], p["e_cd"], 1, p["e_range"], "Targeting", "EnemyWithoutTower",
                     combine(sfx("e"), flag("e_dig", p["e_st"] + 60, cc_immune=True), delayed(p["e_st"] - 1, dive)))
