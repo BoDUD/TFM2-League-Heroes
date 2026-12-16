@@ -36,7 +36,7 @@ use super::wlog;
 // 身体用哪套图的资源名（String {cap, ptr, len}，RES_CAP）、朝向（FLIP，bool：1 = 画成水平翻转，朝左）：game_places::hook
 // （0.7 是 +0x50 / +0x1bc，0.8.0 是 +0xf0 / +0x284）。游戏每走一步按横向走的方向、每次出招按目标在哪边写朝向；0.7.3 的身体
 // 绘制（rva 0x2751f90）在 0x2752b48 读这个字节，0.8.0 的（0x2f22030）在 0x2f23e66。
-use game_places::hook::{Ent, ANIM_CAP, FLIP, NAME_LEN_AT, NAME_PTR, RES_CAP, VALUE};
+use game_places::hook::{Ent, ANIM_CAP, FLIP, NAME_LEN_AT, NAME_PTR, POS_X, POS_Y, RES_CAP, VALUE};
 /// The native monsters' names: the display entity's resource (and name) is `serpen_monster` / `epic_monster` (league_dragons.log
 /// `SKIN seen`, 2026-11-10; the sprites are ingame/serpen and ingame/epic).
 const SERPEN: &str = "serpen";
@@ -136,6 +136,29 @@ pub fn faces_the_pit(res: &str) -> bool {
     last.starts_with(DRAKE_PREFIX) && last.ends_with(RIFT_SUFFIX)
 }
 
+/// Rin 的召唤师峡谷大龙坑（`camp-0-4`，`rift::RIN_PITS[1]`）的原始显示坐标（世界像素 = 模拟单位 ÷ 1000）。
+/// 原版 5v5 的紫坑在 `(288, 288)`、底边在中心往下 60 px，所以原生 `epic` 和 `league_baron` 的底座在帧中心往下 55–60 px；
+/// Rin 的峡谷大龙坑底面只在中心往下约 30 px 且坑口朝左下，按原坐标画会把大龙下半身画到坑外河道和右下石墙上。
+/// 只改显示坐标（不动模拟，原版地图在 `(288, 288)` 远离此处不受影响），身体、血条和缩放中心一起落回大龙坑裂纹地面正中。
+pub const RIN_BARON_RAW: (f32, f32) = (658.895, 570.935);
+/// 在 Rin 的召唤师峡谷大龙坑内把纳什男爵往左微调 6 px、往上挪 32 px。
+pub const RIN_BARON_SHIFT: (f32, f32) = (-6.0, -32.0);
+/// 判定显示实体仍处于原始坑心（尚未偏移）的半径；必须小于偏移向量长度（约 32.6 px），保证每帧调用和回放快退都幂等、绝不二次偏移。
+pub const RIN_BARON_NEAR: f32 = 20.0;
+
+/// 若纳什男爵当前显示坐标位于 Rin 召唤师峡谷的原始大龙坑心附近，返回对齐进坑内的新显示坐标；已对齐或在原版地图上返回 `None`。
+pub fn rift_baron_pos(x: f32, y: f32) -> Option<(f32, f32)> {
+    if !(x.is_finite() && y.is_finite()) {
+        return None;
+    }
+    let (dx, dy) = (x - RIN_BARON_RAW.0, y - RIN_BARON_RAW.1);
+    if dx * dx + dy * dy <= RIN_BARON_NEAR * RIN_BARON_NEAR {
+        Some((x + RIN_BARON_SHIFT.0, y + RIN_BARON_SHIFT.1))
+    } else {
+        None
+    }
+}
+
 /// What the drake with entity id `key` should be drawn as: the element its spawn recorded (the display world's entities
 /// carry the simulation's ids), else the last drake / Elder spawn before the screen clock; None when neither is known.
 /// The id comes first: while a replay is wound back or forward the clock reads nothing (2026-11-10's log: the drake back
@@ -226,6 +249,8 @@ static SEEN: Mutex<Vec<(usize, u64)>> = Mutex::new(Vec::new());
 
 /// (显示世界, 实体号, 翻回去几次)：峡谷那一套小龙被游戏转向左边、本包又转回坑口的（第一次记一行日志，离开画面时写总数）。
 static TURNED: Mutex<Vec<(usize, u64, u32)>> = Mutex::new(Vec::new());
+/// (显示世界, 实体号)：Rin 召唤师峡谷上的纳什男爵已按坑位校正显示坐标（记一次日志，离开画面时清掉）。
+static SHIFTED: Mutex<Vec<(usize, u64)>> = Mutex::new(Vec::new());
 
 /// One log line of a display entity as it is: its name, its resource and animation read as Strings, and the raw words
 /// from its name's String on, 14 of them (0.7: +0x38 to +0xa0; to see how a monster's differ from a champion's).
@@ -237,8 +262,8 @@ unsafe fn describe(v: usize) -> String {
 }
 
 unsafe fn dress(world: usize, ents: &[Ent]) {
-    let (Ok(mut looks), Ok(mut seen), Ok(mut track), Ok(mut played), Ok(mut turned)) =
-        (LOOKS.try_lock(), SEEN.try_lock(), TRACK.try_lock(), PLAYED.try_lock(), TURNED.try_lock())
+    let (Ok(mut looks), Ok(mut seen), Ok(mut track), Ok(mut played), Ok(mut turned), Ok(mut shifted)) =
+        (LOOKS.try_lock(), SEEN.try_lock(), TRACK.try_lock(), PLAYED.try_lock(), TURNED.try_lock(), SHIFTED.try_lock())
     else {
         return;
     };
@@ -296,6 +321,25 @@ unsafe fn dress(world: usize, ents: &[Ent]) {
                              game_places::clock::screen_tick()));
             }
         }
+        // Rin 召唤师峡谷上的纳什男爵：把显示坐标往坑内对齐，避免底座悬在坑口河道与右下石墙上（幂等，只影响峡谷坑心坐标）。
+        if kind == Kind::Baron {
+            let px = std::ptr::read_unaligned((v + POS_X) as *const f32);
+            let py = std::ptr::read_unaligned((v + POS_Y) as *const f32);
+            if let Some((nx, ny)) = rift_baron_pos(px, py) {
+                std::ptr::write_unaligned((v + POS_X) as *mut f32, nx);
+                std::ptr::write_unaligned((v + POS_Y) as *mut f32, ny);
+                if !shifted.contains(&(world, key)) {
+                    if shifted.len() >= 64 {
+                        shifted.remove(0);
+                    }
+                    shifted.push((world, key));
+                    wlog(format!(
+                        "SKIN world {world:#x} #{key}: aligned Baron into Rin's Rift pit ({px:.1}, {py:.1}) -> ({nx:.1}, {ny:.1}) (screen tick {:?})",
+                        game_places::clock::screen_tick()
+                    ));
+                }
+            }
+        }
         // 峡谷那一套只画了朝右上方坑口的一面：游戏打左边的人时把它翻成朝左上，这里翻回去。这个字节只该是 0 / 1，别的值不碰
         if string_at(v + RES_CAP, 160).is_some_and(|r| faces_the_pit(&r)) {
             let flip = (v + FLIP) as *mut u8;
@@ -326,6 +370,7 @@ unsafe fn dress(world: usize, ents: &[Ent]) {
         stays
     });
     turned.retain(|x| x.0 != world || here.contains(&x.1));
+    shifted.retain(|x| x.0 != world || here.contains(&x.1));
 }
 
 /// 加载时挂上显示钩子（一个 DLL 只挂一次）。
@@ -422,6 +467,20 @@ mod tests {
         assert!(!faces_the_pit("serpen_monster"));
         assert!(!faces_the_pit("ingame/league_baron"));
         assert!(!faces_the_pit("league_rift"));
+    }
+
+    #[test]
+    fn rift_baron_position_aligns_idempotently_and_leaves_native_map_alone() {
+        // Rin 召唤师峡谷原始大龙坑坐标：对齐进坑内
+        let shifted = rift_baron_pos(RIN_BARON_RAW.0, RIN_BARON_RAW.1).expect("Rift Baron raw pit position should shift");
+        assert!((shifted.0 - (RIN_BARON_RAW.0 + RIN_BARON_SHIFT.0)).abs() < 1e-3);
+        assert!((shifted.1 - (RIN_BARON_RAW.1 + RIN_BARON_SHIFT.1)).abs() < 1e-3);
+        // 幂等性：对齐后的坐标再次传入绝不二次偏移
+        assert_eq!(rift_baron_pos(shifted.0, shifted.1), None);
+        // 原版 5v5 地图（288, 288）和异常浮点不受影响
+        assert_eq!(rift_baron_pos(288.0, 288.0), None);
+        assert_eq!(rift_baron_pos(f32::NAN, RIN_BARON_RAW.1), None);
+        assert_eq!(rift_baron_pos(RIN_BARON_RAW.0, f32::INFINITY), None);
     }
 
     #[test]

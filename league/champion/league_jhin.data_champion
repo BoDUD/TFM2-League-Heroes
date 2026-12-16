@@ -3748,7 +3748,7 @@
                   "buff_name": "league_jhin_r_chan",
                   "effect_buff": {
                     "type": "CasterAnimation",
-                    "name": "ult_aim",
+                    "name": "ult_aim_loop",
                     "tick": 300
                   },
                   "effect_none": {
@@ -3816,7 +3816,7 @@
                                 },
                                 {
                                   "type": "RemoveCasterAnimation",
-                                  "name": "ult_aim"
+                                  "name": "ult_aim_loop"
                                 }
                               ]
                             }
@@ -4894,7 +4894,7 @@
                                                         },
                                                         {
                                                           "type": "RemoveCasterAnimation",
-                                                          "name": "ult_aim"
+                                                          "name": "ult_aim_loop"
                                                         }
                                                       ]
                                                     }
@@ -5001,7 +5001,7 @@
                                                           "buff_name": "league_jhin_r_chan",
                                                           "effect_buff": {
                                                             "type": "CasterAnimation",
-                                                            "name": "ult_aim",
+                                                            "name": "ult_aim_loop",
                                                             "tick": 330
                                                           },
                                                           "effect_none": {
@@ -5092,7 +5092,7 @@
                     },
                     {
                       "type": "RemoveCasterAnimation",
-                      "name": "ult_aim"
+                      "name": "ult_aim_loop"
                     }
                   ]
                 }

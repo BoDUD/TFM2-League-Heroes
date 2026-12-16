@@ -45,6 +45,10 @@ LOOPS = {
         "league_pantheon": {"e_hold_loop": "e_hold"},      # 神佑枪阵：持续举盾 90 tick，一圈 0.500 秒
         "league_blitzcrank": {"q_pull_loop": "q_pull"},    # 机械飞爪：出钩回拉 60 tick，一圈 0.400 秒
         "league_briar": {"ult_fly_loop": "ult_fly"},       # 必死无疑：大招飞扑 60 tick，一圈 0.400 秒
+        "league_jhin": {"ult_aim_loop": "ult_aim"},        # 完美谢幕：架枪瞄准 300/330 tick，一圈 1.000 秒
+        "league_quinn": {"ult_ride_loop": "ult_ride"},     # 深入敌后：骑鹰飞掠 240 tick，一圈 0.400 秒
+        "league_rammus": {"skill_roll_loop": "skill_roll"},  # 动力冲刺：翻滚冲锋 120 tick，一圈 1.200 秒
+        "league_sylas": {"ult_dash_loop": "ult_dash"},     # 偷取冲刺型大招：锁链突进 60-70 tick，一圈 0.380 秒
     },
     "tft": {
         "tft_shiohyu": {"dash_loop": "dash"},              # 玉龙突进：60 tick，一圈 0.320 秒

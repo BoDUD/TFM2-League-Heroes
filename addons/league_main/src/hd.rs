@@ -746,6 +746,13 @@ pub const HEROES: &[(&str, f32, &str)] = &[
     // alone to the design's; the run's legs shaded to take turns in frame 5); nothing baked; 42 game px as his 1x sprite,
     // so no SIZES row
     ("league_shen", 1.810, include_str!("../../../league/champions/league_shen#anim.fanim")),
+    // Bard (2026-12-16): upgraded from native PPU 1.5 source frames (assets/source/bard/frames) with hd_ + lo_ twins
+    ("league_bard", 1.5, include_str!("../../../league/champions/league_bard#anim.fanim")),
+    // Sion (2026-12-16): upgraded from native PPU 1.52 / 0.90 = 1.689 dense frames (tools/art/rig_sion.py) with hd_ + lo_ twins
+    ("league_sion", 1.689, include_str!("../../../league/champions/league_sion#anim.fanim")),
+    // Amumu & Malphite (2026-12-16): last two 1x League champions upgraded to PPU 2.0 EPX-HD with 1px thinned outlines
+    ("league_amumu", 2.0, include_str!("../../../league/champions/league_amumu#anim.fanim")),
+    ("league_malphite", 2.0, include_str!("../../../league/champions/league_malphite#anim.fanim")),
 ];
 
 /// Champion id, its size everywhere the dense frames are drawn (1.0 = the 1x frames' size): the anim tables' rects and
@@ -1193,7 +1200,8 @@ mod tests {
             assert_eq!(h.of_name(&format!("asset/league/champions/{id}#anim")).map(|x| x.id), Some(id));
             assert_eq!(h.of_name(&format!("asset/base/aseprite_resources/champions/{id}#sheet")).map(|x| x.id), Some(id));
         }
-        assert!(h.get("league_amumu").is_none());
+        // All 173 League champions are now HD; check an unregistered dummy id returns None.
+        assert!(h.get("league_unknown").is_none());
         // the tft pack's heroes are its own table's (tft/src/hd.rs): tft.dll hands them to whichever DLL hosts
         assert!(h.get("tft_powder").is_none());
         assert!(h.of_name("asset/base/aseprite_resources/champions/alchemist#anim").is_none());

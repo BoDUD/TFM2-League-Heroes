@@ -722,7 +722,7 @@
                       },
                       {
                         "type": "CasterAnimation",
-                        "name": "skill_roll",
+                        "name": "skill_roll_loop",
                         "tick": 120
                       },
                       {

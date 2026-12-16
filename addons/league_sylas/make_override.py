@@ -149,11 +149,11 @@ DASH_WORDS = ("dash", "leap", "jump", "fly", "air", "hop")
 LOOP_TAGS = ("ult_carry", "skill2_hold")
 
 
-def sylas_tag(tag):
+def sylas_tag(tag, long_dash=False, long_cast=False):
     t = tag.lower()
     if any(w in t for w in DASH_WORDS):
-        return "ult_dash"
-    if t.endswith("loop") or t in LOOP_TAGS:
+        return "ult_dash_loop" if (t.endswith("loop") or long_dash) else "ult_dash"
+    if t.endswith("loop") or t in LOOP_TAGS or long_cast:
         return "ult_loop"
     return "ult_cast"
 
@@ -172,15 +172,36 @@ def names_in(o, out):
     return out
 
 
-def retag(o):
-    """The tree with its CasterAnimation / RemoveCasterAnimation tags turned into Sylas's (sylas_tag)."""
+def _collect_long_anim_names(o, long_dash, long_cast):
+    """Find any animation tag in this stolen ult tree whose CasterAnimation runs longer than Sylas's non-loop clip."""
     if isinstance(o, dict):
-        o = {k: retag(v) for k, v in o.items()}
+        if o.get("type") == "CasterAnimation" and isinstance(o.get("name"), str):
+            nm = o["name"]
+            tk = int(o.get("tick") or 0)
+            if tk >= 40 and any(w in nm.lower() for w in DASH_WORDS):
+                long_dash.add(nm)
+            elif tk >= 60:
+                long_cast.add(nm)
+        for v in o.values():
+            _collect_long_anim_names(v, long_dash, long_cast)
+    elif isinstance(o, list):
+        for v in o:
+            _collect_long_anim_names(v, long_dash, long_cast)
+
+
+def retag(o, _long_dash=None, _long_cast=None):
+    """The tree with its CasterAnimation / RemoveCasterAnimation tags turned into Sylas's (sylas_tag)."""
+    if _long_dash is None or _long_cast is None:
+        _long_dash, _long_cast = set(), set()
+        _collect_long_anim_names(o, _long_dash, _long_cast)
+    if isinstance(o, dict):
+        o = {k: retag(v, _long_dash, _long_cast) for k, v in o.items()}
         if o.get("type") in ("CasterAnimation", "RemoveCasterAnimation"):
-            o["name"] = sylas_tag(o["name"])
+            nm = o["name"]
+            o["name"] = sylas_tag(nm, long_dash=(nm in _long_dash), long_cast=(nm in _long_cast))
         return o
     if isinstance(o, list):
-        return [retag(v) for v in o]
+        return [retag(v, _long_dash, _long_cast) for v in o]
     return o
 
 

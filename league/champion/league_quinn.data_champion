@@ -1285,7 +1285,7 @@
                     "effects": [
                       {
                         "type": "CasterAnimation",
-                        "name": "ult_ride",
+                        "name": "ult_ride_loop",
                         "tick": 240
                       },
                       {
