@@ -545,6 +545,28 @@ impl Nemesis {
         }
     }
 
+    /// 持久化到本局水晶 / 防御塔上的开启时刻前缀（`league_eggs_qo_<短名>:<tick>`，缓存淘汰重建时读回）。
+    pub fn open_prefix(self) -> &'static str {
+        match self {
+            Nemesis::Sands => "league_eggs_qo_sands:",
+            Nemesis::Balance => "league_eggs_qo_balance:",
+            Nemesis::VoidFish => "league_eggs_qo_void:",
+            Nemesis::Art => "league_eggs_qo_art:",
+            Nemesis::Evolution => "league_eggs_qo_evo:",
+            Nemesis::Forge => "league_eggs_qo_forge:",
+            Nemesis::Sisters => "league_eggs_qo_sisters:",
+            Nemesis::Godslayer => "league_eggs_qo_god:",
+        }
+    }
+
+    pub fn open_tag(self, tick: usize) -> String {
+        format!("{}{tick}", self.open_prefix())
+    }
+
+    pub fn parse_open_tag(self, name: &[u8]) -> Option<usize> {
+        std::str::from_utf8(name.strip_prefix(self.open_prefix().as_bytes())?).ok()?.parse().ok()
+    }
+
     /// 持久化到本局水晶 / 防御塔上的胜者标记（缓存淘汰重建时读回，确保不丢胜者、不重复发奖）。
     pub fn win_tag(self, a_won: bool) -> &'static str {
         match (self, a_won) {
