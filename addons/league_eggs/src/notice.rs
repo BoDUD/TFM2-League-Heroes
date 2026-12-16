@@ -72,8 +72,8 @@ pub enum What {
     NemesisWon { quest: Nemesis, winner: String, loser: String, a_won: bool },
     /// 同队拍档开局提示（法外拍档、光之哨兵、双风宿缘、血脉兄弟）。
     PartnersStart { kind: PartnerKind, a: String, b: String },
-    /// 同队拍档联合击杀（一人击杀、另一人助攻，各 +1 金币）。
-    PartnersTakedown { kind: PartnerKind, killer: String, helper: String },
+    /// 同队拍档联合击杀（一人击杀、另一人助攻，同 tick 多次则合并为一条，每次各 +1 金币）。
+    PartnersTakedown { kind: PartnerKind, killer: String, helper: String, count: usize },
     /// 皮城最佳拍档：凯特琳和蔚第一次同行（各 +1% 移速）。
     PiltoverNear { caitlyn: String, vi: String },
     /// 对面宿敌互杀赏金（比尔吉沃特恩怨、双风宿缘、德玛西亚 vs 诺克萨斯，+2 金币）。
@@ -445,12 +445,28 @@ pub fn words(lang: Lang, what: &What, name: &dyn Fn(&str) -> String) -> (String,
             hant = format!("{tt}：{na} 與 {nb} 並肩作戰，聯合擊殺各 +1 金幣|");
             en = format!("{te}: {na} & {nb} fight together (+1 gold each on joint takedowns)|");
         }
-        What::PartnersTakedown { kind, killer, helper } => {
+        What::PartnersTakedown { kind, killer, helper, count } => {
             let (k, h) = (name(killer), name(helper));
             let (ts, tt, te) = partner_title(*kind);
-            hans = format!("{ts}：{k} 与 {h} 默契配合，各 +1 金币|");
-            hant = format!("{tt}：{k} 與 {h} 默契配合，各 +1 金幣|");
-            en = format!("{te}: {k} & {h} joint takedown (+1 gold each)|");
+            let n = (*count).max(1);
+            let gold = n as i64 * super::rules::PARTNER_GOLD;
+            match n {
+                1 => {
+                    hans = format!("{ts}：{k} 与 {h} 默契配合，各 +{gold} 金币|");
+                    hant = format!("{tt}：{k} 與 {h} 默契配合，各 +{gold} 金幣|");
+                    en = format!("{te}: {k} & {h} joint takedown (+{gold} gold each)|");
+                }
+                2 => {
+                    hans = format!("{ts}：{k} 与 {h} 默契双杀，各 +{gold} 金币|");
+                    hant = format!("{tt}：{k} 與 {h} 默契雙殺，各 +{gold} 金幣|");
+                    en = format!("{te}: {k} & {h} joint double takedown (+{gold} gold each)|");
+                }
+                _ => {
+                    hans = format!("{ts}：{k} 与 {h} 连续默契配合 ×{n}，各 +{gold} 金币|");
+                    hant = format!("{tt}：{k} 與 {h} 連續默契配合 ×{n}，各 +{gold} 金幣|");
+                    en = format!("{te}: {k} & {h} joint takedown x{n} (+{gold} gold each)|");
+                }
+            }
         }
         What::PiltoverNear { caitlyn, vi } => {
             let (c, v) = (name(caitlyn), name(vi));
@@ -888,7 +904,9 @@ mod tests {
         }
         for k in super::super::rules::PARTNER_KINDS {
             all_vec.push(What::PartnersStart { kind: k, a: s(), b: s() });
-            all_vec.push(What::PartnersTakedown { kind: k, killer: s(), helper: s() });
+            all_vec.push(What::PartnersTakedown { kind: k, killer: s(), helper: s(), count: 1 });
+            all_vec.push(What::PartnersTakedown { kind: k, killer: s(), helper: s(), count: 2 });
+            all_vec.push(What::PartnersTakedown { kind: k, killer: s(), helper: s(), count: 3 });
         }
         for k in super::super::rules::RIVAL_KINDS {
             all_vec.push(What::RivalBounty { kind: k, killer: s(), victim: s() });

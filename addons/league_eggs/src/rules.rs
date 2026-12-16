@@ -545,6 +545,28 @@ impl Nemesis {
         }
     }
 
+    /// 持久化到本局水晶 / 防御塔上的胜者标记（缓存淘汰重建时读回，确保不丢胜者、不重复发奖）。
+    pub fn win_tag(self, a_won: bool) -> &'static str {
+        match (self, a_won) {
+            (Nemesis::Sands, true) => "league_eggs_q_sands:a",
+            (Nemesis::Sands, false) => "league_eggs_q_sands:b",
+            (Nemesis::Balance, true) => "league_eggs_q_balance:a",
+            (Nemesis::Balance, false) => "league_eggs_q_balance:b",
+            (Nemesis::VoidFish, true) => "league_eggs_q_void:a",
+            (Nemesis::VoidFish, false) => "league_eggs_q_void:b",
+            (Nemesis::Art, true) => "league_eggs_q_art:a",
+            (Nemesis::Art, false) => "league_eggs_q_art:b",
+            (Nemesis::Evolution, true) => "league_eggs_q_evo:a",
+            (Nemesis::Evolution, false) => "league_eggs_q_evo:b",
+            (Nemesis::Forge, true) => "league_eggs_q_forge:a",
+            (Nemesis::Forge, false) => "league_eggs_q_forge:b",
+            (Nemesis::Sisters, true) => "league_eggs_q_sisters:a",
+            (Nemesis::Sisters, false) => "league_eggs_q_sisters:b",
+            (Nemesis::Godslayer, true) => "league_eggs_q_god:a",
+            (Nemesis::Godslayer, false) => "league_eggs_q_god:b",
+        }
+    }
+
     /// `a_won == true` 表示 `pair().0` 获胜，`false` 表示 `pair().1` 获胜。
     pub fn reward(self, a_won: bool) -> NemesisReward {
         let r = NemesisReward::default();
