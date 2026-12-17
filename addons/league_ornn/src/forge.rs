@@ -73,6 +73,8 @@ pub const OWNED_STEM_MIN: usize = 8;
 pub const ALELE_MOD: &str = "alele_runes_and_items";
 pub const ALELE_CATALOG: &str = "item-catalog.json";
 pub const ALELE_CATALOG_ENV: &str = "LEAGUE_ALELE_CATALOG";
+pub const TFM2_APP_ID: &str = "3009300";
+pub const ALELE_WORKSHOP_ID: &str = "3785335066";
 /// 装备目录里主属性的名字，顺序和 `main_stats` 一样（攻击、法强、护甲、生命、魔抗、攻速 %）。
 pub const CATALOG_STATS: [&str; 6] = ["attack", "magic_power", "defence", "hp", "magic_resistance", "attack_speed_mult"];
 
@@ -385,14 +387,31 @@ pub fn parse_catalog(json: &str) -> Catalog {
     out
 }
 
-/// 装备目录可能在哪里：环境变量 [`ALELE_CATALOG_ENV`]，再是游戏 EXE 旁边的 `mods/alele_runes_and_items/item-catalog.json`。
+/// 根据游戏安装目录推导 4+6 装备目录候选路径：优先本地 `mods/alele_runes_and_items/item-catalog.json`，
+/// 其次回退 Steam 创意工坊订阅目录 `../../workshop/content/3009300/3785335066/item-catalog.json`。
+pub fn catalog_paths_for_game(game: &std::path::Path) -> Vec<PathBuf> {
+    let mut out = vec![game.join("mods").join(ALELE_MOD).join(ALELE_CATALOG)];
+    if let Some(steamapps) = game.parent().and_then(|common| common.parent()) {
+        out.push(
+            steamapps
+                .join("workshop")
+                .join("content")
+                .join(TFM2_APP_ID)
+                .join(ALELE_WORKSHOP_ID)
+                .join(ALELE_CATALOG),
+        );
+    }
+    out
+}
+
+/// 装备目录可能在哪里：环境变量 [`ALELE_CATALOG_ENV`]，再是游戏 EXE 旁边的本地目录或 Steam 工坊订阅目录。
 pub fn catalog_paths() -> Vec<PathBuf> {
     let mut out = Vec::new();
     if let Some(p) = std::env::var_os(ALELE_CATALOG_ENV).filter(|p| !p.is_empty()) {
         out.push(PathBuf::from(p));
     }
     if let Some(game) = std::env::current_exe().ok().and_then(|exe| exe.parent().map(|d| d.to_path_buf())) {
-        out.push(game.join("mods").join(ALELE_MOD).join(ALELE_CATALOG));
+        out.extend(catalog_paths_for_game(&game));
     }
     out
 }
@@ -658,9 +677,23 @@ mod tests {
         assert_eq!(c["runes1_0_0_2"], [0; 6]);
         assert_eq!(c["item_t5_0_1_1_105_0_0_1"], [0, 0, 25, 0, -5, 0], "its packaged stats, not the run-time block's");
         assert!(parse_catalog("{}").is_empty() && parse_catalog("not json at all \"gameKey\"").is_empty());
-        // the file names are where the pack keeps it
+        // the file names are where the pack keeps it (both local mods/ and Steam Workshop subscription fallback)
         let paths = catalog_paths();
         assert!(paths.iter().any(|p| p.ends_with(std::path::Path::new("mods").join(ALELE_MOD).join(ALELE_CATALOG))));
+        let sample_game = std::path::Path::new("/steam/steamapps/common/Teamfight Manager2");
+        let game_paths = catalog_paths_for_game(sample_game);
+        assert_eq!(
+            game_paths,
+            vec![
+                sample_game.join("mods").join(ALELE_MOD).join(ALELE_CATALOG),
+                std::path::Path::new("/steam/steamapps")
+                    .join("workshop")
+                    .join("content")
+                    .join(TFM2_APP_ID)
+                    .join(ALELE_WORKSHOP_ID)
+                    .join(ALELE_CATALOG),
+            ]
+        );
     }
 
     /// The pack's real file when the developer points at it (`LEAGUE_ALELE_CATALOG`); skipped elsewhere (CI has none).

@@ -81,15 +81,16 @@ pub const BOOTS: [&str; 11] = [
 /// 4+6 装备 mod 的成装鞋：五阶装备 key 第三段是 0（它的选择器认鞋也是这一条），0.10.9 里是 6 双：不朽之路、带链碾碎者、
 /// 灵能使之靴、炮铜胫甲、猩红明朗、装甲战靴（`item_t5_0_1_1_101_0_0_1` 到 `…106…`）。
 pub const ALELE_BOOTS_T5: &str = "item_t5_0_";
-/// 4+6 装备 mod 的四阶鞋（成装鞋的上一阶，0.10.9-python.2 的装备目录）。更低阶的「鞋子 + 长剑」这类是两件合成的一件，属性全是
+/// 4+6 装备 mod 的四阶鞋（成装鞋的上一阶，含轻灵之靴 `item_t4_0_0_0_162_0_0_1`）。更低阶的「鞋子 + 长剑」这类是两件合成的一件，属性全是
 /// 另一件的（长剑的攻击力），不算鞋；一阶的「鞋子」没有属性。
-pub const ALELE_BOOTS_T4: [&str; 6] = [
-    "item_t4_0_0_0_14_0_0_1", // 暴食胫甲 -> 不朽之路
-    "item_t4_1_0_0_16_0_0_1", // 铁板靴 -> 装甲战靴
-    "item_t4_1_0_0_17_0_0_1", // 水银之靴 -> 带链碾碎者
-    "item_t4_2_0_0_20_0_0_1", // 狂战士胫甲 -> 炮铜胫甲
-    "item_t4_4_0_0_17_0_0_1", // 法师之靴 -> 灵能使之靴
-    "item_t4_5_0_0_5_0_0_1",  // 明朗之靴 -> 猩红明朗
+pub const ALELE_BOOTS_T4: [&str; 7] = [
+    "item_t4_0_0_0_14_0_0_1",  // 暴食胫甲 -> 不朽之路
+    "item_t4_1_0_0_16_0_0_1",  // 铁板靴 -> 装甲战靴
+    "item_t4_1_0_0_17_0_0_1",  // 水银之靴 -> 带链碾碎者
+    "item_t4_2_0_0_20_0_0_1",  // 狂战士胫甲 -> 炮铜胫甲
+    "item_t4_4_0_0_17_0_0_1",  // 法师之靴 -> 灵能使之靴
+    "item_t4_5_0_0_5_0_0_1",   // 明朗之靴 -> 猩红明朗
+    "item_t4_0_0_0_162_0_0_1", // 轻灵之靴 -> 迅速进军
 ];
 /// 4+6 装备 mod 给每件装备挂的属性 buff 名的开头：`item_owned_<mod id>_<key>_<8 位十六进制>`（league_ornn 的 forge 同一规则）。
 pub const OWNED: &str = "item_owned_";
@@ -569,10 +570,11 @@ mod tests {
 
     #[test]
     fn alele_boots_by_key() {
-        // the 4+6 pack's finished boots (0.10.9) and the tier-4 boots before them
+        // the 4+6 pack's finished boots (including Swiftmarch) and all seven tier-4 boots before them
         for k in ["item_t5_0_1_1_101_0_0_1", "item_t5_0_1_1_102_0_0_1", "item_t5_0_1_1_103_0_0_1", "item_t5_0_1_1_104_0_0_1",
-                  "item_t5_0_1_1_105_0_0_1", "item_t5_0_1_1_106_0_0_1", "item_t4_0_0_0_14_0_0_1", "item_t4_1_0_0_16_0_0_1",
-                  "item_t4_1_0_0_17_0_0_1", "item_t4_2_0_0_20_0_0_1", "item_t4_4_0_0_17_0_0_1", "item_t4_5_0_0_5_0_0_1"] {
+                  "item_t5_0_1_1_105_0_0_1", "item_t5_0_1_1_106_0_0_1", "item_t5_0_1_1_162_0_0_1", "item_t4_0_0_0_14_0_0_1",
+                  "item_t4_1_0_0_16_0_0_1", "item_t4_1_0_0_17_0_0_1", "item_t4_2_0_0_20_0_0_1", "item_t4_4_0_0_17_0_0_1",
+                  "item_t4_5_0_0_5_0_0_1", "item_t4_0_0_0_162_0_0_1"] {
             assert!(is_boots(k) && is_alele_boots(k), "{k} is boots");
         }
         // her 4+6 route without the boots (Rod of Ages, the Archangel tear, Rylai's, Blighting Jewel, Liandry's), other finished
