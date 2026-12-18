@@ -750,8 +750,9 @@ pub const HEROES: &[(&str, f32, &str)] = &[
     ("league_bard", 1.5, include_str!("../../../league/champions/league_bard#anim.fanim")),
     // Sion (2026-12-16): upgraded from native PPU 1.52 / 0.90 = 1.689 dense frames (tools/art/rig_sion.py) with hd_ + lo_ twins
     ("league_sion", 1.689, include_str!("../../../league/champions/league_sion#anim.fanim")),
-    // Amumu & Malphite (2026-12-16): last two 1x League champions upgraded to PPU 2.0 EPX-HD with 1px thinned outlines
+    // Amumu (2026-12-16): PPU 2.0 EPX-HD with 1px thinned outlines
     ("league_amumu", 2.0, include_str!("../../../league/champions/league_amumu#anim.fanim")),
+    // Malphite (2026-12-19): full LoL-accurate HD model & all 9 actions redone at PPU 2.0 (8f squat run, grounded Q/E, horizontal meteor R, rubble death)
     ("league_malphite", 2.0, include_str!("../../../league/champions/league_malphite#anim.fanim")),
 ];
 
