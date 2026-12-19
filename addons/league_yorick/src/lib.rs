@@ -33,10 +33,11 @@
 //! `%APPDATA%\TeamSamoyed\TeamfightManager2\data\league_yorick.log`，每次启动游戏重写。
 //! 测试开关：日志旁边的 `league_yorick.cfg`（`summon.rs`：`unit=off` / `still=1` / `name=`）。
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex};
 
 // 写死的技能距离 / 速度在大地图版跟着乘 1.3（wall.rs 经 super::* 也用它）
@@ -180,6 +181,81 @@ const UID_TICKS: usize = 6;
 pub const LOST_AGE: usize = 6;
 /// The level the numbers by level end at (TFM2's champions reach about 12).
 pub const MAX_LEVEL: usize = 12;
+/// 每份模拟的唯一编号（隔离并行预模拟，不依赖宿主 queue_effect 会清空的 dir_x / dir_y）。
+static NEXT_SIM: AtomicU64 = AtomicU64::new(1);
+pub const SIM_TAG: &str = "league_yorick_sim:";
+const MAP_CAP: usize = 256;
+
+fn sim_no(sim: &StableSim<'_>, id: usize) -> u64 {
+    sim.get_entity(id).map_or(0, |e| {
+        e.find_buff(|b| b.name().strip_prefix(SIM_TAG).and_then(|v| v.parse().ok()))
+            .unwrap_or(0)
+    })
+}
+
+fn tag_sim(sim: &mut StableSim<'_>, id: usize, sid: u64) {
+    if sid != 0 && sim_no(sim, id) != sid {
+        let tag = format!("{SIM_TAG}{sid}");
+        sim.entity_remove_buff(id, &tag);
+        sim.add_buff(id, &BuffV1::named(&tag));
+    }
+}
+
+/// 宿主 `queue_effect` 会把 `Pos`/`Target` 的 `dir_x`/`dir_y` 清零，所以把额外参数按 `(sim_no, id, kind)` 暂存在这里。
+const FX_WALKERS: u8 = 0;
+const FX_MAIDEN: u8 = 1;
+const FX_RAISE: u8 = 2;
+static PENDING_FX: LazyLock<Mutex<HashMap<(u64, usize, u8), VecDeque<usize>>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+static PENDING_FADE: LazyLock<Mutex<HashMap<(u64, usize), VecDeque<(usize, usize)>>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+/// 约里克阵亡后继续维持场上未倒下的暗灵缠身墙（`StablePassive::on_update` 阵亡期间停跑）。
+static DEAD_WALLS: LazyLock<Mutex<HashMap<(u64, usize), (usize, wall::Walls)>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+
+fn push_fx(sid: u64, caster: usize, kind: u8, val: usize) {
+    let mut map = PENDING_FX.lock().unwrap_or_else(|e| e.into_inner());
+    if map.len() > MAP_CAP {
+        let floor = sid.saturating_sub(MAP_CAP as u64);
+        map.retain(|&(s, _, _), _| s >= floor);
+    }
+    map.entry((sid, caster, kind)).or_default().push_back(val);
+}
+
+fn pop_fx(sid: u64, caster: usize, kind: u8) -> Option<usize> {
+    if sid == 0 {
+        return None;
+    }
+    let mut map = PENDING_FX.lock().unwrap_or_else(|e| e.into_inner());
+    let q = map.get_mut(&(sid, caster, kind))?;
+    let val = q.pop_front();
+    if q.is_empty() {
+        map.remove(&(sid, caster, kind));
+    }
+    val
+}
+
+fn push_fade(sid: u64, her: usize, step: usize, left: usize) {
+    let mut map = PENDING_FADE.lock().unwrap_or_else(|e| e.into_inner());
+    if map.len() > MAP_CAP {
+        let floor = sid.saturating_sub(MAP_CAP as u64);
+        map.retain(|&(s, _), _| s >= floor);
+    }
+    map.entry((sid, her)).or_default().push_back((step, left));
+}
+
+fn pop_fade(sid: u64, her: usize) -> Option<(usize, usize)> {
+    if sid == 0 {
+        return None;
+    }
+    let mut map = PENDING_FADE.lock().unwrap_or_else(|e| e.into_inner());
+    let q = map.get_mut(&(sid, her))?;
+    let val = q.pop_front();
+    if q.is_empty() {
+        map.remove(&(sid, her));
+    }
+    val
+}
 
 // ===================== 日志 =====================
 
@@ -368,7 +444,8 @@ pub fn toward(last: Pt, now: Pt, foe: Pt) -> bool {
 pub fn follow_spot(him: Pt, her: Pt) -> Pt {
     let d = summon::dist(him, her);
     let (ux, uy) = if d < 1.0 { (0.0, -1.0) } else { ((her.0 - him.0) / d, (her.1 - him.1) / d) };
-    (him.0 + ux * MAID_BACK, him.1 + uy * MAID_BACK)
+    let back = sk(MAID_BACK);
+    (him.0 + ux * back, him.1 + uy * back)
 }
 
 fn has(e: &StableEntity<'_, '_>, name: &str) -> bool {
@@ -413,17 +490,18 @@ pub fn maiden_spec(stat: &StatV1, max_hp: usize) -> summon::Spec {
 /// on the line between the two (the first a third of a turn round from his side).
 pub fn walker_points(at: Pt, here: Pt, n: usize) -> Vec<Pt> {
     let first = (here.1 - at.1).atan2(here.0 - at.0) + std::f64::consts::FRAC_PI_3;
-    summon::spread(at, WALK_SPREAD, n, first)
+    summon::spread(at, sk(WALK_SPREAD), n, first)
 }
 
 /// Where a walker at `walker` lands when it leaps at a champion at `at`: `LEAP_SIDE` from him on its own side (one already
 /// that near stays where it is).
 pub fn leap_spot(at: Pt, walker: Pt) -> Pt {
     let d = summon::dist(at, walker);
-    if d <= LEAP_SIDE {
+    let side = sk(LEAP_SIDE);
+    if d <= side {
         return walker;
     }
-    (at.0 + (walker.0 - at.0) / d * LEAP_SIDE, at.1 + (walker.1 - at.1) / d * LEAP_SIDE)
+    (at.0 + (walker.0 - at.0) / d * side, at.1 + (walker.1 - at.1) / d * side)
 }
 
 /// The pounce's damage before armour, from his attack.
@@ -499,7 +577,7 @@ fn make_walkers(sim: &mut StableSim<'_>, me: usize, at: Pt, n: usize, by: &str) 
 fn make_maiden(sim: &mut StableSim<'_>, me: usize, at: Pt, n: usize, by: &str) -> bool {
     let Some((team, stat, max, here)) = sim.get_entity(me).map(|e| (e.team(), e.stat(), e.hp().1, pos(&e))) else { return false };
     let spec = maiden_spec(&stat, max).with(&KNOBS);
-    let spot = (at.0, (at.1 - MAID_BEHIND).max(0.0));
+    let spot = (at.0, (at.1 - sk(MAID_BEHIND)).max(0.0));
     let her = spawn_all(sim, me, team, &[spot], &spec, M_UID);
     let Some(&id) = her.first() else {
         if let Some(k) = tally(sim, "maiden fail") {
@@ -531,35 +609,42 @@ fn make_raised(sim: &mut StableSim<'_>, me: usize, at: Pt, life: usize) -> bool 
     !ids.is_empty()
 }
 
-/// `:walkers` - the passive queues it when the Awakening is cast; the input is the target's spot, `dir_x` how many.
+/// `:walkers` - the passive queues it when the Awakening is cast; count is passed via `PENDING_FX` (host zeroes `dir_x`).
 struct WalkersFx;
 
 impl StableEffectType for WalkersFx {
     fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
         let Some(at) = point(&input).or_else(|| sim.get_entity(caster).map(|e| pos(&e))) else { return };
-        let n = if input.dir_x > 0 { input.dir_x as usize } else { K_N };
+        let n = pop_fx(sim_no(sim, caster), caster, FX_WALKERS)
+            .or_else(|| (input.dir_x > 0).then_some(input.dir_x as usize))
+            .unwrap_or(K_N);
         make_walkers(sim, caster, at, n, "the queued effect");
     }
 }
 
-/// `:maiden` - the passive queues it when R is cast; the input is the champion's spot, `dir_x` her escort.
+/// `:maiden` - the passive queues it when R is cast; escort count is passed via `PENDING_FX` (host zeroes `dir_x`).
 struct MaidenFx;
 
 impl StableEffectType for MaidenFx {
     fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
         let Some(at) = point(&input).or_else(|| sim.get_entity(caster).map(|e| pos(&e))) else { return };
-        let n = if input.dir_x > 0 { input.dir_x as usize } else { R_N };
+        let n = pop_fx(sim_no(sim, caster), caster, FX_MAIDEN)
+            .or_else(|| (input.dir_x > 0).then_some(input.dir_x as usize))
+            .unwrap_or(R_N);
         make_maiden(sim, caster, at, n, "the queued effect");
     }
 }
 
-/// `:raise` - a walker from a body near the Maiden; the input is where it fell, `dir_x` the ticks it lives.
+/// `:raise` - a walker from a body near the Maiden; lifetime is passed via `PENDING_FX` (host zeroes `dir_x`).
 struct RaiseFx;
 
 impl StableEffectType for RaiseFx {
     fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
         let Some(at) = point(&input) else { return };
-        make_raised(sim, caster, at, input.dir_x.max(1) as usize);
+        let life = pop_fx(sim_no(sim, caster), caster, FX_RAISE)
+            .or_else(|| (input.dir_x > 0).then_some(input.dir_x as usize))
+            .unwrap_or(WALK_LIFE);
+        make_raised(sim, caster, at, life.max(1));
     }
 }
 
@@ -591,17 +676,19 @@ impl StableEffectType for BoltFx {
     }
 }
 
-/// `:fade` - after his death the Maiden loses her health a step at a time (`dir_x` the step); the last step leaves her at 0,
-/// and one not dead a step later is banished to her time.
+/// `:fade` - after his death the Maiden loses her health a step at a time (`PENDING_FADE`, keyed by her alive SIM_TAG
+/// so host zeroing `dir_x`/`dir_y` on `Target` never stalls her fade); the last step leaves her at 0, and one not dead
+/// a step later is banished to her time.
 struct FadeFx;
 
 impl StableEffectType for FadeFx {
     fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
         let Some(her) = target_of(&input) else { return };
-        let step = input.dir_x.max(1) as usize;
+        let (step, left) = pop_fade(sim_no(sim, her), her)
+            .unwrap_or_else(|| (input.dir_x.max(1) as usize, input.dir_y.max(1) as usize));
         let Some((hp, max)) = sim.get_entity(her).filter(|e| e.is_alive()).map(|e| e.hp()) else { return };
         if step > FADE_STEPS {
-            let ok = sim.entity_banish(caster, her, input.dir_y.max(1) as usize, "", "");
+            let ok = sim.entity_banish(caster, her, left.max(1), "", "");
             if let Some(k) = tally(sim, "fade") {
                 wlog(format!("{} MAIDEN FADE #{k}: #{her} still up at {hp} health after her last step - banished to her time: {}",
                              head(sim, caster), if ok { "yes" } else { "entity_banish REFUSED" }));
@@ -613,6 +700,36 @@ impl StableEffectType for FadeFx {
         if let Some(k) = tally(sim, "fade") {
             wlog(format!("{} MAIDEN FADE #{k}: step {step} of {FADE_STEPS} - #{her} {hp} -> {goal} health ({})", head(sim, caster),
                          if set { "set" } else if goal >= hp { "she had less" } else { "entity_set_hp REFUSED" }));
+        }
+    }
+}
+
+/// `:wall_pulse` - 约里克阵亡后继续维持场上暗灵缠身墙的碰撞，直到倒下或约里克复活。
+struct WallPulseFx;
+
+impl StableEffectType for WallPulseFx {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        let sid = if InputTargetKindV1::from_code(input.kind) == Some(InputTargetKindV1::Pos) {
+            input.x
+        } else {
+            sim_no(sim, caster)
+        };
+        if sim.get_entity(caster).is_some_and(|e| e.is_alive()) {
+            return;
+        }
+        let Some((level, mut walls)) = DEAD_WALLS.lock().unwrap_or_else(|e| e.into_inner()).remove(&(sid, caster)) else {
+            return;
+        };
+        walls.block_at_level(sim, caster, level);
+        if !walls.live.is_empty() {
+            let mut map = DEAD_WALLS.lock().unwrap_or_else(|e| e.into_inner());
+            if map.len() > MAP_CAP {
+                let floor = sid.saturating_sub(MAP_CAP as u64);
+                map.retain(|&(s, _), _| s >= floor);
+            }
+            map.insert((sid, caster), (level, walls));
+            drop(map);
+            let _ = sim.queue_effect(&fx("wall_pulse"), AttackTypeV1::Skill, caster, &InputTargetV1::pos(sid, 0), 1);
         }
     }
 }
@@ -708,6 +825,7 @@ struct Foe {
 #[derive(Clone)]
 struct Shepherd {
     p: Params,
+    sim: u64,
     graves: usize,
     marks: usize,
     /// His own unit (on_dead is given the player).
@@ -733,13 +851,20 @@ struct Shepherd {
 
 impl Default for Shepherd {
     fn default() -> Self {
-        Shepherd { p: Params::default(), graves: 0, marks: 0, me: 0, walkers: Flock::new(W_UID, WALK_CAP, WALK_LIFE),
+        Shepherd { p: Params::default(), sim: 0, graves: 0, marks: 0, me: 0, walkers: Flock::new(W_UID, WALK_CAP, WALK_LIFE),
                    maiden: Flock::new(M_UID, 1, MAID_LIFE), held: Vec::new(), asked: 0, walls: wall::Walls::default(),
                    near: HashMap::new(), q_dug: Vec::new(), deaths: 0, heal_due: None, last: None, had_up: false }
     }
 }
 
 impl Shepherd {
+    fn ensure_sim(&mut self, sim: &mut StableSim<'_>, me: usize) -> u64 {
+        if self.sim == 0 {
+            self.sim = NEXT_SIM.fetch_add(1, Ordering::Relaxed);
+        }
+        tag_sim(sim, me, self.sim);
+        self.sim
+    }
     /// One grave more (the data's ladder: all the rungs up to the new count, timed together; full stays full).
     fn dig(&mut self, sim: &mut StableSim<'_>, me: usize, why: &str) {
         let Some(e) = sim.get_entity(me) else { return };
@@ -798,7 +923,7 @@ impl Shepherd {
         // deaths: near him at the last scan, not alive now
         let alive: std::collections::HashSet<usize> = seen.iter().map(|s| s.foe.id).collect();
         let gone: Vec<(usize, Pt, bool)> = self.near.iter().filter(|(id, _)| !alive.contains(id)).map(|(id, (at, c))| (*id, *at, *c)).collect();
-        self.near = seen.iter().filter(|s| s.foe.counts && summon::dist(s.foe.at, here) <= sk(GRAVE_NEAR).max(sk(MAID_RANGE) + MAID_LEASH))
+        self.near = seen.iter().filter(|s| s.foe.counts && summon::dist(s.foe.at, here) <= sk(GRAVE_NEAR).max(sk(MAID_RANGE) + sk(MAID_LEASH)))
             .map(|s| (s.foe.id, (s.foe.at, s.foe.champion))).collect();
         for (id, at, champion) in gone {
             self.died(sim, me, id, at, champion, here);
@@ -936,28 +1061,27 @@ impl Shepherd {
             return;
         }
         self.asked = tick;
-        let effect = match what {
-            Ask::Awake(_) => {
+        let (effect, fx_kind, payload) = match what {
+            Ask::Awake(n) => {
                 self.walkers.ask(tick, WALK_LIFE, WalkerBook { kind: Walk::Awake, last: None });
-                "walkers"
+                ("walkers", FX_WALKERS, n)
             }
-            Ask::Maiden(_) => {
+            Ask::Maiden(n) => {
                 self.maiden.ask(tick, MAID_LIFE, MaidBook { looked: 0, dressed: false, next_bolt: 0, last: None });
                 self.walkers.ask(tick, MAID_LIFE, WalkerBook { kind: Walk::Escort, last: None });
-                "maiden"
+                ("maiden", FX_MAIDEN, n)
             }
             Ask::Raise(life) => {
                 self.walkers.ask(tick, life, WalkerBook { kind: Walk::Escort, last: None });
-                "raise"
+                ("raise", FX_RAISE, life)
             }
         };
-        // 几只（唤醒、护卫）或活多久（尸体上拉起的）放在 dir_x 里给排队的效果
-        let mut input = at_input(at);
-        input.dir_x = match what {
-            Ask::Awake(n) | Ask::Maiden(n) | Ask::Raise(n) => n as i64,
-        };
+        let sid = self.ensure_sim(sim, me);
+        push_fx(sid, me, fx_kind, payload);
+        let input = at_input(at);
         let queued = sim.queue_effect(&fx(effect), AttackTypeV1::Skill, me, &input, 1);
         if !queued {
+            let _ = pop_fx(sid, me, fx_kind);
             match what {
                 Ask::Awake(n) => {
                     make_walkers(sim, me, at, n, "queue_effect refused: spawned by the passive");
@@ -1183,8 +1307,8 @@ impl Shepherd {
         let moving = (0..e.cc_count()).filter_map(|i| e.cc_at(i)).any(|c| c.kind == CcKindV1::ForceMove.code());
         let spot = follow_spot(here, her);
         let off = summon::dist(her, spot);
-        if !moving && off > MAID_SLACK {
-            let step = (speed.max(400) as f64) * if summon::dist(her, here) > MAID_LEASH { 3.0 } else { 1.0 };
+        if !moving && off > sk(MAID_SLACK) {
+            let step = (speed.max(400) as f64) * if summon::dist(her, here) > sk(MAID_LEASH) { 3.0 } else { 1.0 };
             let ticks = (off / step).ceil().max(1.0) as u64;
             let mut mv = CcV1::of_kind(CcKindV1::ForceMove, ticks);
             (mv.dx, mv.dy, mv.speed) = ((spot.0 - her.0).round() as i64, (spot.1 - her.1).round() as i64, (off / ticks as f64).ceil() as u64);
@@ -1312,12 +1436,22 @@ impl Shepherd {
             }
         }
         let mut fades = 0;
+        let sid = if self.sim == 0 {
+            self.sim = NEXT_SIM.fetch_add(1, Ordering::Relaxed);
+            self.sim
+        } else {
+            self.sim
+        };
         for x in &m {
+            tag_sim(sim, x.unit.id, sid);
+            let left = x.unit.left(tick).max(1);
             for step in 1..=FADE_STEPS + 1 {
-                let mut input = InputTargetV1::target(x.unit.id);
-                (input.dir_x, input.dir_y) = (step as i64, x.unit.left(tick) as i64);
+                push_fade(sid, x.unit.id, step, left);
+                let input = InputTargetV1::target(x.unit.id);
                 if sim.queue_effect(&fx("fade"), AttackTypeV1::Skill, me, &input, step * FADE_EVERY) {
                     fades += 1;
+                } else {
+                    let _ = pop_fade(sid, x.unit.id);
                 }
             }
         }
@@ -1339,22 +1473,51 @@ impl StablePassive for Shepherd {
 
     fn on_spawn(&mut self, sim: &mut StableSim<'_>, player: usize, me: usize) {
         let team = sim.get_entity(me).map_or(0, |e| e.team());
+        let sid = self.ensure_sim(sim, me);
+        // Reclaim any walls that stayed active while dead, and drop stale pending asks / old-life near scans.
+        if let Some((_, walls)) = DEAD_WALLS.lock().unwrap_or_else(|e| e.into_inner()).remove(&(sid, me)) {
+            self.walls = walls;
+        }
+        self.walls.pending.clear();
+        let now = sim.tick();
+        self.walls.live.retain(|w| now < w.ring.until);
         // a new life is a new entity: the units of the old one are no longer his to watch, his held asks gone with it
         self.orphans(sim, "Yorick respawned (his death did not reach on_dead)");
         for h in std::mem::take(&mut self.held) {
             self.dropped(sim, me, h, "Yorick respawned");
         }
         (self.me, self.heal_due, self.last, self.had_up, self.deaths) = (me, None, None, false, 0);
+        self.near.clear();
         self.q_dug.clear();
         wlog(format!("{} SPAWN: the add-on's Yorick (player {player}, team {team}), {:?}", head(sim, me), self.p));
     }
 
     fn on_dead(&mut self, sim: &mut StableSim<'_>, _: usize) {
-        // a dead champion's passive does not run: his units are seen to now; an ask still held never goes out
+        // a dead champion's passive does not run: his units are seen to now; an ask still held never goes out;
+        // standing Dark Procession walls are handed off to WallPulseFx so they keep blocking until they fall.
         self.orphans(sim, "Yorick died");
         let me = self.me;
         for h in std::mem::take(&mut self.held) {
             self.dropped(sim, me, h, "Yorick died");
+        }
+        self.walls.pending.clear();
+        if !self.walls.live.is_empty() {
+            let sid = if self.sim == 0 {
+                self.sim = NEXT_SIM.fetch_add(1, Ordering::Relaxed);
+                self.sim
+            } else {
+                self.sim
+            };
+            let level = sim.get_entity(me).map_or(1, |e| e.level());
+            let walls = std::mem::take(&mut self.walls);
+            let mut map = DEAD_WALLS.lock().unwrap_or_else(|e| e.into_inner());
+            if map.len() > MAP_CAP {
+                let floor = sid.saturating_sub(MAP_CAP as u64);
+                map.retain(|&(s, _), _| s >= floor);
+            }
+            map.insert((sid, me), (level, walls));
+            drop(map);
+            let _ = sim.queue_effect(&fx("wall_pulse"), AttackTypeV1::Skill, me, &InputTargetV1::pos(sid, 0), 1);
         }
     }
 
@@ -1440,6 +1603,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     module.add_native_effect(fx("raise"), RaiseFx);
     module.add_native_effect(fx("bolt"), BoltFx);
     module.add_native_effect(fx("fade"), FadeFx);
+    module.add_native_effect(fx("wall_pulse"), WallPulseFx);
     host.log(LogLevel::Info, "league_yorick loaded (graves, the real wall, the Maiden; walkers and Maiden as units).");
 }
 

@@ -341,8 +341,8 @@ def build(p):
             # 回复也交给附加包（按已损失生命）：q_hl 和这一铲同一拍挂上，打英雄时孪生弹下一拍挂上 q_ch
             win, late, mend = refresh("q_win", p["q_win"]), None, refresh("q_hl", 4)
         blow = combine(sfx("q_hit"), mend, win,
-                       homing("q_blow", "EnemyWithoutTower", [attack(p["q_dmg"], p["q_ratio"]), view("q_hit"),
-                                                              tsfx("q_hit")]),
+                       homing("q_blow", "Enemy", [attack(p["q_dmg"], p["q_ratio"]), view("q_hit"),
+                                                  tsfx("q_hit")]),
                        awaken, champ, late)
         start = anim("awaken", p["q_dur"])
         if native:      # 唤醒出手：去掉上一次的 k_unit，给目标挂 k_ask / k_ask4（附加包生成 3 / 4 只真的雾行者）
@@ -410,7 +410,7 @@ def build(p):
                                            view("w_stand"))))
             else:
                 pics.append(delayed(at, sw("w_fell", combine(*rm("w_fell")), view("w_fall"))))
-        drop = lob("w_drop", 1, 1000, "EnemyChampion", ask, end=[*pics, delayed(p["w_delay"], *rise)])
+        drop = lob("w_drop", 1, 12000, "EnemyChampion", ask, end=[*pics, delayed(p["w_delay"], *rise)])
         return combine(refresh("w_cd", p["w_cd"]), refresh("busy", p["w_dur"]), anim("awaken", p["w_dur"]), sfx("q"),
                        delayed(p["w_rel"] - 1, alive(drop)))
 
@@ -459,10 +459,12 @@ def build(p):
     # ------------------------------------------------------------------ the slots
     ult = action("ult", p["r_dur"], p["r_cd"], 1, p["r_range"], "Targeting", "EnemyChampion",
                  combine(decoy(p["r_dmg"] * 4, p["r_ratio"] * 4), hang, r_cast))
-    skill = action("idle", 3, 60, 1, p["q_range"], "Targeting", "EnemyWithoutTower",
-                   combine(decoy(p["q_dmg"], p["q_ratio"]), sw("q_cd", NONE, q_cast())), key="skill")
+    skill = action("idle", 3, 60, 1, p["q_range"], "Targeting", "Enemy",
+                   combine(decoy(p["q_dmg"], p["q_ratio"]), sw("own", NONE, flag("own", None)),
+                           sw("q_cd", NONE, sw("busy", NONE, q_cast()))), key="skill")
     skill2 = action("idle", 3, 60, 1, p["e_range"], "Targeting", "EnemyWithoutTower",
-                    combine(decoy(p["e_dmg"], p["e_ratio"]), sw("e_cd", NONE, e_cast())), key="skill2")
+                    combine(decoy(p["e_dmg"], p["e_ratio"]), sw("own", NONE, flag("own", None)),
+                            sw("e_cd", NONE, sw("busy", NONE, e_cast()))), key="skill2")
 
     # ------------------------------------------------------------------ views (the step-3 effects pack; drafts)
     E = lambda name, anim_=FX, z=2, follow=True, tag=None: {"type": "Animation", "name": n(name), "anim": anim_,

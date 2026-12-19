@@ -57,7 +57,9 @@ fn daisy_is_spawned_as_a_unit_through_the_export() {
         assert_eq!(passives.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["league_ivern:brush"]);
         let regs = std::slice::from_raw_parts(ex.native_effects_ptr, ex.native_effects_len);
         let fx: Effects = regs.iter().map(|e| (e.name.as_str().to_string(), e)).collect();
-        assert_eq!(fx.keys().map(|k| k.as_str()).collect::<Vec<_>>(), ["league_ivern:daisy"]);
+        let mut fx_names: Vec<&str> = fx.keys().map(|k| k.as_str()).collect();
+        fx_names.sort();
+        assert_eq!(fx_names, ["league_ivern:daisy", "league_ivern:pulse"]);
         let ais = std::slice::from_raw_parts(ex.player_ai_ptr, ex.player_ai_len);
         let ai_ids: Vec<String> = ais.iter().map(|a| ((*a.vtable).id.unwrap())(a.userdata).as_str().to_string()).collect();
         assert_eq!(ai_ids, ["league_ivern:grove"]);

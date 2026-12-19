@@ -216,6 +216,7 @@ fn tick(w: &mut World, me: &mut Shepherd) {
             "league_yorick:raise" => RaiseFx.apply(sim, 0, caster, input),
             "league_yorick:bolt" => BoltFx.apply(sim, 0, caster, input),
             "league_yorick:fade" => FadeFx.apply(sim, 0, caster, input),
+            "league_yorick:wall_pulse" => WallPulseFx.apply(sim, 0, caster, input),
             other => panic!("an effect nobody registered: {other}"),
         });
     }
@@ -676,4 +677,83 @@ fn champions_pressing_the_wall_break_it_with_the_picture_s_next_piece() {
     let text = std::fs::read_to_string(log_file()).expect("the log");
     assert!(text.contains("BROKEN #") && text.contains("(2 needed at level 1)") && text.contains("(broken, struck "),
             "no BROKEN / WALL DOWN (broken) line");
+}
+
+/// Real host ABI regression: `queue_effect` zeroes `dir_x`/`dir_y` on `Pos` and `Target` inputs.
+/// Verify 4-grave walkers, lv9 3-walker Maiden escort, full-life Army of the Dead raise, Maiden fade to 0 HP,
+/// and standing wall blocking after Yorick dies all work when `dir_x == 0 && dir_y == 0`!
+#[test]
+fn real_host_zeroing_dir_xy_preserves_walkers_maiden_raise_fade_and_dead_wall() {
+    fn tick_host_abi(w: &mut World, me: &mut Shepherd) {
+        for (name, caster, mut input) in w.due() {
+            // Simulate real TFM2 host: Pos/Target inputs lose dir_x and dir_y!
+            input.dir_x = 0;
+            input.dir_y = 0;
+            w.sim(|sim| match name.as_str() {
+                "league_yorick:walkers" => WalkersFx.apply(sim, 0, caster, input),
+                "league_yorick:maiden" => MaidenFx.apply(sim, 0, caster, input),
+                "league_yorick:raise" => RaiseFx.apply(sim, 0, caster, input),
+                "league_yorick:bolt" => BoltFx.apply(sim, 0, caster, input),
+                "league_yorick:fade" => FadeFx.apply(sim, 0, caster, input),
+                "league_yorick:wall_pulse" => WallPulseFx.apply(sim, 0, caster, input),
+                other => panic!("an effect nobody registered: {other}"),
+            });
+        }
+        if w.units[0].hp > 0 {
+            w.sim(|sim| me.on_update(sim, 0, 0, 0));
+        }
+        w.step();
+    }
+
+    let (mut w, mut me) = world();
+    w.units[0].level = 9;
+    // 1. 4-grave Awakening spawns 4 walkers (not 3)
+    lay(&mut w, GAREN, K_ASK4);
+    for _ in 0..Q_HIT + 1 {
+        tick_host_abi(&mut w, &mut me);
+    }
+    assert_eq!(spawned(&w, WALKER).len(), 4, "4 graves must spawn 4 walkers with dir_x=0");
+
+    // 2. Lv 9 Maiden spawns 3 escort walkers (not 2)
+    lay(&mut w, GAREN, M_ASK);
+    for _ in 0..R_REL + 4 {
+        tick_host_abi(&mut w, &mut me);
+    }
+    let her = spawned(&w, MAIDEN_UNIT)[0];
+    assert_eq!(spawned(&w, WALKER).len(), 4 + 3, "lv9 Maiden must spawn 3 escort walkers with dir_x=0");
+
+    // 3. Army of the Dead raise keeps full remaining Maiden life (not 1 tick!)
+    let m = w.units.len();
+    w.units.push(unit("melee_minion", EntityKindV1::Minion, 1, 340_000.0, 270_000.0, 100));
+    tick_host_abi(&mut w, &mut me);
+    w.hurt(m, 1000);
+    for _ in 0..4 {
+        tick_host_abi(&mut w, &mut me);
+    }
+    let raised_spawn = w.spawns.iter().filter(|s| s.name == WALKER && s.gave.is_some()).last().unwrap();
+    assert!(raised_spawn.life > 500, "raised walker must keep Maiden's remaining life, got {}", raised_spawn.life);
+
+    // 4. Raise a Dark Procession wall, then kill Yorick: wall keeps blocking AND Maiden fades to 0 HP!
+    let c = (340_000.0, 300_000.0);
+    lay(&mut w, GAREN, W_ASK);
+    tick_host_abi(&mut w, &mut me);
+    (w.units[GAREN].x, w.units[GAREN].y) = (c.0 + 18_000.0, c.1);
+    lay(&mut w, 0, W_UP);
+    tick_host_abi(&mut w, &mut me);
+    (w.units[0].hp, w.units[0].died) = (0, Some(w.tick));
+    w.units[0].buffs.clear(); // host clears caster buffs on death
+    w.sim(|sim| me.on_dead(sim, 0));
+
+    // Garen tries to walk out of the wall while Yorick is dead
+    let t_wall = w.tick;
+    w.units[GAREN].x = c.0 + 21_500.0;
+    tick_host_abi(&mut w, &mut me);
+    tick_host_abi(&mut w, &mut me);
+    assert!(moved_to(&w, GAREN, t_wall).is_some(), "standing wall must keep blocking after Yorick dies");
+
+    // Maiden fades all the way to 0 HP even with dir_x=0, dir_y=0 and caster buffs cleared
+    for _ in 0..(FADE_STEPS + 2) * FADE_EVERY {
+        tick_host_abi(&mut w, &mut me);
+    }
+    assert_eq!(w.units[her].hp, 0, "Maiden must fade to 0 HP when host zeroes dir_x/dir_y");
 }

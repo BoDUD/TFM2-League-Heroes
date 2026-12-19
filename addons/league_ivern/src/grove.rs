@@ -538,6 +538,8 @@ pub struct GrovePassive {
     groves: Vec<Grove>,
     gifts: Vec<Gift>,
     pending_gift: Option<PendingGift>,
+    /// 非史诗野怪伤害触发 on_damaged 时若接近满血被 max_hp 截断，余量在下一拍补回（绝不穿透护盾白嫖回血）。
+    pending_refund: usize,
     harvesting: bool,
     grove_n: usize,
     gift_n: usize,
@@ -552,11 +554,60 @@ impl GrovePassive {
         self.harvesting
     }
 
+    pub fn has_gifts(&self) -> bool {
+        !self.gifts.is_empty()
+    }
+
+    /// 阵亡期间继续维护 5 级森林馈赠光球，让路过队友照常拾取。
+    pub fn tick_gifts_only(&mut self, sim: &mut StableSim<'_>, me: usize) {
+        let tick = sim.tick();
+        let map = self.resolve_map(sim);
+        let gpr = gift_pick_r(map);
+        let mut live_gifts = Vec::with_capacity(self.gifts.len());
+        for mut gf in std::mem::take(&mut self.gifts) {
+            if tick >= gf.until {
+                continue;
+            }
+            let taker = (0..sim.champion_count())
+                .map(|i| sim.champion_id_at(i))
+                .filter(|&id| id != me)
+                .filter_map(|id| sim.get_entity(id))
+                .filter(|e| e.is_alive() && e.team() == gf.team && dist(e.pos(), gf.pos) <= gpr)
+                .map(|e| (e.id(), e.pos()))
+                .next();
+            if let Some((ally_id, ally_pos)) = taker {
+                sim.entity_remove_buff(ally_id, gf.buff.name());
+                sim.add_buff(ally_id, &gf.buff);
+                let at = InputTargetV1::pos(ally_pos.0, ally_pos.1);
+                sim.play_view_effect(FX_FREE, me, &at, 0, 0, 0);
+                sim.play_sfx(SFX_PLANT, me, &at);
+                if tally(sim, "grove gift taken").is_some() {
+                    let who = sim.get_entity(ally_id).and_then(|e| e.name()).unwrap_or_default();
+                    wlog(format!(
+                        "{} GROVE GIFT #{} TAKEN by #{ally_id} {who} ({}, buff '{}')",
+                        head(sim, me),
+                        gf.no,
+                        gf.kind.label(),
+                        gf.buff.name()
+                    ));
+                }
+                continue;
+            }
+            if tick >= gf.next_vfx {
+                sim.play_view_effect(gf.kind.fx(), me, &InputTargetV1::pos(gf.pos.0, gf.pos.1), 0, 0, 0);
+                gf.next_vfx = tick + GIFT_VFX_EVERY;
+            }
+            live_gifts.push(gf);
+        }
+        self.gifts = live_gifts;
+    }
+
     /// 复活：保留所有已种下的小树林、光球与惩戒充能，仅取消未完成的引导。
     pub fn spawned(&mut self, _sim: &mut StableSim<'_>, _me: usize) {
         self.channel = None;
         self.channel_hit = false;
         self.pending_gift = None;
+        self.pending_refund = 0;
         self.had_go = false;
         self.had_next = false;
     }
@@ -565,6 +616,7 @@ impl GrovePassive {
     pub fn dead(&mut self, sim: &mut StableSim<'_>, _player: usize) {
         self.channel = None;
         self.channel_hit = false;
+        self.pending_refund = 0;
         let now = sim.tick();
         for g in &self.groves {
             if sim.get_entity(g.anchor).is_some_and(|e| e.is_alive()) {
@@ -584,7 +636,8 @@ impl GrovePassive {
         }
     }
 
-    /// 和平共处（2）：普通野怪不能伤害艾翁（若因靠近或溅射被摸到，静默还原生命）；敌方英雄伤害则打断种植引导。
+    /// 和平共处（2）：普通野怪不能伤害艾翁（只还原穿透护盾的真实扣血量，绝不借护盾白嫖回血，满血被截断的余量下拍补回）；
+    /// 敌方英雄伤害则打断种植引导。
     pub fn on_damaged(&mut self, sim: &mut StableSim<'_>, me: usize, entity: usize, attacker: usize, damage: usize) {
         if entity != me {
             return;
@@ -592,8 +645,16 @@ impl GrovePassive {
         let Some(att) = sim.get_entity(attacker) else { return };
         if is_jungle_monster(&att) {
             if damage > 0 {
-                if let Some((hp, max)) = sim.get_entity(me).filter(|e| e.is_alive()).map(|e| e.hp()) {
-                    sim.entity_set_hp(me, hp.saturating_add(damage).min(max));
+                if let Some(((hp, max), shield)) = sim.get_entity(me).filter(|e| e.is_alive()).map(|e| (e.hp(), e.shield())) {
+                    let hp_loss = damage.saturating_sub(shield);
+                    if hp_loss > 0 {
+                        let raised = hp.saturating_add(hp_loss).min(max);
+                        let pre_added = raised.saturating_sub(hp);
+                        if pre_added > 0 {
+                            sim.entity_set_hp(me, raised);
+                        }
+                        self.pending_refund = self.pending_refund.saturating_add(hp_loss.saturating_sub(pre_added));
+                    }
                 }
             }
         } else if att.is_champion() && self.channel.is_some() {
@@ -795,7 +856,8 @@ impl GrovePassive {
         let map = self.resolve_map(sim);
         self.smite.tick(tick, map);
 
-        let Some((alive, team, level, hp, max_hp, my_pos, my_r, hard_cc, has_anim)) = sim.get_entity(me).map(|e| {
+        let (alive, team, level, mut hp, max_hp, my_pos, my_r, hard_cc, has_anim) = {
+            let Some(e) = sim.get_entity(me) else { return };
             let lv = sim.get_player(player).map_or(1, |p| p.level()).max(e.level()).max(1);
             (
                 e.is_alive(),
@@ -808,9 +870,15 @@ impl GrovePassive {
                 has_hard_cc(&e),
                 has_skill_anim_cc(&e),
             )
-        }) else {
-            return;
         };
+        if alive && self.pending_refund > 0 {
+            let refund = std::mem::take(&mut self.pending_refund);
+            let restored = hp.saturating_add(refund).min(max_hp);
+            if restored > hp {
+                sim.entity_set_hp(me, restored);
+                hp = restored;
+            }
+        }
 
         let side = team.min(1);
         let cr = cluster_r(map);
@@ -1078,7 +1146,9 @@ impl GrovePassive {
 pub struct GroveAi {
     map: Option<Map>,
     recalling: bool,
-    chase: Chase,
+    /// 成熟小树林与未标记营地各自独立的追寻防卡状态（避免互相 open() 清掉对方的 gave_up 导致死循环）。
+    chase_ready: Chase,
+    chase_mark: Chase,
 }
 
 impl StablePlayerAi for GroveAi {
@@ -1197,7 +1267,7 @@ impl StablePlayerAi for GroveAi {
                     let affordable = can_afford(hp, max_hp, level, map);
 
                     // 挑选最近且安全（周围没有敌方英雄）的成熟小树林
-                    let open_ready = self.chase.open(&ready_spots);
+                    let open_ready = self.chase_ready.open(&ready_spots);
                     let safe_spot = |p: (u64, u64)| foes.iter().all(|&(_, fp, _)| dist(p, fp) > fr);
                     let best_ready = open_ready
                         .iter()
@@ -1205,8 +1275,8 @@ impl StablePlayerAi for GroveAi {
                         .filter(|&p| safe_spot(p) && dist(my_pos, p) <= collect_far(map))
                         .min_by(|a, b| dist(my_pos, *a).total_cmp(&dist(my_pos, *b)));
 
-                    // 辅助：找附近未标记且安全的营地中心
-                    let find_unmarked = |chase: &mut Chase, max_d: f64, ally_side_only: bool| -> Option<(u64, u64)> {
+                    // 辅助：找附近未标记且安全的营地中心（独立 chase_mark，绝不覆盖 ready 的 gave_up）
+                    let find_unmarked = |chase_mark: &mut Chase, max_d: f64, ally_side_only: bool| -> Option<(u64, u64)> {
                         if !affordable {
                             return None;
                         }
@@ -1218,7 +1288,7 @@ impl StablePlayerAi for GroveAi {
                             .filter(|m| safe_spot(m.pos) && dist(my_pos, m.pos) <= max_d)
                             .map(|m| m.pos)
                             .collect();
-                        let open = chase.open(&candidates);
+                        let open = chase_mark.open(&candidates);
                         open.into_iter()
                             .min_by(|a, b| dist(my_pos, *a).total_cmp(&dist(my_pos, *b)))
                     };
@@ -1228,28 +1298,52 @@ impl StablePlayerAi for GroveAi {
                     });
 
                     if let Some((_, tpos, is_growing, is_ready)) = base_jungle_target {
-                        // 3. 原生 AI 想打一只普通野怪：绝不攻击！按营地状态分流
+                        // 3. 原生 AI 想打一只普通野怪：绝不攻击！按营地状态分流并检查防卡追踪
                         if is_ready {
-                            Plan::Move(tpos)
+                            if dist(my_pos, tpos) <= harvest_r(map)
+                                || self.chase_ready.keep_going(tpos, dist(my_pos, tpos), tick)
+                            {
+                                Plan::Move(tpos)
+                            } else {
+                                Plan::Move(my_pos)
+                            }
                         } else if !is_growing {
                             if affordable {
-                                Plan::Move(tpos)
+                                if dist(my_pos, tpos) <= plant_r(map)
+                                    || self.chase_mark.keep_going(tpos, dist(my_pos, tpos), tick)
+                                {
+                                    Plan::Move(tpos)
+                                } else {
+                                    Plan::Move(my_pos)
+                                }
                             } else if let Some(r) = best_ready {
-                                Plan::Move(r)
+                                if self.chase_ready.keep_going(r, dist(my_pos, r), tick) {
+                                    Plan::Move(r)
+                                } else {
+                                    Plan::Recall
+                                }
                             } else {
                                 Plan::Recall
                             }
                         } else {
                             // 这窝野怪已经种下小树林正在成长：去收获成熟的 → 优先串联己方未标记营地 → 健康时才顺路反野 → 回靠最快成熟的那窝
-                            let chain_next = find_unmarked(&mut self.chase, chain_r(map), true).or_else(|| {
+                            let chain_next = find_unmarked(&mut self.chase_mark, chain_r(map), true).or_else(|| {
                                 (hp.saturating_mul(100) >= max_hp.saturating_mul(55))
-                                    .then(|| find_unmarked(&mut self.chase, chain_r(map) * 0.65, false))
+                                    .then(|| find_unmarked(&mut self.chase_mark, chain_r(map) * 0.65, false))
                                     .flatten()
                             });
                             if let Some(r) = best_ready {
-                                Plan::Move(r)
+                                if self.chase_ready.keep_going(r, dist(my_pos, r), tick) {
+                                    Plan::Move(r)
+                                } else {
+                                    Plan::Move(my_pos)
+                                }
                             } else if let Some(u) = chain_next {
-                                Plan::Move(u)
+                                if self.chase_mark.keep_going(u, dist(my_pos, u), tick) {
+                                    Plan::Move(u)
+                                } else {
+                                    Plan::Move(my_pos)
+                                }
                             } else if let Some(&nxt) = next_spots.first() {
                                 if dist(my_pos, nxt) > plant_r(map) {
                                     Plan::Move(nxt)
@@ -1262,7 +1356,7 @@ impl StablePlayerAi for GroveAi {
                         }
                     } else if let Some(r) = best_ready.filter(|&r| !ally_fighting || dist(my_pos, r) <= 85_000.0) {
                         // 4. 脱战状态有成熟发金光的小树林：立刻回去收获！（若附近队友正打架，只顺手收近处营地）
-                        if self.chase.keep_going(r, dist(my_pos, r), tick) {
+                        if self.chase_ready.keep_going(r, dist(my_pos, r), tick) {
                             Plan::Move(r)
                         } else {
                             Plan::Pass
@@ -1270,8 +1364,8 @@ impl StablePlayerAi for GroveAi {
                     } else if !next_spots.is_empty() {
                         // 5. 正在刷野循环（已有成长中的小树林）：如果附近队友没在打架，顺路串联标记己方剩余未标记营地
                         if !ally_fighting {
-                            if let Some(u) = find_unmarked(&mut self.chase, chain_r(map) * 0.85, true) {
-                                if self.chase.keep_going(u, dist(my_pos, u), tick) {
+                            if let Some(u) = find_unmarked(&mut self.chase_mark, chain_r(map) * 0.85, true) {
+                                if self.chase_mark.keep_going(u, dist(my_pos, u), tick) {
                                     Plan::Move(u)
                                 } else {
                                     Plan::Pass
@@ -1303,7 +1397,12 @@ impl StablePlayerAi for GroveAi {
                 if ctx.is_safe_to_recall() {
                     ctx.recall_input()
                 } else {
-                    None
+                    // Never fall through to None (which lets base AI keep basic-attacking a peaceful camp at low HP).
+                    let hold = ctx.sim().and_then(|s| s.get_player(player)?.champion().map(|e| e.pos()));
+                    hold.and_then(|(x, y)| {
+                        let mv = InputV1::move_to(x, y);
+                        ctx.is_valid_input(&mv).then_some(mv)
+                    })
                 }
             }
             Plan::Move((x, y)) => {
@@ -1598,5 +1697,42 @@ mod tests {
         w.sim(|sim| g.update(sim, 0, 0));
         assert!(w.has(1, V_READY), "grove finished maturing across Ivern's death");
         assert!(w.has(1, M_READY[0]));
+    }
+
+    #[test]
+    fn peaceful_refund_defers_full_hp_overflow_and_separate_chases_keep_gave_up() {
+        init_log();
+        let mut w = World::default();
+        w.levels_on = true;
+        let mut iv = champion(HERO, 0, 200_000.0, 800_000.0);
+        (iv.hp, iv.max, iv.level) = (1000, 1000, 1);
+        let bee = jungle_unit("bee_jungle", 355_000.0, 800_000.0, 300);
+        w.units = vec![iv, bee];
+        w.players = vec![MPlayer { team: 0, champion: 0, ..Default::default() }];
+
+        let mut g = GrovePassive::default();
+        g.map = Some(Map::Native);
+        w.sim(|sim| g.spawned(sim, 0));
+
+        // Hit while full HP (pre-deduction callback): cannot pre-add above max_hp, so pending_refund records the loss
+        w.sim(|sim| g.on_damaged(sim, 0, 0, 1, 80));
+        assert_eq!(g.pending_refund, 80, "full-HP hit queues pending_refund for next tick");
+        // Host deducts the 80 damage after on_damaged
+        w.units[0].hp = 920;
+        w.sim(|sim| g.update(sim, 0, 0));
+        assert_eq!(w.units[0].hp, 1000, "next tick update restores deferred jungle damage");
+        assert_eq!(g.pending_refund, 0);
+
+        // Separate Chase states: opening chase_ready does not wipe chase_mark's gave_up
+        let mut ai = GroveAi::default();
+        let blocked = (355_000u64, 800_000u64);
+        assert!(ai.chase_mark.keep_going(blocked, 100_000.0, 0));
+        // Still stuck at same distance long after timeout -> gives up on `blocked`
+        assert!(!ai.chase_mark.keep_going(blocked, 100_000.0, 600));
+        let _ = ai.chase_ready.open(&[(500_000, 500_000)]);
+        assert!(
+            ai.chase_mark.open(&[blocked]).is_empty(),
+            "chase_ready.open must not clear chase_mark's gave_up camp"
+        );
     }
 }

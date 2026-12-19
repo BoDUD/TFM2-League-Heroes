@@ -290,8 +290,9 @@ def build(p):
     lava = lob("q_e_lob", p["q_e_travel"], [
         view("q_e_lava"), sfx("q_e_hit"),
         zone("q_e_hit", p["q_e_r"], [ap(p["q_e_dmg"], p["q_e_ratio"]), tsfx("q_e_burn")]),
+        zone("q_e_sig", p["q_e_r"], [sign], "EnemyChampion"),
         field("q_e_field", p["q_e_r"], p["q_e_t"], p["q_e_per"], p["q_e_per"],
-              [ap(p["q_e_dps"], p["q_e_dps_r"]), buff("q_e_slow", p["q_e_per"] + 5, move_speed_mult=-p["q_e_slow"])])])
+              [ap(p["q_e_dps"], p["q_e_dps_r"]), buff("q_e_slow", p["q_e_per"], move_speed_mult=-p["q_e_slow"])])])
     haste = on_me(refresh("w_haste", p["w_ms_t"], move_speed_mult=p["w_ms"]))
     picks = combine(
         *rm("q_go"),
@@ -311,7 +312,7 @@ def build(p):
     # ------------------------------------------------------------------ skill2: Subject: Torment
     def follow():
         """悚 -> 灾: Severing Bolt on this champion if Disaster is ready."""
-        return delayed(p["eq_gap"], sw("q_cd", NONE, combine(refresh("q_cd", p["q_cd"]), sfx("q_w"), *bolt(True))))
+        return delayed(p["eq_gap"], alive(sw("q_cd", NONE, combine(refresh("q_cd", p["q_cd"]), haste, sfx("q_w"), *bolt(True)))))
 
     hit = [ap(p["e_dmg"], p["e_ratio"]), tsfx("e_hit"), sign]
     visage = homing("e_q_face", "EnemyChampion", [*hit, {"type": "Fear", "tick": p["e_fear"]}, view("e_q_hit"),
@@ -353,32 +354,39 @@ def build(p):
 
     blast = [ap(p["r_dmg"], p["r_ratio"]), view("r_hit"), tsfx("r_hit")]
 
+    def watch():
+        # a lob at a dead champion never leaves, so t=0 and each pulse leave a delayed watch on his spot:
+        # r_per + 2 ticks later, if Hwei still lives and the target's r_live heartbeat has expired (and no burst ran yet),
+        # the canvas detonates once there with full burst VFX/SFX.
+        return delayed(p["r_per"] + 2, alive(sw("r_live", NONE, sw("r_boom", NONE, combine(
+            flag("r_boom", p["r_t"] + 30), view("r_burst"), sfx("r_burst"),
+            zone("r_w_blast", p["r_r"], blast))))))
+
     def pulse(k):
         slow = p["r_slow0"] + (p["r_slow1"] - p["r_slow0"]) * k // max(1, len(pulses) - 1)
-        # a lob at a dead champion never leaves, so each pulse also leaves a watch on his spot: r_per ticks later, his
-        # flag gone (he died meanwhile), the canvas bursts there
-        watch = field("r_watch", p["r_r"], p["r_per"] + 2, p["r_per"], p["r_per"], [sw("r_live", NONE, combine(*blast))])
         return lob("r_pulse", 1, [zone("r_tick", p["r_r"], [ap(p["r_dps"], p["r_dps_r"]),
-                                                             buff("r_slow", p["r_per"] + 5, move_speed_mult=-slow)]),
-                                  watch])
-    burst = lob("r_end", 1, [view("r_burst"), sfx("r_burst"), zone("r_blast", p["r_r"], blast)])
-    on_him = [flag("r_got", 3), buff("r_painted", p["r_t"]), sfx("r_canvas"),
-              casted("Heal", p["r_t"] + 2, 1, refresh("r_live", 2)),
+                                                             buff("r_slow", p["r_per"], move_speed_mult=-slow)]),
+                                  watch()])
+    burst = lob("r_end", 1, [flag("r_boom", p["r_per"] + 15), view("r_burst"), sfx("r_burst"),
+                             zone("r_blast", p["r_r"], blast)])
+    on_him = [*rm("r_boom"), flag("r_got", 3), buff("r_painted", p["r_t"]), sfx("r_canvas"),
+              casted("Heal", p["r_t"] + 6, 1, refresh("r_live", 2)),
+              lob("r_w0", 1, [watch()]),
               *[delayed(t, sw("r_live", pulse(k))) for k, t in enumerate(pulses)],
               delayed(p["r_t"], sw("r_live", burst))]
     canvas = [view("r_canvas"), sfx("r_canvas"),
               field("r_field", p["r_r"], p["r_t"], p["r_per"], p["r_per"],
-                    [ap(p["r_dps"], p["r_dps_r"]), buff("r_slow", p["r_per"] + 5, move_speed_mult=-p["r_slow"])]),
+                    [ap(p["r_dps"], p["r_dps_r"]), buff("r_slow", p["r_per"], move_speed_mult=-p["r_slow"])]),
               field("r_blast", p["r_r"], p["r_t"] + 2, p["r_t"] + 10, p["r_t"],
                     [ap(p["r_dmg"], p["r_ratio"]), view("r_hit"), tsfx("r_hit")]),
               delayed(p["r_t"] - 1, view("r_burst"), sfx("r_burst"))]
     fixed = [sw("r_got", combine(*rm("r_got")), combine(*canvas))]
-    first = [*on_him, sign, delayed(p["r_q_gap"], sw("q_cd", NONE, combine(refresh("q_cd", p["q_cd"]), sfx("q_q"),
+    first = [*on_him, sign, delayed(p["r_q_gap"], alive(sw("q_cd", NONE, combine(refresh("q_cd", p["q_cd"]), haste, sfx("q_q"),
                                                                   homing("q_q_ball2", "EnemyChampion",
                                                                          [ap(p["q_q_dmg"], p["q_q_ratio"]),
                                                                           maxhp(p["q_q_hp"]), view("q_q_hit"),
                                                                           tsfx("q_q_hit"), sign],
-                                                                         p["q_q_speed"], p["a_y"]))))]
+                                                                         p["q_q_speed"], p["a_y"])))))]
     ult = action("ult", p["r_dur"], p["r_cd"], 1, p["r_range"], "Targeting", "EnemyChampion",
                  combine(decoy(p["r_dmg"], p["r_ratio"], ap), sfx("r"), voice("vo_r", p),
                          delayed(p["r_rel"] - 1, alive(line("r_paint", p["r_speed"], p["r_len"], p["r_w"],

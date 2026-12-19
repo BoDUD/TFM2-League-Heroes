@@ -47,10 +47,10 @@ fn the_awakening_and_the_ult_spawn_units() {
         assert_eq!(passives.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["league_yorick:shepherd"]);
         let regs = std::slice::from_raw_parts(ex.native_effects_ptr, ex.native_effects_len);
         let fx: Effects = regs.iter().map(|e| (e.name.as_str().to_string(), e)).collect();
-        for name in ["walkers", "maiden", "raise", "bolt", "fade"] {
+        for name in ["walkers", "maiden", "raise", "bolt", "fade", "wall_pulse"] {
             assert!(fx.contains_key(&format!("league_yorick:{name}")), "{name} not registered");
         }
-        assert_eq!(fx.len(), 5);
+        assert_eq!(fx.len(), 6);
         let proto = &passives[0].passive;
         let passive = PassiveRegV1 { userdata: ((*proto.vtable).clone.unwrap())(proto.userdata), vtable: proto.vtable };
         let params = r#"{"g_t":1800,"r_pct":3,"w_delay":45,"w_half":10000,"w_r":30000,"w_t":120}"#;

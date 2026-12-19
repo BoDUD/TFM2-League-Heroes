@@ -298,10 +298,10 @@ def build(p):
     count = sw("d2", combine(*rm("d1", "d2"), slam),
                sw("d1", combine(*rm("d1"), flag("d2", None), punch), combine(flag("d1", None), punch)))
     # R -> Q: the vine on the champion Daisy dropped on, if Q is ready
-    rq = delayed(p["rq_gap"], sw("q_cd", NONE, combine(refresh("q_cd", p["q_cd"]), sfx("q"), anim("skill2", p["q_dur"]),
-                                                     view("q_hit"), tsfx("q_hit"), ap(p["q_dmg"], p["q_ratio"]),
-                                                     {"type": "Bind", "duration": p["q_root"]},
-                                                     buff("q_root", p["q_root"]))))
+    rq = delayed(p["rq_gap"], alive(sw("q_cd", NONE, combine(refresh("q_cd", p["q_cd"]), sfx("q"), anim("skill2", p["q_dur"]),
+                                                             view("q_hit"), tsfx("q_hit"), ap(p["q_dmg"], p["q_ratio"]),
+                                                             {"type": "Bind", "duration": p["q_root"]},
+                                                             buff("q_root", p["q_root"])))))
     drop = [ap(p["r_drop"], p["r_drop_r"]), up, view("r_drop"), view("r_dust"), tsfx("r_drop"),
             casted("Bleed", p["r_t"], p["r_per"], count),
             casted("Bleed", p["r_t"] + 1, p["r_t"], view("r_bye")), rq]   # her wave at the end, if the champion lives
