@@ -85,9 +85,8 @@ pub const HEROES: &[(&str, f32, &str)] = &[
     // Jarvan IV: posed by tools/art/rig_jarvaniv.py at the user's 1.5 squares a game pixel (40 game rows helmet to soles,
     // the lance above), so no SIZES row
     ("league_jarvaniv", 1.5, include_str!("../../../league/champions/league_jarvaniv#anim.fanim")),
-    // Ziggs: posed by tools/art/rig_ziggs.py at 1.5 squares a game pixel (32 game rows helmet to soles, the bombs held
-    // out wide), brought to the user's 1.2 by ppu_restyle (「太高清了 降低点像素」), so no SIZES row
-    ("league_ziggs", 1.2, include_str!("../../../league/champions/league_ziggs#anim.fanim")),
+    // Ziggs (2026-12-19): full LoL-accurate HD model (Candidate B) & all 9 actions redone with clean 2px outline at PPU 2.44 (~31.1 game rows matching old Yordle height)
+    ("league_ziggs", 2.44, include_str!("../../../league/champions/league_ziggs#anim.fanim")),
     // Maokai: posed by tools/art/rig_maokai.py at 1.5 squares a game pixel (40 game rows crown to the root feet; the
     // user's 「太模糊了 PPU调整一下像素」 raised it from 1.2), brought to the user's 1.3 by ppu_restyle (「太高清了 降低点像素」
     // -> 「1.3吧」), so no SIZES row
@@ -442,7 +441,8 @@ pub const HEROES: &[(&str, f32, &str)] = &[
     // squares (103 x 87, tools/art/design_tristana_hd.py: 87 rows / 34 = 2.56); every action Codex's whole-frame redraw of
     // her old frame read onto it at the zoom her head gives (tools/art/casts_tristana_hd.py, rig_tristana_hd.py; the
     // muzzle pictures baked as before); 34 game px as her 1x sprite, so no SIZES row
-    ("league_tristana", 2.559, include_str!("../../../league/champions/league_tristana#anim.fanim")),
+    // Tristana (2026-12-19): rescaled from PPU 2.559 (35.6r) -> PPU 2.93 (31.0r) to match Yordle size cleanly
+    ("league_tristana", 2.93, include_str!("../../../league/champions/league_tristana#anim.fanim")),
     // Zed (2026-10-28, 「下一个英雄重做劫」, 「通过，用 1.62」): Codex's zed-A read as drawn (40 x 65,
     // tools/art/design_zed_hd.py: 65 rows / 40 = 1.625); every action Codex's whole-frame redraw of his old frame read
     // onto it at the zoom his figure and head give (tools/art/casts_zed_hd.py, rig_zed_hd.py; nothing baked - his
