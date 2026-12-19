@@ -94,7 +94,7 @@ ALLOWED_LEAVES = {"range", "growth_range", "speed", "width", "length", "radius",
 # The wall burst is part of Qiyana's terrain effect, not a unit-hit spark.
 # Keep the two R visuals together when building from the actual packaged art.
 QIYANA_R_SHEET = "league_qiyana_big"
-QIYANA_R_TAGS = ("r_wave", "r_burst", "r_wall_wave", "r_wall_boom", "r_river_boom", "r_brush_boom")
+QIYANA_R_TAGS = ("r_wave", "r_burst", "r_wall_wave", "r_wall_boom", "r_river_boom", "r_brush_boom", "q_grass_zone")
 SINGED_POISON_SHEET = "league_singed_big"
 
 

@@ -3390,7 +3390,7 @@
       "type": "Animation",
       "name": "league_sejuani_r_burst",
       "anim": "asset/league/effects/league_sejuani_big",
-      "tag": "w_sweep",
+      "tag": "r_burst",
       "z": -1,
       "is_follow": false
     }

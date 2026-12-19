@@ -807,6 +807,8 @@ static FIELDS: LazyLock<Mutex<HashMap<(u64, usize), (Pt, usize)>>> = LazyLock::n
 fn start_field(sim: &mut StableSim<'_>, me: usize, at: Pt, p: &Params) {
     let until = sim.tick() + p.q_field_t;
     FIELDS.lock().unwrap_or_else(|e| e.into_inner()).insert((sim_no(sim, me), me), (at, until));
+    let (fx, fy) = upos(at);
+    sim.play_view_effect(&qy("q_field"), me, &InputTargetV1::pos(fx, fy), 0, 0, 0);
     hide(sim, me, p);
     note(sim, "field", me, |n| format!("FIELD #{n}: grass at {} for {} ticks (radius {})", pt(at), p.q_field_t, p.q_field_r));
 }

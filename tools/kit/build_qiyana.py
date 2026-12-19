@@ -325,7 +325,7 @@ def build(p):
     wrath = sw("el_w", blade("q_w_hit", {"type": "Bind", "duration": p["q_root"]},
                              buff("q_slow", p["q_root"] + p["q_slow_t"], move_speed_mult=-p["q_slow"])),
                sw("el_r", blade("q_r_hit", attack(p["q_rock"], p["q_rock_r"])),
-                  sw("el_g", combine(blade("q_g_hit"), on_me({"type": "CasterInvisible", "tick": p["q_inv"]}),
+                  sw("el_g", combine(blade("q_g_hit"), on_me({"type": "CasterInvisible", "tick": p["q_inv"]}, view("q_field")),
                                      refresh("q_haste", p["q_ms_t"], move_speed_mult=p["q_ms"])),
                      plain)))
     # the sweep in front of her is drawn into her frames (it points forward: the client never mirrors an effect
@@ -409,16 +409,17 @@ def build(p):
                                                             "tag": tag or name, "repeat": repeat, "z": z}
     B_ = lambda name, anim_=FX, z=2, tag=None: {"type": "Animated", "name": n(name), "anim": anim_, "tag": tag or name,
                                                 "repeat": True, "z": z}
-    # the thrown blade: R's ring (round, so the same turned any way)
-    views_p = [P_("r_wave", BIG, 0), P_("q_blade", BIG, 2, tag="r_swing")]
+    # the unenchanted blade uses the golden crescent slash (q_swing); R terrain detonations sit on the ground (z=-1)
+    views_p = [P_("r_wave", BIG, 0), P_("q_blade", BIG, 2, tag="q_swing")]
     for material, blade in (("water", "q_w"), ("rock", "q_r"), ("grass", "q_g")):
         views_p.extend((P_(f"w_draw_{material}", FX, 4), P_(f"q_blade_{material}", BIG, 2, tag=blade, repeat=False)))
     views_e = [E("a_hit"), E("w_hit"), E("p_hit"), E("q_hit"), E("q_w_hit"), E("q_r_hit"),
                E("q_g_hit"), E("e_hit"), E("r_hit"),
-               dict(E("r_wall", BIG, 4, follow=False), tag="r_wall_boom"),
-               dict(E("r_wall_wave", BIG, 4, follow=False), tag="r_wall_wave"),
-               dict(E("r_river", BIG, 4, follow=False), tag="r_river_boom"),
-               dict(E("r_brush", BIG, 4, follow=False), tag="r_brush_boom")]
+               dict(E("q_field", BIG, -1, follow=False), tag="q_grass_zone"),
+               dict(E("r_wall", BIG, -1, follow=False), tag="r_wall_boom"),
+               dict(E("r_wall_wave", BIG, -1, follow=False), tag="r_wall_wave"),
+               dict(E("r_river", BIG, -1, follow=False), tag="r_river_boom"),
+               dict(E("r_brush", BIG, -1, follow=False), tag="r_brush_boom")]
     views_b = [B_("q_slow", FX, 3), B_("q_haste", FX, -1)]
     extra = {}
     if nat:

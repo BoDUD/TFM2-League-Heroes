@@ -1514,7 +1514,7 @@
       "type": "Animated",
       "name": "league_qiyana_q_blade",
       "anim": "asset/league/effects/league_qiyana_big",
-      "tag": "r_swing",
+      "tag": "q_swing",
       "repeat": true,
       "z": 2
     },
@@ -1642,10 +1642,18 @@
     },
     {
       "type": "Animation",
+      "name": "league_qiyana_q_field",
+      "anim": "asset/league/effects/league_qiyana_big",
+      "tag": "q_grass_zone",
+      "z": -1,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
       "name": "league_qiyana_r_wall",
       "anim": "asset/league/effects/league_qiyana_big",
       "tag": "r_wall_boom",
-      "z": 4,
+      "z": -1,
       "is_follow": false
     },
     {
@@ -1653,7 +1661,7 @@
       "name": "league_qiyana_r_wall_wave",
       "anim": "asset/league/effects/league_qiyana_big",
       "tag": "r_wall_wave",
-      "z": 4,
+      "z": -1,
       "is_follow": false
     },
     {
@@ -1661,7 +1669,7 @@
       "name": "league_qiyana_r_river",
       "anim": "asset/league/effects/league_qiyana_big",
       "tag": "r_river_boom",
-      "z": 4,
+      "z": -1,
       "is_follow": false
     },
     {
@@ -1669,7 +1677,7 @@
       "name": "league_qiyana_r_brush",
       "anim": "asset/league/effects/league_qiyana_big",
       "tag": "r_brush_boom",
-      "z": 4,
+      "z": -1,
       "is_follow": false
     }
   ],

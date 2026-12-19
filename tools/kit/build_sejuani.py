@@ -377,8 +377,8 @@ def build(p):
     views_e = [E("a_hit"), E("q_dash", FX, -1, False), E("q_hit"), E("f_mark"), E("w_sweep", BIG, -1, False),
                E("w_hit"), E("e_freeze"), E("sh_hit"), E("r_hit"),
                E("r_storm", BIG, -1, False),
-               # the storm's burst: the ice ring breaking into shards (Winter's Wrath's sweep frames, on the spot)
-               {"type": "Animation", "name": n("r_burst"), "anim": BIG, "tag": "w_sweep", "z": -1, "is_follow": False}]
+               # the storm's burst: dedicated glacial shatter explosion on the spot
+               {"type": "Animation", "name": n("r_burst"), "anim": BIG, "tag": "r_burst", "z": -1, "is_follow": False}]
     views_b = [B_("fa", FX, -1, "fa_armour"), B_("w_slow", FX, -1, "slow"), B_("r_slow", FX, -1, "slow"),
                B_("r_chill", FX, -1, "slow")]
     # the Queen of the Freljord's ice crown: addons/league_eggs hangs the buff on the War for the Freljord's winner for
