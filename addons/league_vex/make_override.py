@@ -112,6 +112,7 @@ def main():
         champion[slot]["description"] = "#asset/base/text/champion?description." + MOD_ID + "." + slot
 
     values = setup.values(p)
+    values["p_cd"] = setup.secs(p["p_cd1"])
     for k in ("g_cut", "g_lo", "g_hi", "g_ratio"):
         values[k] = p[k]
     values["r_reset"] = setup.secs(p["r_reset"])

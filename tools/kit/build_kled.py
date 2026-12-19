@@ -256,7 +256,7 @@ def build(p):
     life = sw("on", NONE, on_me(mount))   # the first action of a life mounts him (on him: the actions target enemies)
     steps = [f"c{k}" for k in range(1, int(p["c_n"]))]
     remount = combine(*rm("ft", *steps), shield(p["re_hp"], p["re_ad"], p["sk_t"]), sk,
-                      on_me(haste("re_ms", p["re_ms_t"], p["re_ms"])), *rm("w_cd"), cview("remount"), sfx("remount"),
+                      on_me(haste("re_ms", p["re_ms"], p["re_ms_t"])), *rm("w_cd"), cview("remount"), sfx("remount"),
                       voice("vo_mount", p))
     ladder = flag(steps[0], None)
     for k, name in enumerate(steps):
@@ -268,7 +268,9 @@ def build(p):
 
     def ask(k):
         """A hit asks the controller for k steps of courage (on foot only; read and cleared there)."""
-        return sw("ft", refresh("cg2" if k == 2 else "cg", ctl_p + 2))
+        if k == 2:
+            return sw("ft", combine(refresh("cg", ctl_p + 2), refresh("cg2", ctl_p + 2)))
+        return sw("ft", refresh("cg", ctl_p + 2))
 
     # ------------------------------------------------------------------ attack (+ W Violent Tendencies)
     def blow(extra=()):
@@ -320,7 +322,7 @@ def build(p):
         rush = {"type": "RushMoveToBack", "speed": p["e_speed"],
                 "applied_effects": hits + [homing("e_tw", "EnemyChampion", [twin])]}
         return combine(anim("skill2", p["e_dur"]), sfx("e2" if second else "e"),
-                       on_me(haste("e_ms", p["e_ms_t"], p["e_ms"])),
+                       on_me(haste("e_ms", p["e_ms"], p["e_ms_t"])),
                        delayed(p["e_go"] - 1, alive(cview("e_dust"), rush)))
 
     def e_cast():
@@ -352,7 +354,7 @@ def build(p):
                                             {"type": "Knockback", "speed": p["r_kb"], "tick": p["r_kb_t"]},
                                             view("r_hit"), tsfx("r_hit"),
                                             sw("own", on_me(*rm("q_cd"), refresh("q_go", 30)))])
-    rally = around(p["r_ally"], "AllyChampion", haste("r_ms", p["r_ms_t"], p["r_ms"]))
+    rally = around(p["r_ally"], "AllyChampion", haste("r_ms", p["r_ms"], p["r_ms_t"]))
     # unstoppable from the cast to the ram (League's charge is immune to crowd control)
     charge = combine(on_me(shield(p["r_sh"], p["r_sh_ad"], p["r_sh_t"])), rally, flag("r_cc", p["r_cc"], cc_immune=True),
                      anim("ult", p["r_dur"]), sfx("r"), voice("vo_r", p),
@@ -371,10 +373,12 @@ def build(p):
     ult = action("idle", 3, p["r_cd"], 1, p["r_range"], "Targeting", "EnemyChampion",
                  combine(decoy(p["r_dmg"], p["r_ratio"]), life, hang, r_go), key="ult")
     skill = action("idle", 3, 60, 1, p["q_range"], "Targeting", "EnemyWithoutTower",
-                   combine(decoy(p["q_dmg"], p["q_ratio"]), life, sw("q_cd", NONE, sw("ft", pistol(), q_cast()))),
+                   combine(decoy(p["q_dmg"], p["q_ratio"]), life, sw("own", NONE, flag("own", None)), hang,
+                           sw("q_cd", NONE, sw("ft", pistol(), q_cast()))),
                    key="skill")
     skill2 = action("idle", 3, 60, 1, p["e_range"], "Targeting", "EnemyWithoutTower",
-                    combine(decoy(p["e_dmg"], p["e_ratio"]), life, sw("ft", NONE, sw("e_cd", NONE, e_cast()))),
+                    combine(decoy(p["e_dmg"], p["e_ratio"]), life, sw("own", NONE, flag("own", None)), hang,
+                            sw("ft", NONE, sw("e_cd", NONE, e_cast()))),
                     key="skill2")
 
     # ------------------------------------------------------------------ views (the step-3 effects pack; drafts)

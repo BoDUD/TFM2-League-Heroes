@@ -69,7 +69,7 @@ P = {
     # Q 寒心波云（英雄联盟：射程 1200，70–250 + 70% 法强，冷却 8–4 秒；先 600 的速度、360 宽飞 500，再 3200、160 宽）。
     # 慢的一段 q_l1，快的那条飞完时在慢的前面 q_gap = 两条的半径 + 两个身位（判定边贴着，不重叠也不漏）
     "q_cd": 360, "q_range": 80000, "q_dur": 30, "q_rel": 10, "q_dir": 0,
-    "q_s1": 2100, "q_w1": 18000, "q_l1": 39800, "q_s2": 10750, "q_w": 8000, "q_len": 95000, "q_gap": 46000,
+    "q_s1": 2100, "q_w1": 18000, "q_l1": 39800, "q_s2": 10750, "q_w": 8000, "q_len": 95000, "q_gap": 24700,
     "q_dmg": 105, "q_ratio": 70,
     # E 溟濛渐染（英雄联盟：射程 800，半径 200–300 随施放距离，50–130 + 40–60% 法强，减速 30–50% 2 秒，冷却 12 秒（V26.13 从 13 改））
     "e_cd": 554, "e_range": 70000, "e_dur": 30, "e_rel": 6, "e_fly": 18, "e_r": 25000, "e_dmg": 59, "e_ratio": 50,
@@ -78,14 +78,14 @@ P = {
     "r_cd": 2100, "r_range": 110000, "r_dur": 27, "r_rel": 10, "r_speed": 5000, "r_dmg": 82, "r_ratio": 20,
     # 冲到他身上时到了以后第 r_hit_at tick 打（ult_hit 第 2 帧砸下，100 ms）
     "r_wait": 8, "r_dash": 4500, "r_dash_anim": 24, "r2_dmg": 164, "r2_ratio": 50, "r_hit_dur": 24, "r_hit_at": 6,
-    "r_surge": 1, "r_recent": 0, "r_w": 1, "r_stop": 48000, "r_jspeed": 6000, "r_into": 0,
+    "r_surge": 1, "r_recent": 0, "r_w": 1, "r_stop": 34000, "r_jspeed": 6000, "r_into": 0,
     "vo_gap": 600,
     # 附加包（addons/league_vex）：终焉冷却 1 级 p_cd1，按英雄联盟的比例随等级缩短（一局下来平均和主包的 p_cd 差不多），
     # 恐惧 p_fear 到 p_fear4 按等级，恐惧减速离她
     # 越远越大（p_fs_lo% 到 p_fs_hi%，p_fs_d 外都是 p_fs_hi%）；暮气挂在 p_dash_r 内突进 / 闪现的人身上，引爆伤害 g_lo 到 g_hi
     # （按等级）+ g_ratio%，对非英雄打 g_u_lo% 到 g_u_hi%，缩短终焉等待 g_cut% / g_cut_u%；E 打死英雄 / 别的缩短 e_cut_c% /
     # e_cut%；愁煞标记后 r_reset tick 内阵亡，r_free tick 后能再放
-    "p_cd1": 1200, "p_fear4": 90, "p_fs_lo": 60, "p_fs_hi": 99, "p_fs_d": 80000,
+    "p_cd1": 1200, "p_fear4": 90, "p_fs_lo": 99, "p_fs_hi": 60, "p_fs_d": 80000,
     "p_dash_r": 160000, "g_lo": 26, "g_hi": 107, "g_u_lo": 40, "g_u_hi": 60, "g_cut": 25, "g_cut_u": 10,
     "e_cut": 10, "e_cut_c": 25, "r_reset": 480, "r_free": 30, "r_kill": 100, "r_crowd": 1,
     # 副本里愁煞的冷却（附加包能刷新它）
@@ -308,7 +308,7 @@ def build(p):
 
     def slow_wave(scared):
         out = [line("q_wave", p["q_s1"], p["q_l1"], p["q_w1"], "EnemyWithoutTower", bolt_hits(scared),
-                    end=[flag("q_far", 3)], penetrate=True, y=5000)]
+                    end=[flag("q_far", 6)], penetrate=True, y=5000)]
         if not native:      # the Gloom on a champion rides a hidden champion-only twin
             out.append(sw("g_win", line("q_twin", p["q_s1"], p["q_l1"], p["q_w1"], "EnemyChampion", [pop],
                                         penetrate=True, y=5000)))
@@ -353,13 +353,13 @@ def build(p):
     surge_out = combine(anim("ult_dash", p["r_dash_anim"]), sfx("r_dash"),
                         line("r_surge", p["r_jspeed"], p["r_range"] + 30000, p["r_stop"], "EnemyChampion", [],
                              end=[{"type": "Teleport"}, anim("ult_hit", p["r_hit_dur"])], y=5000),
-                        delayed(p["r_dash_anim"] // 2, *strike))
+                        delayed(p["r_dash_anim"] // 2, alive(*strike)))
     # 冲到他身上（英雄联盟）：一直追，冲刺时免控，到了才打
     surge_in = combine(flag("r_safe", p["r_dash_anim"] + 6, cc_immune=True), anim("ult_dash", p["r_dash_anim"]),
                        sfx("r_dash"),
                        {"type": "MoveToTarget", "speed": p["r_dash"], "range": 400000,
                         "end_effects": [*rm("r_safe"), anim("ult_hit", p["r_hit_dur"]),
-                                        delayed(p["r_hit_at"], *strike)]})
+                                        delayed(p["r_hit_at"], alive(*strike))]})
     if native:
         surge = sw("r_in", combine(*rm("r_in"), surge_in), surge_out)
     else:
@@ -382,9 +382,7 @@ def build(p):
                                            "repeat": True, "z": 2}
     views_p = [Pj("a_bolt"), Pj("q_wave"), Pj("q_dart"), Pj("r_missile")]
     views_e = [E("a_hit"), E("q_hit"), E("w_hit"), E("w_ring", BIG, -1), E("w_shield", FX, 3), E("e_cast", FX, 3),
-               E("e_land", BIG, -1, False), E("r_hit"), E("p_ready", FX, 3)]
-    if not native:
-        views_e.append(E("g_pop"))
+               E("e_land", BIG, -1, False), E("r_hit"), E("p_ready", FX, 3), E("g_pop")]
     views_b = [B_("e_slow", FX, -1), B_("g_mark", FX, 3), B_("r_mark", FX, 3)]
     extra = {}
     if native:

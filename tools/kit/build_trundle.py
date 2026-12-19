@@ -97,8 +97,8 @@ P = {
 
 
 # the numbers addons/league_trundle reads from passive.params (its Params, in this order)
-NATIVE_KEYS = ("p_pct", "p_r", "w_as", "w_ms", "w_regen", "w_r", "w_amp", "e_t", "e_wall", "q_t", "q_flat", "r_steal",
-               "r_pct0", "r_pct", "r_p", "r_t", "r_keep")
+NATIVE_KEYS = ("p_pct", "p_r", "w_as", "w_ms", "w_regen", "w_r", "w_amp", "e_t", "e_r", "e_slow", "e_wall",
+               "q_t", "q_flat", "r_steal", "r_pct0", "r_pct", "r_p", "r_t", "r_keep")
 
 
 def lp(path):
@@ -299,11 +299,13 @@ def build(p):
         hold = [h for h in hold if h is not None]
         if combo:
             hold.append(sw("own", combine(*rm("q_cd"), refresh("q_go", p["q_go_t"]))))
-        # the add-on plays the pillar's picture where its pillar stands (behind the champion), not here
-        return lob("e_drop", 1, 1000, "EnemyWithoutTower", [], end=[
-            *([] if native else [view("e_pillar")]), sfx("e_rise"),
-            zone("e_hold", 9000, "EnemyChampion", hold),
-            field("e_cold", p["e_r"], p["e_t"], 10, [buff("e_slow", 10, move_speed_mult=-p["e_slow"])], first=1)])
+        # the add-on places the pillar behind the champion and applies both terrain blocking and e_slow from the pillar's real centre
+        end = [*([] if native else [view("e_pillar")]), sfx("e_rise"),
+               zone("e_hold", 9000, "EnemyChampion", hold)]
+        if not native:
+            end.append(field("e_cold", p["e_r"], p["e_t"], 10,
+                             [buff("e_slow", 10, move_speed_mult=-p["e_slow"])], first=1))
+        return lob("e_drop", 1, 1000, "EnemyWithoutTower", [], end=end)
 
     def e_cast():
         return combine(refresh("e_cd", p["e_cd"]), anim("skill2", p["e_dur"]), sfx("e"), voice("vo_e", p),
@@ -349,9 +351,11 @@ def build(p):
     ult = action("ult", p["r_dur"], p["r_cd"], 1, p["r_range"], "Targeting", "EnemyChampion",
                  combine(decoy(150, 100), hang, r_cast))
     skill = action("idle", 3, 60, 1, p["q_range"], "Targeting", "EnemyWithoutTower",
-                   combine(decoy(p["q_dmg"], p["q_ratio"]), sw("q_cd", NONE, q_cast())), key="skill")
+                   combine(decoy(p["q_dmg"], p["q_ratio"]), sw("own", NONE, flag("own", None)), hang,
+                           sw("q_cd", NONE, q_cast())), key="skill")
     skill2 = action("idle", 3, 60, 1, p["e_range"], "Targeting", "EnemyChampion",
-                    combine(decoy(40, 60), sw("e_cd", NONE, e_cast())), key="skill2")
+                    combine(decoy(40, 60), sw("own", NONE, flag("own", None)), hang,
+                            sw("e_cd", NONE, e_cast())), key="skill2")
 
     # ------------------------------------------------------------------ views (the step-3 effects pack; drafts)
     E = lambda name, anim_=FX, z=2, follow=True: {"type": "Animation", "name": n(name), "anim": anim_, "tag": name,

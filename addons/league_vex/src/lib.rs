@@ -167,7 +167,7 @@ pub struct Params {
 impl Default for Params {
     fn default() -> Self {
         Self {
-            p_cd1: 1200, p_fear: 45, p_fear4: 90, p_fs_lo: 60, p_fs_hi: 99, p_fs_d: 80000, p_dash_r: 160000, g_t: 360,
+            p_cd1: 1200, p_fear: 45, p_fear4: 90, p_fs_lo: 99, p_fs_hi: 60, p_fs_d: 80000, p_dash_r: 160000, g_t: 360,
             g_lo: 26, g_hi: 107, g_ratio: 25, g_u_lo: 40, g_u_hi: 60, g_cut: 25, g_cut_u: 10, e_cut: 10, e_cut_c: 25,
             e_r: 25000, e_fly: 18, r_reset: 480, r_free: 30, r_wait: 8, r_kill: 100, r_crowd: 1, r2_dmg: 164,
             r2_ratio: 50, w_dmg: 105, w_ratio: 30,
@@ -270,9 +270,14 @@ pub fn gloom_damage(p: &Params, level: usize, ap: usize, champion: bool) -> usiz
     full * share / 100
 }
 
-/// 终焉还要等 `left` tick 时缩短 `pct`% 后还要等多久。
+/// 终焉还要等 `left` tick 时缩短 `pct`% 剩余时间后还要等多久（保留旧签名单测兼容）。
 pub fn doom_after_cut(left: usize, pct: usize) -> usize {
     left * (100 - pct.min(100)) / 100
+}
+
+/// 英雄联盟规则：消耗暮气/E 击杀按终焉**总冷却** `total` 的 `pct`% 返还剩余冷却 `left`。
+pub fn doom_after_total_cut(left: usize, total: usize, pct: usize) -> usize {
+    left.saturating_sub(total * pct.min(100) / 100)
 }
 
 /// 这一 tick 走了 `step`、上一 tick 走了 `prev`、移速 `ms`：算不算突进 / 闪现（传送、回城、复活那么远的不算）。
@@ -417,10 +422,11 @@ fn scan(sim: &StableSim<'_>, team: usize) -> Vec<Seen> {
 }
 
 impl Gloom {
-    /// 终焉等待剩下的缩短 `pct`%：-> (原来, 现在)。
-    fn cut_doom(&self, sim: &mut StableSim<'_>, me: usize, pct: usize) -> Option<(usize, usize)> {
+    /// 终焉等待按当前等级总冷却缩短 `pct`%：-> (原来, 现在)。
+    fn cut_doom(&self, sim: &mut StableSim<'_>, me: usize, level: usize, pct: usize) -> Option<(usize, usize)> {
         let b = buff_of(sim, me, &vx("p_wait"))?;
-        let rest = doom_after_cut(b.duration_tick, pct);
+        let total = doom_cd(&self.p, level);
+        let rest = doom_after_total_cut(b.duration_tick, total, pct);
         sim.entity_remove_buff(me, &vx("p_wait"));
         if rest > 0 {
             sim.add_buff(me, &BuffV1::timed(&vx("p_wait"), rest));
@@ -460,23 +466,25 @@ impl Gloom {
         self.alive = alive;
     }
 
-    /// 暮气：她打中带暮气的单位就引爆。
+    /// 暮气：她打中带暮气的单位就引爆（包括这一击直接击杀目标，仍返还终焉冷却）。
     fn detonate(&mut self, sim: &mut StableSim<'_>, me: usize, seen: &[Seen], ap: usize, level: usize) {
         let mut popped = Vec::new();
-        for s in seen.iter().filter(|s| s.alive && s.hit) {
+        for s in seen.iter().filter(|s| s.hit) {
             // a mark laid this very tick (E lands and the add-on sees it with her hit) waits for the next hit
-            if self.hit_seen.contains(&s.id) || !s.gloom || !self.gloomed.contains(&s.id) {
+            if self.hit_seen.contains(&s.id) || !self.gloomed.contains(&s.id) || (s.alive && !s.gloom) {
                 continue;
             }
-            sim.entity_remove_buff(s.id, &vx("g_mark"));
             let dmg = gloom_damage(&self.p, level, ap, s.champion);
-            sim.deal_damage_typed(me, s.id, dmg, DamageTypeV1::Ap, AttackTypeV1::Skill);
+            if s.alive {
+                sim.entity_remove_buff(s.id, &vx("g_mark"));
+                sim.deal_damage_typed(me, s.id, dmg, DamageTypeV1::Ap, AttackTypeV1::Skill);
+            }
             let at = InputTargetV1::target(s.id);
             sim.play_view_effect(&vx("g_pop"), me, &at, 0, 0, 0);
             sim.play_sfx(&vx("g_pop"), me, &at);
             popped.push(s.id);
             self.pops += 1;
-            let cut = self.cut_doom(sim, me, if s.champion { self.p.g_cut } else { self.p.g_cut_u });
+            let cut = self.cut_doom(sim, me, level, if s.champion { self.p.g_cut } else { self.p.g_cut_u });
             if logged(self.pops) {
                 wlog(format!("{} GLOOM #{}: #{} ({}) popped for {dmg} magic at level {level}; Doom wait {cut:?}",
                              head(sim, me), self.pops, s.id, if s.champion { "champion" } else { "unit" }));
@@ -546,7 +554,7 @@ impl Gloom {
     }
 
     /// 溟濛渐染：出手时记下落点，落地后那一圈里死掉的缩短终焉。
-    fn darkness(&mut self, sim: &mut StableSim<'_>, me: usize, seen: &[Seen], tick: usize) {
+    fn darkness(&mut self, sim: &mut StableSim<'_>, me: usize, seen: &[Seen], tick: usize, level: usize) {
         if let Some(s) = seen.iter().find(|s| s.e_aim) {
             sim.entity_remove_buff(s.id, &vx("e_aim"));
             self.e = Some(ECast { at: s.pos, land: tick + self.p.e_fly, watch: Vec::new() });
@@ -562,7 +570,7 @@ impl Gloom {
                 .collect();
             c.watch.clear();
             for (id, champion) in gone {
-                let cut = self.cut_doom(sim, me, if champion { self.p.e_cut_c } else { self.p.e_cut });
+                let cut = self.cut_doom(sim, me, level, if champion { self.p.e_cut_c } else { self.p.e_cut });
                 self.e_kills += 1;
                 if logged(self.e_kills) {
                     wlog(format!("{} EKILL #{}: #{id} ({}) died under Looming Darkness; Doom wait {cut:?}", head(sim, me),
@@ -655,7 +663,7 @@ impl StablePassive for Gloom {
         self.doom(sim, me, alive, level);
         self.detonate(sim, me, &seen, ap, level);
         self.dashes(sim, me, &seen, pos, alive);
-        self.darkness(sim, me, &seen, tick);
+        self.darkness(sim, me, &seen, tick, level);
         self.fears(sim, me, &seen, pos, level);
         self.surge(sim, me, &seen, pos, ap, tick);
         if tick >= self.next_report {
@@ -748,6 +756,12 @@ mod tests {
         assert_eq!(doom_after_cut(800, 10), 720);
         assert_eq!(doom_after_cut(0, 25), 0);
         assert_eq!(doom_after_cut(800, 100), 0);
+        // 4 Gloom pops at 25% of total CD (1200) refund full cooldown instead of decaying asymptotically
+        let mut left = 1200;
+        for _ in 0..4 {
+            left = doom_after_total_cut(left, 1200, 25);
+        }
+        assert_eq!(left, 0);
     }
 
     #[test]

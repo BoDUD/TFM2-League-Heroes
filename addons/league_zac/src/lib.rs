@@ -267,20 +267,37 @@ impl Split {
         self.next_guard = now + GUARD_EVERY;
     }
 
+    fn lock_puddle(&self, sim: &mut StableSim<'_>, me: usize, ticks: u64) {
+        if ticks == 0 {
+            return;
+        }
+        // 大招的 r_on 带 cc_immune，必须先摘掉否则定身/禁攻/禁技能会被免疫挡住
+        sim.entity_remove_buff(me, &sn("r_on"));
+        let present: Vec<u32> = sim
+            .get_entity(me)
+            .map(|e| (0..e.cc_count()).filter_map(|i| e.cc_at(i)).map(|c| c.kind).collect())
+            .unwrap_or_default();
+        for kind in [CcKindV1::Bind, CcKindV1::BlockSkill, CcKindV1::BlockAttack] {
+            if !present.contains(&kind.code()) {
+                sim.apply_cc(me, &CcV1::of_kind(kind, ticks));
+            }
+        }
+    }
+
     fn melt(&mut self, sim: &mut StableSim<'_>, me: usize, now: usize) {
         let max = sim.get_entity(me).map_or(0, |e| e.hp().1);
         let hp = puddle_hp(max, &self.p);
         self.split = Some(now);
         self.ready_at = now + self.p.split_cd;
         sim.entity_remove_buff(me, &sn("p_guard"));
+        for r_flag in ["r_on", "r_first", "r_fin", "h1", "h2", "h3"] {
+            sim.entity_remove_buff(me, &sn(r_flag));
+        }
         sim.entity_set_hp(me, hp);
         sim.add_buff(me, &BuffV1::timed(&sn("split_go"), FLAG_T));
         sim.entity_remove_buff(me, FORMS[1]);
         sim.add_buff(me, &BuffV1::timed(FORMS[1], self.p.split_t + FLAG_T));
-        let t = self.p.split_t as u64;
-        sim.apply_cc(me, &CcV1::of_kind(CcKindV1::Bind, t));
-        sim.apply_cc(me, &CcV1::of_kind(CcKindV1::BlockSkill, t));
-        sim.apply_cc(me, &CcV1::of_kind(CcKindV1::BlockAttack, t));
+        self.lock_puddle(sim, me, self.p.split_t as u64);
         if let Some(k) = counted("split") {
             wlog(format!("{} SPLIT #{k}: lethal damage caught at 1 hp, the puddle holds {hp} / {max} hp for {} ticks",
                          head(sim, me), self.p.split_t));
@@ -325,13 +342,17 @@ impl StablePassive for Split {
             return;
         }
         let (hp, _) = sim.get_entity(me).map_or((0, 0), |e| e.hp());
-        self.bounce(sim, me, now);
         if let Some(t0) = self.split {
-            if now >= t0 + self.p.split_t {
+            let left = (t0 + self.p.split_t).saturating_sub(now);
+            if left == 0 {
                 self.reform(sim, me);
+            } else {
+                // 防止队友净化或免控解掉细胞分裂的定身/禁攻/禁技能
+                self.lock_puddle(sim, me, left as u64);
             }
             return;
         }
+        self.bounce(sim, me, now);
         if hp > 1 {
             self.alive_seen = true;
         }

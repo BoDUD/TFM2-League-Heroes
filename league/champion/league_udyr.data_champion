@@ -114,131 +114,98 @@
           "tick": 8,
           "effects": [
             {
-              "type": "SwitchByBuff",
-              "buff_name": "league_udyr_q2",
-              "effect_buff": {
-                "type": "Combine",
-                "effects": []
-              },
-              "effect_none": {
-                "type": "SwitchByBuff",
-                "buff_name": "league_udyr_q1",
-                "effect_buff": {
-                  "type": "Combine",
-                  "effects": []
-                },
-                "effect_none": {
-                  "type": "TargetProjectile",
-                  "name": "league_udyr_a_hit",
-                  "speed": 20000,
-                  "y_offset": 0,
-                  "applied_target": "Enemy",
-                  "applied_effects": [
+              "type": "Combine",
+              "effects": [
+                {
+                  "type": "RandomTarget",
+                  "range": 1,
+                  "casting_target": "AllyOnlySelf",
+                  "from_projectile": false,
+                  "effects": [
                     {
-                      "casting_type": "Targeting",
-                      "effect": {
-                        "type": "Attack",
-                        "damage": 0,
-                        "attack_ratio": 100,
-                        "hp_ratio": 0,
-                        "target_hp_ratio": 0,
-                        "attack_effect_type": "Target"
-                      }
-                    },
-                    {
-                      "casting_type": "Targeting",
-                      "effect": {
-                        "type": "ViewEffect",
-                        "name": "league_udyr_a_hit"
-                      }
-                    },
-                    {
-                      "casting_type": "Targeting",
-                      "effect": {
-                        "type": "TargetSfx",
-                        "name": "league_udyr_a_hit"
-                      }
+                      "type": "AddCasterBuff",
+                      "buff_state": {
+                        "name": "league_udyr_lives",
+                        "duration": {
+                          "Time": {
+                            "tick": 1
+                          }
+                        }
+                      },
+                      "only_to_enemy": false
                     }
                   ]
-                }
-              }
-            },
-            {
-              "type": "SwitchByBuff",
-              "buff_name": "league_udyr_q2",
-              "effect_buff": {
-                "type": "Combine",
-                "effects": [
-                  {
-                    "type": "RemoveCasterBuff",
-                    "name": "league_udyr_q2"
-                  },
-                  {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "league_udyr_q1",
-                      "duration": {
-                        "Time": {
-                          "tick": 240
-                        }
-                      }
-                    },
-                    "only_to_enemy": false
-                  },
-                  {
-                    "type": "TargetProjectile",
-                    "name": "league_udyr_a_q",
-                    "speed": 20000,
-                    "y_offset": 0,
-                    "applied_target": "Enemy",
-                    "applied_effects": [
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "league_udyr_lives",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
                       {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "Attack",
-                          "damage": 15,
-                          "attack_ratio": 135,
-                          "hp_ratio": 0,
-                          "target_hp_ratio": 4,
-                          "attack_effect_type": "Target"
+                        "type": "SwitchByBuff",
+                        "buff_name": "league_udyr_q2",
+                        "effect_buff": {
+                          "type": "Combine",
+                          "effects": []
+                        },
+                        "effect_none": {
+                          "type": "SwitchByBuff",
+                          "buff_name": "league_udyr_q1",
+                          "effect_buff": {
+                            "type": "Combine",
+                            "effects": []
+                          },
+                          "effect_none": {
+                            "type": "TargetProjectile",
+                            "name": "league_udyr_a_hit",
+                            "speed": 20000,
+                            "y_offset": 0,
+                            "applied_target": "Enemy",
+                            "applied_effects": [
+                              {
+                                "casting_type": "Targeting",
+                                "effect": {
+                                  "type": "Attack",
+                                  "damage": 0,
+                                  "attack_ratio": 100,
+                                  "hp_ratio": 0,
+                                  "target_hp_ratio": 0,
+                                  "attack_effect_type": "Target"
+                                }
+                              },
+                              {
+                                "casting_type": "Targeting",
+                                "effect": {
+                                  "type": "ViewEffect",
+                                  "name": "league_udyr_a_hit"
+                                }
+                              },
+                              {
+                                "casting_type": "Targeting",
+                                "effect": {
+                                  "type": "TargetSfx",
+                                  "name": "league_udyr_a_hit"
+                                }
+                              }
+                            ]
+                          }
                         }
                       },
                       {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "ViewEffect",
-                          "name": "league_udyr_q_hit"
-                        }
-                      },
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "TargetSfx",
-                          "name": "league_udyr_q_hit"
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "type": "TargetProjectile",
-                    "name": "league_udyr_a_qc",
-                    "speed": 20000,
-                    "y_offset": 0,
-                    "applied_target": "EnemyChampion",
-                    "applied_effects": [
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
+                        "type": "SwitchByBuff",
+                        "buff_name": "league_udyr_q2",
+                        "effect_buff": {
                           "type": "Combine",
                           "effects": [
                             {
                               "type": "RemoveCasterBuff",
-                              "name": "league_udyr_r_go"
+                              "name": "league_udyr_q2"
                             },
                             {
                               "type": "AddCasterBuff",
                               "buff_state": {
-                                "name": "league_udyr_r_go",
+                                "name": "league_udyr_q1",
                                 "duration": {
                                   "Time": {
                                     "tick": 240
@@ -246,327 +213,404 @@
                                 }
                               },
                               "only_to_enemy": false
-                            }
-                          ]
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "type": "SwitchByBuff",
-                    "buff_name": "league_udyr_q_lit",
-                    "effect_buff": {
-                      "type": "Combine",
-                      "effects": [
-                        {
-                          "type": "TargetSplashProjectile",
-                          "name": "league_udyr_q_bolt",
-                          "speed": 30000,
-                          "range": 9000,
-                          "y_offset": 5000,
-                          "applied_target": "EnemyWithoutTower",
-                          "applied_effects": [
-                            {
-                              "casting_type": "Targeting",
-                              "effect": {
-                                "type": "ApAttack",
-                                "damage": 25,
-                                "attack_ratio": 35,
-                                "hp_ratio": 0,
-                                "can_crit": false
-                              }
                             },
                             {
-                              "casting_type": "Targeting",
-                              "effect": {
-                                "type": "ViewEffect",
-                                "name": "league_udyr_q_bolt_hit"
-                              }
+                              "type": "TargetProjectile",
+                              "name": "league_udyr_a_q",
+                              "speed": 20000,
+                              "y_offset": 0,
+                              "applied_target": "Enemy",
+                              "applied_effects": [
+                                {
+                                  "casting_type": "Targeting",
+                                  "effect": {
+                                    "type": "Attack",
+                                    "damage": 15,
+                                    "attack_ratio": 135,
+                                    "hp_ratio": 0,
+                                    "target_hp_ratio": 4,
+                                    "attack_effect_type": "Target"
+                                  }
+                                },
+                                {
+                                  "casting_type": "Targeting",
+                                  "effect": {
+                                    "type": "ViewEffect",
+                                    "name": "league_udyr_q_hit"
+                                  }
+                                },
+                                {
+                                  "casting_type": "Targeting",
+                                  "effect": {
+                                    "type": "TargetSfx",
+                                    "name": "league_udyr_q_hit"
+                                  }
+                                }
+                              ]
                             },
                             {
-                              "casting_type": "Targeting",
-                              "effect": {
-                                "type": "TargetSfx",
-                                "name": "league_udyr_q_bolt_hit"
+                              "type": "TargetProjectile",
+                              "name": "league_udyr_a_qc",
+                              "speed": 20000,
+                              "y_offset": 0,
+                              "applied_target": "EnemyChampion",
+                              "applied_effects": [
+                                {
+                                  "casting_type": "Targeting",
+                                  "effect": {
+                                    "type": "Combine",
+                                    "effects": [
+                                      {
+                                        "type": "RemoveCasterBuff",
+                                        "name": "league_udyr_r_go"
+                                      },
+                                      {
+                                        "type": "AddCasterBuff",
+                                        "buff_state": {
+                                          "name": "league_udyr_r_go",
+                                          "duration": {
+                                            "Time": {
+                                              "tick": 240
+                                            }
+                                          }
+                                        },
+                                        "only_to_enemy": false
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "SwitchByBuff",
+                              "buff_name": "league_udyr_q_lit",
+                              "effect_buff": {
+                                "type": "Combine",
+                                "effects": [
+                                  {
+                                    "type": "TargetSplashProjectile",
+                                    "name": "league_udyr_q_bolt",
+                                    "speed": 30000,
+                                    "range": 9000,
+                                    "y_offset": 5000,
+                                    "applied_target": "EnemyWithoutTower",
+                                    "applied_effects": [
+                                      {
+                                        "casting_type": "Targeting",
+                                        "effect": {
+                                          "type": "Attack",
+                                          "damage": 25,
+                                          "attack_ratio": 35,
+                                          "hp_ratio": 0,
+                                          "target_hp_ratio": 0,
+                                          "attack_effect_type": "Target"
+                                        }
+                                      },
+                                      {
+                                        "casting_type": "Targeting",
+                                        "effect": {
+                                          "type": "ViewEffect",
+                                          "name": "league_udyr_q_bolt_hit"
+                                        }
+                                      },
+                                      {
+                                        "casting_type": "Targeting",
+                                        "effect": {
+                                          "type": "TargetSfx",
+                                          "name": "league_udyr_q_bolt_hit"
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "Sfx",
+                                    "name": "league_udyr_q_bolt"
+                                  }
+                                ]
+                              },
+                              "effect_none": {
+                                "type": "Combine",
+                                "effects": []
                               }
                             }
                           ]
                         },
-                        {
-                          "type": "Sfx",
-                          "name": "league_udyr_q_bolt"
-                        }
-                      ]
-                    },
-                    "effect_none": {
-                      "type": "Combine",
-                      "effects": []
-                    }
-                  }
-                ]
-              },
-              "effect_none": {
-                "type": "SwitchByBuff",
-                "buff_name": "league_udyr_q1",
-                "effect_buff": {
-                  "type": "Combine",
-                  "effects": [
-                    {
-                      "type": "RemoveCasterBuff",
-                      "name": "league_udyr_q1"
-                    },
-                    {
-                      "type": "TargetProjectile",
-                      "name": "league_udyr_a_q",
-                      "speed": 20000,
-                      "y_offset": 0,
-                      "applied_target": "Enemy",
-                      "applied_effects": [
-                        {
-                          "casting_type": "Targeting",
-                          "effect": {
-                            "type": "Attack",
-                            "damage": 15,
-                            "attack_ratio": 135,
-                            "hp_ratio": 0,
-                            "target_hp_ratio": 4,
-                            "attack_effect_type": "Target"
-                          }
-                        },
-                        {
-                          "casting_type": "Targeting",
-                          "effect": {
-                            "type": "ViewEffect",
-                            "name": "league_udyr_q_hit"
-                          }
-                        },
-                        {
-                          "casting_type": "Targeting",
-                          "effect": {
-                            "type": "TargetSfx",
-                            "name": "league_udyr_q_hit"
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "type": "TargetProjectile",
-                      "name": "league_udyr_a_qc",
-                      "speed": 20000,
-                      "y_offset": 0,
-                      "applied_target": "EnemyChampion",
-                      "applied_effects": [
-                        {
-                          "casting_type": "Targeting",
-                          "effect": {
+                        "effect_none": {
+                          "type": "SwitchByBuff",
+                          "buff_name": "league_udyr_q1",
+                          "effect_buff": {
                             "type": "Combine",
                             "effects": [
                               {
                                 "type": "RemoveCasterBuff",
-                                "name": "league_udyr_r_go"
+                                "name": "league_udyr_q1"
                               },
                               {
-                                "type": "AddCasterBuff",
-                                "buff_state": {
-                                  "name": "league_udyr_r_go",
-                                  "duration": {
-                                    "Time": {
-                                      "tick": 240
+                                "type": "TargetProjectile",
+                                "name": "league_udyr_a_q",
+                                "speed": 20000,
+                                "y_offset": 0,
+                                "applied_target": "Enemy",
+                                "applied_effects": [
+                                  {
+                                    "casting_type": "Targeting",
+                                    "effect": {
+                                      "type": "Attack",
+                                      "damage": 15,
+                                      "attack_ratio": 135,
+                                      "hp_ratio": 0,
+                                      "target_hp_ratio": 4,
+                                      "attack_effect_type": "Target"
+                                    }
+                                  },
+                                  {
+                                    "casting_type": "Targeting",
+                                    "effect": {
+                                      "type": "ViewEffect",
+                                      "name": "league_udyr_q_hit"
+                                    }
+                                  },
+                                  {
+                                    "casting_type": "Targeting",
+                                    "effect": {
+                                      "type": "TargetSfx",
+                                      "name": "league_udyr_q_hit"
                                     }
                                   }
+                                ]
+                              },
+                              {
+                                "type": "TargetProjectile",
+                                "name": "league_udyr_a_qc",
+                                "speed": 20000,
+                                "y_offset": 0,
+                                "applied_target": "EnemyChampion",
+                                "applied_effects": [
+                                  {
+                                    "casting_type": "Targeting",
+                                    "effect": {
+                                      "type": "Combine",
+                                      "effects": [
+                                        {
+                                          "type": "RemoveCasterBuff",
+                                          "name": "league_udyr_r_go"
+                                        },
+                                        {
+                                          "type": "AddCasterBuff",
+                                          "buff_state": {
+                                            "name": "league_udyr_r_go",
+                                            "duration": {
+                                              "Time": {
+                                                "tick": 240
+                                              }
+                                            }
+                                          },
+                                          "only_to_enemy": false
+                                        }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "SwitchByBuff",
+                                "buff_name": "league_udyr_q_lit",
+                                "effect_buff": {
+                                  "type": "Combine",
+                                  "effects": [
+                                    {
+                                      "type": "TargetSplashProjectile",
+                                      "name": "league_udyr_q_bolt",
+                                      "speed": 30000,
+                                      "range": 9000,
+                                      "y_offset": 5000,
+                                      "applied_target": "EnemyWithoutTower",
+                                      "applied_effects": [
+                                        {
+                                          "casting_type": "Targeting",
+                                          "effect": {
+                                            "type": "Attack",
+                                            "damage": 25,
+                                            "attack_ratio": 35,
+                                            "hp_ratio": 0,
+                                            "target_hp_ratio": 0,
+                                            "attack_effect_type": "Target"
+                                          }
+                                        },
+                                        {
+                                          "casting_type": "Targeting",
+                                          "effect": {
+                                            "type": "ViewEffect",
+                                            "name": "league_udyr_q_bolt_hit"
+                                          }
+                                        },
+                                        {
+                                          "casting_type": "Targeting",
+                                          "effect": {
+                                            "type": "TargetSfx",
+                                            "name": "league_udyr_q_bolt_hit"
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "Sfx",
+                                      "name": "league_udyr_q_bolt"
+                                    }
+                                  ]
                                 },
-                                "only_to_enemy": false
-                              }
-                            ]
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "type": "SwitchByBuff",
-                      "buff_name": "league_udyr_q_lit",
-                      "effect_buff": {
-                        "type": "Combine",
-                        "effects": [
-                          {
-                            "type": "TargetSplashProjectile",
-                            "name": "league_udyr_q_bolt",
-                            "speed": 30000,
-                            "range": 9000,
-                            "y_offset": 5000,
-                            "applied_target": "EnemyWithoutTower",
-                            "applied_effects": [
-                              {
-                                "casting_type": "Targeting",
-                                "effect": {
-                                  "type": "ApAttack",
-                                  "damage": 25,
-                                  "attack_ratio": 35,
-                                  "hp_ratio": 0,
-                                  "can_crit": false
+                                "effect_none": {
+                                  "type": "Combine",
+                                  "effects": []
                                 }
                               },
                               {
-                                "casting_type": "Targeting",
-                                "effect": {
-                                  "type": "ViewEffect",
-                                  "name": "league_udyr_q_bolt_hit"
-                                }
-                              },
-                              {
-                                "casting_type": "Targeting",
-                                "effect": {
-                                  "type": "TargetSfx",
-                                  "name": "league_udyr_q_bolt_hit"
-                                }
+                                "type": "RemoveCasterBuff",
+                                "name": "league_udyr_q_lit"
                               }
                             ]
                           },
-                          {
-                            "type": "Sfx",
-                            "name": "league_udyr_q_bolt"
+                          "effect_none": {
+                            "type": "Combine",
+                            "effects": []
                           }
-                        ]
-                      },
-                      "effect_none": {
-                        "type": "Combine",
-                        "effects": []
-                      }
-                    },
-                    {
-                      "type": "RemoveCasterBuff",
-                      "name": "league_udyr_q_lit"
-                    }
-                  ]
-                },
-                "effect_none": {
-                  "type": "Combine",
-                  "effects": []
-                }
-              }
-            },
-            {
-              "type": "SwitchByBuff",
-              "buff_name": "league_udyr_w2",
-              "effect_buff": {
-                "type": "Combine",
-                "effects": [
-                  {
-                    "type": "RemoveCasterBuff",
-                    "name": "league_udyr_w2"
-                  },
-                  {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "league_udyr_w1",
-                      "duration": {
-                        "Time": {
-                          "tick": 300
                         }
-                      }
-                    },
-                    "only_to_enemy": false
-                  },
-                  {
-                    "type": "RangeEffect",
-                    "shape": {
-                      "Circle": {
-                        "radius": 1000
-                      }
-                    },
-                    "target": "AllyOnlySelf",
-                    "apply_type": "AroundCaster",
-                    "effects": [
+                      },
                       {
-                        "type": "Heal",
-                        "amount": 15,
-                        "attack_ratio": 20,
-                        "ap_ratio": 0,
-                        "heal_type": "Caster"
+                        "type": "SwitchByBuff",
+                        "buff_name": "league_udyr_w2",
+                        "effect_buff": {
+                          "type": "Combine",
+                          "effects": [
+                            {
+                              "type": "RemoveCasterBuff",
+                              "name": "league_udyr_w2"
+                            },
+                            {
+                              "type": "AddCasterBuff",
+                              "buff_state": {
+                                "name": "league_udyr_w1",
+                                "duration": {
+                                  "Time": {
+                                    "tick": 300
+                                  }
+                                }
+                              },
+                              "only_to_enemy": false
+                            },
+                            {
+                              "type": "RangeEffect",
+                              "shape": {
+                                "Circle": {
+                                  "radius": 1000
+                                }
+                              },
+                              "target": "AllyOnlySelf",
+                              "apply_type": "AroundCaster",
+                              "effects": [
+                                {
+                                  "type": "Heal",
+                                  "amount": 15,
+                                  "attack_ratio": 20,
+                                  "ap_ratio": 0,
+                                  "heal_type": "Caster"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "CasterViewEffect",
+                              "name": "league_udyr_w_heal"
+                            }
+                          ]
+                        },
+                        "effect_none": {
+                          "type": "SwitchByBuff",
+                          "buff_name": "league_udyr_w1",
+                          "effect_buff": {
+                            "type": "Combine",
+                            "effects": [
+                              {
+                                "type": "RemoveCasterBuff",
+                                "name": "league_udyr_w1"
+                              },
+                              {
+                                "type": "RangeEffect",
+                                "shape": {
+                                  "Circle": {
+                                    "radius": 1000
+                                  }
+                                },
+                                "target": "AllyOnlySelf",
+                                "apply_type": "AroundCaster",
+                                "effects": [
+                                  {
+                                    "type": "Heal",
+                                    "amount": 15,
+                                    "attack_ratio": 20,
+                                    "ap_ratio": 0,
+                                    "heal_type": "Caster"
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "CasterViewEffect",
+                                "name": "league_udyr_w_heal"
+                              }
+                            ]
+                          },
+                          "effect_none": {
+                            "type": "Combine",
+                            "effects": []
+                          }
+                        }
+                      },
+                      {
+                        "type": "SwitchByBuff",
+                        "buff_name": "league_udyr_p2",
+                        "effect_buff": {
+                          "type": "Combine",
+                          "effects": [
+                            {
+                              "type": "RemoveCasterBuff",
+                              "name": "league_udyr_p2"
+                            },
+                            {
+                              "type": "AddCasterBuff",
+                              "buff_state": {
+                                "name": "league_udyr_p1",
+                                "duration": {
+                                  "Time": {
+                                    "tick": 180
+                                  }
+                                },
+                                "attack_speed_mult": 30
+                              },
+                              "only_to_enemy": false
+                            }
+                          ]
+                        },
+                        "effect_none": {
+                          "type": "Combine",
+                          "effects": [
+                            {
+                              "type": "RemoveCasterBuff",
+                              "name": "league_udyr_p1"
+                            }
+                          ]
+                        }
                       }
                     ]
                   },
-                  {
-                    "type": "CasterViewEffect",
-                    "name": "league_udyr_w_heal"
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": []
                   }
-                ]
-              },
-              "effect_none": {
-                "type": "SwitchByBuff",
-                "buff_name": "league_udyr_w1",
-                "effect_buff": {
-                  "type": "Combine",
-                  "effects": [
-                    {
-                      "type": "RemoveCasterBuff",
-                      "name": "league_udyr_w1"
-                    },
-                    {
-                      "type": "RangeEffect",
-                      "shape": {
-                        "Circle": {
-                          "radius": 1000
-                        }
-                      },
-                      "target": "AllyOnlySelf",
-                      "apply_type": "AroundCaster",
-                      "effects": [
-                        {
-                          "type": "Heal",
-                          "amount": 15,
-                          "attack_ratio": 20,
-                          "ap_ratio": 0,
-                          "heal_type": "Caster"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "CasterViewEffect",
-                      "name": "league_udyr_w_heal"
-                    }
-                  ]
                 },
-                "effect_none": {
-                  "type": "Combine",
-                  "effects": []
+                {
+                  "type": "RemoveCasterBuff",
+                  "name": "league_udyr_lives"
                 }
-              }
-            },
-            {
-              "type": "SwitchByBuff",
-              "buff_name": "league_udyr_p2",
-              "effect_buff": {
-                "type": "Combine",
-                "effects": [
-                  {
-                    "type": "RemoveCasterBuff",
-                    "name": "league_udyr_p2"
-                  },
-                  {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "league_udyr_p1",
-                      "duration": {
-                        "Time": {
-                          "tick": 180
-                        }
-                      },
-                      "attack_speed_mult": 30
-                    },
-                    "only_to_enemy": false
-                  }
-                ]
-              },
-              "effect_none": {
-                "type": "Combine",
-                "effects": [
-                  {
-                    "type": "RemoveCasterBuff",
-                    "name": "league_udyr_p1"
-                  }
-                ]
-              }
+              ]
             }
           ]
         }
@@ -1868,11 +1912,12 @@
                                   "apply_type": "AroundCaster",
                                   "effects": [
                                     {
-                                      "type": "ApAttack",
+                                      "type": "Attack",
                                       "damage": 18,
                                       "attack_ratio": 22,
                                       "hp_ratio": 0,
-                                      "can_crit": false
+                                      "target_hp_ratio": 0,
+                                      "attack_effect_type": "Target"
                                     },
                                     {
                                       "type": "AddBuff",
@@ -1880,7 +1925,7 @@
                                         "name": "league_udyr_r_slow",
                                         "duration": {
                                           "Time": {
-                                            "tick": 40
+                                            "tick": 20
                                           }
                                         },
                                         "move_speed_mult": -25
@@ -1959,11 +2004,12 @@
                                   "apply_type": "AroundCaster",
                                   "effects": [
                                     {
-                                      "type": "ApAttack",
+                                      "type": "Attack",
                                       "damage": 18,
                                       "attack_ratio": 22,
                                       "hp_ratio": 0,
-                                      "can_crit": false
+                                      "target_hp_ratio": 0,
+                                      "attack_effect_type": "Target"
                                     },
                                     {
                                       "type": "AddBuff",
@@ -1971,7 +2017,7 @@
                                         "name": "league_udyr_r_slow",
                                         "duration": {
                                           "Time": {
-                                            "tick": 40
+                                            "tick": 20
                                           }
                                         },
                                         "move_speed_mult": -25
@@ -2050,11 +2096,12 @@
                                   "apply_type": "AroundCaster",
                                   "effects": [
                                     {
-                                      "type": "ApAttack",
+                                      "type": "Attack",
                                       "damage": 18,
                                       "attack_ratio": 22,
                                       "hp_ratio": 0,
-                                      "can_crit": false
+                                      "target_hp_ratio": 0,
+                                      "attack_effect_type": "Target"
                                     },
                                     {
                                       "type": "AddBuff",
@@ -2062,7 +2109,7 @@
                                         "name": "league_udyr_r_slow",
                                         "duration": {
                                           "Time": {
-                                            "tick": 40
+                                            "tick": 20
                                           }
                                         },
                                         "move_speed_mult": -25
@@ -2141,11 +2188,12 @@
                                   "apply_type": "AroundCaster",
                                   "effects": [
                                     {
-                                      "type": "ApAttack",
+                                      "type": "Attack",
                                       "damage": 18,
                                       "attack_ratio": 22,
                                       "hp_ratio": 0,
-                                      "can_crit": false
+                                      "target_hp_ratio": 0,
+                                      "attack_effect_type": "Target"
                                     },
                                     {
                                       "type": "AddBuff",
@@ -2153,7 +2201,7 @@
                                         "name": "league_udyr_r_slow",
                                         "duration": {
                                           "Time": {
-                                            "tick": 40
+                                            "tick": 20
                                           }
                                         },
                                         "move_speed_mult": -25
@@ -2232,11 +2280,12 @@
                                   "apply_type": "AroundCaster",
                                   "effects": [
                                     {
-                                      "type": "ApAttack",
+                                      "type": "Attack",
                                       "damage": 18,
                                       "attack_ratio": 22,
                                       "hp_ratio": 0,
-                                      "can_crit": false
+                                      "target_hp_ratio": 0,
+                                      "attack_effect_type": "Target"
                                     },
                                     {
                                       "type": "AddBuff",
@@ -2244,7 +2293,7 @@
                                         "name": "league_udyr_r_slow",
                                         "duration": {
                                           "Time": {
-                                            "tick": 40
+                                            "tick": 20
                                           }
                                         },
                                         "move_speed_mult": -25
@@ -2323,11 +2372,12 @@
                                   "apply_type": "AroundCaster",
                                   "effects": [
                                     {
-                                      "type": "ApAttack",
+                                      "type": "Attack",
                                       "damage": 18,
                                       "attack_ratio": 22,
                                       "hp_ratio": 0,
-                                      "can_crit": false
+                                      "target_hp_ratio": 0,
+                                      "attack_effect_type": "Target"
                                     },
                                     {
                                       "type": "AddBuff",
@@ -2335,7 +2385,7 @@
                                         "name": "league_udyr_r_slow",
                                         "duration": {
                                           "Time": {
-                                            "tick": 40
+                                            "tick": 20
                                           }
                                         },
                                         "move_speed_mult": -25
@@ -2414,11 +2464,12 @@
                                   "apply_type": "AroundCaster",
                                   "effects": [
                                     {
-                                      "type": "ApAttack",
+                                      "type": "Attack",
                                       "damage": 18,
                                       "attack_ratio": 22,
                                       "hp_ratio": 0,
-                                      "can_crit": false
+                                      "target_hp_ratio": 0,
+                                      "attack_effect_type": "Target"
                                     },
                                     {
                                       "type": "AddBuff",
@@ -2426,7 +2477,7 @@
                                         "name": "league_udyr_r_slow",
                                         "duration": {
                                           "Time": {
-                                            "tick": 40
+                                            "tick": 20
                                           }
                                         },
                                         "move_speed_mult": -25
@@ -2505,11 +2556,12 @@
                                   "apply_type": "AroundCaster",
                                   "effects": [
                                     {
-                                      "type": "ApAttack",
+                                      "type": "Attack",
                                       "damage": 18,
                                       "attack_ratio": 22,
                                       "hp_ratio": 0,
-                                      "can_crit": false
+                                      "target_hp_ratio": 0,
+                                      "attack_effect_type": "Target"
                                     },
                                     {
                                       "type": "AddBuff",
@@ -2517,7 +2569,7 @@
                                         "name": "league_udyr_r_slow",
                                         "duration": {
                                           "Time": {
-                                            "tick": 40
+                                            "tick": 20
                                           }
                                         },
                                         "move_speed_mult": -25
@@ -2596,11 +2648,12 @@
                                   "apply_type": "AroundCaster",
                                   "effects": [
                                     {
-                                      "type": "ApAttack",
+                                      "type": "Attack",
                                       "damage": 18,
                                       "attack_ratio": 22,
                                       "hp_ratio": 0,
-                                      "can_crit": false
+                                      "target_hp_ratio": 0,
+                                      "attack_effect_type": "Target"
                                     },
                                     {
                                       "type": "AddBuff",
@@ -2608,7 +2661,7 @@
                                         "name": "league_udyr_r_slow",
                                         "duration": {
                                           "Time": {
-                                            "tick": 40
+                                            "tick": 20
                                           }
                                         },
                                         "move_speed_mult": -25
@@ -2687,11 +2740,12 @@
                                   "apply_type": "AroundCaster",
                                   "effects": [
                                     {
-                                      "type": "ApAttack",
+                                      "type": "Attack",
                                       "damage": 18,
                                       "attack_ratio": 22,
                                       "hp_ratio": 0,
-                                      "can_crit": false
+                                      "target_hp_ratio": 0,
+                                      "attack_effect_type": "Target"
                                     },
                                     {
                                       "type": "AddBuff",
@@ -2699,7 +2753,7 @@
                                         "name": "league_udyr_r_slow",
                                         "duration": {
                                           "Time": {
-                                            "tick": 40
+                                            "tick": 20
                                           }
                                         },
                                         "move_speed_mult": -25
@@ -2778,11 +2832,12 @@
                                   "apply_type": "AroundCaster",
                                   "effects": [
                                     {
-                                      "type": "ApAttack",
+                                      "type": "Attack",
                                       "damage": 18,
                                       "attack_ratio": 22,
                                       "hp_ratio": 0,
-                                      "can_crit": false
+                                      "target_hp_ratio": 0,
+                                      "attack_effect_type": "Target"
                                     },
                                     {
                                       "type": "AddBuff",
@@ -2790,7 +2845,7 @@
                                         "name": "league_udyr_r_slow",
                                         "duration": {
                                           "Time": {
-                                            "tick": 40
+                                            "tick": 20
                                           }
                                         },
                                         "move_speed_mult": -25
@@ -2869,11 +2924,12 @@
                                   "apply_type": "AroundCaster",
                                   "effects": [
                                     {
-                                      "type": "ApAttack",
+                                      "type": "Attack",
                                       "damage": 18,
                                       "attack_ratio": 22,
                                       "hp_ratio": 0,
-                                      "can_crit": false
+                                      "target_hp_ratio": 0,
+                                      "attack_effect_type": "Target"
                                     },
                                     {
                                       "type": "AddBuff",
@@ -2881,7 +2937,7 @@
                                         "name": "league_udyr_r_slow",
                                         "duration": {
                                           "Time": {
-                                            "tick": 40
+                                            "tick": 20
                                           }
                                         },
                                         "move_speed_mult": -25
@@ -2966,11 +3022,12 @@
                                         {
                                           "casting_type": "Targeting",
                                           "effect": {
-                                            "type": "ApAttack",
+                                            "type": "Attack",
                                             "damage": 60,
                                             "attack_ratio": 60,
                                             "hp_ratio": 0,
-                                            "can_crit": false
+                                            "target_hp_ratio": 0,
+                                            "attack_effect_type": "Target"
                                           }
                                         },
                                         {
@@ -3097,11 +3154,12 @@
                               "apply_type": "AroundCaster",
                               "effects": [
                                 {
-                                  "type": "ApAttack",
+                                  "type": "Attack",
                                   "damage": 18,
                                   "attack_ratio": 22,
                                   "hp_ratio": 0,
-                                  "can_crit": false
+                                  "target_hp_ratio": 0,
+                                  "attack_effect_type": "Target"
                                 },
                                 {
                                   "type": "AddBuff",
@@ -3109,7 +3167,7 @@
                                     "name": "league_udyr_r_slow",
                                     "duration": {
                                       "Time": {
-                                        "tick": 40
+                                        "tick": 30
                                       }
                                     },
                                     "move_speed_mult": -25
@@ -3188,11 +3246,12 @@
                               "apply_type": "AroundCaster",
                               "effects": [
                                 {
-                                  "type": "ApAttack",
+                                  "type": "Attack",
                                   "damage": 18,
                                   "attack_ratio": 22,
                                   "hp_ratio": 0,
-                                  "can_crit": false
+                                  "target_hp_ratio": 0,
+                                  "attack_effect_type": "Target"
                                 },
                                 {
                                   "type": "AddBuff",
@@ -3200,7 +3259,7 @@
                                     "name": "league_udyr_r_slow",
                                     "duration": {
                                       "Time": {
-                                        "tick": 40
+                                        "tick": 30
                                       }
                                     },
                                     "move_speed_mult": -25
@@ -3279,11 +3338,12 @@
                               "apply_type": "AroundCaster",
                               "effects": [
                                 {
-                                  "type": "ApAttack",
+                                  "type": "Attack",
                                   "damage": 18,
                                   "attack_ratio": 22,
                                   "hp_ratio": 0,
-                                  "can_crit": false
+                                  "target_hp_ratio": 0,
+                                  "attack_effect_type": "Target"
                                 },
                                 {
                                   "type": "AddBuff",
@@ -3291,7 +3351,7 @@
                                     "name": "league_udyr_r_slow",
                                     "duration": {
                                       "Time": {
-                                        "tick": 40
+                                        "tick": 30
                                       }
                                     },
                                     "move_speed_mult": -25
@@ -3370,11 +3430,12 @@
                               "apply_type": "AroundCaster",
                               "effects": [
                                 {
-                                  "type": "ApAttack",
+                                  "type": "Attack",
                                   "damage": 18,
                                   "attack_ratio": 22,
                                   "hp_ratio": 0,
-                                  "can_crit": false
+                                  "target_hp_ratio": 0,
+                                  "attack_effect_type": "Target"
                                 },
                                 {
                                   "type": "AddBuff",
@@ -3382,7 +3443,7 @@
                                     "name": "league_udyr_r_slow",
                                     "duration": {
                                       "Time": {
-                                        "tick": 40
+                                        "tick": 30
                                       }
                                     },
                                     "move_speed_mult": -25
@@ -3461,11 +3522,12 @@
                               "apply_type": "AroundCaster",
                               "effects": [
                                 {
-                                  "type": "ApAttack",
+                                  "type": "Attack",
                                   "damage": 18,
                                   "attack_ratio": 22,
                                   "hp_ratio": 0,
-                                  "can_crit": false
+                                  "target_hp_ratio": 0,
+                                  "attack_effect_type": "Target"
                                 },
                                 {
                                   "type": "AddBuff",
@@ -3473,7 +3535,7 @@
                                     "name": "league_udyr_r_slow",
                                     "duration": {
                                       "Time": {
-                                        "tick": 40
+                                        "tick": 30
                                       }
                                     },
                                     "move_speed_mult": -25
@@ -3552,11 +3614,12 @@
                               "apply_type": "AroundCaster",
                               "effects": [
                                 {
-                                  "type": "ApAttack",
+                                  "type": "Attack",
                                   "damage": 18,
                                   "attack_ratio": 22,
                                   "hp_ratio": 0,
-                                  "can_crit": false
+                                  "target_hp_ratio": 0,
+                                  "attack_effect_type": "Target"
                                 },
                                 {
                                   "type": "AddBuff",
@@ -3564,7 +3627,7 @@
                                     "name": "league_udyr_r_slow",
                                     "duration": {
                                       "Time": {
-                                        "tick": 40
+                                        "tick": 30
                                       }
                                     },
                                     "move_speed_mult": -25
@@ -3643,11 +3706,12 @@
                               "apply_type": "AroundCaster",
                               "effects": [
                                 {
-                                  "type": "ApAttack",
+                                  "type": "Attack",
                                   "damage": 18,
                                   "attack_ratio": 22,
                                   "hp_ratio": 0,
-                                  "can_crit": false
+                                  "target_hp_ratio": 0,
+                                  "attack_effect_type": "Target"
                                 },
                                 {
                                   "type": "AddBuff",
@@ -3655,7 +3719,7 @@
                                     "name": "league_udyr_r_slow",
                                     "duration": {
                                       "Time": {
-                                        "tick": 40
+                                        "tick": 30
                                       }
                                     },
                                     "move_speed_mult": -25
@@ -3734,11 +3798,12 @@
                               "apply_type": "AroundCaster",
                               "effects": [
                                 {
-                                  "type": "ApAttack",
+                                  "type": "Attack",
                                   "damage": 18,
                                   "attack_ratio": 22,
                                   "hp_ratio": 0,
-                                  "can_crit": false
+                                  "target_hp_ratio": 0,
+                                  "attack_effect_type": "Target"
                                 },
                                 {
                                   "type": "AddBuff",
@@ -3746,7 +3811,7 @@
                                     "name": "league_udyr_r_slow",
                                     "duration": {
                                       "Time": {
-                                        "tick": 40
+                                        "tick": 30
                                       }
                                     },
                                     "move_speed_mult": -25
@@ -3831,11 +3896,12 @@
                                     {
                                       "casting_type": "Targeting",
                                       "effect": {
-                                        "type": "ApAttack",
+                                        "type": "Attack",
                                         "damage": 60,
                                         "attack_ratio": 60,
                                         "hp_ratio": 0,
-                                        "can_crit": false
+                                        "target_hp_ratio": 0,
+                                        "attack_effect_type": "Target"
                                       }
                                     },
                                     {

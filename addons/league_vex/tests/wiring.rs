@@ -97,10 +97,10 @@ fn the_passive_does_league_s_vex_through_the_export() {
         assert_eq!(pops, vec![(1, gloom_damage(&p, 8, 100, true)), (2, gloom_damage(&p, 8, 100, false))]);
         assert_eq!(gloom_damage(&p, 8, 100, true), p.g_lo + (p.g_hi - p.g_lo) * 7 / 11 + p.g_ratio);
         assert!(!w.has(1, &vx("g_mark")) && !w.has(2, &vx("g_mark")));
-        // 英雄缩短 25%，小兵再缩短 10%（假宿主的 buff_at 读的是挂上时的时长，这里是 912；游戏里读剩下的）
+        // 英雄按总冷却(912)缩短 25%(-228)，小兵再缩短 10%(-91)（假宿主的 buff_at 读挂上时的时长，-1 为本 tick 消耗）
         let after = left(&w, 0, "p_wait").unwrap();
         assert!(before <= 912);
-        assert_eq!(after, 912 * 75 / 100 * 90 / 100 - 1, "{before} -> {after}");
+        assert_eq!(after, 912 - 912 * 25 / 100 - 912 * 10 / 100 - 1, "{before} -> {after}");
         assert_eq!(w.viewed(&vx("g_pop")), 2);
         // 再打一下不会再引爆
         w.units[1].buffs.push(timed("v_hit", 2));
@@ -146,7 +146,7 @@ fn the_passive_does_league_s_vex_through_the_export() {
             tick(&mut w, &passive);
         }
         let after = w.units[0].buffs.iter().find(|b| b.0.name() == vx("p_wait")).unwrap().0.duration_tick;
-        assert_eq!(after, added * 90 / 100, "{added} -> {after}");
+        assert_eq!(after, added - doom_cd(&p, 8) * 10 / 100, "{added} -> {after}");
 
         // ---- 突进：阿狸朝她闪现 40000（挂暮气），盖伦自己冲 40000（强制位移带着施法动作：挂），德莱厄斯被击退 40000（不挂）
         w.units[3].x -= 40_000.0;

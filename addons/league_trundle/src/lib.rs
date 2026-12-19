@@ -29,9 +29,11 @@
 //! 数字从英雄数据的 `passive.params` 来（`make_override.py` 从参数表 P 写进去），本包不另记一份。不用全局变量，服务端预模拟和
 //! 你看的那场各算各的。日志：`%APPDATA%\TeamSamoyed\TeamfightManager2\data\league_trundle.log`，每次启动游戏重写。
 
+use std::collections::HashMap;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex};
 
 use mod_api_stable::*;
@@ -65,6 +67,8 @@ const PILLAR_GAP: u64 = 7000;
 /// The picture this add-on plays where the data cannot: the pillar (its rise, the standing frame held, its fall: the
 /// kit's e_t).
 const E_PILLAR: &str = "league_trundle_e_pillar";
+/// Pillar slow buff applied from the real pillar centre in the add-on (matches main pack view_buffs).
+const E_SLOW: &str = "league_trundle_e_slow";
 
 // ===================== 日志 =====================
 
@@ -143,8 +147,10 @@ pub struct Params {
     pub w_r: u64,
     /// 冰面上治疗放大的百分比。
     pub w_amp: usize,
-    /// 冰柱立多少拍。
+    /// 冰柱立多少拍、减速范围和减速百分比。
     pub e_t: usize,
+    pub e_r: u64,
+    pub e_slow: usize,
     /// 冰柱的半径（走不进去的那一圈）。
     pub e_wall: u64,
     /// 利齿撕咬偷来的攻击力留多少拍。
@@ -164,7 +170,7 @@ pub struct Params {
 
 impl Default for Params {
     fn default() -> Self {
-        Self { p_pct: 5, p_r: 50000, w_as: 50, w_ms: 15, w_regen: 6, w_r: 40000, w_amp: 25, e_t: 240, e_wall: 9000, q_t: 240, q_flat: 20, r_steal: 40, r_pct0: 10, r_pct: 3, r_p: 60, r_t: 240, r_keep: 240 }
+        Self { p_pct: 5, p_r: 50000, w_as: 50, w_ms: 15, w_regen: 6, w_r: 40000, w_amp: 25, e_t: 240, e_r: 16000, e_slow: 25, e_wall: 9000, q_t: 240, q_flat: 20, r_steal: 40, r_pct0: 10, r_pct: 3, r_p: 60, r_t: 240, r_keep: 240 }
     }
 }
 
@@ -186,6 +192,8 @@ pub fn parse_params(json: &str) -> Params {
             "w_r" => p.w_r = v,
             "w_amp" => p.w_amp = u,
             "e_t" => p.e_t = u,
+            "e_r" => p.e_r = v,
+            "e_slow" => p.e_slow = u,
             "e_wall" => p.e_wall = v,
             "q_t" => p.q_t = u,
             "q_flat" => p.q_flat = u,
@@ -302,14 +310,144 @@ struct Drain {
     next: usize,
 }
 
-/// One drain dealt on the last update, healed on this one (0.1.1): the champion, its health before the drain, the damage
-/// dealt; for the first drain of a Subjugate also what it stole (its SUBJUGATE line waits for the drain to land).
+/// External healing observed between ticks, excluding max-HP jumps (level-up/items) and our own already-amplified heals.
+pub fn external_heal_rise(
+    prev_hp: usize,
+    prev_max: usize,
+    hp: usize,
+    max_hp: usize,
+    own_heals: usize,
+) -> usize {
+    if prev_hp == 0 || hp <= prev_hp {
+        return 0;
+    }
+    let max_gain = max_hp.saturating_sub(prev_max);
+    (hp - prev_hp).saturating_sub(max_gain).saturating_sub(own_heals)
+}
+
+/// One drain dealt on the last update, healed on this one (0.1.1): the champion, its health+shield before the drain,
+/// the expected post-MR damage cap; for the first drain of a Subjugate also what it stole.
 #[derive(Clone, Debug)]
 struct Queued {
     id: usize,
-    hp0: usize,
-    amount: usize,
+    guard0: usize,
+    cap: usize,
     stole: Option<(i32, i32)>,
+}
+
+/// Standing ice pillars + last known positions of units around them (shared with dead-caster Pulse).
+#[derive(Clone, Default)]
+struct PillarField {
+    pillars: Vec<((u64, u64), usize)>,
+    last_pos: Vec<(usize, Pt)>,
+    n_push: usize,
+    n_through: usize,
+}
+
+impl PillarField {
+    fn step(&mut self, sim: &mut StableSim<'_>, me: usize, team: usize, p: &Params, tick: usize) {
+        self.pillars.retain(|&(_, until)| tick < until);
+        if self.pillars.is_empty() {
+            self.last_pos.clear();
+            return;
+        }
+        let centres: Vec<Pt> = self.pillars.iter().map(|&(c, _)| (c.0 as f64, c.1 as f64)).collect();
+        let radius = p.e_wall as f64;
+        let slow_r = p.e_r as f64;
+        let do_slow = tick % 5 == 0 && p.e_slow > 0;
+        let mut moves = Vec::new();
+        let mut slowed = Vec::new();
+        let mut seen = Vec::new();
+        for i in 0..sim.entity_count() {
+            let Some(u) = sim.entity_at(i) else { continue };
+            if !u.is_alive() {
+                continue;
+            }
+            match u.kind() {
+                Some(EntityKindV1::Champion | EntityKindV1::Minion | EntityKindV1::Jungle | EntityKindV1::Epic
+                     | EntityKindV1::Summon) => {}
+                _ => continue,
+            }
+            let id = u.id();
+            let now = (u.pos().0 as f64, u.pos().1 as f64);
+            let r = match u.radius() as f64 { r if r > 0.0 => r, _ => BODY };
+            if do_slow && u.team() != team && u.is_targetable()
+                && centres.iter().any(|&c| fdist(c, now) <= slow_r + r)
+            {
+                slowed.push(id);
+            }
+            if u.kind() == Some(EntityKindV1::Epic) {
+                continue;
+            }
+            let last = self.last_pos.iter().find(|&&(k, _)| k == id).map(|&(_, q)| q);
+            if let Some(buff) = ghost_of((0..u.buff_count()).filter_map(|i| u.buff_at(i))) {
+                let into = centres.iter().any(|&c| fdist(c, now) < radius + r);
+                if into && last.is_none_or(|l| centres.iter().all(|&c| fdist(c, l) >= radius + r)) {
+                    self.n_through += 1;
+                    if self.n_through <= 40 || self.n_through % 500 == 0 {
+                        wlog(format!("{} THROUGH {} ignores terrain ({buff}) - walks through a pillar at ({:.0}, {:.0}) ({} in all)",
+                                     head(sim, me), name_of(sim, id), now.0, now.1, self.n_through));
+                    }
+                }
+                seen.push((id, now));
+                continue;
+            }
+            let at = match hold(&centres, radius, last, now, r) {
+                Some(q) => {
+                    moves.push((id, q, last.is_some_and(|l| centres.iter().all(|&c| fdist(c, l) >= radius + r))));
+                    q
+                }
+                None => now,
+            };
+            seen.push((id, at));
+        }
+        for (id, (x, y), walked_in) in moves {
+            sim.entity_set_pos(id, x.max(0.0).round() as u64, y.max(0.0).round() as u64);
+            self.n_push += 1;
+            if self.n_push <= 40 || self.n_push % 500 == 0 {
+                wlog(format!("{} {} {} kept out of a pillar at ({x:.0}, {y:.0}) ({} in all)", head(sim, me),
+                             if walked_in { "HOLD" } else { "PUSH" }, name_of(sim, id), self.n_push));
+            }
+        }
+        for id in slowed {
+            let mut b = BuffV1::timed(E_SLOW, 8);
+            b.move_speed_mult = -(p.e_slow as i32);
+            sim.entity_remove_buff(id, E_SLOW);
+            sim.add_buff(id, &b);
+        }
+        self.last_pos = seen;
+    }
+}
+
+struct DeadPillars {
+    field: PillarField,
+    p: Params,
+    team: usize,
+}
+
+static DEAD: LazyLock<Mutex<HashMap<(u64, usize), DeadPillars>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+static NEXT_SIM: AtomicU64 = AtomicU64::new(1);
+
+fn queue_pulse(sim: &mut StableSim<'_>, me: usize, sim_no: u64) -> bool {
+    sim.queue_effect(&format!("{ID}:pulse"), AttackTypeV1::Skill, me, &InputTargetV1::pos(sim_no, 0), 1)
+}
+
+/// Keeps standing pillars blocking and slowing even after Trundle dies (dead passives do not tick in TFM2).
+struct Pulse;
+
+impl StableEffectType for Pulse {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        let key = (input.x, caster);
+        if sim.get_entity(caster).is_some_and(|e| e.is_alive()) {
+            return;
+        }
+        let Some(mut d) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&key) else { return };
+        d.field.step(sim, caster, d.team, &d.p, sim.tick());
+        if !d.field.pillars.is_empty() {
+            DEAD.lock().unwrap_or_else(|e| e.into_inner()).insert(key, d);
+            queue_pulse(sim, caster, key.0);
+        }
+    }
 }
 
 /// 冰封领域刚挂上（这一拍有、上一拍没有）：一次 W 只算一次。
@@ -321,25 +459,26 @@ pub fn domain_started(was_on: bool, on: bool) -> bool {
 #[derive(Clone, Default)]
 struct Troll {
     p: Params,
+    sim: u64,
+    me: usize,
+    team: usize,
     /// 上一拍他身上有没有冰封领域（日志只在刚挂上时写一行）。
     domain_on: bool,
-    /// His health at the end of last tick (the domain's heal amplifier reads the rise).
+    /// His health & max health at the end of last tick (the domain's heal amplifier reads external rises only).
     last_hp: usize,
+    last_max_hp: usize,
+    /// Already-amplified self heals queued via `sim.heal` on the prior tick (excluded from next tick's amplifier).
+    own_heals: usize,
     /// Enemy units near him last tick: (id, max health).
     near: Vec<(usize, usize)>,
-    /// Standing pillars: (centre, the tick it falls).
-    pillars: Vec<((u64, u64), usize)>,
-    /// Where each unit stood last tick while a pillar stands (the terrain sends a unit that walks in back there).
-    last_pos: Vec<(usize, Pt)>,
+    /// Standing pillars + last positions.
+    field: PillarField,
     drains: Vec<Drain>,
     /// The drains dealt on the last update: they land at the end of that tick, he heals what they took on this one.
     queued: Vec<Queued>,
     n_tribute: usize,
     n_domain: usize,
     n_pillar: usize,
-    n_push: usize,
-    /// Units that walked into a pillar ignoring terrain (0.1.3).
-    n_through: usize,
     n_chomp: usize,
     n_drain: usize,
 }
@@ -350,11 +489,12 @@ impl Troll {
         sim.get_entity(me).is_some_and(|e| e.any_buff(|b| b.name() == W_ON))
     }
 
-    /// A heal on him (amplified on the domain), counted into last_hp so the amplifier does not take it twice.
+    /// A heal on him (amplified on the domain), recorded in `own_heals` so the amplifier never re-amplifies it next tick.
     fn heal_me(&mut self, sim: &mut StableSim<'_>, me: usize, amount: usize, on_domain: bool) -> usize {
         let h = amped(amount, on_domain, self.p.w_amp);
         if h > 0 {
             sim.heal(me, me, h);
+            self.own_heals = self.own_heals.saturating_add(h);
         }
         h
     }
@@ -385,7 +525,10 @@ impl Troll {
                 continue;
             }
             let h = tribute(&self.p, max_hp, inside);
-            let h = if h > 0 { sim.heal(me, me, h); h } else { 0 };
+            if h > 0 {
+                sim.heal(me, me, h);
+                self.own_heals = self.own_heals.saturating_add(h);
+            }
             self.n_tribute += 1;
             if often(self.n_tribute) {
                 wlog(format!("{} TRIBUTE {} fell near him: +{h}{} ({} in all)", head(sim, me), name_of(sim, id),
@@ -426,10 +569,11 @@ impl Troll {
         }
     }
 
-    /// Pillar of Ice: a pillar behind each champion marked at one; enemies are kept out of the standing pillars.
+    /// Pillar of Ice: a pillar behind each champion marked at one; blocks and slows from the pillar's real centre.
     fn pillars(&mut self, sim: &mut StableSim<'_>, me: usize, tick: usize) {
         let Some(e) = sim.get_entity(me) else { return };
         let (team, at) = (e.team(), e.pos());
+        self.team = team;
         let marked: Vec<(usize, (u64, u64))> = (0..sim.champion_count())
             .map(|i| sim.champion_id_at(i))
             .filter_map(|id| sim.get_entity(id).filter(|c| c.team() != team && has(c, E_AT)).map(|c| (id, c.pos())))
@@ -442,7 +586,7 @@ impl Troll {
             }
             risen = true;
             let spot = pillar_spot(at, pos, self.p.e_wall, PILLAR_GAP);
-            self.pillars.push((spot, tick + self.p.e_t));
+            self.field.pillars.push((spot, tick + self.p.e_t));
             sim.play_view_effect(E_PILLAR, me, &InputTargetV1::pos(spot.0, spot.1), 0, 0, 0);
             self.n_pillar += 1;
             if often(self.n_pillar) {
@@ -450,85 +594,32 @@ impl Troll {
                              spot.0, spot.1, self.p.e_t, self.n_pillar));
             }
         }
-        self.pillars.retain(|&(_, until)| tick < until);
-        if self.pillars.is_empty() {
-            self.last_pos.clear();
-            return;
-        }
-        // terrain blocks everyone, as in League: both sides' champions, minions, monsters and summons, Trundle too
-        let centres: Vec<Pt> = self.pillars.iter().map(|&(c, _)| (c.0 as f64, c.1 as f64)).collect();
-        let radius = self.p.e_wall as f64;
-        let mut moves = Vec::new();
-        let mut seen = Vec::new();
-        for i in 0..sim.entity_count() {
-            let Some(u) = sim.entity_at(i) else { continue };
-            if !u.is_alive() {
-                continue;
-            }
-            match u.kind() {
-                Some(EntityKindV1::Champion | EntityKindV1::Minion | EntityKindV1::Jungle | EntityKindV1::Summon) => {}
-                _ => continue,
-            }
-            let id = u.id();
-            let now = (u.pos().0 as f64, u.pos().1 as f64);
-            let r = match u.radius() as f64 { r if r > 0.0 => r, _ => BODY };
-            let last = self.last_pos.iter().find(|&&(k, _)| k == id).map(|&(_, q)| q);
-            // ignoring terrain (0.1.3, League: a pillar is terrain - Ixtal's Impact, Shadow Step and the like go through
-            // it): not held; one line the tick it walks into a pillar
-            if let Some(buff) = ghost_of((0..u.buff_count()).filter_map(|i| u.buff_at(i))) {
-                let into = centres.iter().any(|&c| fdist(c, now) < radius + r);
-                if into && last.is_none_or(|l| centres.iter().all(|&c| fdist(c, l) >= radius + r)) {
-                    self.n_through += 1;
-                    if self.n_through <= 40 || self.n_through % 500 == 0 {
-                        wlog(format!("{} THROUGH {} ignores terrain ({buff}) - walks through a pillar at ({:.0}, {:.0}) ({} in all)",
-                                     head(sim, me), name_of(sim, id), now.0, now.1, self.n_through));
-                    }
-                }
-                seen.push((id, now));
-                continue;
-            }
-            let at = match hold(&centres, radius, last, now, r) {
-                Some(q) => {
-                    moves.push((id, q, last.is_some_and(|l| centres.iter().all(|&c| fdist(c, l) >= radius + r))));
-                    q
-                }
-                None => now,
-            };
-            seen.push((id, at));
-        }
-        for (id, (x, y), walked_in) in moves {
-            sim.entity_set_pos(id, x.max(0.0).round() as u64, y.max(0.0).round() as u64);
-            self.n_push += 1;
-            if self.n_push <= 40 || self.n_push % 500 == 0 {
-                wlog(format!("{} {} {} kept out of a pillar at ({x:.0}, {y:.0}) ({} in all)", head(sim, me),
-                             if walked_in { "HOLD" } else { "PUSH" }, name_of(sim, id), self.n_push));
-            }
-        }
-        self.last_pos = seen;
+        self.field.step(sim, me, team, &self.p, tick);
     }
 
-    /// One drain of Subjugate: pct% of the champion's maximum health as magic damage. The damage is only queued (it lands
-    /// at the end of this tick: 0.1.0 read the health right after it and healed 0 every time), so the drain is kept and
-    /// healed on the next update (`settle`).
+    /// One drain of Subjugate: pct% of the champion's maximum health as magic damage (skipped if untargetable).
     fn drain(&mut self, sim: &mut StableSim<'_>, me: usize, id: usize, pct: usize, stole: Option<(i32, i32)>) {
-        let Some(c) = sim.get_entity(id) else { return };
+        let Some(c) = sim.get_entity(id).filter(|c| c.is_alive() && c.is_targetable()) else { return };
         let (hp0, max) = c.hp();
+        let shield0 = c.shield();
+        let mr = c.stat().magic_resistance;
         let amount = share(max, pct);
+        let cap = (amount * 100 / (100 + mr)).max(1);
         sim.deal_damage_typed(me, id, amount, DamageTypeV1::Ap, AttackTypeV1::Skill);
-        self.queued.push(Queued { id, hp0, amount, stole });
+        self.queued.push(Queued { id, guard0: hp0 + shield0, cap, stole });
     }
 
-    /// The drains dealt on the last update have landed: he heals what each took (`drained`, amplified on the domain).
+    /// The drains dealt on the last update have landed: he heals what each took (including shields, capped at post-MR drain).
     fn settle(&mut self, sim: &mut StableSim<'_>, me: usize, inside: bool) {
         for q in std::mem::take(&mut self.queued) {
-            let now = sim.get_entity(q.id).filter(|c| c.is_alive()).map(|c| c.hp().0);
-            let lost = drained(q.hp0, now, q.amount);
+            let now = sim.get_entity(q.id).filter(|c| c.is_alive()).map(|c| c.hp().0 + c.shield());
+            let lost = drained(q.guard0, now, q.cap);
             let healed = self.heal_me(sim, me, lost, inside);
             if let Some((d, m)) = q.stole {
                 self.n_drain += 1;
                 if often(self.n_drain) {
                     wlog(format!("{} SUBJUGATE {}: stole {d} defence / {m} magic resistance, drained {lost} of {} (+{healed}) \
-                                  ({} in all)", head(sim, me), name_of(sim, q.id), q.amount, self.n_drain));
+                                  ({} in all)", head(sim, me), name_of(sim, q.id), q.cap, self.n_drain));
                 }
             }
         }
@@ -566,7 +657,7 @@ impl Troll {
         for k in 0..self.drains.len() {
             let Drain { id, start, next } = self.drains[k].clone();
             let alive = sim.get_entity(id).is_some_and(|c| c.is_alive() && has(&c, R_DRAIN));
-            if !alive && tick > start + self.p.r_t {
+            if !alive || tick > start + self.p.r_t {
                 done.push(k);
                 continue;
             }
@@ -591,41 +682,83 @@ impl StablePassive for Troll {
     }
 
     fn on_spawn(&mut self, sim: &mut StableSim<'_>, player: usize, me: usize) {
-        let team = sim.get_entity(me).map_or(0, |e| e.team());
+        if self.sim == 0 {
+            self.sim = NEXT_SIM.fetch_add(1, Ordering::Relaxed);
+        }
+        self.me = me;
+        let (team, (hp, max_hp)) = sim.get_entity(me).map_or((0, (0, 0)), |e| (e.team(), e.hp()));
+        self.team = team;
         self.domain_on = false;
         self.near.clear();
         self.drains.clear();
         self.queued.clear();
-        self.last_hp = sim.get_entity(me).map_or(0, |e| e.hp().0);
+        self.own_heals = 0;
+        self.last_hp = hp;
+        self.last_max_hp = max_hp;
         wlog(format!("{} SPAWN: the add-on's Trundle (player {player}, team {team}), {:?}", head(sim, me), self.p));
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _: u64, _: usize, me: usize) {
         let tick = sim.tick();
-        // the pillars stand on while he is dead (terrain)
+        if let Some(d) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&(self.sim, me)) {
+            self.field = d.field;
+        }
         self.pillars(sim, me, tick);
         if !sim.get_entity(me).is_some_and(|e| e.is_alive()) {
             self.domain_on = false;
             self.near.clear();
             self.queued.clear(); // he fell before his last drain landed: no heal for it
+            self.own_heals = 0;
             self.last_hp = 0;
+            self.last_max_hp = 0;
             return;
         }
         let inside = self.domain(sim, me);
-        // the domain's amplifier: every heal he got since last tick (a rise of his health) w_amp% bigger
-        let hp = sim.get_entity(me).map_or(0, |e| e.hp().0);
-        if inside && self.last_hp > 0 && hp > self.last_hp {
-            let extra = (hp - self.last_hp) * self.p.w_amp / 100;
+        // the domain's amplifier: amplify ONLY external healing (never level-up max HP jumps or our own already-amped heals)
+        let (mut hp, max_hp) = sim.get_entity(me).map_or((0, 0), |e| e.hp());
+        let rise = external_heal_rise(self.last_hp, self.last_max_hp, hp, max_hp, self.own_heals);
+        self.own_heals = 0;
+        if inside && rise > 0 {
+            let extra = rise * self.p.w_amp / 100;
             if extra > 0 {
-                sim.heal(me, me, extra);
+                let new_hp = (hp + extra).min(max_hp);
+                if new_hp > hp && sim.entity_set_hp(me, new_hp) {
+                    hp = new_hp;
+                }
             }
         }
-        // the drains dealt on the last update have landed by now: heal what they took (after the amplifier, which would
-        // otherwise read this heal as a rise and amplify it twice)
         self.settle(sim, me, inside);
         self.around(sim, me, inside);
         self.subjugate(sim, me, tick);
-        self.last_hp = sim.get_entity(me).map_or(0, |e| e.hp().0);
+        let (cur_hp, cur_max) = sim.get_entity(me).map_or((hp, max_hp), |e| e.hp());
+        self.last_hp = cur_hp.max(hp);
+        self.last_max_hp = cur_max;
+    }
+
+    fn on_dead(&mut self, sim: &mut StableSim<'_>, _: usize) {
+        self.domain_on = false;
+        self.near.clear();
+        self.queued.clear();
+        self.own_heals = 0;
+        self.last_hp = 0;
+        self.last_max_hp = 0;
+        if self.field.pillars.is_empty() {
+            return;
+        }
+        let key = (self.sim, self.me);
+        let dead = DeadPillars { field: std::mem::take(&mut self.field), p: self.p.clone(), team: self.team };
+        {
+            let mut map = DEAD.lock().unwrap_or_else(|e| e.into_inner());
+            if map.len() > 256 {
+                map.retain(|&(s, _), _| s + 64 >= self.sim);
+            }
+            map.insert(key, dead);
+        }
+        if !queue_pulse(sim, self.me, self.sim) {
+            if let Some(d) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&key) {
+                self.field = d.field;
+            }
+        }
     }
 }
 
@@ -645,6 +778,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
         LOG_PATH.display()
     ));
     module.add_native_passive(format!("{ID}:troll"), Troll::default());
+    module.add_native_effect(format!("{ID}:pulse"), Pulse);
     host.log(LogLevel::Info, "league_trundle loaded (King's Tribute, a fixed domain, terrain pillars, League's Chomp and Subjugate).");
 }
 
@@ -754,6 +888,12 @@ mod tests {
     fn the_domain_amplifies_heals() {
         assert_eq!(amped(100, true, 25), 125);
         assert_eq!(amped(100, false, 25), 100);
+        // Level-up max-HP increase (+110) must NOT be treated as a heal
+        assert_eq!(external_heal_rise(1000, 1200, 1110, 1310, 0), 0);
+        // Own already-amplified heal (+125) must NOT be re-amplified on the next tick
+        assert_eq!(external_heal_rise(1000, 1200, 1125, 1200, 125), 0);
+        // Genuine external heal (+200) on top of own heal (+125) amplifies ONLY the external 200
+        assert_eq!(external_heal_rise(800, 1200, 1125, 1200, 125), 200);
     }
 
     #[test]
