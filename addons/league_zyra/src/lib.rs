@@ -46,6 +46,7 @@ use std::collections::HashMap;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex};
 
 use mod_api_stable::*;
@@ -514,6 +515,12 @@ struct Spit {
 struct Garden {
     p: Params,
     player: usize,
+    me: usize,
+    team: usize,
+    ap: usize,
+    level: usize,
+    last_pos: (f64, f64),
+    dead_id: Option<u64>,
     seeds: Vec<Seed>,
     plants: Vec<Plant>,
     spits: Vec<Spit>,
@@ -536,6 +543,40 @@ struct Garden {
     sun: sun::Sun,
     /// 0.2.0: her plants' bodies.
     b: Bodies,
+}
+
+const DEAD_CAP: usize = 64;
+static NEXT_DEAD: AtomicU64 = AtomicU64::new(1);
+static DEAD: LazyLock<Mutex<HashMap<u64, Garden>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+
+struct PulseFx;
+
+impl StableEffectType for PulseFx {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        let id = input.x;
+        let Some(mut g) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&id) else { return };
+        let me = g.me;
+        let team = g.team;
+        let pos = g.last_pos;
+        let level = g.level.max(1);
+        let ap = g.ap;
+        g.seeds(sim, me);
+        g.bodies_tick(sim, me, team, pos, false);
+        g.sun.tick(sim, me, &g.p);
+        g.land(sim, me);
+        g.strike(sim, me, team, level, ap);
+        if !g.plants.is_empty() || !g.spits.is_empty() || !g.seeds.is_empty() {
+            let mut map = DEAD.lock().unwrap_or_else(|e| e.into_inner());
+            if map.len() >= DEAD_CAP {
+                if let Some(&old) = map.keys().min() {
+                    map.remove(&old);
+                }
+            }
+            map.insert(id, g);
+            drop(map);
+            let _ = sim.queue_effect(&format!("{ID}:pulse"), AttackTypeV1::Skill, caster, &InputTargetV1::pos(id, 0), 1);
+        }
+    }
 }
 
 struct Unit {
@@ -641,7 +682,7 @@ impl Garden {
 
     /// The bodies' part of a tick: Leona looked for once, the plants the data left to the add-on where Q and E landed,
     /// the flock (a body linked to its plant; a destroyed one takes its plant), `P_UNIT`.
-    fn bodies_tick(&mut self, sim: &mut StableSim<'_>, me: usize, team: usize, pos: (f64, f64)) {
+    fn bodies_tick(&mut self, sim: &mut StableSim<'_>, me: usize, team: usize, pos: (f64, f64), alive: bool) {
         if self.b.leona.is_none() {
             let leona = (0..sim.entity_count()).filter_map(|i| sim.entity_at(i))
                 .any(|e| e.is_champion() && e.name().is_some_and(|n| n == LEONA));
@@ -731,7 +772,7 @@ impl Garden {
                 }
             }
         }
-        if self.b.ok && self.bodies_wanted() {
+        if alive && self.b.ok && self.bodies_wanted() {
             sim.entity_remove_buff(me, P_UNIT);
             sim.add_buff(me, &BuffV1::timed(P_UNIT, FLAG_TICKS));
         }
@@ -896,6 +937,7 @@ impl Garden {
                     sim.deal_damage_typed(me, u.id, dmg, DamageTypeV1::Ap, AttackTypeV1::Skill);
                     let mut slow = BuffV1::timed(&zy("v_slow"), self.p.v_slow_t);
                     slow.move_speed_mult = -(self.p.v_slow as i32);
+                    sim.entity_remove_buff(u.id, &zy("v_slow"));
                     sim.add_buff(u.id, &slow);
                     let hit = InputTargetV1::target(u.id);
                     sim.play_view_effect(&zy("v_hit"), me, &hit, 0, 0, 0);
@@ -957,10 +999,31 @@ impl StablePassive for Garden {
     }
 
     fn on_spawn(&mut self, sim: &mut StableSim<'_>, player: usize, me: usize) {
+        if let Some(id) = self.dead_id.take() {
+            if let Some(d) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&id) {
+                let tick = sim.tick();
+                self.seeds = d.seeds;
+                self.plants = d.plants;
+                self.spits = d.spits.into_iter().filter(|s| s.due + 10 >= tick).collect();
+                self.b = d.b;
+                self.sun = d.sun;
+                self.n_grow = d.n_grow;
+                self.n_strike = d.n_strike;
+            }
+        }
+        self.aim_seen.clear();
+        self.b.q_spot = None;
+        self.b.e_spot = None;
         self.player = player;
+        self.me = me;
         keep_params(sim, me, &self.p);
         self.b.flock.life = self.p.t_life + 1;
-        let team = sim.get_entity(me).map_or(0, |e| e.team());
+        let (team, ap, level, pos) = sim.get_entity(me)
+            .map_or((0, 0, 1, (0.0, 0.0)), |e| (e.team(), e.stat().magic_power, e.level(), fpos(e.pos())));
+        self.team = team;
+        self.ap = ap;
+        self.level = level;
+        self.last_pos = pos;
         if self.next_seed == 0 {
             self.next_seed = sim.tick() + self.p.s_cd;
         }
@@ -976,6 +1039,11 @@ impl StablePassive for Garden {
     fn on_update(&mut self, sim: &mut StableSim<'_>, _: u64, _: usize, me: usize) {
         let Some(e) = sim.get_entity(me) else { return };
         let (team, ap, level, pos, alive) = (e.team(), e.stat().magic_power, e.level(), fpos(e.pos()), e.is_alive());
+        self.me = me;
+        self.team = team;
+        self.ap = ap;
+        self.level = level;
+        self.last_pos = pos;
         let tick = sim.tick();
         if self.takedowns(sim) && alive {
             self.n_take += 1;
@@ -992,7 +1060,7 @@ impl StablePassive for Garden {
         // her seeds and plants stay after her death (League's)
         self.seeds(sim, me);
         self.casts(sim, me, team, pos);
-        self.bodies_tick(sim, me, team, pos);
+        self.bodies_tick(sim, me, team, pos, alive);
         self.sun.tick(sim, me, &self.p);
         self.land(sim, me);
         self.strike(sim, me, team, level, ap);
@@ -1009,6 +1077,31 @@ impl StablePassive for Garden {
                 }
             }
         }
+    }
+
+    fn on_dead(&mut self, sim: &mut StableSim<'_>, _: usize) {
+        if let Some(old) = self.dead_id.take() {
+            DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&old);
+        }
+        if self.plants.is_empty() && self.spits.is_empty() && self.seeds.is_empty() {
+            return;
+        }
+        let id = NEXT_DEAD.fetch_add(1, Ordering::Relaxed);
+        let mut g = self.clone();
+        g.dead_id = None;
+        self.seeds.clear();
+        self.plants.clear();
+        self.spits.clear();
+        let mut map = DEAD.lock().unwrap_or_else(|e| e.into_inner());
+        if map.len() >= DEAD_CAP {
+            if let Some(&old) = map.keys().min() {
+                map.remove(&old);
+            }
+        }
+        map.insert(id, g);
+        drop(map);
+        self.dead_id = Some(id);
+        let _ = sim.queue_effect(&format!("{ID}:pulse"), AttackTypeV1::Skill, self.me, &InputTargetV1::pos(id, 0), 1);
     }
 
     fn on_attack(&mut self, sim: &mut StableSim<'_>, me: usize, entity: usize, target: usize, damage: &mut usize) {
@@ -1054,6 +1147,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     module.add_native_effect(format!("{ID}:noop"), NoopFx);
     module.add_native_effect(format!("{ID}:spitter"), PlantFx(Kind::Spitter));
     module.add_native_effect(format!("{ID}:lasher"), PlantFx(Kind::Lasher));
+    module.add_native_effect(format!("{ID}:pulse"), PulseFx);
     module.add_native_passive(format!("{ID}:garden"), Garden::default());
     host.log(LogLevel::Info, "league_zyra v1 loaded (Zyra's seeds on the ground, seed plants striking champions first).");
 }
@@ -1237,6 +1331,7 @@ mod tests {
             w.sim(|sim| match name.as_str() {
                 "league_zyra:spitter" => PlantFx(Kind::Spitter).apply(sim, 0, caster, input),
                 "league_zyra:lasher" => PlantFx(Kind::Lasher).apply(sim, 0, caster, input),
+                "league_zyra:pulse" => PulseFx.apply(sim, 0, caster, input),
                 other => panic!("an effect nobody registered: {other}"),
             });
         }
@@ -1346,5 +1441,31 @@ mod tests {
             assert!(has(what), "missing {what:?} in the log:\n{}", mine.join("\n"));
         }
         assert!(mine.iter().all(|l| l.starts_with("[view m=7 s=1] t=")));
+    }
+
+    #[test]
+    fn plants_keep_striking_after_zyra_dies() {
+        let (mut w, mut me) = world(false);
+        run(&mut w, &mut me, 2);
+        q_at_garen(&mut w);
+        run(&mut w, &mut me, 4);
+        assert_eq!(me.plants.len(), 1);
+        // Zyra dies: passive on_update stops, PulseFx takes over
+        w.hurt(0, 1_000_000);
+        w.sim(|sim| me.on_dead(sim, 0));
+        assert!(me.dead_id.is_some());
+        let before = w.dealt(0, DamageTypeV1::Ap).len();
+        for _ in 0..80 {
+            for (name, caster, input) in w.due() {
+                w.sim(|sim| match name.as_str() {
+                    "league_zyra:spitter" => PlantFx(Kind::Spitter).apply(sim, 0, caster, input),
+                    "league_zyra:lasher" => PlantFx(Kind::Lasher).apply(sim, 0, caster, input),
+                    "league_zyra:pulse" => PulseFx.apply(sim, 0, caster, input),
+                    other => panic!("unexpected effect: {other}"),
+                });
+            }
+            w.step();
+        }
+        assert!(w.dealt(0, DamageTypeV1::Ap).len() > before, "plant should keep striking after Zyra dies");
     }
 }

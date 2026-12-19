@@ -566,6 +566,76 @@ fn refresh(sim: &mut StableSim<'_>, me: usize, buff: &BuffV1) {
     sim.add_buff(me, buff);
 }
 
+static GP_STATE: Mutex<Vec<((u64, usize), (Params, usize, usize))>> = Mutex::new(Vec::new());
+
+fn keep_gp_state(sim: &StableSim<'_>, me: usize, p: Params, team: usize, ad: usize) {
+    let key = (sim.seed(), me);
+    let mut all = GP_STATE.lock().unwrap_or_else(|e| e.into_inner());
+    all.retain(|(k, _)| *k != key);
+    all.push((key, (p, team, ad)));
+    if all.len() > 64 {
+        all.remove(0);
+    }
+}
+
+fn gp_state_of(sim: &StableSim<'_>, me: usize) -> Option<(Params, usize, usize)> {
+    let key = (sim.seed(), me);
+    GP_STATE.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|(k, _)| *k == key).map(|(_, v)| *v)
+}
+
+fn fired_up_with(sim: &mut StableSim<'_>, me: usize, p: &Params) {
+    sim.entity_remove_buff(me, &sn("p_cd"));
+    let mut fast = BuffV1::timed(&sn("p_ms"), p.p_ms_t);
+    fast.move_speed_mult = p.p_ms;
+    refresh(sim, me, &fast);
+}
+
+fn detonate_third(sim: &mut StableSim<'_>, me: usize, p: &Params, team: usize, ad: usize, at: (u64, u64)) {
+    let input = InputTargetV1::pos(at.0, at.1);
+    sim.play_view_effect(&sn("e_boom"), me, &input, 0, 0, 0);
+    sim.play_sfx(&sn("e_boom"), me, &input);
+    let hit: Vec<(usize, bool)> = (0..sim.entity_count()).filter_map(|i| sim.entity_at(i))
+        .filter(|u| u.is_alive() && u.is_targetable() && u.team() != team && u.kind() != Some(EntityKindV1::Tower)
+            && within(u.pos(), at, p.e_r))
+        .map(|u| (u.id(), u.is_champion()))
+        .collect();
+    let alive = sim.get_entity(me).is_some_and(|e| e.is_alive());
+    if alive {
+        let mut pen = BuffV1::timed(&sn("e_pen"), 1);
+        pen.defence_penetration = p.e_pen;
+        refresh(sim, me, &pen);
+    }
+    let base = p.e_dmg + ad * p.e_ratio / 100;
+    for &(id, champ) in &hit {
+        let dmg = base + if champ { p.e_champ } else { 0 };
+        sim.deal_damage_typed(me, id, dmg, DamageTypeV1::Ad, AttackTypeV1::Skill);
+        let mut slow = BuffV1::timed(&sn("e_slow"), p.e_slow_t);
+        slow.move_speed_mult = -p.e_slow;
+        sim.entity_remove_buff(id, &sn("e_slow"));
+        sim.add_buff(id, &slow);
+        sim.play_view_effect(&sn("e_hit"), me, &InputTargetV1::target(id), 0, 0, 0);
+    }
+    if alive {
+        fired_up_with(sim, me, p);
+    }
+    if let Some(k) = counted("third") {
+        wlog(format!("{} THIRD #{k}: the third keg blew at ({}, {}): {} enemies hit ({} champions) for {base}",
+                     head(sim, me), at.0, at.1, hit.len(), hit.iter().filter(|h| h.1).count()));
+    }
+}
+
+struct ThirdBoomFx;
+
+impl StableEffectType for ThirdBoomFx {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        let at = (input.x, input.y);
+        let Some((p, team, ad)) = gp_state_of(sim, caster)
+            .or_else(|| sim.get_entity(caster).map(|e| (Params::default(), e.team(), e.stat().attack as usize)))
+        else { return };
+        detonate_third(sim, caster, &p, team, ad, at);
+    }
+}
+
 #[derive(Clone, Default)]
 struct Scurvy {
     p: Params,
@@ -873,10 +943,7 @@ impl Scurvy {
 
     /// 桶炸开时他身上的变化（同数据）：摘被动的冷却 `p_cd`，被动加速。
     fn fired_up(&self, sim: &mut StableSim<'_>, me: usize) {
-        sim.entity_remove_buff(me, &sn("p_cd"));
-        let mut fast = BuffV1::timed(&sn("p_ms"), self.p.p_ms_t);
-        fast.move_speed_mult = self.p.p_ms;
-        refresh(sim, me, &fast);
+        fired_up_with(sim, me, &self.p);
     }
 
     /// E 的充能：手里还有桶时把冷却减到只剩 e_gap。
@@ -904,8 +971,8 @@ impl Scurvy {
         if !shot || self.stock.n == 0 {
             return;
         }
-        let Some((team, here, cycle)) = sim.get_entity(me).filter(|e| e.is_alive())
-            .map(|e| (e.team(), e.pos(), e.cooldown(SkillSlotV1::Skill2).map_or(0, |c| c.cooltime))) else { return };
+        let Some((team, here, ad, cycle)) = sim.get_entity(me).filter(|e| e.is_alive())
+            .map(|e| (e.team(), e.pos(), e.stat().attack as usize, e.cooldown(SkillSlotV1::Skill2).map_or(0, |c| c.cooltime))) else { return };
         let ripe: Vec<(usize, (u64, u64))> = (0..SLOTS)
             .filter(|&s| has(sim, me, &sn(&format!("k{}_ripe", s + 1))) && has(sim, me, &sn(&format!("k{}_live", s + 1))))
             .filter_map(|s| self.kegs[s].map(|at| (s, at)))
@@ -926,7 +993,10 @@ impl Scurvy {
         sim.play_view_effect(&sn("e_land"), me, &input, 0, 0, 0);
         sim.play_view_effect(&sn("e_keg_lit"), me, &input, 0, 0, 0);
         sim.play_sfx(&sn("e_land"), me, &input);
-        self.third.push((now + THIRD_FUSE, at));
+        keep_gp_state(sim, me, self.p, team, ad);
+        if !sim.queue_effect(&format!("{ID}:third_boom"), AttackTypeV1::Skill, me, &input, THIRD_FUSE) {
+            self.third.push((now + THIRD_FUSE, at));
+        }
         let first = self.kegs[s];
         // an enemy beside it: the data's on q_fire, looked at again RECHECK ticks on (0.2.3)
         let (empty, near) = self.blow_if_empty(sim, me, s);
@@ -940,40 +1010,16 @@ impl Scurvy {
         }
     }
 
-    /// 第三个桶到时候炸开：伤害、无视护甲、减速同数据的桶。
+    /// 第三个桶到时候炸开（仅当 `queue_effect` 不可用时的兜底）：伤害、无视护甲、减速同数据的桶。
     fn third_boom(&mut self, sim: &mut StableSim<'_>, me: usize, now: usize) {
         let due: Vec<(u64, u64)> = self.third.iter().filter(|t| t.0 <= now).map(|t| t.1).collect();
         self.third.retain(|t| t.0 > now);
         if due.is_empty() {
             return;
         }
-        let Some((team, ad)) = sim.get_entity(me).map(|e| (e.team(), e.stat().attack)) else { return };
+        let Some((team, ad)) = sim.get_entity(me).map(|e| (e.team(), e.stat().attack as usize)) else { return };
         for at in due {
-            let input = InputTargetV1::pos(at.0, at.1);
-            sim.play_view_effect(&sn("e_boom"), me, &input, 0, 0, 0);
-            sim.play_sfx(&sn("e_boom"), me, &input);
-            let hit: Vec<(usize, bool)> = (0..sim.entity_count()).filter_map(|i| sim.entity_at(i))
-                .filter(|u| u.is_alive() && u.is_targetable() && u.team() != team && u.kind() != Some(EntityKindV1::Tower)
-                    && within(u.pos(), at, self.p.e_r))
-                .map(|u| (u.id(), u.is_champion()))
-                .collect();
-            let mut pen = BuffV1::timed(&sn("e_pen"), 1);
-            pen.defence_penetration = self.p.e_pen;
-            refresh(sim, me, &pen);
-            let base = self.p.e_dmg + ad as usize * self.p.e_ratio / 100;
-            for &(id, champ) in &hit {
-                let dmg = base + if champ { self.p.e_champ } else { 0 };
-                sim.deal_damage_typed(me, id, dmg, DamageTypeV1::Ad, AttackTypeV1::Skill);
-                let mut slow = BuffV1::timed(&sn("e_slow"), self.p.e_slow_t);
-                slow.move_speed_mult = -self.p.e_slow;
-                sim.add_buff(id, &slow);
-                sim.play_view_effect(&sn("e_hit"), me, &InputTargetV1::target(id), 0, 0, 0);
-            }
-            self.fired_up(sim, me);
-            if let Some(k) = counted("third") {
-                wlog(format!("{} THIRD #{k}: the third keg blew at ({}, {}): {} enemies hit ({} champions) for {base}",
-                             head(sim, me), at.0, at.1, hit.len(), hit.iter().filter(|h| h.1).count()));
-            }
+            detonate_third(sim, me, &self.p, team, ad, at);
         }
     }
 }
@@ -988,6 +1034,15 @@ impl StablePassive for Scurvy {
     }
 
     fn on_spawn(&mut self, sim: &mut StableSim<'_>, player: usize, me: usize) {
+        self.had_w_now = false;
+        self.kegs = [None; SLOTS];
+        self.pending = Default::default();
+        self.had_live = [false; SLOTS];
+        self.had_now = [false; SLOTS];
+        self.prev.clear();
+        self.had_q = false;
+        self.third.clear();
+        self.handed.clear();
         let team = sim.get_entity(me).map_or(0, |e| e.team());
         if let Some(k) = counted("spawn") {
             wlog(format!("{} SPAWN #{k}: the add-on's Gangplank (player {player}, team {team}), {:?}", head(sim, me),
@@ -1041,6 +1096,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
         host.abi_level(),
         LOG_PATH.display()
     ));
+    module.add_native_effect(format!("{ID}:third_boom"), ThirdBoomFx);
     module.add_native_passive(format!("{ID}:scurvy"), Scurvy::default());
     host.log(LogLevel::Info, "league_gangplank loaded (Remove Scurvy cleanses and is eaten at low health, kegs chain).");
 }

@@ -28,6 +28,7 @@ use std::collections::HashMap;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex};
 
 use mod_api_stable::*;
@@ -316,6 +317,32 @@ struct Evolve {
     /// 立着的重力场、他是哪一队（死了也照算）。
     fields: Vec<Field>,
     team: Option<usize>,
+    me: Option<usize>,
+    dead_id: Option<u64>,
+}
+
+static NEXT_DEAD: AtomicU64 = AtomicU64::new(1);
+static DEAD: LazyLock<Mutex<HashMap<u64, Evolve>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+const MAX_DEAD: usize = 64;
+
+struct PulseFx;
+impl StableEffectType for PulseFx {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        let id = input.x;
+        let Some(mut ev) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&id) else { return };
+        ev.watch_fields(sim, caster);
+        if !ev.fields.is_empty() {
+            let mut map = DEAD.lock().unwrap_or_else(|e| e.into_inner());
+            if map.len() >= MAX_DEAD {
+                if let Some(&old) = map.keys().min() {
+                    map.remove(&old);
+                }
+            }
+            map.insert(id, ev);
+            drop(map);
+            sim.queue_effect(&format!("{ID}:pulse"), AttackTypeV1::Skill, caster, &InputTargetV1::pos(id, 0), 1);
+        }
+    }
 }
 
 impl Evolve {
@@ -479,6 +506,12 @@ impl StablePassive for Evolve {
     }
 
     fn on_spawn(&mut self, sim: &mut StableSim<'_>, player: usize, me: usize) {
+        self.me = Some(me);
+        if let Some(id) = self.dead_id.take() {
+            if let Some(d) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&id) {
+                self.fields.extend(d.fields);
+            }
+        }
         if let Some(k) = counted("spawn") {
             wlog(format!("{} SPAWN #{k}: the add-on's Viktor (player {player}), {} held, {} augment(s), {:?}",
                          head(sim, me), self.hex.held, self.hex.augments, self.p));
@@ -507,10 +540,37 @@ impl StablePassive for Evolve {
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _: u64, _: usize, me: usize) {
+        self.me = Some(me);
         self.watch_fields(sim, me);
         if sim.tick() % KEEP_EVERY == 0 || self.body != Some(me) {
             self.keep(sim, me);
         }
+    }
+
+    fn on_dead(&mut self, sim: &mut StableSim<'_>, _: usize) {
+        let Some(me) = self.me else { return };
+        if self.fields.is_empty() {
+            return;
+        }
+        let id = NEXT_DEAD.fetch_add(1, Ordering::Relaxed);
+        let handed = Evolve {
+            p: self.p,
+            fields: std::mem::take(&mut self.fields),
+            team: self.team,
+            me: Some(me),
+            ..Evolve::default()
+        };
+        {
+            let mut map = DEAD.lock().unwrap_or_else(|e| e.into_inner());
+            if map.len() >= MAX_DEAD {
+                if let Some(&old) = map.keys().min() {
+                    map.remove(&old);
+                }
+            }
+            map.insert(id, handed);
+        }
+        self.dead_id = Some(id);
+        sim.queue_effect(&format!("{ID}:pulse"), AttackTypeV1::Skill, me, &InputTargetV1::pos(id, 0), 1);
     }
 }
 
@@ -530,6 +590,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     ));
     module.add_native_passive(format!("{ID}:evolve"), Evolve::default());
     module.add_native_effect(format!("{ID}:field"), FieldFx);
+    module.add_native_effect(format!("{ID}:pulse"), PulseFx);
     host.log(LogLevel::Info, "league_viktor loaded (Glorious Evolution by Hex Fragments, Heavy Gravity per enemy).");
 }
 

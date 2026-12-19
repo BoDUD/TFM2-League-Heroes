@@ -42,6 +42,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex, Once};
 
 use game_places::skill_scale::sk;
@@ -678,9 +679,48 @@ impl StableEffectType for Step {
 
 // ===================== 被动：柱子挡路 =====================
 
+const DEAD_CAP: usize = 64;
+static NEXT_DEAD: AtomicU64 = AtomicU64::new(1);
+static DEAD: LazyLock<Mutex<HashMap<u64, Forge>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+
+struct PulseFx;
+
+impl StableEffectType for PulseFx {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        let id = input.x;
+        let Some(mut f) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&id) else { return };
+        let now = sim.tick();
+        let me = f.me;
+        let fallen: Vec<Pt> = f.up.iter().filter(|&&(_, until)| now >= until).map(|&(q, _)| q).collect();
+        f.up.retain(|&(_, until)| now < until);
+        for q in fallen {
+            f.settle(sim, me, q);
+        }
+        f.block(sim);
+        if now % FORGE_EVERY == 0 && !f.forged_players.is_empty() {
+            f.forge(sim, me, false);
+        }
+        if !f.up.is_empty() || !f.forged_players.is_empty() {
+            let delay = if !f.up.is_empty() { 1 } else { FORGE_EVERY - (now % FORGE_EVERY) };
+            let mut map = DEAD.lock().unwrap_or_else(|e| e.into_inner());
+            if map.len() >= DEAD_CAP {
+                if let Some(&old) = map.keys().min() {
+                    map.remove(&old);
+                }
+            }
+            map.insert(id, f);
+            drop(map);
+            let _ = sim.queue_effect(&format!("{ID}:pulse"), AttackTypeV1::Skill, caster, &InputTargetV1::pos(id, 0), delay);
+        }
+    }
+}
+
 #[derive(Clone, Default)]
 struct Forge {
     me: usize,
+    player: usize,
+    team: usize,
+    dead_id: Option<u64>,
     /// 立着的柱子：位置、倒下的 tick（他阵亡时 buff 停住不走，柱子照样按时倒）。
     up: Vec<(Pt, usize)>,
     /// 柱子立着时每个单位上一 tick 的位置。
@@ -769,8 +809,8 @@ fn stats(sim: &StableSim<'_>, me: usize) {
 impl Forge {
     /// 活体锻炉（`forge.rs`）：每 `FORGE_EVERY` tick 读每个友方选手的装备，到了等级就锻造杰作（一人一件：装备栏里第一件传说装备），
     /// 补上他自己的被动（护甲、魔抗、生命）和每件杰作加的属性。
-    fn forge(&mut self, sim: &mut StableSim<'_>, me: usize) {
-        let Some(team) = sim.get_entity(me).map(|e| e.team()) else { return };
+    fn forge(&mut self, sim: &mut StableSim<'_>, me: usize, alive: bool) {
+        let team = sim.get_entity(me).map_or(self.team, |e| e.team());
         let now = sim.tick();
         let tiers = forge::tiers();
         let mut level = 1;
@@ -783,7 +823,7 @@ impl Forge {
             }
             let Some(c) = pl.champion() else { continue };
             let keys = pl.item_keys();
-            if c.id() == me {
+            if c.id() == me || pl.id() == self.player {
                 level = pl.level();
                 mine = Some(pl.id());
             }
@@ -832,7 +872,9 @@ impl Forge {
                 self.items_shown.insert(r.pid, shown);
             }
         }
-        self.masterworks(sim, me, level, mine, &rows);
+        if alive {
+            self.masterworks(sim, me, level, mine, &rows);
+        }
         // the 4+6 item pack's own catalog (read once), only when someone holds one of its items: where its items' main
         // stats come from when no buff of theirs carries them
         let alele = rows.iter().any(|r| r.keys.iter().any(|k| forge::alele_tier(k).is_some()));
@@ -1059,10 +1101,22 @@ impl StablePassive for Forge {
     }
 
     fn on_spawn(&mut self, sim: &mut StableSim<'_>, player: usize, me: usize) {
+        if let Some(id) = self.dead_id.take() {
+            if let Some(d) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&id) {
+                self.up = d.up;
+                self.held = d.held;
+                self.applied = d.applied;
+                self.start = d.start;
+                self.forged_players = d.forged_players;
+                self.items_shown = d.items_shown;
+            }
+        }
         self.me = me;
+        self.player = player;
+        self.team = sim.get_entity(me).map_or(self.team, |e| e.team());
         self.last_pos.clear();
         if let Some(k) = counted("spawn") {
-            let team = sim.get_entity(me).map_or(0, |e| e.team());
+            let team = self.team;
             wlog(format!("{} SPAWN #{k}: the add-on's Ornn (player {player}, team {team})", head(sim, me)));
         }
     }
@@ -1070,11 +1124,42 @@ impl StablePassive for Forge {
     fn on_update(&mut self, sim: &mut StableSim<'_>, _: u64, _: usize, me: usize) {
         let now = sim.tick();
         let alive = sim.get_entity(me).is_some_and(|e| e.is_alive());
+        self.me = me;
+        if let Some(e) = sim.get_entity(me) {
+            self.team = e.team();
+        }
         self.sync(sim, me, now, alive);
         self.block(sim);
         if now % FORGE_EVERY == 0 {
-            self.forge(sim, me);
+            self.forge(sim, me, alive);
         }
+    }
+
+    fn on_dead(&mut self, sim: &mut StableSim<'_>, _: usize) {
+        if let Some(old) = self.dead_id.take() {
+            DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&old);
+        }
+        if self.up.is_empty() && self.forged_players.is_empty() {
+            return;
+        }
+        let id = NEXT_DEAD.fetch_add(1, Ordering::Relaxed);
+        let mut d = self.clone();
+        d.dead_id = None;
+        self.up.clear();
+        self.last_pos.clear();
+        self.held.clear();
+        let now = sim.tick();
+        let delay = if !d.up.is_empty() { 1 } else { FORGE_EVERY - (now % FORGE_EVERY) };
+        let mut map = DEAD.lock().unwrap_or_else(|e| e.into_inner());
+        if map.len() >= DEAD_CAP {
+            if let Some(&old) = map.keys().min() {
+                map.remove(&old);
+            }
+        }
+        map.insert(id, d);
+        drop(map);
+        self.dead_id = Some(id);
+        let _ = sim.queue_effect(&format!("{ID}:pulse"), AttackTypeV1::Skill, self.me, &InputTargetV1::pos(id, 0), delay);
     }
 }
 
@@ -1098,6 +1183,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     module.add_native_effect(format!("{ID}:from"), Step(from));
     module.add_native_effect(format!("{ID}:charge"), Step(charge));
     module.add_native_effect(format!("{ID}:shatter"), Step(shatter));
+    module.add_native_effect(format!("{ID}:pulse"), PulseFx);
     module.add_native_passive(format!("{ID}:forge"), Forge::default());
     // only reads the engine's item table (each item's tier: which ones are legendary); changes no one's build
     module.add_item_build_hook(forge::Watch);

@@ -415,10 +415,128 @@ pub fn bites_text(turned: usize) -> String {
 
 // ===================== 被动 =====================
 
+#[derive(Clone, Copy)]
+struct DeadVision {
+    key: (u64, usize),
+    me: usize,
+    team: usize,
+    ap: usize,
+    p: Params,
+}
+
+const DEAD_CAP: usize = 64;
+static NEXT_DEAD_V: AtomicU64 = AtomicU64::new(1);
+static DEAD_V: LazyLock<Mutex<HashMap<u64, DeadVision>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+
+fn step_visions(
+    sim: &mut StableSim<'_>,
+    key: (u64, usize),
+    me: usize,
+    team: usize,
+    ap: usize,
+    p: &Params,
+    now: usize,
+) -> bool {
+    let mut list = {
+        let mut map = VISIONS.lock().unwrap_or_else(|e| e.into_inner());
+        map.remove(&key).unwrap_or_default()
+    };
+    if list.is_empty() {
+        return false;
+    }
+    let mut keep = Vec::new();
+    for mut v in list.drain(..) {
+        let alive = sim.get_entity(v.target).is_some_and(|e| e.is_alive());
+        if alive {
+            if now >= v.until {
+                continue;
+            }
+            if let Some(e) = sim.get_entity(v.target) {
+                v.last_pos = e.pos();
+            }
+            if v.ours && now >= v.next {
+                v.next += p.e_p;
+                sim.deal_damage_typed(me, v.target, part_damage(p, ap), DamageTypeV1::Ap, AttackTypeV1::Skill);
+            }
+            keep.push(v);
+            continue;
+        }
+        if now >= v.until {
+            continue;
+        }
+        let mut cands = Vec::new();
+        for i in 0..sim.entity_count() {
+            let Some(e) = sim.entity_at(i) else { continue };
+            if e.team() == team || !e.is_alive() || e.is_tower() || !e.is_targetable() || e.id() == v.target {
+                continue;
+            }
+            cands.push((e.id(), e.is_champion(), dist2(e.pos(), v.last_pos)));
+        }
+        let Some(next) = pick_jump(&cands, p.e_jump as u64) else {
+            if let Some(k) = counted("lost") {
+                wlog(format!("{} JUMP #{k}: {} fell under the vision, no enemy within {}", head(sim, me),
+                             who(sim, v.target), p.e_jump));
+            }
+            continue;
+        };
+        let mark = BuffV1::timed(&sn("e_markb"), p.e_t);
+        sim.entity_remove_buff(next, &sn("e_markb"));
+        sim.add_buff(next, &mark);
+        sim.play_sfx(&sn("e_jump"), me, &InputTargetV1::target(next));
+        if let Some(k) = counted("jump") {
+            wlog(format!("{} JUMP #{k}: {} fell, the vision moves to {} ({} ticks, {} a part)", head(sim, me),
+                         who(sim, v.target), who(sim, next), p.e_t, part_damage(p, ap)));
+        }
+        let pos = sim.get_entity(next).map_or(v.last_pos, |e| e.pos());
+        keep.retain(|k: &Vision| k.target != next);
+        keep.push(Vision { target: next, until: now + p.e_t, ours: true, next: now + p.e_p, last_pos: pos });
+    }
+    let mut map = VISIONS.lock().unwrap_or_else(|e| e.into_inner());
+    let has_any = if keep.is_empty() {
+        map.get(&key).is_some_and(|s| !s.is_empty())
+    } else {
+        let slot = map.entry(key).or_default();
+        for v in keep {
+            if !slot.iter().any(|s| s.target == v.target) {
+                slot.push(v);
+            }
+        }
+        !slot.is_empty()
+    };
+    if !has_any {
+        map.remove(&key);
+    }
+    has_any
+}
+
+struct VisionPulseFx;
+
+impl StableEffectType for VisionPulseFx {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        let id = input.x;
+        let Some(d) = DEAD_V.lock().unwrap_or_else(|e| e.into_inner()).remove(&id) else { return };
+        let now = sim.tick();
+        if step_visions(sim, d.key, d.me, d.team, d.ap, &d.p, now) {
+            let mut map = DEAD_V.lock().unwrap_or_else(|e| e.into_inner());
+            if map.len() >= DEAD_CAP {
+                if let Some(&old) = map.keys().min() {
+                    map.remove(&old);
+                }
+            }
+            map.insert(id, d);
+            drop(map);
+            let _ = sim.queue_effect(&format!("{ID}:vision_pulse"), AttackTypeV1::Skill, caster, &InputTargetV1::pos(id, 0), 1);
+        }
+    }
+}
+
 #[derive(Clone)]
 struct Void {
     p: Params,
     me: usize,
+    team: usize,
+    ap: usize,
+    dead_id: Option<u64>,
     /// 虚空穿越准备好了（buff 在身上）。
     ready: bool,
     /// 被第一次打中后，到这个 tick 消失。
@@ -434,8 +552,8 @@ struct Void {
 
 impl Default for Void {
     fn default() -> Self {
-        Void { p: Params::default(), me: 0, ready: false, linger_until: None, broken_at: 0, last_champion_hit: None, sim: 0,
-               voidlings: Flock::new(V_UID, VOID_CAP, VOID_LIFE), pending: Vec::new() }
+        Void { p: Params::default(), me: 0, team: 0, ap: 0, dead_id: None, ready: false, linger_until: None, broken_at: 0,
+               last_champion_hit: None, sim: 0, voidlings: Flock::new(V_UID, VOID_CAP, VOID_LIFE), pending: Vec::new() }
     }
 }
 
@@ -463,71 +581,8 @@ impl Void {
     }
 
     fn visions(&mut self, sim: &mut StableSim<'_>, me: usize, now: usize) {
-        let mut list = {
-            let mut map = VISIONS.lock().unwrap_or_else(|e| e.into_inner());
-            map.remove(&(self.sim, me)).unwrap_or_default()
-        };
-        if list.is_empty() {
-            return;
-        }
-        let team = sim.get_entity(me).map_or(0, |e| e.team());
-        let ap = sim.get_entity(me).map_or(0, |e| e.stat().magic_power);
-        let mut keep = Vec::new();
-        for mut v in list.drain(..) {
-            let alive = sim.get_entity(v.target).is_some_and(|e| e.is_alive());
-            if alive {
-                if now >= v.until {
-                    continue;
-                }
-                if let Some(e) = sim.get_entity(v.target) {
-                    v.last_pos = e.pos();
-                }
-                if v.ours && now >= v.next {
-                    v.next += self.p.e_p;
-                    sim.deal_damage_typed(me, v.target, part_damage(&self.p, ap), DamageTypeV1::Ap, AttackTypeV1::Skill);
-                }
-                keep.push(v);
-                continue;
-            }
-            if now >= v.until {
-                continue;
-            }
-            // the target fell while the vision ran: to the nearest enemy where it fell, champions first
-            let mut cands = Vec::new();
-            for i in 0..sim.entity_count() {
-                let Some(e) = sim.entity_at(i) else { continue };
-                if e.team() == team || !e.is_alive() || e.is_tower() || !e.is_targetable() || e.id() == v.target {
-                    continue;
-                }
-                cands.push((e.id(), e.is_champion(), dist2(e.pos(), v.last_pos)));
-            }
-            let Some(next) = pick_jump(&cands, self.p.e_jump as u64) else {
-                if let Some(k) = counted("lost") {
-                    wlog(format!("{} JUMP #{k}: {} fell under the vision, no enemy within {}", head(sim, me),
-                                 who(sim, v.target), self.p.e_jump));
-                }
-                continue;
-            };
-            let mark = BuffV1::timed(&sn("e_markb"), self.p.e_t);
-            sim.entity_remove_buff(next, &sn("e_markb"));
-            sim.add_buff(next, &mark);
-            sim.play_sfx(&sn("e_jump"), me, &InputTargetV1::target(next));
-            if let Some(k) = counted("jump") {
-                wlog(format!("{} JUMP #{k}: {} fell, the vision moves to {} ({} ticks, {} a part)", head(sim, me),
-                             who(sim, v.target), who(sim, next), self.p.e_t, part_damage(&self.p, ap)));
-            }
-            let pos = sim.get_entity(next).map_or(v.last_pos, |e| e.pos());
-            keep.retain(|k: &Vision| k.target != next);
-            keep.push(Vision { target: next, until: now + self.p.e_t, ours: true, next: now + self.p.e_p, last_pos: pos });
-        }
-        let mut map = VISIONS.lock().unwrap_or_else(|e| e.into_inner());
-        let slot = map.entry((self.sim, me)).or_default();
-        // visions the data started during this tick are already in the table: keep both
-        for v in keep {
-            if !slot.iter().any(|s| s.target == v.target) {
-                slot.push(v);
-            }
-        }
+        let (team, ap) = sim.get_entity(me).map_or((self.team, self.ap), |e| (e.team(), e.stat().magic_power));
+        step_visions(sim, (self.sim, me), me, team, ap, &self.p, now);
     }
 }
 
@@ -667,6 +722,12 @@ impl StablePassive for Void {
     }
 
     fn on_spawn(&mut self, sim: &mut StableSim<'_>, player: usize, me: usize) {
+        if let Some(id) = self.dead_id.take() {
+            let mut map = DEAD_V.lock().unwrap_or_else(|e| e.into_inner());
+            if map.get(&id).is_some_and(|d| d.key == (self.sim, me)) {
+                map.remove(&id);
+            }
+        }
         self.me = me;
         self.last_champion_hit = None;
         if self.sim == 0 {
@@ -680,7 +741,9 @@ impl StablePassive for Void {
         // a new life is a new entity: the voidlings of the old one are no longer his to watch
         self.orphans(sim, "Malzahar respawned (his death did not reach on_dead)");
         self.arm(sim, me);
-        let team = sim.get_entity(me).map_or(0, |e| e.team());
+        let (team, ap) = sim.get_entity(me).map_or((0, 0), |e| (e.team(), e.stat().magic_power));
+        self.team = team;
+        self.ap = ap;
         if let Some(k) = counted("spawn") {
             wlog(format!("{} SPAWN #{k}: the add-on's Malzahar (player {player}, team {team}), {:?}", head(sim, me), self.p));
         }
@@ -691,6 +754,9 @@ impl StablePassive for Void {
         if !e.is_alive() {
             return;
         }
+        self.me = me;
+        self.team = e.team();
+        self.ap = e.stat().magic_power;
         let now = sim.tick();
         if let Some(t) = self.linger_until {
             if now >= t {
@@ -758,6 +824,22 @@ impl StablePassive for Void {
         self.linger_until = None;
         // a dead champion's passive does not run: his voidlings fight on by themselves until their time
         self.orphans(sim, "Malzahar died");
+        let key = (self.sim, self.me);
+        let has_visions = VISIONS.lock().unwrap_or_else(|e| e.into_inner()).get(&key).is_some_and(|v| !v.is_empty());
+        if has_visions {
+            let id = NEXT_DEAD_V.fetch_add(1, Ordering::Relaxed);
+            let d = DeadVision { key, me: self.me, team: self.team, ap: self.ap, p: self.p };
+            let mut map = DEAD_V.lock().unwrap_or_else(|e| e.into_inner());
+            if map.len() >= DEAD_CAP {
+                if let Some(&old) = map.keys().min() {
+                    map.remove(&old);
+                }
+            }
+            map.insert(id, d);
+            drop(map);
+            self.dead_id = Some(id);
+            let _ = sim.queue_effect(&format!("{ID}:vision_pulse"), AttackTypeV1::Skill, self.me, &InputTargetV1::pos(id, 0), 1);
+        }
     }
 }
 
@@ -786,6 +868,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
         KNOBS.shown()
     ));
     module.add_native_effect(format!("{ID}:vision"), Step(vision_hit));
+    module.add_native_effect(format!("{ID}:vision_pulse"), VisionPulseFx);
     module.add_native_effect(format!("{ID}:voidlings"), VoidlingsFx);
     module.add_native_passive(format!("{ID}:void"), Void::default());
     host.log(LogLevel::Info, "league_malzahar loaded (Void Shift as in League, Malefic Visions jumping on every death).");
