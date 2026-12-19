@@ -15,16 +15,56 @@
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{LazyLock, Mutex};
 
+use game_places::terrain::Map;
 use mod_api_stable::*;
 
 use super::terrain::{self, Blast, Kind, MapGrids, Pt, Shock};
 use super::{alive_at, break_field, current_map, dist, foe_of, foes, note, params_of, pt, qy, queue, seg, sim_no, unit, upos, Foe,
             Params, ID};
 
-/// 冲击波的画面最多放几处。
+/// 冲击波的画面最多放几处（保留给旧测试）。
 pub const SPOTS: usize = 8;
+/// 墙体绕边画面点数上限（原版小地图 / 召唤师峡谷大地图）。
+pub const WALL_SPOTS_NATIVE: usize = 18;
+pub const WALL_SPOTS_RIFT: usize = 22;
+/// 草丛 / 河道各自画面点数上限。
+pub const EXTRA_SPOTS_NATIVE: usize = 6;
+pub const EXTRA_SPOTS_RIFT: usize = 8;
 /// 她挂 `r_go` 多久（主包数据在冲击波后第 2 tick 读）。
 pub const GO_T: usize = 4;
+
+fn spot_caps(m: &MapGrids) -> (usize, usize) {
+    match m.map {
+        Map::Rift => (WALL_SPOTS_RIFT, EXTRA_SPOTS_RIFT),
+        Map::Native => (WALL_SPOTS_NATIVE, EXTRA_SPOTS_NATIVE),
+    }
+}
+
+/// Stage-1 LoL wall-wrap wave schedule: starts at `hit_tick` (when the windblast reaches the wall),
+/// races symmetrically along both arms of the wall contour by geodesic `travel`, and arrives at the
+/// far ends right before `det_tick` so Stage-2 detonation fires across the fully wrapped perimeter.
+pub fn wall_wave_schedule(hit_tick: usize, det_tick: usize, travels: &[f64]) -> Vec<usize> {
+    let start = hit_tick.clamp(1, det_tick.saturating_sub(1).max(1));
+    let span_ticks = det_tick.saturating_sub(start).max(1);
+    let max_t = travels.iter().copied().fold(0.0_f64, f64::max);
+    travels
+        .iter()
+        .map(|&t| {
+            if max_t <= 1e-3 || span_ticks <= 1 {
+                start
+            } else {
+                let frac = (t / max_t).clamp(0.0, 1.0);
+                start + (frac * (span_ticks - 1) as f64).round() as usize
+            }
+        })
+        .collect()
+}
+
+/// Subtle outward seismic ripple (0..=4 ticks) during Stage-2 terrain detonation so the whole wall
+/// erupts together like League of Legends with crisp directional energy.
+pub fn boom_ripple_delay(travel: f64) -> usize {
+    (travel / 40_000.0).floor().clamp(0.0, 4.0) as usize
+}
 
 /// 一阵风：(这份模拟, 她) -> 它。`blast` 为 None：读不到地图，照主包。
 #[derive(Clone, Debug)]
@@ -237,8 +277,28 @@ pub fn launch(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
     let flew = sim.spawn_projectile(&qy("r_wave"), &format!("{ID}:r_push"), &spec);
     let key = (sim_no(sim, me), me);
     SHOTS.lock().unwrap_or_else(|e| e.into_inner()).insert(key, Shot { blast: blast.clone(), dir, pushed: 0, champs: 0 });
-    if blast.is_some() {
+    if let (Some(m), Some(b)) = (map.as_ref(), blast.as_ref()) {
         stage(sim, me, "r_boom", InputTargetV1::pos(tx, ty), p.r_det);
+        // Stage-1 LoL wall-wrap shockwave: the instant the windblast hits the wall, race an Ixtali
+        // turquoise-gold seismic wave around both sides of the wall contour right before r_boom detonates.
+        if b.wall.is_some() {
+            let shock = terrain::shockwave(m, b, p.r_span as f64);
+            let (wcap, _) = spot_caps(m);
+            let wall_spots: Vec<_> = shock
+                .visual_spots(m, b.dir, p.r_span as f64, wcap, 0)
+                .into_iter()
+                .filter(|s| s.kind == Kind::Wall)
+                .collect();
+            if !wall_spots.is_empty() {
+                let flight = (dist(start, stop) / p.r_speed.max(1) as f64).ceil() as usize;
+                let hit_tick = flight.clamp(1, p.r_det.saturating_sub(2).max(1));
+                let travels: Vec<f64> = wall_spots.iter().map(|s| s.travel).collect();
+                for (spot, delay) in wall_spots.iter().zip(wall_wave_schedule(hit_tick, p.r_det, &travels)) {
+                    let (wx, wy) = upos(spot.at);
+                    stage(sim, me, "r_wall_wave_view", InputTargetV1::pos(wx, wy), delay);
+                }
+            }
+        }
     }
     let said = match &blast {
         None => "no map read: every one on its way struck as in the main pack".to_string(),
@@ -330,11 +390,27 @@ pub fn stun(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
     }
 }
 
-/// Show the terrain burst at a map point, independently of whether it hit a unit.
+/// Show the Stage-1 LoL wall-wrap seismic shockwave at a wall perimeter point.
+pub fn wall_wave_view(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
+    sim.play_view_effect(&qy("r_wall_wave"), me, &input, 0, 0, 0);
+}
+
+/// Show the Stage-2 LoL crystalline wall detonation at a wall perimeter point.
 pub fn wall_view(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
     sim.play_view_effect(&qy("r_wall"), me, &input, 0, 0, 0);
 }
 
+/// Show the River R glacial crystal detonation at a river point.
+pub fn river_view(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
+    sim.play_view_effect(&qy("r_river"), me, &input, 0, 0, 0);
+}
+
+/// Show the Brush R emerald-gold detonation at a brush point.
+pub fn brush_view(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
+    sim.play_view_effect(&qy("r_brush"), me, &input, 0, 0, 0);
+}
+
+#[cfg(test)]
 fn wall_picture_point(m: &MapGrids, at: Pt, direction: Pt) -> Pt {
     [2500.0, 5500.0, 10500.0, 0.0]
         .into_iter()
@@ -371,21 +447,33 @@ pub fn boom(sim: &mut StableSim<'_>, me: usize, _input: InputTargetV1) {
                 others += 1;
             }
         }
-        for (kind, at) in shock.spots(&m, p.r_span as f64, SPOTS) {
-            let picture = if kind == Kind::Wall { wall_picture_point(&m, at, blast.dir) } else { at };
-            let (x, y) = upos(picture);
+        let (wcap, ecap) = spot_caps(&m);
+        for spot in shock.visual_spots(&m, blast.dir, p.r_span as f64, wcap, ecap) {
+            let (x, y) = upos(spot.at);
             let point = InputTargetV1::pos(x, y);
-            match kind {
+            let delay = boom_ripple_delay(spot.travel);
+            match spot.kind {
                 Kind::Wall => {
-                    let delay = (dist(at, blast.stop) / 9000.0).round() as usize;
                     if delay == 0 {
                         wall_view(sim, me, point);
                     } else {
                         stage(sim, me, "r_wall_view", point, delay);
                     }
                 }
-                Kind::River => { sim.play_view_effect(&qy("q_w_hit"), me, &point, 0, 0, 0); }
-                Kind::Brush => { sim.play_view_effect(&qy("q_g_hit"), me, &point, 0, 0, 0); }
+                Kind::River => {
+                    if delay == 0 {
+                        river_view(sim, me, point);
+                    } else {
+                        stage(sim, me, "r_river_view", point, delay);
+                    }
+                }
+                Kind::Brush => {
+                    if delay == 0 {
+                        brush_view(sim, me, point);
+                    } else {
+                        stage(sim, me, "r_brush_view", point, delay);
+                    }
+                }
             }
         }
     }
@@ -576,5 +664,34 @@ mod tests {
         assert!((len - (32_500.0 - him.r - 1_000.0)).abs() <= 1_000.0 && !m.is_wall(him.at.0 + len, y), "{len}");
         assert!(len - push_len(Some(&old), him.at, (1.0, 0.0), him.r, full) >= 4_000.0);
         assert_eq!(caught_by(&m, me, him.at, &[him], &p), vec![1]);
+    }
+
+    #[test]
+    fn wall_wave_races_from_hit_tick_to_right_before_detonation() {
+        let travels = [0.0, 22_000.0, 22_000.0, 44_000.0, 66_000.0, 88_000.0];
+        let sched = wall_wave_schedule(5, 16, &travels);
+        assert_eq!(sched[0], 5, "impact point ignites immediately on wall hit");
+        assert_eq!(sched[1], sched[2], "symmetric CW and CCW arms ignite on the same tick");
+        assert_eq!(*sched.last().unwrap(), 15, "far end arrives 1 tick before r_det=16");
+        assert!(sched.windows(2).all(|w| w[1] >= w[0]), "monotonic wave propagation: {sched:?}");
+        // Stage-2 detonation ripple stays tight (0..=4 ticks)
+        assert_eq!(boom_ripple_delay(0.0), 0);
+        assert_eq!(boom_ripple_delay(45_000.0), 1);
+        assert_eq!(boom_ripple_delay(250_000.0), 4);
+    }
+
+    #[test]
+    fn big_map_edge_visual_spots_inset_and_expand_symmetrically() {
+        let mut m = MapGrids::default();
+        m.map = Map::Rift;
+        let x = m.size();
+        let shock = Shock { stop: (x, x / 2.0), edge: Some(terrain::Edge::Right), ..Shock::default() };
+        let spots = shock.visual_spots(&m, (1.0, 0.0), 124_800.0, WALL_SPOTS_RIFT, EXTRA_SPOTS_RIFT);
+        assert!(spots.len() >= 9, "dense Rift edge wrap: {}", spots.len());
+        assert!(spots.iter().any(|s| s.at.1 < shock.stop.1 - 60_000.0));
+        assert!(spots.iter().any(|s| s.at.1 > shock.stop.1 + 60_000.0));
+        for s in &spots {
+            assert!(!m.is_wall(s.at.0, s.at.1), "edge visual must sit inside playable ground: {s:?}");
+        }
     }
 }

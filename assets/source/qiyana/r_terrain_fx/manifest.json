@@ -1,0 +1,77 @@
+{
+  "r_wall_wave": {
+    "frames": 5,
+    "size_1x": [
+      39,
+      53
+    ],
+    "size_hd": [
+      78,
+      106
+    ],
+    "durations_ms": [
+      45,
+      50,
+      55,
+      60,
+      60
+    ]
+  },
+  "r_wall_boom": {
+    "frames": 6,
+    "size_1x": [
+      51,
+      85
+    ],
+    "size_hd": [
+      102,
+      170
+    ],
+    "durations_ms": [
+      40,
+      55,
+      70,
+      80,
+      85,
+      90
+    ]
+  },
+  "r_river_boom": {
+    "frames": 6,
+    "size_1x": [
+      49,
+      73
+    ],
+    "size_hd": [
+      98,
+      146
+    ],
+    "durations_ms": [
+      40,
+      55,
+      70,
+      80,
+      80,
+      85
+    ]
+  },
+  "r_brush_boom": {
+    "frames": 6,
+    "size_1x": [
+      47,
+      57
+    ],
+    "size_hd": [
+      94,
+      114
+    ],
+    "durations_ms": [
+      40,
+      55,
+      70,
+      80,
+      80,
+      85
+    ]
+  }
+}

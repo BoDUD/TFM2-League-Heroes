@@ -23,7 +23,8 @@
 //! 以前全拿长了一格的那层：风贴着墙边吹、擦过那一圈就停下炸开，炸的是它没碰到的墙（拿 0.1.86 的墙算：墙边吹的风里旧的
 //! 停下有 23% 一路碰不到真墙）。
 
-use std::collections::{BTreeMap, HashSet, VecDeque};
+use std::cmp::Reverse;
+use std::collections::{BTreeMap, BinaryHeap, HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 
@@ -573,6 +574,194 @@ pub struct Shock {
     pub river: Option<Pt>,
 }
 
+/// A single terrain shockwave visual anchor along a wall outer contour, brush patch, or river band.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct VisualSpot {
+    pub kind: Kind,
+    /// Placement point on walkable ground (for walls, pushed outward along the local boundary normal).
+    pub at: Pt,
+    /// Geodesic arc distance along the terrain from the impact origin (0.0 at impact), used to propagate
+    /// the Stage-1 wall-wrap wave symmetrically clockwise and counter-clockwise around curved walls.
+    pub travel: f64,
+}
+
+/// Outward unit normal of wall cell `(cx, cy)` pointing into adjacent walkable ground.
+/// Returns `None` for interior wall cells that do not touch any walkable 4-neighbor.
+fn wall_outward_normal(m: &MapGrids, g: &Grid, cx: i64, cy: i64) -> Option<Pt> {
+    let mut ortho_open = None;
+    let (mut nx, mut ny) = (0.0_f64, 0.0_f64);
+    for dy in -1..=1 {
+        for dx in -1..=1 {
+            if (dx, dy) == (0, 0) {
+                continue;
+            }
+            let c = g.centre((cx + dx, cy + dy));
+            if !m.is_wall(c.0, c.1) {
+                let ortho = dx == 0 || dy == 0;
+                if ortho && ortho_open.is_none() {
+                    ortho_open = Some((dx as f64, dy as f64));
+                }
+                let w = if ortho { 1.0 } else { 0.5 };
+                nx += dx as f64 * w;
+                ny += dy as f64 * w;
+            }
+        }
+    }
+    let first = ortho_open?;
+    let len = (nx * nx + ny * ny).sqrt();
+    if len > 1e-6 {
+        Some((nx / len, ny / len))
+    } else {
+        Some(first)
+    }
+}
+
+/// Place a wall-edge visual cleanly on walkable ground hugging cell `c` along `normal`.
+fn wall_rim_point(m: &MapGrids, g: &Grid, c: (i64, i64), normal: Pt, blast_dir: Pt) -> Pt {
+    let cc = g.centre(c);
+    let half = g.cell * 0.5;
+    for push in [half + 2_500.0, half + 5_500.0, g.cell + 4_000.0] {
+        let p = (cc.0 + normal.0 * push, cc.1 + normal.1 * push);
+        if !m.is_wall(p.0, p.1) {
+            return p;
+        }
+    }
+    for d in [2_500.0, 5_500.0, 10_500.0] {
+        let p = (cc.0 - blast_dir.0 * d, cc.1 - blast_dir.1 * d);
+        if !m.is_wall(p.0, p.1) {
+            return p;
+        }
+    }
+    cc
+}
+
+/// Collect subdivided outer-face samples along every exposed wall edge of coarse grids (e.g. Native 5v5
+/// `32,000`-unit cells), ordered by geodesic perimeter distance around the rock polygon from `stop`.
+/// Handles 1-cell-thick walls cleanly: both front and back faces are exposed and wrapped continuously around corners.
+fn coarse_wall_perimeter(m: &MapGrids, g: &Grid, wall_cells: &[(i64, i64)], stop: Pt, blast_dir: Pt, wall_gap: f64, wall_cap: usize) -> Vec<VisualSpot> {
+    // Each exposed face of a cell (cx, cy) along orthogonal normal (dx, dy) is a directed boundary segment
+    // connecting two integer grid vertices v0 -> v1 (with outward normal (dx, dy)).
+    #[derive(Clone, Copy)]
+    struct EdgeSeg {
+        v0: (i64, i64),
+        v1: (i64, i64),
+        mid: Pt,
+        normal: Pt,
+        p0: Pt,
+        p1: Pt,
+    }
+    let mut segs: Vec<EdgeSeg> = Vec::new();
+    let push_out = 3_000.0;
+    let c = g.cell;
+    let (ox, oy) = g.origin;
+    let vertex_pt = |vx: i64, vy: i64| (ox + vx as f64 * c, oy + vy as f64 * c);
+
+    for &(cx, cy) in wall_cells {
+        // 4 orthogonal faces: (dx, dy, v0, v1)
+        let faces = [
+            (0_i64, -1_i64, (cx, cy), (cx + 1, cy)),         // Top
+            (1, 0, (cx + 1, cy), (cx + 1, cy + 1)),          // Right
+            (0, 1, (cx + 1, cy + 1), (cx, cy + 1)),          // Bottom
+            (-1, 0, (cx, cy + 1), (cx, cy)),                 // Left
+        ];
+        for (dx, dy, v0, v1) in faces {
+            let nb = g.centre((cx + dx, cy + dy));
+            if m.is_wall(nb.0, nb.1) {
+                continue;
+            }
+            let a = vertex_pt(v0.0, v0.1);
+            let b = vertex_pt(v1.0, v1.1);
+            let n = (dx as f64, dy as f64);
+            let mid = ((a.0 + b.0) * 0.5 + n.0 * push_out, (a.1 + b.1) * 0.5 + n.1 * push_out);
+            segs.push(EdgeSeg { v0, v1, mid, normal: n, p0: a, p1: b });
+        }
+    }
+    if segs.is_empty() {
+        return vec![VisualSpot { kind: Kind::Wall, at: stop, travel: 0.0 }];
+    }
+
+    // Build vertex -> touching edge indices for continuous perimeter adjacency around 90° corners
+    let mut at_vertex: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
+    for (i, s) in segs.iter().enumerate() {
+        at_vertex.entry(s.v0).or_default().push(i);
+        at_vertex.entry(s.v1).or_default().push(i);
+    }
+
+    // Seed = exposed edge closest to `stop` (preferring the face opposing `blast_dir` on ties!)
+    let seed = (0..segs.len())
+        .min_by(|&a, &b| {
+            let da = dist(segs[a].mid, stop);
+            let db = dist(segs[b].mid, stop);
+            let face_a = segs[a].normal.0 * (-blast_dir.0) + segs[a].normal.1 * (-blast_dir.1);
+            let face_b = segs[b].normal.0 * (-blast_dir.0) + segs[b].normal.1 * (-blast_dir.1);
+            // Slightly prefer the face facing Qiyana's incoming windblast when distances are nearly equal
+            (da - face_a * 2_000.0).total_cmp(&(db - face_b * 2_000.0))
+        })
+        .unwrap_or(0);
+
+    // Dijkstra over perimeter edge segments
+    let mut best_d: Vec<u64> = vec![u64::MAX; segs.len()];
+    let mut heap: BinaryHeap<(Reverse<u64>, usize)> = BinaryHeap::new();
+    best_d[seed] = 0;
+    heap.push((Reverse(0), seed));
+    while let Some((Reverse(cur), u)) = heap.pop() {
+        if cur > best_d[u] {
+            continue;
+        }
+        for v in [segs[u].v0, segs[u].v1] {
+            if let Some(nbs) = at_vertex.get(&v) {
+                for &w in nbs {
+                    if w == u {
+                        continue;
+                    }
+                    let step = dist(segs[u].mid, segs[w].mid).round().max(1.0) as u64;
+                    let nd = cur.saturating_add(step);
+                    if nd < best_d[w] {
+                        best_d[w] = nd;
+                        heap.push((Reverse(nd), w));
+                    }
+                }
+            }
+        }
+    }
+
+    // Subdivide every reached edge segment into 2 evenly spaced points (t = 0.25, 0.75) for lush overlap
+    let mut cands: Vec<(f64, Pt)> = Vec::with_capacity(segs.len() * 2);
+    for (i, s) in segs.iter().enumerate() {
+        if best_d[i] == u64::MAX {
+            continue;
+        }
+        let base_t = best_d[i] as f64;
+        for frac in [0.25_f64, 0.75_f64] {
+            let ex = s.p0.0 + (s.p1.0 - s.p0.0) * frac;
+            let ey = s.p0.1 + (s.p1.1 - s.p0.1) * frac;
+            let mut p = (ex + s.normal.0 * push_out, ey + s.normal.1 * push_out);
+            if m.is_wall(p.0, p.1) {
+                p = (ex + s.normal.0 * (push_out * 2.0), ey + s.normal.1 * (push_out * 2.0));
+            }
+            if !m.is_wall(p.0, p.1) {
+                // Fine-tune travel by local distance along the segment from stop on seed edge
+                let tr = if i == seed { dist(p, stop) } else { base_t + dist(p, s.mid) * 0.5 };
+                cands.push((tr, p));
+            }
+        }
+    }
+    cands.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1 .1.total_cmp(&b.1 .1)).then_with(|| a.1 .0.total_cmp(&b.1 .0)));
+
+    let impact_at = if !m.is_wall(stop.0, stop.1) { stop } else { segs[seed].mid };
+    let mut picked = Vec::with_capacity(wall_cap);
+    picked.push(VisualSpot { kind: Kind::Wall, at: impact_at, travel: 0.0 });
+    for (travel, p) in cands {
+        if picked.len() >= wall_cap {
+            break;
+        }
+        if picked.iter().all(|q| dist(p, q.at) >= wall_gap) {
+            picked.push(VisualSpot { kind: Kind::Wall, at: p, travel });
+        }
+    }
+    picked
+}
+
 impl Shock {
     /// 什么地形都没有（风只吹开人）。
     pub fn none(&self) -> bool {
@@ -690,6 +879,177 @@ impl Shock {
             out.push((Kind::River, (c.0 - k, c.1 - k)));
         }
         out.truncate(cap);
+        out
+    }
+
+    /// LoL-accurate terrain shockwave visual anchors:
+    /// - **Walls**: traces ONLY the outer boundary cells (skipping buried interior rock cells), computes
+    ///   geodesic arc distance along the perimeter starting from the impact face (automatically wrapping
+    ///   both clockwise and counter-clockwise around curved walls such as Baron/Dragon pit), and pushes
+    ///   each spot cleanly onto walkable ground along its local outward normal.
+    /// - **Brush**: evenly covers the whole connected brush patch (instead of stacking fine Rift cells on
+    ///   one spot).
+    /// - **River**: evenly chains glacial eruptions along the river band up to `span`.
+    pub fn visual_spots(&self, m: &MapGrids, blast_dir: Pt, span: f64, wall_cap: usize, extra_cap: usize) -> Vec<VisualSpot> {
+        let mut out = Vec::new();
+        let wall_gap = if m.map == Map::Rift { 21_000.0 } else { 16_000.0 };
+        let brush_gap = if m.map == Map::Rift { 24_000.0 } else { 20_000.0 };
+        let river_gap = if m.map == Map::Rift { 30_000.0 } else { 26_000.0 };
+
+        // ---- 1. Grid wall outer contour ----
+        if wall_cap > 0 && !self.wall.is_empty() {
+            if let Some(g) = m.walls.as_ref() {
+                if g.cell >= 16_000.0 {
+                    // Coarse grid (Native 5v5 32k tiles): subdivide every exposed wall face so 1-cell-thick walls
+                    // wrap smoothly on BOTH sides and around 90° corners with zero gaps.
+                    out.extend(coarse_wall_perimeter(m, g, &self.wall, self.stop, blast_dir, wall_gap, wall_cap));
+                } else {
+                    // Fine grid (Summoner's Rift 5.45k tiles): trace outer boundary cells with Dijkstra arc length
+                    let mut boundary: HashMap<(i64, i64), Pt> = HashMap::new();
+                    for &c in &self.wall {
+                        if let Some(n) = wall_outward_normal(m, g, c.0, c.1) {
+                            boundary.insert(c, n);
+                        }
+                    }
+                    if let Some((&seed, &seed_n)) = boundary
+                        .iter()
+                        .min_by(|(a, _), (b, _)| {
+                            dist(g.centre(**a), self.stop)
+                                .total_cmp(&dist(g.centre(**b), self.stop))
+                                .then_with(|| a.1.cmp(&b.1))
+                                .then_with(|| a.0.cmp(&b.0))
+                        })
+                    {
+                        // 8-neighbor Dijkstra along ONLY outer boundary cells -> symmetric CW & CCW arc length
+                        let step_ortho = g.cell.round().max(1.0) as u64;
+                        let step_diag = (g.cell * std::f64::consts::SQRT_2).round().max(1.0) as u64;
+                        let mut best_d: HashMap<(i64, i64), u64> = HashMap::with_capacity(boundary.len());
+                        let mut heap: BinaryHeap<(Reverse<u64>, i64, i64)> = BinaryHeap::new();
+                        best_d.insert(seed, 0);
+                        heap.push((Reverse(0), seed.0, seed.1));
+                        while let Some((Reverse(cur), cx, cy)) = heap.pop() {
+                            if best_d.get(&(cx, cy)).is_some_and(|&d| cur > d) {
+                                continue;
+                            }
+                            for dy in -1..=1 {
+                                for dx in -1..=1 {
+                                    if (dx, dy) == (0, 0) {
+                                        continue;
+                                    }
+                                    let nb = (cx + dx, cy + dy);
+                                    if !boundary.contains_key(&nb) {
+                                        continue;
+                                    }
+                                    let step = if dx == 0 || dy == 0 { step_ortho } else { step_diag };
+                                    let nd = cur.saturating_add(step);
+                                    if best_d.get(&nb).is_none_or(|&old| nd < old) {
+                                        best_d.insert(nb, nd);
+                                        heap.push((Reverse(nd), nb.0, nb.1));
+                                    }
+                                }
+                            }
+                        }
+                        let mut ordered: Vec<((i64, i64), f64)> =
+                            best_d.into_iter().map(|(c, d)| (c, d as f64)).collect();
+                        ordered.sort_by(|(ca, da), (cb, db)| {
+                            da.total_cmp(db).then_with(|| ca.1.cmp(&cb.1)).then_with(|| ca.0.cmp(&cb.0))
+                        });
+                        let mut picked: Vec<VisualSpot> = Vec::with_capacity(wall_cap);
+                        let impact_at = if !m.is_wall(self.stop.0, self.stop.1) {
+                            self.stop
+                        } else {
+                            wall_rim_point(m, g, seed, seed_n, blast_dir)
+                        };
+                        picked.push(VisualSpot { kind: Kind::Wall, at: impact_at, travel: 0.0 });
+                        for (cell, travel) in ordered {
+                            if picked.len() >= wall_cap {
+                                break;
+                            }
+                            let normal = boundary[&cell];
+                            let p = wall_rim_point(m, g, cell, normal, blast_dir);
+                            if picked.iter().all(|q| dist(p, q.at) >= wall_gap) {
+                                picked.push(VisualSpot { kind: Kind::Wall, at: p, travel });
+                            }
+                        }
+                        out.extend(picked);
+                    } else {
+                        out.push(VisualSpot { kind: Kind::Wall, at: self.stop, travel: 0.0 });
+                    }
+                }
+            }
+        } else if wall_cap > 0 {
+            // ---- 1b. Map border wall ----
+            if let (Some(edge), Some((x0, y0, x1, y1))) = (self.edge, m.bounds()) {
+                let inset = 4_000.0;
+                let edge_pt = |offset: f64| match edge {
+                    Edge::Left => (x0 + inset, (self.stop.1 + offset).clamp(y0 + inset, y1 - inset)),
+                    Edge::Right => (x1 - inset, (self.stop.1 + offset).clamp(y0 + inset, y1 - inset)),
+                    Edge::Top => ((self.stop.0 + offset).clamp(x0 + inset, x1 - inset), y0 + inset),
+                    Edge::Bottom => ((self.stop.0 + offset).clamp(x0 + inset, x1 - inset), y1 - inset),
+                };
+                let mut picked = vec![VisualSpot { kind: Kind::Wall, at: edge_pt(0.0), travel: 0.0 }];
+                let mut d = wall_gap;
+                while d <= span + 1.0 && picked.len() < wall_cap {
+                    for sgn in [-1.0, 1.0] {
+                        if picked.len() >= wall_cap {
+                            break;
+                        }
+                        let p = edge_pt(sgn * d);
+                        if picked.iter().all(|q| dist(p, q.at) >= wall_gap * 0.7) {
+                            picked.push(VisualSpot { kind: Kind::Wall, at: p, travel: d });
+                        }
+                    }
+                    d += wall_gap;
+                }
+                out.extend(picked);
+            }
+        }
+
+        // ---- 2. Connected brush patch (evenly spaced across the whole patch) ----
+        if extra_cap > 0 && !self.brush.is_empty() {
+            let b0 = self.brush_at.unwrap_or(self.stop);
+            let centre = |c: (i64, i64)| match m.bushes.as_ref() {
+                Some(g) => g.centre(c),
+                None => ((c.0 as f64 + 0.5) * CELL, (c.1 as f64 + 0.5) * CELL),
+            };
+            let mut cells: Vec<(Pt, f64, (i64, i64))> =
+                self.brush.iter().map(|&c| { let p = centre(c); (p, dist(p, b0), c) }).collect();
+            cells.sort_by(|a, b| a.1.total_cmp(&b.1).then_with(|| a.2 .1.cmp(&b.2 .1)).then_with(|| a.2 .0.cmp(&b.2 .0)));
+            let mut picked: Vec<VisualSpot> = Vec::with_capacity(extra_cap);
+            for (p, d, _) in cells {
+                if picked.len() >= extra_cap {
+                    break;
+                }
+                if picked.iter().all(|q| dist(p, q.at) >= brush_gap) {
+                    picked.push(VisualSpot { kind: Kind::Brush, at: p, travel: d });
+                }
+            }
+            out.extend(picked);
+        }
+
+        // ---- 3. River band (chain of glacial bursts along diagonal) ----
+        if extra_cap > 0 {
+            if let Some(c) = self.river {
+                let rcap = extra_cap.min(7);
+                let mut picked = vec![VisualSpot { kind: Kind::River, at: c, travel: 0.0 }];
+                let mut d = river_gap;
+                while d <= span * 0.85 + 1.0 && picked.len() < rcap {
+                    let k = d / std::f64::consts::SQRT_2;
+                    for sgn in [1.0, -1.0] {
+                        if picked.len() >= rcap {
+                            break;
+                        }
+                        let p = (c.0 + sgn * k, c.1 + sgn * k);
+                        if !m.is_wall(p.0, p.1) {
+                            picked.push(VisualSpot { kind: Kind::River, at: p, travel: d });
+                        }
+                    }
+                    d += river_gap;
+                }
+                out.extend(picked);
+            }
+        }
+
         out
     }
 }
@@ -1160,5 +1520,108 @@ mod tests {
         assert!((mid.0 - (R0 + 1.5 * RCELL)).abs() < 1e-6 && (mid.1 - RCELL / 2.0).abs() < 1e-6, "{mid:?}");
         assert!(r.covers(R0 + 1.0, 1.0) && !r.covers(1.0, 1.0) && !r.covers(R0 + 2.5 * RCELL, 1.0));
         assert!(r.at(R0 + 1.0, 1.0) && !r.at(R0 + 1.5 * RCELL, 1.0));
+    }
+
+    #[test]
+    fn visual_spots_wrap_curved_rift_wall_outer_perimeter_with_outward_normals() {
+        // Thick 10x18 Rift wall block (columns 240..250, rows 110..128) with deep interior rock cells
+        let mut block = Vec::new();
+        for y in 110..128 {
+            for x in 240..250 {
+                block.push((x, y));
+            }
+        }
+        let m = rift(&block);
+        // Wind blows right into the middle of the west face (col 240, row 119)
+        let b = windblast(&m, rc(235.5, 119.5), (1.0, 0.0), 60_000.0);
+        assert!(b.wall.is_some());
+        let s = shockwave(&m, &b, 124_800.0);
+        let spots = s.visual_spots(&m, b.dir, 124_800.0, 22, 8);
+        let walls: Vec<_> = spots.iter().filter(|sp| sp.kind == Kind::Wall).collect();
+        // Rich continuous perimeter wrap: far denser than the legacy cap/2 = 4!
+        assert!(walls.len() >= 10, "expected >=10 perimeter spots, got {}", walls.len());
+        // Every single spot sits cleanly on walkable ground (never buried inside interior rock!)
+        for sp in &walls {
+            assert!(!m.is_wall(sp.at.0, sp.at.1), "spot buried inside wall: {sp:?}");
+        }
+        // Wraps BOTH north (y < stop.y) and south (y > stop.y), AND turns around corners (x > west face)!
+        let west_face = rc(240.0, 0.0).0;
+        assert!(walls.iter().any(|sp| sp.at.1 < b.stop.1 - 30_000.0), "wraps north along wall");
+        assert!(walls.iter().any(|sp| sp.at.1 > b.stop.1 + 30_000.0), "wraps south along wall");
+        assert!(walls.iter().any(|sp| sp.at.0 > west_face + 10_000.0), "wraps around top/bottom corners");
+        // First spot is impact (travel = 0), subsequent spots are monotonically non-decreasing in travel
+        assert_eq!(walls[0].travel, 0.0);
+        for w in walls.windows(2) {
+            assert!(w[1].travel + 1e-3 >= w[0].travel, "non-monotonic travel: {:?} -> {:?}", w[0], w[1]);
+        }
+    }
+
+    #[test]
+    fn visual_spots_spread_across_rift_brush_patch_instead_of_stacking() {
+        // Large 12x12 fine Rift brush patch (~65,000 x 65,000 world units)
+        let mut rows: Vec<String> = (0..356).map(|_| ".".repeat(355)).collect();
+        for y in 180..192 {
+            let mut r: Vec<char> = rows[y].chars().collect();
+            for x in 180..192 {
+                r[x] = '#';
+            }
+            rows[y] = r.into_iter().collect();
+        }
+        let refs: Vec<&str> = rows.iter().map(|s| s.as_str()).collect();
+        let e = places::RIFT_EXTENT;
+        let brushes = Walls::from_rows(&refs, RCELL, (R0, 0.0), (e, e));
+        let m = rift_grids(None, Some(&brushes));
+        let b = windblast(&m, rc(175.0, 185.5), (1.0, 0.0), 80_000.0);
+        assert!(!b.brush.is_empty());
+        let s = shockwave(&m, &b, 124_800.0);
+        let br: Vec<_> = s.visual_spots(&m, b.dir, 124_800.0, 22, 8).into_iter().filter(|sp| sp.kind == Kind::Brush).collect();
+        assert!(br.len() >= 4, "brush should have multiple well-spaced bursts: {}", br.len());
+        for (i, a) in br.iter().enumerate() {
+            for q in &br[i + 1..] {
+                assert!(dist(a.at, q.at) >= 23_999.0, "brush spots stacked too close: {a:?} {q:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn native_thin_wall_wraps_both_faces_and_end_corners_continuously() {
+        // Native 5v5 1-cell-thick horizontal rock wall: cells (10,5), (11,5), (12,5) (96,000 x 32,000)
+        let m = map30(&[(10, 5), (11, 5), (12, 5)], &[]);
+        // Qiyana blows UP into the bottom face of cell (11, 5)
+        let b = windblast(&m, c(11.5, 7.5), (0.0, -1.0), 80_000.0);
+        assert!(b.wall.is_some());
+        let s = shockwave(&m, &b, 96_000.0);
+        let walls: Vec<_> = s
+            .visual_spots(&m, b.dir, 96_000.0, 18, 6)
+            .into_iter()
+            .filter(|sp| sp.kind == Kind::Wall)
+            .collect();
+        // Rich continuous wrap around the whole 3x1 rock perimeter (far beyond 3 cell centers!)
+        assert!(walls.len() >= 10, "expected >=10 spots wrapping 3x1 Native wall, got {}", walls.len());
+        // Every spot sits cleanly on walkable ground
+        for sp in &walls {
+            assert!(!m.is_wall(sp.at.0, sp.at.1), "Native spot buried in wall: {sp:?}");
+        }
+        let bottom_face = 6.0 * CELL;
+        let top_face = 5.0 * CELL;
+        let left_face = 10.0 * CELL;
+        let right_face = 13.0 * CELL;
+        // Impact + front (bottom) face hit FIRST, then wraps around BOTH left & right ends onto the back (top) face!
+        assert!(walls[0].at.1 >= bottom_face, "impact must be on front (bottom) face: {:?}", walls[0]);
+        assert!(walls.iter().any(|sp| sp.at.0 < left_face), "wraps around left end cap");
+        assert!(walls.iter().any(|sp| sp.at.0 > right_face), "wraps around right end cap");
+        assert!(walls.iter().any(|sp| sp.at.1 < top_face), "wraps all the way onto back (top) face");
+        // Front face spots trigger BEFORE back face spots (true geodesic perimeter propagation!)
+        let max_front_t = walls
+            .iter()
+            .filter(|sp| sp.at.1 >= bottom_face)
+            .map(|sp| sp.travel)
+            .fold(0.0_f64, f64::max);
+        let min_back_t = walls
+            .iter()
+            .filter(|sp| sp.at.1 <= top_face)
+            .map(|sp| sp.travel)
+            .fold(f64::INFINITY, f64::min);
+        assert!(min_back_t > max_front_t, "front face ({max_front_t}) must ignite before back face ({min_back_t})");
     }
 }

@@ -414,7 +414,11 @@ def build(p):
     for material, blade in (("water", "q_w"), ("rock", "q_r"), ("grass", "q_g")):
         views_p.extend((P_(f"w_draw_{material}", FX, 4), P_(f"q_blade_{material}", BIG, 2, tag=blade, repeat=False)))
     views_e = [E("a_hit"), E("w_hit"), E("p_hit"), E("q_hit"), E("q_w_hit"), E("q_r_hit"),
-               E("q_g_hit"), E("e_hit"), E("r_hit"), dict(E("r_wall", BIG, 4, follow=False), tag="r_burst")]
+               E("q_g_hit"), E("e_hit"), E("r_hit"),
+               dict(E("r_wall", BIG, 4, follow=False), tag="r_wall_boom"),
+               dict(E("r_wall_wave", BIG, 4, follow=False), tag="r_wall_wave"),
+               dict(E("r_river", BIG, 4, follow=False), tag="r_river_boom"),
+               dict(E("r_brush", BIG, 4, follow=False), tag="r_brush_boom")]
     views_b = [B_("q_slow", FX, 3), B_("q_haste", FX, -1)]
     extra = {}
     if nat:
