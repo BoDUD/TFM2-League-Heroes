@@ -94,11 +94,12 @@ ALLOWED_LEAVES = {"range", "growth_range", "speed", "width", "length", "radius",
 # The wall burst is part of Qiyana's terrain effect, not a unit-hit spark.
 # Keep the two R visuals together when building from the actual packaged art.
 QIYANA_R_SHEET = "league_qiyana_big"
+QIYANA_R_TAGS = ("r_wave", "r_burst", "r_wall_wave", "r_wall_boom", "r_river_boom", "r_brush_boom")
 SINGED_POISON_SHEET = "league_singed_big"
 
 
 def qiyana_r_art(league):
-    """Return freshly packed frames, scaling only R's wind and wall burst."""
+    """Return freshly packed frames, scaling only R's wind and terrain detonation visuals."""
     from PIL import Image
 
     name = league / "effects" / QIYANA_R_SHEET
@@ -110,7 +111,7 @@ def qiyana_r_art(league):
     atlas = Image.open(source).convert("RGBA")
     pictures = {}
     for tag, track in doc["anims"].items():
-        scale = K if tag.removeprefix("hd_").removeprefix("lo_") in ("r_wave", "r_burst") else 1
+        scale = K if tag.removeprefix("hd_").removeprefix("lo_") in QIYANA_R_TAGS else 1
         for frame in track["frames"]:
             x, y, w, h = (round(frame["data"][axis]) for axis in "xywh")
             key = (x, y, w, h, scale)

@@ -1195,7 +1195,10 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     module.add_native_effect(format!("{ID}:r"), Fx(ult::launch, (0, 0)));
     module.add_native_effect(format!("{ID}:r_push"), Fx(ult::push, (0, 0)));
     module.add_native_effect(format!("{ID}:r_boom"), Fx(ult::boom, (0, 0)));
+    module.add_native_effect(format!("{ID}:r_wall_wave_view"), Fx(ult::wall_wave_view, (0, 0)));
     module.add_native_effect(format!("{ID}:r_wall_view"), Fx(ult::wall_view, (0, 0)));
+    module.add_native_effect(format!("{ID}:r_river_view"), Fx(ult::river_view, (0, 0)));
+    module.add_native_effect(format!("{ID}:r_brush_view"), Fx(ult::brush_view, (0, 0)));
     module.add_native_effect(format!("{ID}:r_stun"), Fx(ult::stun, (0, 0)));
     module.add_native_effect(format!("{ID}:noop"), Fx(noop, (0, 0)));
     module.add_player_input_ai(ai::QiyanaAi::default());
