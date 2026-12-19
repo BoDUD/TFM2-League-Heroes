@@ -1356,11 +1356,13 @@
   },
   "league_trundle": {
     "scale": [
+      "e_r",
       "e_wall",
       "p_r",
       "w_r"
     ],
     "keep": [
+      "e_slow",
       "e_t",
       "p_pct",
       "q_flat",
@@ -1407,6 +1409,12 @@
   "league_udyr": {
     "scale": [],
     "keep": [
+      "q2_dmg",
+      "q2_ratio",
+      "r2_dmg",
+      "r2_ratio",
+      "r_dmg",
+      "r_ratio",
       "w_hp",
       "w_icd",
       "w_sh",
