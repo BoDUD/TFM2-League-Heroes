@@ -85,7 +85,7 @@ P = {
     "ms": 900, "ms_g": 9,
     "atk_range": 55000, "atk_dur": 27, "atk_cd": 92, "a_rel": 10, "a_speed": 4500, "a_y": -4000,
     # passive: the signature; Serenity folded in
-    "sig_t": 240, "sig_at": 30, "sig_dmg": 45, "sig_ratio": 35,
+    "sig_t": 240, "sig_at": 30, "sig_dmg": 45, "sig_ratio": 35, "sig_r": 22000,
     "w_sh": 60, "w_sh_r": 35, "w_ally": 85, "w_r": 35000, "w_sh_t": 120, "w_ms": 25, "w_ms_t": 60,
     # skill: Subject: Disaster
     "q_cd": 600, "q_range": 80000, "q_dur": 30, "q_rel": 12,
@@ -102,7 +102,16 @@ P = {
     "r_r": 25000, "r_t": 180, "r_per": 20, "r_dps": 12, "r_dps_r": 8, "r_slow": 25, "r_slow0": 15, "r_slow1": 45, "r_dmg": 110, "r_ratio": 55,
     "r_q_gap": 10, "r_y": -4000,
     "vo_gap": 600,
+    # 1 = the copy for addons/league_hwei
+    "native": 0,
 }
+
+NATIVE_KEYS = (
+    "sig_t", "sig_at", "sig_dmg", "sig_ratio", "sig_r",
+    "q_q_hp",
+    "r_r", "r_t", "r_per", "r_dps", "r_dps_r", "r_slow0", "r_slow1", "r_dmg", "r_ratio",
+    "q_range", "e_range",
+)
 
 
 def lp(path):
@@ -263,11 +272,15 @@ def action(name, dur, cd, st, rng, ctype, ctarget, effect, atype="Skill", cancel
 
 
 def build(p):
+    native = bool(p.get("native", 0))
+    nat = lambda ref: {"type": "Native", "effect_ref": f"{ID}:{ref}"}
+
     # ------------------------------------------------------------------ passive: the signature (on a champion only)
     burst = delayed(p["sig_at"], ap(p["sig_dmg"], p["sig_ratio"]), view("p_burst"), tsfx("p_burst"))
-    sign = sw("sig_l", NONE, combine(flag("sig_l", 2),
-                                     sw("sig", combine(*rm("sig"), burst), combine(flag("sig", p["sig_t"]),
-                                                                                   buff("p_mark", p["sig_t"])))))
+    sign = nat("sign") if native else sw("sig_l", NONE, combine(flag("sig_l", 2),
+                                                                sw("sig", combine(*rm("sig"), burst),
+                                                                   combine(flag("sig", p["sig_t"]),
+                                                                           buff("p_mark", p["sig_t"])))))
 
     # ------------------------------------------------------------------ attack: a flick of ink
     attack_a = action("attack", p["atk_dur"], p["atk_cd"], 1, p["atk_range"], "Targeting", "Enemy",
@@ -283,8 +296,10 @@ def build(p):
                                           ap(p["q_w_cc"], p["q_w_cc_r"]) if cc else None, view("q_w_hit"),
                                           tsfx("q_w_hit"), sign)]
 
+    qq_hp = nat("qq_hp") if native else maxhp(p["q_q_hp"])
+
     def fire():
-        return homing("q_q_ball", "EnemyChampion", [ap(p["q_q_dmg"], p["q_q_ratio"]), maxhp(p["q_q_hp"]), view("q_q_hit"),
+        return homing("q_q_ball", "EnemyChampion", [ap(p["q_q_dmg"], p["q_q_ratio"]), qq_hp, view("q_q_hit"),
                                                      tsfx("q_q_hit"), sign], p["q_q_speed"], p["a_y"])
 
     lava = lob("q_e_lob", p["q_e_travel"], [
@@ -301,17 +316,19 @@ def build(p):
                               delayed(p["q_rel"] - 1, alive(fire())))),
         sw("q_go", NONE, combine(anim("skill_e", p["q_dur"]), sfx("q_e"), delayed(p["q_rel"] - 1, alive(lava)))),
         *rm("q_go"))
-    # the slot's own cooltime is 60 ticks: the flag `q_cd` is Disaster's cooldown. With the slot at q_cd, a combo's
-    # Disaster (悚 -> 灾, R -> 灾) took the flag, the AI then pressed the ready slot, the press found the flag up and did
-    # nothing - and the slot sat out q_cd anyway (the user, 2026-10-25: 「彗的1技能会强制进冷却」)
-    skill = action("idle", 3, 60, 1, p["q_range"], "Targeting", "EnemyWithoutTower",
+    # Pure data uses a 60-tick slot + `q_cd` flag so data combos can read/consume Disaster's cooldown.
+    # The add-on copy uses the real slot cooltime (Ability Haste / CDR works, zero 60-tick stutter) and triggers combos via HweiAi.
+    skill = action("idle", 3, p["q_cd"] if native else 60, 1, p["q_range"], "Targeting", "EnemyWithoutTower",
                    combine(decoy(p["q_q_dmg"], p["q_q_ratio"], ap),
-                           sw("q_cd", NONE, combine(refresh("q_cd", p["q_cd"]), voice("vo_q", p), haste, picks))),
+                           combine(voice("vo_q", p), haste, picks) if native
+                           else sw("q_cd", NONE, combine(refresh("q_cd", p["q_cd"]), voice("vo_q", p), haste, picks))),
                    key="skill")
 
     # ------------------------------------------------------------------ skill2: Subject: Torment
     def follow():
         """悚 -> 灾: Severing Bolt on this champion if Disaster is ready."""
+        if native:
+            return nat("combo_mark")
         return delayed(p["eq_gap"], alive(sw("q_cd", NONE, combine(refresh("q_cd", p["q_cd"]), haste, sfx("q_w"), *bolt(True)))))
 
     hit = [ap(p["e_dmg"], p["e_ratio"]), tsfx("e_hit"), sign]
@@ -381,12 +398,15 @@ def build(p):
                     [ap(p["r_dmg"], p["r_ratio"]), view("r_hit"), tsfx("r_hit")]),
               delayed(p["r_t"] - 1, view("r_burst"), sfx("r_burst"))]
     fixed = [sw("r_got", combine(*rm("r_got")), combine(*canvas))]
-    first = [*on_him, sign, delayed(p["r_q_gap"], alive(sw("q_cd", NONE, combine(refresh("q_cd", p["q_cd"]), haste, sfx("q_q"),
-                                                                  homing("q_q_ball2", "EnemyChampion",
-                                                                         [ap(p["q_q_dmg"], p["q_q_ratio"]),
-                                                                          maxhp(p["q_q_hp"]), view("q_q_hit"),
-                                                                          tsfx("q_q_hit"), sign],
-                                                                         p["q_q_speed"], p["a_y"])))))]
+    if native:
+        first = [flag("r_got", 3), sfx("r_canvas"), nat("r_attach"), sign, nat("combo_mark")]
+    else:
+        first = [*on_him, sign, delayed(p["r_q_gap"], alive(sw("q_cd", NONE, combine(refresh("q_cd", p["q_cd"]), haste, sfx("q_q"),
+                                                                      homing("q_q_ball2", "EnemyChampion",
+                                                                             [ap(p["q_q_dmg"], p["q_q_ratio"]),
+                                                                              maxhp(p["q_q_hp"]), view("q_q_hit"),
+                                                                              tsfx("q_q_hit"), sign],
+                                                                             p["q_q_speed"], p["a_y"])))))]
     ult = action("ult", p["r_dur"], p["r_cd"], 1, p["r_range"], "Targeting", "EnemyChampion",
                  combine(decoy(p["r_dmg"], p["r_ratio"], ap), sfx("r"), voice("vo_r", p),
                          delayed(p["r_rel"] - 1, alive(line("r_paint", p["r_speed"], p["r_len"], p["r_w"],
@@ -406,8 +426,11 @@ def build(p):
                E("r_hit")]
     views_b = [B_("p_mark", FX, -1), B_("e_bound", FX, 3), B_("w_haste", FX, -1), B_("q_e_slow", FX, -1, "slow"),
                B_("e_slow", FX, -1, "slow"), B_("r_slow", FX, -1, "slow"), B_("r_painted", BIG, -1, "r_canvas")]   # one ink-drip picture for the three slows
+    extra = {}
+    if native:
+        extra["passive"] = {"passive_ref": f"{ID}:visionary", "params": {k: int(p[k]) for k in NATIVE_KEYS}}
     return {
-        "id": ID, "category": "Magician", "tags": ["AP", "Magic", "Range", "CC"],
+        "id": ID, "category": "Magician", **extra, "tags": ["AP", "Magic", "Range", "CC"],
         "sprite": f"asset/league/champions/{ID}", "anim_prefix": "",
         "skill_icons": [f"asset/league/icons/{ID}_skill", f"asset/league/icons/{ID}_skill2", f"asset/league/icons/{ID}_ult"],
         "stat": {"attack": p["atk"], "magic_power": p["apw"], "hp": p["hp"], "defence": p["def"],
@@ -435,6 +458,7 @@ def main():
     ap_.add_argument("--params", help="json file with overrides")
     ap_.add_argument("--out", default=OUT)
     ap_.add_argument("--nodes", action="store_true")
+    ap_.add_argument("--native", action="store_true", help="the add-on's copy (native=1)")
     a = ap_.parse_args()
     p = dict(P)
     if a.params:
@@ -444,6 +468,8 @@ def main():
         if k not in p:
             raise SystemExit(f"unknown parameter {k}")
         p[k] = type(p[k])(float(v)) if isinstance(p[k], int) else float(v)
+    if a.native:
+        p["native"] = 1
     kit = build(p)
     if a.nodes:
         for s in ("attack", "skill", "skill2", "ult"):

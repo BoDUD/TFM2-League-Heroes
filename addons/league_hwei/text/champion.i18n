@@ -1,0 +1,47 @@
+{
+  "zh-hans": {
+    "description": {
+      "league_hwei_addon": {
+        "attack": "【附加包】挥墨。<#ff9028ff>落款<>：独立标记每位被技能命中的英雄<#ffb900ff>4秒<>，再命中则范围引爆造成<#a974ffff>45<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>35%<>魔法伤害。<#ff9028ff>靖<>：画灾加速25%，画悚为自己和队友加<#66bb6aff>护盾<><#a974ffff>60<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>35%<>。",
+        "skill": "【附加包】依局势作画：控中英雄落<#ff9028ff>攒聚雷<><#a974ffff>60<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>45%<>再加<#a974ffff>90<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>60%<>；否则掷<#ff9028ff>没骨火<><#a974ffff>75<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>50%<>加3%最大生命；无英雄画<#ff9028ff>连皴山<>灼烧并减速35%。均为魔法伤害。",
+        "ult": "【附加包】向英雄甩出颜料，画卷附身跟踪<#ffb900ff>3秒<>持续灼烧并递增减速至45%，阵亡或结束即范围引爆造成<#a974ffff>110<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>55%<>魔法伤害（彗阵亡仍生效）。"
+      }
+    }
+  },
+  "zh-hant": {
+    "description": {
+      "league_hwei_addon": {
+        "attack": "【附加包】揮墨。<#ff9028ff>筆仙真跡<>：獨立標記每位被技能命中的英雄<#ffb900ff>4秒<>，再命中則範圍引爆造成<#a974ffff>45<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>35%<>魔法傷害。<#ff9028ff>靜謐<>：厄禍加速25%，苦惱為自身與隊友加<#66bb6aff>護盾<><#a974ffff>60<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>35%<>。",
+        "skill": "【附加包】依局勢作畫：受控英雄落<#ff9028ff>震顫轟雷<><#a974ffff>60<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>45%<>再加<#a974ffff>90<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>60%<>；否則擲<#ff9028ff>壞滅熾燄<><#a974ffff>75<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>50%<>加3%最大生命；無英雄畫<#ff9028ff>熔岩裂隙<>灼燒並緩速35%。皆為魔法傷害。",
+        "ult": "【附加包】向英雄甩出顏料，氣場附身追蹤<#ffb900ff>3秒<>持續灼燒並遞增緩速至45%，陣亡或結束即範圍引爆造成<#a974ffff>110<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>55%<>魔法傷害（赫威陣亡仍生效）。"
+      }
+    }
+  },
+  "en": {
+    "description": {
+      "league_hwei_addon": {
+        "attack": "[Add-on] Ink flick. <#ff9028ff>Signature of the Visionary<>: marks each struck champion independently for <#ffb900ff>4s<>; hitting them again detonates an AoE for <#a974ffff>45<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>35%<> magic damage. <#ff9028ff>Serenity<>: Disaster gives +25% speed; Torment <#66bb6aff>shields<> self & allies for <#a974ffff>60<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>35%<>.",
+        "skill": "[Add-on] Paints by situation: <#ff9028ff>Severing Bolt<> on CC'd champion, <#a974ffff>60<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>45%<> + <#a974ffff>90<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>60%<>; else <#ff9028ff>Devastating Fire<>, <#a974ffff>75<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>50%<> + 3% max HP; else <#ff9028ff>Molten Fissure<>, burning & slowing 35%. All magic damage.",
+        "ult": "[Add-on] Flings paint onto a champion: the canvas follows them for <#ffb900ff>3s<>, burning and ramping slow up to 45%, then bursts on expiry or their death for <#a974ffff>110<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>55%<> magic damage (persists on Hwei's death)."
+      }
+    }
+  },
+  "ko": {
+    "description": {
+      "league_hwei_addon": {
+        "attack": "[애드온] 먹 튕기기. <#ff9028ff>몽상가의 서명<>: 스킬에 맞은 챔피언마다 <#ffb900ff>4초<> 독립 표식, 재적중 시 범위 폭발 <#a974ffff>45<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>35%<> 마법 피해. <#ff9028ff>평온<>: 참사 이속 +25%, 고통 아군 <#66bb6aff>보호막<> <#a974ffff>60<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>35%<>.",
+        "skill": "[애드온] 상황별 그림: 군중 제어 챔피언에 <#ff9028ff>절단의 번개<> <#a974ffff>60<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>45%<>+<#a974ffff>90<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>60%<>; 아니면 <#ff9028ff>파멸의 화염<> <#a974ffff>75<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>50%<>+최대 체력 3%; 없으면 <#ff9028ff>녹아내린 균열<> 35% 둔화. 모두 마법 피해.",
+        "ult": "[애드온] 챔피언에게 물감을 던져 <#ffb900ff>3초<> 추적하며 최대 45% 둔화·화상 후 종료 또는 처치 즉시 <#a974ffff>110<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>55%<> 범위 마법 폭발(흐웨이 사망 후에도 유지)."
+      }
+    }
+  },
+  "ja": {
+    "description": {
+      "league_hwei_addon": {
+        "attack": "【アドオン】墨を飛ばす。<#ff9028ff>夢想家の銘<>：命中した英雄毎に<#ffb900ff>4秒<>独立刻印し再命中で範囲爆発<#a974ffff>45<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>35%<>魔法ダメ。<#ff9028ff>静謐<>：厄災で速度+25%、苦悩で周囲に<#66bb6aff>シールド<><#a974ffff>60<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>35%<>。",
+        "skill": "【アドオン】状況で描き分け：妨害中に<#ff9028ff>断ち切る稲妻<><#a974ffff>60<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>45%<>＋<#a974ffff>90<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>60%<>、他は<#ff9028ff>荒廃の炎<><#a974ffff>75<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>50%<>＋最大HP3%、英雄不在は<#ff9028ff>沸き立つ大地<>35%スロウ。全魔法ダメ。",
+        "ult": "【アドオン】英雄に絵具を付け<#ffb900ff>3秒<>追従し最大45%スロウ＆継続ダメ、終了か撃破時に<#a974ffff>110<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>55%<>範囲魔法爆発（死亡後も継続）。"
+      }
+    }
+  }
+}

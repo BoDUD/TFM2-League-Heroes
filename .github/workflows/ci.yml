@@ -102,6 +102,7 @@ jobs:
           python -I addons/league_alistar/make_override.py --check
           python -I addons/league_hecarim/make_override.py --check
           python -I addons/league_kogmaw/make_override.py --check
+          python -I addons/league_hwei/make_override.py --check
       - name: Attacks - what one does to its own caster is packed under a hidden projectile's hit (settles, undoes to the source)
         run: python -I tools/kit/attack_self.py --check
       - name: Spell voice lines - at most once in 10 s per hero and spell where the spell's sound plays (each has its own sound, the rewrite settles)

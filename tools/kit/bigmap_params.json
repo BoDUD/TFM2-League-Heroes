@@ -555,6 +555,29 @@
       "xb_ratio"
     ]
   },
+  "league_hwei": {
+    "scale": [
+      "e_range",
+      "q_range",
+      "r_r",
+      "sig_r"
+    ],
+    "keep": [
+      "q_q_hp",
+      "r_dmg",
+      "r_dps",
+      "r_dps_r",
+      "r_per",
+      "r_ratio",
+      "r_slow0",
+      "r_slow1",
+      "r_t",
+      "sig_at",
+      "sig_dmg",
+      "sig_ratio",
+      "sig_t"
+    ]
+  },
   "league_illaoi": {
     "scale": [
       "e_leash",
