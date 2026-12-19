@@ -172,8 +172,8 @@ pub struct Params {
 
 impl Default for Params {
     fn default() -> Self {
-        Self { det_n: 12, det_lo: 150, det_hi: 295, det_lv: 18, det_t: 300, rv_rise: 240, rv_hp: 30, rv_hp_step: 15,
-               rv_cd: 18000, rv_cd_step: 3600, rv_lv: 5, e_cd: 540, e_reach: 48000, e_dash: 22000, e_r0: 13000,
+        Self { det_n: 12, det_lo: 150, det_hi: 295, det_lv: 12, det_t: 300, rv_rise: 240, rv_hp: 30, rv_hp_step: 15,
+               rv_cd: 18000, rv_cd_step: 3600, rv_lv: 3, e_cd: 540, e_reach: 48000, e_dash: 22000, e_r0: 13000,
                e_r: 25000, e_out: 50, e_pct: 5, e_dmg: 88, e_ratio: 88, e_hit: 14, q_hp: 5, q_hp_step: 1, r_pen_n: 10,
                r_pen_step: 10, atk_range: 25000 }
     }
@@ -296,18 +296,20 @@ pub fn glaive_pct(p: &Params, level: usize, champion: bool) -> usize {
     if champion { pct } else { (pct / 2).max(1) }
 }
 
-/// 大赦的技能等级：英雄联盟 6/11/16 级升级（这里 11 级前都是 1 级）。
+/// 大赦的技能等级：TFM2 5 级解锁大招，1-4 级未解锁(0)，5/8/11 级对应 1/2/3 级大招。
 pub fn r_rank(level: usize) -> usize {
     match level {
-        0..=10 => 1,
-        11..=15 => 2,
+        0..=4 => 0,
+        5..=7 => 1,
+        8..=10 => 2,
         _ => 3,
     }
 }
 
-/// 本包在副本自带的 r_pen_n 之外再加的护甲穿透（英雄联盟 10/20/30%）。
+/// 大赦提供的总护甲穿透：5 级解锁后按大招等级给 10/20/30%，1-4 级为 0%。
 pub fn extra_pen(p: &Params, level: usize) -> usize {
-    p.r_pen_step * (r_rank(level) - 1)
+    let rank = r_rank(level);
+    if rank == 0 { 0 } else { p.r_pen_n + p.r_pen_step * (rank - 1) }
 }
 
 /// 赤金突袭冲到哪：朝目标冲，停在目标正好落在内外圈中间的地方；最多 e_dash，离得太近时往后退最多一半。
@@ -414,6 +416,8 @@ struct Darkin {
     e_at: usize,
     dash: Option<Dash>,
     strike_at: Option<usize>,
+    /// 外圈 E 同时排了物理+魔法两段伤害，抑制其中一段在 `on_attack` 中重复叠果决层数：(目标, 过期 tick)。
+    e_spin_skip: Vec<(usize, usize)>,
     /// 面板上挂着的果决层数和挂在哪个身子上（复活是新的实体，buff 都没了）。
     panel_body: Option<usize>,
     panel: Option<usize>,
@@ -474,10 +478,16 @@ impl Darkin {
         let filled = !was_full && self.stacks >= self.p.det_n;
         self.show(sim, me, filled);
         if filled {
+            let now = sim.tick();
+            if now >= self.revive_at {
+                // 叠满当帧立刻挂上复活不死盾，防止同帧致死伤赶在 on_update 之前把人打死
+                self.next_guard = 0;
+                self.guard(sim, me, now);
+            }
             if let Some(k) = counted("full") {
                 wlog(format!("{} FULL #{k}: Determination {} / {} on {} at level {} (attack +{}%), revive {}",
                              head(sim, me), self.stacks, self.p.det_n, name_of(sim, target), self.level, self.shown,
-                             if sim.tick() >= self.revive_at { "ready" } else { "on cooldown" }));
+                             if now >= self.revive_at { "ready" } else { "on cooldown" }));
             }
         }
     }
@@ -515,22 +525,21 @@ impl Darkin {
     fn fall(&mut self, sim: &mut StableSim<'_>, me: usize, now: usize) {
         // a banish is refused while he is crowd-control immune (league_yuumi's lesson): R's guard goes first
         sim.entity_remove_buff(me, &sn("r_guard"));
-        self.unguard(sim, me);
-        self.dash = None;
-        self.strike_at = None;
         // his rising faces the nearest enemy champion: an effect picture is never mirrored (one drawn each way)
         let side = facing(sim, me);
         if !sim.entity_banish(me, me, self.p.rv_rise, &sn(&format!("rv_rise_{side}")), &sn("p_full")) {
             if let Some(k) = counted("refused") {
-                wlog(format!("{} REVIVE #{k} refused (banish) - he falls", head(sim, me)));
+                wlog(format!("{} REVIVE #{k} refused (banish) - keeping guard", head(sim, me)));
             }
             return;
         }
-        // undying for the whole rise (0.1.x: the guard went before the banish, and damage still landing on him - burns,
-        // hits in flight - killed 8 of 25 risings in the 10-29 games); taken off when he stands up
+        self.dash = None;
+        self.strike_at = None;
+        // undying for the whole rise before removing rv_guard so there is zero unguarded window
         let mut hold = BuffV1::timed(&sn("rv_hold"), self.p.rv_rise + 2);
         hold.undying = true;
         sim.add_buff(me, &hold);
+        self.unguard(sim, me);
         self.rising = Some(now);
         self.rise_pct = revive_hp(&self.p, self.level);
         self.revive_at = now + revive_cd(&self.p, self.level);
@@ -565,23 +574,46 @@ impl Darkin {
         }
     }
 
-    /// Aureate Rush: the nearest enemy champion within e_reach, rushed at when he can act.
+    /// Aureate Rush: the nearest visible enemy champion within e_reach, rushed at when level >= 2 and able to act.
     fn rush(&mut self, sim: &mut StableSim<'_>, me: usize, now: usize) {
         let Some(e) = sim.get_entity(me) else { return };
-        if now < self.e_at || !e.is_targetable() || e.cc_count() > 0 || has(sim, me, &sn("busy")) {
+        if self.level < 2 || now < self.e_at || !e.is_targetable() || e.cc_count() > 0 || has(sim, me, &sn("busy")) {
             return;
         }
         let (team, at) = (e.team(), fpos(e.pos()));
         let reach = self.p.e_reach as f64;
         let best = (0..sim.champion_count())
             .map(|i| sim.champion_id_at(i))
-            .filter_map(|id| sim.get_entity(id).filter(|c| c.team() != team && c.is_alive() && c.is_targetable())
-                .map(|c| (id, fpos(c.pos()))))
+            .filter_map(|id| {
+                sim.get_entity(id)
+                    .filter(|c| c.team() != team && c.is_alive() && c.is_targetable() && sim.is_visible(team, id))
+                    .map(|c| (id, fpos(c.pos())))
+            })
             .map(|(id, p)| (id, p, dist(at, p)))
             .filter(|&(_, _, d)| d <= reach)
             .min_by(|a, b| a.2.total_cmp(&b.2));
         let Some((target, tp, d)) = best else { return };
-        let to = dash_to(&self.p, at, tp);
+        let side = game_places::terrain::map_of_sim(sim).extent();
+        let raw_to = dash_to(&self.p, at, tp);
+        let to = (raw_to.0.clamp(0.0, (side - 1.0).max(0.0)), raw_to.1.clamp(0.0, (side - 1.0).max(0.0)));
+        // On Rift with wall data, back off if the destination lands inside a wall
+        let to = if let Some(w) = (game_places::terrain::map_of_sim(sim) == game_places::terrain::Map::Rift)
+            .then(game_places::terrain::rift_ground)
+            .flatten()
+        {
+            let mut land = to;
+            for step in (0..=8).rev() {
+                let f = step as f64 / 8.0;
+                let cand = (at.0 + (to.0 - at.0) * f, at.1 + (to.1 - at.1) * f);
+                if !w.is_wall(cand.0, cand.1) {
+                    land = cand;
+                    break;
+                }
+            }
+            land
+        } else {
+            to
+        };
         self.e_at = now + self.p.e_cd;
         self.dash = Some(Dash { from: at, to, start: now, target });
         let t = DASH_T as u64;
@@ -611,8 +643,13 @@ impl Darkin {
             }
             return;
         }
-        let (x, y) = (d.from.0 + (d.to.0 - d.from.0) * k, d.from.1 + (d.to.1 - d.from.1) * k);
-        sim.entity_set_pos(me, x.max(0.0).round() as u64, y.max(0.0).round() as u64);
+        let side = game_places::terrain::map_of_sim(sim).extent();
+        let max_xy = (side - 1.0).max(0.0);
+        let (x, y) = (
+            (d.from.0 + (d.to.0 - d.from.0) * k).clamp(0.0, max_xy),
+            (d.from.1 + (d.to.1 - d.from.1) * k).clamp(0.0, max_xy),
+        );
+        sim.entity_set_pos(me, x.round() as u64, y.round() as u64);
         push_rules::mark_dashing(sim, me);
         if k >= 1.0 {
             self.dash = None;
@@ -627,6 +664,10 @@ impl Darkin {
     fn strike(&mut self, sim: &mut StableSim<'_>, me: usize) {
         self.strike_at = None;
         let Some(e) = sim.get_entity(me) else { return };
+        if !e.is_alive() || !e.is_targetable() || push_rules::dash_cut_id(sim, me) {
+            return;
+        }
+        let now = sim.tick();
         let (team, at, attack) = (e.team(), fpos(e.pos()), e.stat().attack);
         let mut hits = Vec::new();
         for i in 0..sim.entity_count() {
@@ -646,6 +687,10 @@ impl Darkin {
             sim.deal_damage_typed(me, id, ad, DamageTypeV1::Ad, AttackTypeV1::Skill);
             if ap > 0 {
                 sim.deal_damage_typed(me, id, ap, DamageTypeV1::Ap, AttackTypeV1::Skill);
+                if champ {
+                    // 外圈 E 一次命中有物理+魔法两次 deal_damage_typed，跳过其中一次 on_attack 叠层避免双倍叠层
+                    self.e_spin_skip.push((id, now + 2));
+                }
                 outer += 1;
             }
             if champ {
@@ -732,6 +777,7 @@ impl StablePassive for Darkin {
         self.alive_seen = false;
         self.dash = None;
         self.strike_at = None;
+        self.e_spin_skip.clear();
         let team = sim.get_entity(me).map_or(0, |e| e.team());
         if let Some(k) = counted("spawn") {
             wlog(format!("{} SPAWN #{k}: the add-on's Zaahen (player {player}, team {team}), {:?}, revive ready at t={}",
@@ -742,6 +788,12 @@ impl StablePassive for Darkin {
     /// Every damage instance of his on an enemy champion: one stack of Determination.
     fn on_attack(&mut self, sim: &mut StableSim<'_>, _: usize, me: usize, target: usize, damage: &mut usize) {
         if *damage == 0 || self.rising.is_some() {
+            return;
+        }
+        let now = sim.tick();
+        self.e_spin_skip.retain(|&(_, until)| now <= until);
+        if let Some(idx) = self.e_spin_skip.iter().position(|&(id, _)| id == target) {
+            self.e_spin_skip.remove(idx);
             return;
         }
         let team = sim.get_entity(me).map(|e| e.team());
@@ -850,10 +902,10 @@ mod tests {
 
     #[test]
     fn params_from_the_kit() {
-        let kit = concat!(r#"{"atk_range":25000,"det_hi":295,"det_lo":150,"det_lv":18,"det_n":12,"det_t":300,"e_cd":540,"#,
+        let kit = concat!(r#"{"atk_range":25000,"det_hi":295,"det_lo":150,"det_lv":12,"det_n":12,"det_t":300,"e_cd":540,"#,
                           r#""e_dash":22000,"e_dmg":88,"e_hit":14,"e_out":50,"e_pct":5,"e_r":25000,"e_r0":13000,"#,
                           r#""e_ratio":88,"e_reach":48000,"q_hp":5,"q_hp_step":1,"r_pen_n":10,"r_pen_step":10,"#,
-                          r#""rv_cd":18000,"rv_cd_step":3600,"rv_hp":30,"rv_hp_step":15,"rv_lv":5,"rv_rise":240}"#);
+                          r#""rv_cd":18000,"rv_cd_step":3600,"rv_hp":30,"rv_hp_step":15,"rv_lv":3,"rv_rise":240}"#);
         assert_eq!(parse_params(kit), Params::default());
         assert_eq!(parse_params(r#"{"det_n":8}"#).det_n, 8);
     }
@@ -861,12 +913,12 @@ mod tests {
     #[test]
     fn determination_goes_by_level_and_doubles_at_the_top() {
         let p = Params::default();
-        // League: 1.5% a stack at level 1, 2.95% at 18; full (12) doubled: 36% - 70.87%
-        assert_eq!((det_per_stack(&p, 1), det_per_stack(&p, 18), det_per_stack(&p, 30)), (150, 295, 295));
+        // TFM2 1-12 curve: 1.5% a stack at level 1, 2.95% at 12+; full (12) doubled: 36% - 71%
+        assert_eq!((det_per_stack(&p, 1), det_per_stack(&p, 12), det_per_stack(&p, 18)), (150, 295, 295));
         assert_eq!(det_attack(&p, 0, 1), 0);
         assert_eq!(det_attack(&p, 11, 1), 17);      // 16.5
         assert_eq!(det_attack(&p, 12, 1), 36);
-        assert_eq!(det_attack(&p, 12, 18), 71);     // 70.8
+        assert_eq!(det_attack(&p, 12, 12), 71);     // 70.8
         assert_eq!(det_attack(&p, 30, 18), 71);
         assert!(det_attack(&p, 12, 9) > det_attack(&p, 12, 8));
     }
@@ -889,9 +941,9 @@ mod tests {
     #[test]
     fn the_revive_goes_by_level() {
         let p = Params::default();
-        // League: 30 / 45 / 60 / 75% of his health and 300 / 240 / 180 / 120 s at levels 1 / 6 / 11 / 16
-        for (level, hp, cd) in [(1, 30, 18000), (5, 30, 18000), (6, 45, 14400), (11, 60, 10800), (16, 75, 7200),
-                                (18, 75, 7200)] {
+        // TFM2 1-12 curve: 30 / 45 / 60 / 75% HP and 300 / 240 / 180 / 120 s at levels 1 / 4 / 7 / 10+
+        for (level, hp, cd) in [(1, 30, 18000), (3, 30, 18000), (4, 45, 14400), (7, 60, 10800), (10, 75, 7200),
+                                (12, 75, 7200)] {
             assert_eq!((revive_hp(&p, level), revive_cd(&p, level)), (hp, cd), "level {level}");
         }
         let steps = p.rv_rise / RISE_STEP;
@@ -924,8 +976,9 @@ mod tests {
     #[test]
     fn grim_deliverance_pierces_more_by_rank() {
         let p = Params::default();
-        // League 10 / 20 / 30%: the copy's own flag gives 10, the add-on the rest (ranks at 11 / 16 here)
-        assert_eq!((extra_pen(&p, 5), extra_pen(&p, 10), extra_pen(&p, 11), extra_pen(&p, 16)), (0, 0, 10, 20));
+        // R passive armor pen is gated on R unlock (level 5+): 0% at lv 1-4, 10/20/30% at lv 5/8/11+
+        assert_eq!((extra_pen(&p, 1), extra_pen(&p, 4), extra_pen(&p, 5), extra_pen(&p, 8), extra_pen(&p, 11)),
+                   (0, 0, 10, 20, 30));
     }
 
     #[test]

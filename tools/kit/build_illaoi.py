@@ -299,9 +299,14 @@ def build(p):
 
     w_land = [attack(p["w_dmg"], p["w_ratio"], p["w_thp"]), view("w_slam"), tsfx("w_hit"),
               buff("w_mark", p["w_mark_t"]), *([] if native else lashes())]   # the add-on's tentacles lash the mark
-    w_cast = combine(sw("r_on", refresh("w_cd", p["w_cd_r"]), refresh("w_cd", p["w_cd"])), *rm("w_go"),
-                     {"type": "MoveToTarget", "speed": p["w_speed"], "range": p["w_range"],
-                      "end_effects": [delayed(p["w_hit"], alive(*w_land))]})
+    w_cd_cut = p["w_cd"] * 100 // (100 + p["w_refund"])
+    w_cast = combine(
+        sw("r_on",
+           combine(refresh("w_cd", p["w_cd_r"]), refresh("w_far", max(1, p["w_cd_r"] - w_cd_cut))),
+           combine(refresh("w_cd", p["w_cd"]), refresh("w_far", max(1, p["w_cd"] - w_cd_cut)))),
+        *rm("w_go"),
+        {"type": "MoveToTarget", "speed": p["w_speed"], "range": p["w_range"],
+         "end_effects": [delayed(p["w_hit"], alive(*w_land))]})
     skill = action("idle", 3, 60, 1, p["w_range"], "Targeting", "EnemyWithoutTower",
                    combine(decoy(p["w_dmg"], p["w_ratio"], p["w_thp"]),
                            sw("w_cd", NONE, combine(anim("skill", p["w_dur"]), sfx("w"), voice("vo_w", p),
@@ -311,10 +316,11 @@ def build(p):
     # ------------------------------------------------------------------ skill2: E Test of Spirit
     # the refund's skill_cooldown_mult caps the ult's remaining cooldown as well unless ult_cooldown_mult offsets it: R's
     # landing opened it too and Leap of Faith's 40 s fell to 4 (the user, 2026-10-25: 「俄洛伊大招释放进冷却之后直接从40秒
-    # 一下跳到4秒」). W's real cooldown is the flag `w_cd` (its slot only idles 3 ticks), so the cut is the flag's too.
+    # 一下跳到4秒」). W's real cooldown is the flag `w_cd` (its slot only idles 3 ticks); `w_far` guards against extending
+    # a cooldown that already has fewer than w_cd_cut ticks remaining.
     open_w = combine(refresh("w_go", p["win_w"]),
                      refresh("w_ref", 2, skill_cooldown_mult=p["w_refund"], ult_cooldown_mult=-p["w_refund"]),
-                     sw("w_cd", refresh("w_cd", p["w_cd"] * 100 // (100 + p["w_refund"]))))
+                     sw("w_far", combine(*rm("w_far"), refresh("w_cd", w_cd_cut))))
     vessel = [buff("e_vessel", p["e_vt"]), view("e_break"), tsfx("e_break"), grow(on_spot("EnemyChampion"), "v")]
     spirit = buff("e_spirit", p["e_t"]) if native else buff("e_spirit", p["e_t"], damaged_amplify=p["e_echo"])
     e_hit = [attack(p["e_dmg"], p["e_ratio"]), spirit,

@@ -110,7 +110,7 @@ P = {
 
 # the numbers addons/league_skarner reads from passive.params (its Params, in this order)
 NATIVE_KEYS = ("p_n", "p_t", "p_p", "p_pct", "e_kb_speed", "e_kb_t", "e_stun", "e_wall_dmg", "e_ratio", "e_wall_hp",
-               "r_n", "r_sup", "r_dmg", "r_ratio")
+               "r_n", "r_sup", "r_dmg", "r_ratio", "atk_range")
 
 
 def lp(path):
@@ -312,10 +312,12 @@ def build(p):
     # the slot: holding the boulder past q_hold -> throw it; else the pickup when Q is ready
     # 2026-11-20：还没举满 q_hold 时，目标在普攻够不着的地方也马上扔（英雄联盟的再按一下）。往目标打一发隐形探针，
     # 命中时问他在不在它 atk_range 以内，跟普攻一个量法（两边身体都算），3 拍后看结果。举满了的照旧扔，也等这 3 拍：
-    # 扔的那一段只写一份（技能树每拍都要复制一遍）。旗子挂 6 拍，看完就摘
-    probe = homing("q_probe", "EnemyWithoutTower",
-                   [combine(flag("q_seen", 6), pick(p["atk_range"], "AllyOnlySelf", flag("q_near", 6),
-                                                    from_projectile=True))], speed=60000)
+    # 扔的那一段只写一份（技能树每拍都要复制一遍）。旗子挂 6 拍，看完就摘。
+    # 附加包在大地图 1.3x 下不能把近战普攻判定一起放大到 32500，改由原生 league_skarner:probe 用不缩放的 atk_range 判定。
+    probe_hit = [native("probe")] if nat else [combine(flag("q_seen", 6),
+                                                       pick(p["atk_range"], "AllyOnlySelf", flag("q_near", 6),
+                                                            from_projectile=True))]
+    probe = homing("q_probe", "EnemyWithoutTower", probe_hit, speed=60000)
     # 附加包的副本在「够不着就扔」这一支多调一个只记日志的原生效果（league_skarner:upheaval）
     far_go = combine(flag("q_go", 6), native("upheaval")) if nat else flag("q_go", 6)
     decide = combine(sw("q_seen", combine(*rm("q_seen"), sw("q_near", NONE, far_go))), *rm("q_near"),

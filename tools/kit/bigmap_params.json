@@ -535,6 +535,8 @@
       "p_per",
       "p_t",
       "p_tr",
+      "re_slow",
+      "re_slow_t",
       "t_dmg",
       "t_first",
       "t_life",
@@ -1200,6 +1202,7 @@
       "e_kb_speed"
     ],
     "keep": [
+      "atk_range",
       "e_kb_t",
       "e_ratio",
       "e_stun",

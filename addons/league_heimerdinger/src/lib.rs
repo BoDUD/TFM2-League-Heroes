@@ -110,6 +110,7 @@ pub const APEX_DEF_PCT: usize = 110;
 pub const APEX_MR_PCT: usize = 150;
 /// The main pack's Q slots (`t<s>_busy` while that turret stands): a destroyed turret frees its own.
 pub const SLOT_FLAGS: [&str; 3] = ["league_heimerdinger_ta_busy", "league_heimerdinger_tb_busy", "league_heimerdinger_tc_busy"];
+pub const APEX_BUSY: &str = "league_heimerdinger_x_busy";
 /// A body gone within this many ticks was never really there.
 pub const LOST_AGE: usize = 6;
 /// Bodies on the books at once (3 turrets and an apex, with room).
@@ -224,10 +225,12 @@ pub struct Params {
     pub t_speed: usize,
     pub b_speed: usize,
     pub x_speed: usize,
-    /// 钩子（combo.rs）：Q、E 的施放距离，CH-3X 一颗的半径。
+    /// 钩子（combo.rs）：Q、E 的施放距离，CH-3X 一颗的半径，CH-3X 减速与时长。
     pub q_range: usize,
     pub e_range: usize,
     pub re_r: usize,
+    pub re_slow: usize,
+    pub re_slow_t: usize,
 }
 
 impl Default for Params {
@@ -264,6 +267,8 @@ impl Default for Params {
             q_range: 60000,
             e_range: 85000,
             re_r: 25000,
+            re_slow: 40,
+            re_slow_t: 90,
         }
     }
 }
@@ -308,6 +313,8 @@ pub fn parse_params(json: &str) -> Params {
             "q_range" => &mut p.q_range,
             "e_range" => &mut p.e_range,
             "re_r" => &mut p.re_r,
+            "re_slow" => &mut p.re_slow,
+            "re_slow_t" => &mut p.re_slow_t,
             _ => continue,
         };
         *slot = v;
@@ -320,6 +327,7 @@ pub fn parse_params(json: &str) -> Params {
     p.b_speed = p.b_speed.max(1);
     p.x_speed = p.x_speed.max(1);
     p.x_slow = p.x_slow.min(95);
+    p.re_slow = p.re_slow.min(95);
     p
 }
 
@@ -378,17 +386,24 @@ pub struct Unit {
     pub in_cc: bool,
 }
 
-/// 能打的敌方单位（英雄、小兵、野怪；塔、水晶不算：主包区域的 `EnemyWithoutTower`）。
+/// 能打的敌方单位（可见的英雄、小兵、野怪、召唤物；塔、水晶不算：主包区域的 `EnemyWithoutTower`）。
 fn enemies(sim: &StableSim<'_>, team: usize) -> Vec<Unit> {
     let mut out = Vec::new();
     for i in 0..sim.entity_count() {
         let Some(e) = sim.entity_at(i) else { continue };
-        if e.team() == team || !e.is_alive() || !e.is_targetable() {
+        if e.team() == team || !e.is_alive() || !e.is_targetable() || !sim.is_visible(team, e.id()) {
             continue;
         }
         let ok = matches!(
             e.kind(),
-            Some(EntityKindV1::Champion | EntityKindV1::Minion | EntityKindV1::Jungle | EntityKindV1::Epic | EntityKindV1::Serpen)
+            Some(
+                EntityKindV1::Champion
+                    | EntityKindV1::Minion
+                    | EntityKindV1::Jungle
+                    | EntityKindV1::Epic
+                    | EntityKindV1::Serpen
+                    | EntityKindV1::Summon
+            )
         );
         if ok {
             let champion = e.kind() == Some(EntityKindV1::Champion);
@@ -476,9 +491,27 @@ fn sim_no(sim: &StableSim<'_>, id: usize) -> u64 {
 
 /// 原生效果放下、被动还没接走的炮台：按（这份模拟的编号、他的编号）分开。
 type Key = (u64, usize);
+const MAP_CAP: usize = 256;
 static PUTS: LazyLock<Mutex<HashMap<Key, Vec<Put>>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 /// 每个黑默丁格的参数（被动出场时放进来，钩子读）。
 static PARAMS: LazyLock<Mutex<HashMap<Key, Params>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+/// 阵亡期间托管的炮台与在途炮弹（`StablePassive::on_update` 阵亡期间停跑，由 `league_heimerdinger:pulse` 接力）。
+static DEAD: LazyLock<Mutex<HashMap<Key, DeadWorkshop>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+
+#[derive(Clone)]
+struct DeadWorkshop {
+    player: usize,
+    team: usize,
+    ap: usize,
+    shop: Workshop,
+}
+
+fn prune_keyed<V>(map: &mut HashMap<Key, V>, keep_sim: u64) {
+    if map.len() > MAP_CAP {
+        let floor = keep_sim.saturating_sub(MAP_CAP as u64);
+        map.retain(|&(s, _), _| s >= floor);
+    }
+}
 
 fn params_of(sim: &StableSim<'_>, me: usize) -> Params {
     PARAMS.lock().unwrap_or_else(|e| e.into_inner()).get(&key(sim, me)).cloned().unwrap_or_default()
@@ -514,7 +547,67 @@ impl StableEffectType for Stand {
         }
         let unit = body(sim, caster, self.0, from, dir);
         let put = Put { kind: self.0, from, dir, tick: sim.tick(), input_kind: input.kind, unit };
-        PUTS.lock().unwrap_or_else(|e| e.into_inner()).entry(key(sim, caster)).or_default().push(put);
+        let k = key(sim, caster);
+        let mut puts = PUTS.lock().unwrap_or_else(|e| e.into_inner());
+        prune_keyed(&mut puts, k.0);
+        puts.entry(k).or_default().push(put);
+    }
+}
+
+/// R+E（CH-3X）三连弹的减速：先删旧减速再挂满时长，防止三颗叠加成 -120%。
+struct ReSlowFx;
+impl StableEffectType for ReSlowFx {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        if InputTargetKindV1::from_code(input.kind) != Some(InputTargetKindV1::Target) {
+            return;
+        }
+        let target = input.target_id;
+        if !sim.get_entity(target).is_some_and(|e| e.is_alive()) {
+            return;
+        }
+        let p = params_of(sim, caster);
+        let name = hd("e_slow");
+        let mut slow = BuffV1::timed(&name, p.re_slow_t);
+        slow.move_speed_mult = -(p.re_slow as i32);
+        sim.entity_remove_buff(target, &name);
+        sim.add_buff(target, &slow);
+    }
+}
+
+/// 阵亡期间每 tick 接力推进炮台身体、落地炮弹与开火，直到全部到期或复活领回。
+struct PulseFx;
+impl StableEffectType for PulseFx {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        let sim_id = if InputTargetKindV1::from_code(input.kind) == Some(InputTargetKindV1::Pos) {
+            input.x
+        } else {
+            sim_no(sim, caster)
+        };
+        let k = (sim_id, caster);
+        if sim.get_entity(caster).is_some_and(|e| e.is_alive()) {
+            return;
+        }
+        let Some(mut d) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&k) else {
+            return;
+        };
+        let pos = sim.get_entity(caster).map(|e| fpos(e.pos())).unwrap_or((0.0, 0.0));
+        d.shop.bodies_tick(sim, d.player, caster, d.team, pos, false);
+        d.shop.land(sim, caster);
+        d.shop.fire(sim, caster, d.team, d.ap);
+        let keep = !d.shop.turrets.is_empty() || !d.shop.flights.is_empty();
+        if keep {
+            let mut dead = DEAD.lock().unwrap_or_else(|e| e.into_inner());
+            prune_keyed(&mut dead, sim_id);
+            dead.insert(k, d);
+            drop(dead);
+            let _ = sim.queue_effect(
+                &format!("{ID}:pulse"),
+                AttackTypeV1::Skill,
+                caster,
+                &InputTargetV1::pos(sim_id, 0),
+                1,
+            );
+        }
     }
 }
 
@@ -591,6 +684,7 @@ struct Workshop {
     p: Params,
     /// 这份模拟的编号（第一次出生时抽，见 `SIM_TAG`）。
     sim: u64,
+    player: usize,
     turrets: Vec<Turret>,
     flights: Vec<Flight>,
     next_haste: usize,
@@ -611,7 +705,7 @@ struct Workshop {
 impl Default for Workshop {
     fn default() -> Self {
         let p = Params::default();
-        Workshop { p: p.clone(), sim: 0, turrets: Vec::new(), flights: Vec::new(), next_haste: 0, n_put: 0, n_shot: 0, n_beam: 0,
+        Workshop { p: p.clone(), sim: 0, player: 0, turrets: Vec::new(), flights: Vec::new(), next_haste: 0, n_put: 0, n_shot: 0, n_beam: 0,
                    n_charged: 0, n_haste_turret: 0, n_haste_tower: 0, next_report: 0, bodies: Flock::new(T_UID, BODY_CAP, p.t_life),
                    apexes: Flock::new(X_UID, BODY_CAP, p.x_life), busy: [false; 3] }
     }
@@ -630,8 +724,30 @@ impl Workshop {
                 Kind::Apex => (self.p.x_life, self.p.x_first),
             };
             let left = faces_left(put.dir);
-            // the Q slot this turret took: busy now, not at the last update
-            let slot = (put.kind == Kind::Turret).then(|| (0..3).find(|&k| busy[k] && !self.busy[k])).flatten();
+            // If 3 Q turrets are already standing, retire the oldest Q turret (League rule) and reuse its slot.
+            let mut slot = (put.kind == Kind::Turret)
+                .then(|| (0..3).find(|&k| busy[k] && !self.busy[k]))
+                .flatten();
+            if put.kind == Kind::Turret {
+                let live_q = self.turrets.iter().filter(|t| t.kind == Kind::Turret).count();
+                if live_q >= 3 {
+                    if let Some(old_idx) = self.turrets.iter().position(|t| t.kind == Kind::Turret) {
+                        let old = self.turrets.remove(old_idx);
+                        if slot.is_none() {
+                            slot = old.slot;
+                        }
+                        if let Some(uid) = old.unit {
+                            if sim.get_entity(uid).is_some_and(|e| e.is_alive()) {
+                                sim.entity_set_hp(uid, 0);
+                            }
+                        }
+                    }
+                }
+                if slot.is_none() {
+                    let used: [bool; 3] = [0, 1, 2].map(|k| self.turrets.iter().any(|t| t.kind == Kind::Turret && t.slot == Some(k)));
+                    slot = (0..3).find(|&k| !used[k]);
+                }
+            }
             self.turrets.push(Turret { kind: put.kind, pos, left, stand, until: stand + life, next: stand + first, unit: put.unit,
                                        slot });
             self.n_put += 1;
@@ -656,7 +772,7 @@ impl Workshop {
     }
 
     /// The bodies' part of a tick: both flocks looked at; a destroyed body stops its turret and frees its slot.
-    fn bodies_tick(&mut self, sim: &mut StableSim<'_>, player: usize, me: usize, team: usize, here: (f64, f64)) {
+    fn bodies_tick(&mut self, sim: &mut StableSim<'_>, player: usize, me: usize, team: usize, here: (f64, f64), caster_alive: bool) {
         let tick = sim.tick();
         for apex in [false, true] {
             let events = if apex { self.apexes.tick(sim, me, team, player, Some(here)) } else { self.bodies.tick(sim, me, team, player, Some(here)) };
@@ -674,7 +790,9 @@ impl Workshop {
                         for t in self.turrets.iter_mut().filter(|t| t.unit == Some(id)) {
                             t.unit = None;
                         }
-                        sim.entity_remove_buff(me, if apex { X_UNIT } else { T_UNIT });
+                        if caster_alive {
+                            sim.entity_remove_buff(me, if apex { X_UNIT } else { T_UNIT });
+                        }
                         if let Some(k) = tally(sim, "body lost") {
                             wlog(format!("{} TURRET LOST #{k}: the unit #{id} spawn_unit named never read as one in {} ticks ({why}) - \
                                           {what} fires from its spot without a body", head(sim, me), summon::FLOCK_LOOKS));
@@ -694,13 +812,14 @@ impl Workshop {
                             self.turrets = kept;
                             for t in gone {
                                 then += &format!(" - {:?} destroyed: it stops firing {} ticks early", t.kind, t.until.saturating_sub(tick));
-                                if let Some(k) = t.slot {
-                                    sim.entity_remove_buff(me, SLOT_FLAGS[k]);
-                                    then += &format!(", Q's slot {} free again", ["a", "b", "c"][k]);
+                                if caster_alive {
+                                    if t.kind == Kind::Apex {
+                                        sim.entity_remove_buff(me, APEX_BUSY);
+                                    } else if let Some(k) = t.slot {
+                                        sim.entity_remove_buff(me, SLOT_FLAGS[k]);
+                                        then += &format!(", Q's slot {} free again", ["a", "b", "c"][k]);
+                                    }
                                 }
-                            }
-                            if end.age <= LOST_AGE {
-                                sim.entity_remove_buff(me, if apex { X_UNIT } else { T_UNIT });
                             }
                         }
                         if let Some(k) = tally(sim, "body over") {
@@ -832,7 +951,7 @@ impl Workshop {
         let (due, wait): (Vec<Flight>, Vec<Flight>) = std::mem::take(&mut self.flights).into_iter().partition(|f| f.due <= tick);
         self.flights = wait;
         for f in due {
-            if !sim.get_entity(f.target).is_some_and(|e| e.is_alive()) {
+            if !sim.get_entity(f.target).is_some_and(|e| e.is_alive() && e.is_targetable()) {
                 continue;
             }
             sim.deal_damage_typed(me, f.target, f.dmg, DamageTypeV1::Ap, AttackTypeV1::Skill);
@@ -900,26 +1019,97 @@ impl StablePassive for Workshop {
     }
 
     fn on_spawn(&mut self, sim: &mut StableSim<'_>, player: usize, me: usize) {
+        self.player = player;
         let team = sim.get_entity(me).map_or(0, |e| e.team());
+        let tick = sim.tick();
         if self.sim == 0 {
             self.sim = NEXT_SIM.fetch_add(1, Ordering::Relaxed);
         }
+        let k = (self.sim, me);
         let tag = format!("{SIM_TAG}{}", self.sim);
         sim.entity_remove_buff(me, &tag);
         sim.add_buff(me, &BuffV1::named(&tag));
+        // Reclaim turrets & flights that kept ticking while dead, and drop any stale pre-death flights.
+        if let Some(d) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&k) {
+            self.turrets = d.shop.turrets;
+            self.flights = d.shop.flights;
+            self.bodies = d.shop.bodies;
+            self.apexes = d.shop.apexes;
+            self.n_shot = d.shop.n_shot;
+            self.n_beam = d.shop.n_beam;
+            self.n_charged = d.shop.n_charged;
+        }
+        self.flights.retain(|f| f.due.saturating_add(60) >= tick);
+        self.turrets.retain(|t| {
+            t.until > tick && t.unit.is_none_or(|uid| sim.get_entity(uid).is_some_and(|e| e.is_alive()))
+        });
+        // Restore Q slot flags & apex busy flag for surviving turrets so respawn never allows >3 Q turrets.
+        self.busy = [false; 3];
+        for s in SLOT_FLAGS {
+            sim.entity_remove_buff(me, s);
+        }
+        sim.entity_remove_buff(me, APEX_BUSY);
+        let mut next_slot = 0usize;
+        for t in &mut self.turrets {
+            let rem = t.until.saturating_sub(tick).max(1);
+            if t.kind == Kind::Apex {
+                sim.add_buff(me, &BuffV1::timed(APEX_BUSY, rem));
+            } else {
+                let s = match t.slot {
+                    Some(idx) if idx < 3 && !self.busy[idx] => Some(idx),
+                    _ => {
+                        while next_slot < 3 && self.busy[next_slot] {
+                            next_slot += 1;
+                        }
+                        (next_slot < 3).then_some(next_slot)
+                    }
+                };
+                t.slot = s;
+                if let Some(idx) = s {
+                    self.busy[idx] = true;
+                    sim.add_buff(me, &BuffV1::timed(SLOT_FLAGS[idx], rem));
+                }
+            }
+        }
         // a stale put of an earlier life
-        PUTS.lock().unwrap_or_else(|e| e.into_inner()).remove(&key(sim, me));
-        PARAMS.lock().unwrap_or_else(|e| e.into_inner()).insert(key(sim, me), self.p.clone());
+        PUTS.lock().unwrap_or_else(|e| e.into_inner()).remove(&k);
+        let mut params = PARAMS.lock().unwrap_or_else(|e| e.into_inner());
+        prune_keyed(&mut params, self.sim);
+        params.insert(k, self.p.clone());
         wlog(format!("{} SPAWN: the add-on's Heimerdinger (player {player}, team {team}), {:?}", head(sim, me), self.p));
+    }
+
+    fn on_dead(&mut self, sim: &mut StableSim<'_>, me: usize) {
+        self.take_puts(sim, me);
+        if self.turrets.is_empty() && self.flights.is_empty() {
+            return;
+        }
+        let (team, ap) = sim.get_entity(me).map_or((0, 0), |e| (e.team(), e.stat().magic_power));
+        let sim_id = self.sim;
+        let k = (sim_id, me);
+        let handoff = DeadWorkshop { player: self.player, team, ap, shop: self.clone() };
+        self.turrets.clear();
+        self.flights.clear();
+        let mut dead = DEAD.lock().unwrap_or_else(|e| e.into_inner());
+        prune_keyed(&mut dead, sim_id);
+        dead.insert(k, handoff);
+        drop(dead);
+        let _ = sim.queue_effect(
+            &format!("{ID}:pulse"),
+            AttackTypeV1::Skill,
+            me,
+            &InputTargetV1::pos(sim_id, 0),
+            1,
+        );
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _: u64, player: usize, me: usize) {
         let Some(e) = sim.get_entity(me) else { return };
         let (team, ap, pos, alive) = (e.team(), e.stat().magic_power, fpos(e.pos()), e.is_alive());
         let tick = sim.tick();
-        // his turrets stand and fire after his death (League's; the main pack's zones too)
+        // his turrets stand and fire after his death (League's; dead ticks also handed off via on_dead -> PulseFx)
         self.take_puts(sim, me);
-        self.bodies_tick(sim, player, me, team, pos);
+        self.bodies_tick(sim, player, me, team, pos, alive);
         self.busy = self.slots_now(sim, me);
         self.land(sim, me);
         self.fire(sim, me, team, ap);
@@ -979,6 +1169,8 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     module.add_native_effect(format!("{ID}:noop"), NoopFx);
     module.add_native_effect(format!("{ID}:q"), Stand(Kind::Turret));
     module.add_native_effect(format!("{ID}:x"), Stand(Kind::Apex));
+    module.add_native_effect(format!("{ID}:re_slow"), ReSlowFx);
+    module.add_native_effect(format!("{ID}:pulse"), PulseFx);
     module.add_native_passive(format!("{ID}:affinity"), Workshop::default());
     module.add_player_input_ai(combo::Combo::default());
     host.log(LogLevel::Info, "league_heimerdinger v1 loaded (turrets firing visible shots, Hextech Affinity by towers too, R's upgrade picked).");
@@ -1274,5 +1466,55 @@ mod tests {
             assert!(has(what), "missing {what:?} in the log:\n{}", mine.join("\n"));
         }
         assert!(mine.iter().all(|l| l.starts_with("[view m=7 s=1] t=")));
+    }
+
+    #[test]
+    fn turrets_skip_invisible_and_hit_enemy_summons() {
+        let (mut w, mut me) = world();
+        w.units[GAREN].invisible = 500;
+        let mut tibbers = champion("league_annie_tibbers", 1, 335_000.0, 300_000.0);
+        tibbers.kind = EntityKindV1::Summon;
+        (tibbers.hp, tibbers.max) = (5_000, 5_000);
+        let tid = w.units.len();
+        w.units.push(tibbers);
+        cast(&mut w, Kind::Turret, Some(0));
+        run(&mut w, &mut me, 120);
+        let hits = w.dealt(0, DamageTypeV1::Ap);
+        assert!(!hits.is_empty(), "turret should attack enemy summon");
+        assert!(hits.iter().all(|d| d.0 == tid), "invisible Garen must not be shot: {hits:?}");
+    }
+
+    #[test]
+    fn respawn_restores_slots_and_drops_stale_flights() {
+        let (mut w, mut me) = world();
+        cast(&mut w, Kind::Turret, Some(0));
+        run(&mut w, &mut me, 50);
+        // Simulate a stale flight left from before death + death wiping buffs
+        me.flights.push(Flight { kind: Kind::Turret, fire: Fire::Cannon, target: GAREN, due: 1, dmg: 999 });
+        w.units[0].buffs.clear();
+        w.tick += 200;
+        let before = w.dealt(0, DamageTypeV1::Ap).len();
+        w.sim(|sim| me.on_spawn(sim, 0, 0));
+        assert!(me.flights.is_empty(), "stale flight must be dropped on respawn");
+        assert!(w.has(0, SLOT_FLAGS[0]), "surviving turret must restore its Q slot flag on respawn");
+        run(&mut w, &mut me, 2);
+        assert_eq!(w.dealt(0, DamageTypeV1::Ap).len(), before, "no phantom cross-map hit on respawn");
+    }
+
+    #[test]
+    fn fourth_turret_replaces_oldest() {
+        let (mut w, mut me) = world();
+        for s in 0..3 {
+            cast(&mut w, Kind::Turret, Some(s));
+            run(&mut w, &mut me, 10);
+        }
+        assert_eq!(me.turrets.len(), 3);
+        let oldest = me.turrets[0].unit.unwrap();
+        // 4th Q replaces oldest turret
+        w.units[0].buffs.retain(|(b, _)| b.name() != SLOT_FLAGS[0]);
+        cast(&mut w, Kind::Turret, Some(0));
+        run(&mut w, &mut me, 2);
+        assert_eq!(me.turrets.len(), 3);
+        assert_eq!(w.units[oldest].hp, 0, "oldest turret body should be retired");
     }
 }

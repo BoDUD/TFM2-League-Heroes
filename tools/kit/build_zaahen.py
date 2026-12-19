@@ -117,8 +117,8 @@ P = {
     # rv_lv levels (League 300 / 240 / 180 / 120 s and 30 / 45 / 60 / 75% at 1 / 6 / 11 / 16); Q's heal q_hp% + q_hp_step
     # a rank of the glaive (League 5-9%, ranked at levels 1 / 4 / 5 / 7 / 9); R's armour penetration r_pen_n + r_pen_step%
     # a rank of the ult (League 10 / 20 / 30% at 6 / 11 / 16); E's rings League's 200 / 375)
-    "native": 0, "det_lo": 150, "det_hi": 295, "det_lv": 18, "rv_rise": 240, "rv_cd": 18000, "rv_cd_step": 3600,
-    "rv_hp": 30, "rv_hp_step": 15, "rv_lv": 5, "e_cd": 540, "e_reach": 48000, "e_dash": 22000,
+    "native": 0, "det_lo": 150, "det_hi": 295, "det_lv": 12, "rv_rise": 240, "rv_cd": 18000, "rv_cd_step": 3600,
+    "rv_hp": 30, "rv_hp_step": 15, "rv_lv": 3, "e_cd": 540, "e_reach": 48000, "e_dash": 22000,
     "e_r0": 13000, "e_out": 50, "e_pct": 5, "e_dur": 26, "e_hit": 14, "e_rush_t": 10, "q_hp": 5, "q_hp_step": 1,
     "r_pen_n": 10, "r_pen_step": 10,
     # R's passive armour penetration (League 10-30% by the ult's rank; on his own flag; the add-on's copy starts at
@@ -307,7 +307,7 @@ def build(p):
             half = buff("q_mark", 3) if native else heal(p["q_heal"] // 2, p["q_heal_r"] // 2)
         champ = None if native else homing(name + "c", "EnemyChampion", [half, dh])
         return combine(sfx("q_hit"), homing(name, "EnemyWithoutTower", [
-            attack(p["q_dmg"], p["q_ratio"]), half, view(hit_view), tsfx("q_hit")]), champ)
+            half, attack(p["q_dmg"], p["q_ratio"]), view(hit_view), tsfx("q_hit")]), champ)
 
     def q_first():
         return combine(refresh("q_cd", p["q_cd"]), refresh("q2", p["q_win"]), refresh("q_gap", p["q_gap"]),
@@ -389,9 +389,10 @@ def build(p):
     # ------------------------------------------------------------------ attack
     blow = combine(sfx("a"), homing("a_blow", "Enemy", [attack(0, 100), view("a_hit"), tsfx("a_hit")]),
                    homing("a_c", "EnemyChampion", [dh]))
+    # In native mode, R's passive armor pen is granted by Rust starting at R unlock (level 5), not at level 1 on `own`.
+    own_flag = flag("own", None) if native else flag("own", None, defence_penetration=p["r_pen"])
     attack_a = action("attack", p["atk_dur"], p["atk_cd"], 1, p["atk_range"], "Targeting", "Enemy",
-                      combine(decoy(0, 100), sw("own", NONE, flag("own", None, defence_penetration=p["r_pen_n"] if native
-                                                                  else p["r_pen"])), hang,
+                      combine(decoy(0, 100), sw("own", NONE, own_flag), hang,
                               delayed(p["a_hit"] - 1, alive(blow))),
                       atype="BaseAttack", cancel=True)
 
@@ -399,9 +400,11 @@ def build(p):
     ult = action("ult", p["r_dur"], p["r_cd"], 1, p["r_range"], "Targeting", "EnemyChampion",
                  combine(decoy(p["r_dmg"], p["r_ratio"]), hang, r_cast))
     skill = action("idle", 3, 60, 1, p["q_range"], "Targeting", "EnemyWithoutTower",
-                   combine(decoy(p["q_dmg"] * 2, p["q_ratio"] * 2), q_slot()), key="skill")
+                   combine(decoy(p["q_dmg"] * 2, p["q_ratio"] * 2), sw("own", NONE, own_flag), hang, q_slot()),
+                   key="skill")
     skill2 = action("idle", 3, 60, 1, p["w_range"], "Targeting", "EnemyWithoutTower",
-                    combine(decoy(p["w_dmg"], p["w_ratio"]), sw("w_cd", NONE, w_cast())), key="skill2")
+                    combine(decoy(p["w_dmg"], p["w_ratio"]), sw("own", NONE, own_flag), hang,
+                            sw("w_cd", NONE, w_cast())), key="skill2")
 
     # ------------------------------------------------------------------ views (the step-3 effects pack; drafts)
     E = lambda name, anim_=FX, z=2, follow=True: {"type": "Animation", "name": n(name), "anim": anim_, "tag": name,

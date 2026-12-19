@@ -223,6 +223,16 @@ impl Wall {
     pub fn flat(p: &Params, (x, y): (u64, u64), until: usize) -> Wall {
         Wall { x, y, hw: p.r_seg / 2, hh: p.r_w / 2, until, side: Side::Flat }
     }
+
+    /// Stretch along cast axis `(ux, uy)`: expands the box along the wall's travel axis so North/South or diagonal
+    /// ride walls have zero gaps between consecutive `r_seg` stretches.
+    pub fn flat_along(p: &Params, (x, y): (u64, u64), ux: f64, uy: f64, until: usize) -> Wall {
+        let seg = p.r_seg as f64 / 2.0;
+        let thick = p.r_w as f64 / 2.0;
+        let hw = (seg * ux.abs()).max(thick).ceil() as u64;
+        let hh = (seg * uy.abs()).max(thick).ceil() as u64;
+        Wall { x, y, hw, hh, until, side: Side::Flat }
+    }
 }
 
 /// 单位中心在墙里（长方形四边各加单位半径）。
@@ -234,7 +244,7 @@ fn clear(walls: &[Wall], q: (u64, u64), r: u64) -> bool {
     !walls.iter().any(|w| inside(w, q, r))
 }
 
-/// 压在墙上的单位推出去：竖墙推到她那一侧（只改 x），横墙推到近的一侧（只改 y）。
+/// 压在墙上的单位推出去：竖墙推到她那一侧（只改 x），横墙推到较薄轴的近侧（水平墙改 y，垂直延伸墙改 x）。
 pub fn push_out(w: &Wall, (x, y): (u64, u64), r: u64) -> (u64, u64) {
     match w.side {
         Side::Upright { left } => {
@@ -242,20 +252,23 @@ pub fn push_out(w: &Wall, (x, y): (u64, u64), r: u64) -> (u64, u64) {
             (if left { w.x.saturating_sub(edge) } else { w.x + edge }, y)
         }
         Side::Flat => {
-            let edge = w.hh + r + 1;
-            (x, if y < w.y { w.y.saturating_sub(edge) } else { w.y + edge })
+            if w.hh > w.hw {
+                let edge = w.hw + r + 1;
+                (if x < w.x { w.x.saturating_sub(edge) } else { w.x + edge }, y)
+            } else {
+                let edge = w.hh + r + 1;
+                (x, if y < w.y { w.y.saturating_sub(edge) } else { w.y + edge })
+            }
         }
     }
 }
 
-/// 这一 tick 单位该在哪（`None`：不用动）。进了墙：上一 tick 在墙外就退回去，只留顺着墙的那一半移动（竖墙留 y、横墙
-/// 留 x），留不住就整个退回；上一 tick 也在墙里（墙刚立起压着它、她刚跳下墙），就推出去（推到的地方又在另一块墙里，
-/// 就接着从那块推，最多推几次）；推完还在墙里，就找最近的出口（`push_clear`），找不到就不推。
 pub fn hold(walls: &[Wall], last: Option<(u64, u64)>, now: (u64, u64), r: u64) -> Option<(u64, u64)> {
     let w = walls.iter().find(|w| inside(w, now, r))?;
     if let Some(l) = last.filter(|&l| clear(walls, l, r)) {
         let slide = match w.side {
             Side::Upright { .. } => (l.0, now.1),
+            Side::Flat if w.hh > w.hw => (l.0, now.1),
             Side::Flat => (now.0, l.1),
         };
         return Some(if clear(walls, slide, r) { slide } else { l });
@@ -303,10 +316,10 @@ fn unit(a: F2, b: F2) -> F2 {
 /// 她自己 235 tick 只挪了 12 tick）。
 pub fn line_of(walls: &[Wall], w: &Wall) -> (F2, F2) {
     if let Side::Upright { .. } = w.side {
-        return ((w.x as f64, (w.y - w.hh) as f64), (w.x as f64, (w.y + w.hh) as f64));
+        return ((w.x as f64, w.y.saturating_sub(w.hh) as f64), (w.x as f64, w.y.saturating_add(w.hh) as f64));
     }
     let c = |w: &Wall| (w.x as f64, w.y as f64);
-    let link = (LINK_HW * w.hw) as f64;
+    let link = (LINK_HW * w.hw.max(w.hh)) as f64;
     let mut group = vec![c(w)];
     let mut grew = true;
     while grew {
@@ -335,8 +348,8 @@ pub fn line_of(walls: &[Wall], w: &Wall) -> (F2, F2) {
     if (a.0, a.1) > (b.0, b.1) {
         std::mem::swap(&mut a, &mut b);
     }
-    let (d, hw) = (unit(a, b), w.hw as f64);
-    ((a.0 - d.0 * hw, a.1 - d.1 * hw), (b.0 + d.0 * hw, b.1 + d.1 * hw))
+    let (d, half) = (unit(a, b), w.hw.max(w.hh) as f64);
+    ((a.0 - d.0 * half, a.1 - d.1 * half), (b.0 + d.0 * half, b.1 + d.1 * half))
 }
 
 /// 从 `a` 到 `b` 顺着这道墙走了多远（往 b 头为正）。
@@ -559,11 +572,12 @@ fn has(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
     sim.get_entity(id).is_some_and(|e| e.any_buff(|b| b.name() == name))
 }
 
-/// 横墙还没铺下的一段：第几段、算出来的墙心、该铺下的 tick。
+/// 横墙还没铺下的一段：第几段、算出来的墙心、铺墙方向单位向量、该铺下的 tick。
 #[derive(Clone, Copy, Debug)]
 struct Pending {
     k: usize,
     at: (u64, u64),
+    dir: (f64, f64),
     due: usize,
 }
 
@@ -692,8 +706,9 @@ impl Weave {
                 Some((t, at)) => {
                     self.base = self.prev_proj.clone();
                     self.taken.clear();
+                    let dir = unit((me_pos.0 as f64, me_pos.1 as f64), (at.0 as f64, at.1 as f64));
                     self.pending = (0..p.r_n)
-                        .map(|k| Pending { k, at: stretch_at(&p, me_pos, at, k), due: stretch_due(&p, now, k) })
+                        .map(|k| Pending { k, at: stretch_at(&p, me_pos, at, k), dir, due: stretch_due(&p, now, k) })
                         .collect();
                     if let Some(k) = counted("lay") {
                         wlog(format!("{} LAY #{k}: {} stretches from ({}, {}) toward {} at ({}, {})", head(sim, me),
@@ -725,7 +740,7 @@ impl Weave {
                 };
                 match at {
                     Some((q, how)) => {
-                        self.b.walls.push(Wall::flat(&p, q, now + p.r_t));
+                        self.b.walls.push(Wall::flat_along(&p, q, s.dir.0, s.dir.1, now + p.r_t));
                         if let Some(k) = counted("stretch") {
                             wlog(format!("{} STRETCH #{k}: {} at ({}, {}) ({how}; worked out ({}, {}), due t={})",
                                          head(sim, me), s.k, q.0, q.1, s.at.0, s.at.1, s.due));
@@ -825,12 +840,14 @@ impl Blocker {
             }
             seen.insert(id, m.to.unwrap_or(now_pos));
         }
+        let max_xy = side.saturating_sub(1);
         for (id, (x, y), held) in moves {
-            sim.entity_set_pos(id, x, y);
+            let (cx, cy) = (x.min(max_xy), y.min(max_xy));
+            sim.entity_set_pos(id, cx, cy);
             // HOLD: one line a unit a wall when the wall falls (`report`)
             if !held {
                 if let Some(k) = counted("push") {
-                    wlog(format!("{} PUSH #{k}: {} kept out of the wall at ({x}, {y})", head(sim, me), who(sim, id)));
+                    wlog(format!("{} PUSH #{k}: {} kept out of the wall at ({cx}, {cy})", head(sim, me), who(sim, id)));
                 }
             }
         }
@@ -868,6 +885,7 @@ impl StablePassive for Weave {
         // walls a pulse kept up while she was dead: hers again (a revive - the same unit lives again)
         if let Some(d) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&(self.sim, me)) {
             self.b.take_back(d.b);
+            self.pending.extend(d.pending);
         }
         // which map (once a life: the walls go to the pulse with it when she dies)
         if self.b.side == 0 {
@@ -888,19 +906,33 @@ impl StablePassive for Weave {
     /// 墙的画面还立着、挡人却停了。她死时有墙立着，就把墙交给 [`Pulse`]：排在她身上的原生效果，死了也照跑，每 tick 挡一次、
     /// 排下一次，墙都倒了为止。
     fn on_dead(&mut self, sim: &mut StableSim<'_>, _player: usize) {
-        if self.b.walls.is_empty() {
+        if self.b.walls.is_empty() && self.pending.is_empty() {
             return;
         }
         let me = self.me;
         let team = sim.get_entity(me).map_or(usize::MAX, |e| e.team());
         let n = self.b.walls.len();
         let key = (self.sim, me);
-        DEAD.lock().unwrap_or_else(|e| e.into_inner()).insert(key, Dead { b: std::mem::take(&mut self.b), team, ticks: 0 });
+        let dead = Dead {
+            b: std::mem::take(&mut self.b),
+            pending: std::mem::take(&mut self.pending),
+            p: self.p,
+            team,
+            ticks: 0,
+        };
+        {
+            let mut map = DEAD.lock().unwrap_or_else(|e| e.into_inner());
+            if map.len() > 256 {
+                map.retain(|&(s, _), _| s + 64 >= self.sim);
+            }
+            map.insert(key, dead);
+        }
         let queued = pulse(sim, me, self.sim);
         if !queued {
             // refused: the walls stay with her passive and stop till she lives again, as before 0.2.5
             if let Some(d) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&key) {
                 self.b = d.b;
+                self.pending = d.pending;
             }
         }
         if let Some(k) = counted("dead") {
@@ -911,9 +943,11 @@ impl StablePassive for Weave {
     }
 }
 
-/// 她死时立着的墙（0.2.5）：（这份模拟的编号, 她）-> 墙和挡人的账、她那一队、替她挡了几 tick。
+/// 她死时立着的墙（0.2.5）：（这份模拟的编号, 她）-> 墙和挡人的账、尚未落下的横墙段、参数、她那一队、替她挡了几 tick。
 struct Dead {
     b: Blocker,
+    pending: Vec<Pending>,
+    p: Params,
     team: usize,
     ticks: usize,
 }
@@ -938,9 +972,20 @@ impl StableEffectType for Pulse {
         let key = (input.x, me);
         let Some(mut d) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&key) else { return };
         let now = sim.tick();
+        if !d.pending.is_empty() {
+            let mut left = Vec::new();
+            for s in std::mem::take(&mut d.pending) {
+                if now >= s.due {
+                    d.b.walls.push(Wall::flat_along(&d.p, s.at, s.dir.0, s.dir.1, now + d.p.r_t));
+                } else {
+                    left.push(s);
+                }
+            }
+            d.pending = left;
+        }
         d.ticks += 1;
         d.b.block(sim, me, now, false, d.team);
-        if d.b.walls.is_empty() {
+        if d.b.walls.is_empty() && d.pending.is_empty() {
             if let Some(k) = counted("pulse") {
                 wlog(format!("{} PULSE #{k}: her walls blocked {} ticks while she was dead, all down now", head(sim, me),
                              d.ticks));
@@ -1328,5 +1373,20 @@ mod tests {
         let mut b = Blocker::default();
         b.take_back(Blocker { side, ..Blocker::default() });
         assert_eq!(b.side(), side);
+    }
+
+    #[test]
+    fn upright_wall_near_top_edge_does_not_underflow_and_vertical_ride_has_no_gaps() {
+        let p = p();
+        // Upright wall near top of map (y=20000 < hh=60000) must saturate to 0 without panic
+        let top = Wall::upright(&p, (300_000, 20_000), true, 300);
+        let (a, b) = line_of(&[top], &top);
+        assert_eq!(a, (300_000.0, 0.0));
+        assert_eq!(b, (300_000.0, 80_000.0));
+        // North/South ride segments spaced r_seg apart must have zero gap between them
+        let w0 = Wall::flat_along(&p, (300_000, 300_000), 0.0, 1.0, 300);
+        let w1 = Wall::flat_along(&p, (300_000, 300_000 + p.r_seg), 0.0, 1.0, 300);
+        let mid = (300_000, 300_000 + p.r_seg / 2);
+        assert!(inside(&w0, mid, 6000) || inside(&w1, mid, 6000), "midpoint between vertical ride segments must be blocked");
     }
 }
