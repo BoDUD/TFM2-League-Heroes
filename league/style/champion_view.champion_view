@@ -447,7 +447,7 @@
     "league_tristana": {
       "face": {
         "x": -3,
-        "y": -28
+        "y": -24
       },
       "center": {
         "x": 0,
@@ -1641,7 +1641,7 @@
     "league_ziggs": {
       "face": {
         "x": 2,
-        "y": -27
+        "y": -23
       },
       "center": {
         "x": 0,

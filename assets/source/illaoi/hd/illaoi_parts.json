@@ -1,7 +1,7 @@
 {
   "hero": "illaoi",
   "base": "assets/source/illaoi/hd/illaoi_parts_base",
-  "tags": ["idle_base", "attack", "skill", "skill2", "ult", "hit", "dead"],
+  "tags": ["idle_base", "skill", "skill2", "ult", "hit", "dead"],
   "outline": [9, 1, 13],
   "anchor": {
     "hd": {
@@ -92,15 +92,11 @@
     "dreads": "one picture: run frame 1's bun (the part above the design's head) and dreadlocks (the column behind the head and the mass streaming down-left), with the back-of-head hair squares, and three tapered dread ends drawn under the mass where frame 1's idol hid them - laid UNDER every frame (only clear squares) on the design head (anchor: the face, the design's head pasted in every key pose); the frames' own hair stays on top, so a pose that already draws the mass (run 1-2, ult 4-5, the death's stagger) gains only its margins",
     "bend": "the run's frames 0 and 3 (the hair falling as the body rises) 2 rows at the tip, the idol held overhead (attack 2, ult 3) 3: the mass droops instead of sticking out (root column 9: the bun and the column behind the head never move)",
     "run": "the run's own hair is in its drawn run (assets/source/illaoi/hd/illaoi_run_*: this part laid on the installed hd_run / run / lo_run with bends 2 0 0 2 - tools/art/run_body_anim.py makes the run from it), so `tags` leaves the run out",
+    "attack": "redone 2026-12-19 as LoL horizontal Eye of God idol swing (6 frames) with full raised bun, gold rings and flowing dreadlocks drawn directly on every frame, so `tags` leaves attack out",
     "flash": "hit 0 and dead 0 are flashed frames: their anchors set by hand (the next frame's, moved by the frames' rect sizes), the part tinted as ppu_rig.flash tints"
   },
   "frames": {
     "idle_base": {"hd": [[0, 0, "id"]], "one": [[0, 0, "id"]]},
-    "attack": {
-      "hd": [[1, 12, "id"], [10, 12, "id"], [12, 12, "id"], [-4, 15, "id"], [-4, 12, "id"], [0, -1, "id"]],
-      "one": [[0, 8, "id"], [6, 8, "id"], [8, 8, "id"], [-3, 10, "id"], [-3, 8, "id"], [0, -1, "id"]],
-      "bend": {"dreads": [0, 0, 3, 0, 0, 0]}
-    },
     "skill": {
       "hd": [[-3, 17, "id"], [6, 15, "id"], [6, 15, "id"], [2, 10, "id"], [2, 10, "id"]],
       "one": [[-3, 11, "id"], [4, 10, "id"], [3, 10, "id"], [1, 6, "id"], [1, 6, "id"]]

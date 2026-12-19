@@ -147,30 +147,59 @@ pub struct Ring {
     pub from: usize,
 }
 
-fn dist(r: &Ring, x: u64, y: u64) -> f64 {
-    let dx = x as f64 - r.x as f64;
-    let dy = y as f64 - r.y as f64;
+/// 岩墙特效 `r_ring` 的透视纵横比（不透明岩墙 76×32 游戏像素，大地图等比放大）：纵半轴 = `r_r * Y_RATIO`。
+/// 此前按正圆判定（纵半轴也取 `r_r = 36000` / 大地图 `46800`），导致圈内人往上下能走出可见岩墙 15000–20000 单位才碰壁，
+/// 画面上看就像圈还没消失人直接走出去了（同 `league_camille_wall::arena` v0.4.5/v0.4.14 的椭圆画面对齐）。
+pub const Y_RATIO: f64 = 0.50;
+
+fn axes(p: &Params, delta: f64) -> (f64, f64) {
+    let rx = (p.r_r as f64 + delta).max(1.0);
+    let ry = (p.r_r as f64 * Y_RATIO + delta * Y_RATIO).max(1.0);
+    (rx, ry)
+}
+
+fn reach(r: &Ring, x: u64, y: u64, ax: f64, ay: f64) -> f64 {
+    let dx = (x as f64 - r.x as f64) / ax;
+    let dy = (y as f64 - r.y as f64) / ay;
     (dx * dx + dy * dy).sqrt()
 }
 
-/// 立墙那一 tick 单位在圈里吗。
+/// 立墙那一 tick 单位在岩墙椭圆里吗。
 pub fn starts_inside(r: &Ring, p: &Params, x: u64, y: u64) -> bool {
-    dist(r, x, y) < p.r_r as f64
+    let (rx, ry) = axes(p, 0.0);
+    reach(r, x, y, rx, ry) < 1.0
 }
 
-/// 这个位置对这个单位合法吗（圈里的不碰外墙，圈外的不碰内墙）。
+/// 这个位置对这个单位合法吗（圈里的不碰内岩墙，圈外的不碰外岩墙；按 `r_ring` 透视椭圆判定）。
 pub fn allowed(r: &Ring, p: &Params, inside: bool, x: u64, y: u64, body: u64) -> bool {
-    let d = dist(r, x, y);
-    if inside { d <= (p.r_r.saturating_sub(body)) as f64 } else { d >= (p.r_r + body) as f64 }
+    if inside {
+        let (ax, ay) = axes(p, -(body as f64));
+        reach(r, x, y, ax, ay) <= 1.0
+    } else {
+        let (ax, ay) = axes(p, body as f64);
+        reach(r, x, y, ax, ay) >= 1.0
+    }
 }
 
-/// 沿圆心方向放到墙内侧 / 外侧。
+/// 沿圆心方向放到岩墙椭圆内侧 / 外侧。
 pub fn clamp(r: &Ring, p: &Params, inside: bool, x: u64, y: u64, body: u64) -> (u64, u64) {
-    let d = dist(r, x, y).max(1.0);
-    let target = if inside { p.r_r.saturating_sub(body + 1) as f64 } else { (p.r_r + body + 1) as f64 };
-    let (dx, dy) = if dist(r, x, y) < 1.0 { (1.0, 0.0) } else { ((x as f64 - r.x as f64) / d, (y as f64 - r.y as f64) / d) };
-    let nx = (r.x as f64 + dx * target).round().max(0.0) as u64;
-    let ny = (r.y as f64 + dy * target).round().max(0.0) as u64;
+    let (ax, ay) = if inside {
+        let (a, b) = axes(p, -(body as f64));
+        ((a - 2.0).max(1.0), (b - 2.0).max(1.0))
+    } else {
+        let (a, b) = axes(p, body as f64);
+        (a + 2.0, b + 2.0)
+    };
+    let dx = x as f64 - r.x as f64;
+    let dy = y as f64 - r.y as f64;
+    let k = ((dx / ax).powi(2) + (dy / ay).powi(2)).sqrt();
+    let (tx, ty) = if k < 1e-6 {
+        (ax, 0.0)
+    } else {
+        (dx / k, dy / k)
+    };
+    let nx = (r.x as f64 + tx).round().max(0.0) as u64;
+    let ny = (r.y as f64 + ty).round().max(0.0) as u64;
     (nx, ny)
 }
 
@@ -419,19 +448,38 @@ mod tests {
 
     #[test]
     fn inside_stays_inside() {
-        // walking out: back to the last tick's spot
+        // walking out east: back to the last tick's spot
         assert_eq!(hold(&RING, &p(), true, Some((525000, 400000)), (532000, 400000), 6000), Some((525000, 400000)));
         // well inside: free
         assert_eq!(hold(&RING, &p(), true, Some((510000, 400000)), (512000, 400000), 6000), None);
-        // no good last spot: pushed back onto the inner side along the ray
-        assert_eq!(hold(&RING, &p(), true, None, (540000, 400000), 6000), Some((500000 + 29999, 400000)));
+        // no good last spot (east): pushed back onto the inner ellipse along the ray
+        let clamped_e = hold(&RING, &p(), true, None, (540000, 400000), 6000).expect("clamped east");
+        assert!(allowed(&RING, &p(), true, clamped_e.0, clamped_e.1, 6000));
+        assert!(clamped_e.0 <= 500000 + 30000 && clamped_e.0 >= 500000 + 29995);
+        // walking out north/south past visible rock rim (ry = 18000, inner ry = 15000): HELD instead of escaping!
+        assert_eq!(hold(&RING, &p(), true, Some((500000, 412000)), (500000, 417000), 6000), Some((500000, 412000)));
+        let clamped_s = hold(&RING, &p(), true, None, (500000, 425000), 6000).expect("clamped south");
+        assert!(allowed(&RING, &p(), true, clamped_s.0, clamped_s.1, 6000));
+        assert!(clamped_s.1 <= 400000 + 15000 && clamped_s.1 >= 400000 + 14995);
     }
 
     #[test]
     fn outside_stays_outside() {
         assert_eq!(hold(&RING, &p(), false, Some((550000, 400000)), (538000, 400000), 6000), Some((550000, 400000)));
         assert_eq!(hold(&RING, &p(), false, Some((560000, 400000)), (555000, 400000), 6000), None);
-        assert_eq!(hold(&RING, &p(), false, None, (500000, 430000), 6000), Some((500000, 400000 + 42001)));
+        // outside south trying to enter past outer ry (18000 + 3000 = 21000): pushed cleanly outside
+        let clamped_out = hold(&RING, &p(), false, None, (500000, 415000), 6000).expect("clamped out south");
+        assert!(allowed(&RING, &p(), false, clamped_out.0, clamped_out.1, 6000));
+        assert!(clamped_out.1 >= 400000 + 21000 && clamped_out.1 <= 400000 + 21005);
+    }
+
+    #[test]
+    fn bigmap_ellipse_scales_both_axes() {
+        // Big Map scales r_r to 46800 (x1.3): ry = 23400, inner ry = 20400 (blocks walking past visual top/bottom rock rim!)
+        let big = Params { r_r: 46800, r_t: 210 };
+        assert!(starts_inside(&RING, &big, 500000, 420000));
+        assert!(!starts_inside(&RING, &big, 500000, 425000));
+        assert_eq!(hold(&RING, &big, true, Some((500000, 418000)), (500000, 422000), 6000), Some((500000, 418000)));
     }
 
     #[test]
@@ -458,8 +506,8 @@ mod tests {
         // and in from outside
         assert_eq!(wall(&RING, &p(), false, Some((539000, 400000)), (533000, 400000), 6000, true), Wall::Ghost(true));
         // the same step without it: held (back onto the inner side, the last tick was in the wall too)
-        assert_eq!(wall(&RING, &p(), true, Some((534000, 400000)), (537000, 400000), 6000, false),
-                   Wall::Held((500000 + 29999, 400000)));
+        let held = wall(&RING, &p(), true, Some((534000, 400000)), (537000, 400000), 6000, false);
+        assert!(matches!(held, Wall::Held((x, 400000)) if x <= 500000 + 30000 && x >= 500000 + 29995));
     }
 
     #[test]
@@ -476,5 +524,7 @@ mod tests {
     fn the_side_is_where_it_stood() {
         assert!(starts_inside(&RING, &p(), 520000, 410000));
         assert!(!starts_inside(&RING, &p(), 540000, 400000));
+        // vertically outside the visual rock ellipse (ry = 18000) starts outside
+        assert!(!starts_inside(&RING, &p(), 500000, 420000));
     }
 }
