@@ -9,6 +9,7 @@
 use game_places::terrain::Map;
 use mod_api_stable::*;
 
+use game_places::skill_scale::sk;
 use super::{count_buff, dist, head, logged, stack_name, swing_at_on, wlog, HERO, HOOK_OFF, ID, ROPE_R, SWEEP, SWING_T};
 
 pub const PRIORITY: i32 = 110;
@@ -31,13 +32,14 @@ pub fn swing_plan_best(map: Map, me: Pt, target: Pt, blockers: &[Pt]) -> (Pt, f6
     let d = (dx * dx + dy * dy).sqrt();
     let base = if d < 1.0 { 0.0 } else { dy.atan2(dx) };
     let mut best: Option<(f64, Pt, f64, f64)> = None;
+    let rope = sk(ROPE_R);
     for side in [1.0, -1.0] {
         let h = base + side * HOOK_OFF;
-        let a = (me.0 + ROPE_R * h.cos(), me.1 + ROPE_R * h.sin());
+        let a = (me.0 + rope * h.cos(), me.1 + rope * h.sin());
         let a0 = (me.1 - a.1).atan2(me.0 - a.0);
         for dir in [1.0, -1.0] {
             let th = a0 + dir * SWEEP;
-            let end = (a.0 + ROPE_R * th.cos(), a.1 + ROPE_R * th.sin());
+            let end = (a.0 + rope * th.cos(), a.1 + rope * th.sin());
             let below = if a.1 > me.1 { 100_000.0 } else { 0.0 };
             let mut blocked_steps = 0.0;
             if !blockers.is_empty() {

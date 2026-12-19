@@ -22,6 +22,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::LazyLock;
 
+use game_places::skill_scale::sk;
 use game_places::terrain::{map_of_sim, rift_status, rift_ground, rift_walls, Map, Walls};
 use mod_api_stable::*;
 
@@ -225,7 +226,7 @@ pub fn current(grids: &[Grid], champions: &[(f64, f64)]) -> Option<usize> {
 pub fn through(grid: &Grid, me: (f64, f64), foe: (f64, f64)) -> Option<(f64, f64)> {
     let d = dist(me, foe);
     // 0.3.15：峡谷上墙还要真的挡路（擦过墙角、绕一下就到的不穿）
-    if !(NEAR..=CHASE).contains(&d) || !grid.crosses(me, foe) || !blocks(grid, me, foe) {
+    if !(NEAR..=sk(CHASE)).contains(&d) || !grid.crosses(me, foe) || !blocks(grid, me, foe) {
         return None;
     }
     // stop NEAR * 0.8 short of him; if that is in the wall, on along the line to the wall's far side

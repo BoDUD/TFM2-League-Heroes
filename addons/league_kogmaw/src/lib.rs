@@ -509,7 +509,7 @@ fn nearest_champion(sim: &StableSim<'_>, team: usize, at: Pt, within: f64) -> Op
     let mut best: Option<(usize, Pt, usize, String, f64)> = None;
     for i in 0..sim.champion_count() {
         let Some(e) = sim.get_entity(sim.champion_id_at(i)) else { continue };
-        if e.team() == team || !e.is_alive() || !e.is_targetable() || !e.is_champion() {
+        if e.team() == team || !e.is_alive() || !e.is_targetable() || !e.is_champion() || !sim.is_visible(team, e.id()) {
             continue;
         }
         let p = pos(&e);

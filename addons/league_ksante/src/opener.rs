@@ -13,6 +13,7 @@
 //!
 //! 都不成立就改成普攻这个目标（够不着就走过去），Q、W 和普攻先上；AI 下一次还可以再要。日志 `R HELD` / `R LET`。
 
+use game_places::skill_scale::sk;
 use mod_api_stable::*;
 
 use super::{counted, wlog, ALL_OUT, ID};
@@ -107,14 +108,18 @@ impl StablePlayerAi for Opener {
             return None;
         }
         let player = ctx.player_id();
-        let (t, why, line) = {
+        let (t, at, my_pos, why, line) = {
             let sim = ctx.sim()?;
             let me = sim.get_player(player)?.champion()?;
             if !me.is_alive() || has(&me, ALL_OUT) {
                 return None;
             }
+            let team = me.team();
             let t = (b.target.kind == InputTargetKindV1::Target.code()).then_some(b.target.target_id)?;
             let target = sim.get_entity(t)?;
+            if !target.is_alive() || !target.is_targetable() || !sim.is_visible(team, t) {
+                return None;
+            }
             let tick = sim.tick();
             let start = match self.run {
                 Some((s, last)) if tick >= last && tick - last <= GAP => s,
@@ -124,13 +129,13 @@ impl StablePlayerAi for Opener {
             let (hp, max) = me.hp();
             let (thp, tmax) = target.hp();
             let at = target.pos();
-            let team = me.team();
+            let my_pos = me.pos();
             let peel = (0..sim.champion_count())
                 .filter_map(|i| sim.get_entity(sim.champion_id_at(i)))
                 .filter(|a| a.team() == team && a.id() != me.id() && a.is_alive())
                 .any(|a| {
                     let (ah, am) = a.hp();
-                    pct(ah, am) < PEEL_HP && dist(a.pos(), at) <= PEEL_R
+                    pct(ah, am) < PEEL_HP && dist(a.pos(), at) <= sk(PEEL_R)
                 });
             let (mine, theirs) = (pct(hp, max), pct(thp, tmax));
             let why = call(mine, theirs, peel, tick - start);
@@ -141,7 +146,7 @@ impl StablePlayerAi for Opener {
                 if peel { ", on a weakened ally" } else { "" },
                 tick - start
             );
-            (t, why, line)
+            (t, at, my_pos, why, line)
         };
         if let Some(why) = why {
             // R goes out: the next ask starts a new run
@@ -152,13 +157,21 @@ impl StablePlayerAi for Opener {
             return None;
         }
         let input = InputV1::action(InputKindV1::Attack, InputTargetV1::target(t));
-        if !ctx.is_valid_input(&input) {
+        if ctx.is_valid_input(&input) {
+            if let Some(k) = counted("held") {
+                wlog(format!("{line} - R HELD: attack him instead #{k}"));
+            }
+            return Some(input);
+        }
+        let chase = InputV1::move_to(at.0, at.1);
+        let fallback = if ctx.is_valid_input(&chase) { chase } else { InputV1::move_to(my_pos.0, my_pos.1) };
+        if !ctx.is_valid_input(&fallback) {
             return None;
         }
         if let Some(k) = counted("held") {
-            wlog(format!("{line} - R HELD: attack him instead #{k}"));
+            wlog(format!("{line} - R HELD: move instead #{k}"));
         }
-        Some(input)
+        Some(fallback)
     }
 }
 

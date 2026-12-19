@@ -24,6 +24,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex};
 
+use game_places::skill_scale::sk;
 use mod_api_stable::*;
 
 mod ranges;
@@ -281,7 +282,7 @@ pub fn dist(a: (f64, f64), b: (f64, f64)) -> f64 {
 pub fn r_release(last: (f64, f64), now: Option<(f64, f64)>) -> Option<&'static str> {
     match now {
         None => Some("is gone (dead)"),
-        Some(p) if dist(last, p) > R_JUMP => Some("was moved away in one tick"),
+        Some(p) if dist(last, p) > sk(R_JUMP) => Some("was moved away in one tick"),
         _ => None,
     }
 }

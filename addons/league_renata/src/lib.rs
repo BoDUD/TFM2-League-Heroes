@@ -527,7 +527,7 @@ fn nearest_marked(sim: &StableSim<'_>, team: usize, at: (f64, f64), reach: f64) 
     let mut best: Option<(usize, f64)> = None;
     for i in 0..sim.entity_count() {
         let Some(u) = sim.entity_at(i) else { continue };
-        if u.team() == team || !u.is_alive() || !u.is_champion() {
+        if u.team() == team || !u.is_alive() || !u.is_targetable() || !u.is_champion() || !sim.is_visible(team, u.id()) {
             continue;
         }
         let d = dist(at, fpos(u.pos()));
@@ -748,7 +748,7 @@ impl Glasc {
         let due: Vec<(usize, usize, usize)> = self.pending.iter().copied().filter(|&(_, _, at)| at <= now).collect();
         self.pending.retain(|&(_, _, at)| at > now);
         for (ally, foe) in due.into_iter().map(|(a, f, _)| (a, f)) {
-            if sim.get_entity(foe).is_some_and(|e| e.is_alive()) && has_buff(sim, foe, MARK) {
+            if sim.get_entity(foe).is_some_and(|e| e.is_alive() && e.is_targetable()) && has_buff(sim, foe, MARK) {
                 self.pop(sim, me, foe, ally);
             }
         }
@@ -793,7 +793,9 @@ impl Glasc {
                 continue;
             }
             if u.team() != team {
-                enemies.push(fpos(u.pos()));
+                if u.is_targetable() && sim.is_visible(team, u.id()) {
+                    enemies.push(fpos(u.pos()));
+                }
             } else if u.id() != me {
                 // not a zombie Sion, a Karthus spirit, an egg, a puddle, a banished man or one already held at 1 hp by
                 // someone else's undying (0.2.0: a Bailout on those read as a real revive, or was wasted)

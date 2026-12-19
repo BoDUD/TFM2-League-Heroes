@@ -360,7 +360,9 @@ fn champions(sim: &StableSim<'_>, team: usize, same: bool) -> Vec<(usize, (f64, 
     let mut out = Vec::new();
     for i in 0..sim.entity_count() {
         let Some(u) = sim.entity_at(i) else { continue };
-        if (u.team() == team) != same || !u.is_alive() || !u.is_targetable() || !u.is_champion() {
+        if (u.team() == team) != same || !u.is_alive() || !u.is_targetable() || !u.is_champion()
+            || (!same && !sim.is_visible(team, u.id()))
+        {
             continue;
         }
         let (x, y) = u.pos();

@@ -749,7 +749,8 @@ pub fn joint_takedown(td: &Takedown, pair: (usize, usize)) -> Option<(usize, usi
 
 /// 同队两人是否都活着且距离在 `PARTNERS_R` 以内（皮城最佳拍档、为爱加速）。
 pub fn pair_near(alive: (bool, bool), dist_sq: u64) -> bool {
-    alive.0 && alive.1 && dist_sq <= PARTNERS_R * PARTNERS_R
+    let r = game_places::skill_scale::sk(PARTNERS_R);
+    alive.0 && alive.1 && dist_sq <= r * r
 }
 
 /// 为爱加速：同队的 (兰博, 崔丝塔娜)。
@@ -768,7 +769,8 @@ pub fn plant_pair(cast: &[Seat]) -> Option<(usize, usize)> {
 
 /// 两个都活着、离得够近。
 pub fn plants_near(alive: (bool, bool), dist_sq: u64) -> bool {
-    alive.0 && alive.1 && dist_sq <= PLANTS_R * PLANTS_R
+    let r = game_places::skill_scale::sk(PLANTS_R);
+    alive.0 && alive.1 && dist_sq <= r * r
 }
 
 /// 8 忍者的孤独：每个忍者少的最大生命（同队有 n 个忍者时各少 n - 1；只有一个时不在表里）。
@@ -802,7 +804,8 @@ pub fn charmed(her_level: usize, cougar: bool, allies: &[Near]) -> Vec<usize> {
     if !cougar {
         return Vec::new();
     }
-    allies.iter().filter(|a| a.alive && a.level < her_level && a.dist_sq <= CHARM_R * CHARM_R).map(|a| a.player).collect()
+    let r = game_places::skill_scale::sk(CHARM_R);
+    allies.iter().filter(|a| a.alive && a.level < her_level && a.dist_sq <= r * r).map(|a| a.player).collect()
 }
 
 /// 6 太阳镜防晒：对面有莱昂娜的戴墨镜的英雄（玩家）。

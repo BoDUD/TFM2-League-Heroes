@@ -279,7 +279,7 @@ impl StablePassive for Riven {
             let reach = sk(RIVEN_REACH).pow(2);
             let foes: Vec<(usize, usize, usize)> = (0..sim.entity_count())
                 .filter_map(|i| sim.entity_at(i))
-                .filter(|u| u.is_champion() && u.is_alive() && u.team() != team && sim.distance_sq(me, u.id()) <= reach)
+                .filter(|u| u.is_champion() && u.is_alive() && u.is_targetable() && u.team() != team && sim.is_visible(team, u.id()) && sim.distance_sq(me, u.id()) <= reach)
                 .map(|u| (u.hp().0, u.hp().1, u.shield()))
                 .collect();
             if !foes.is_empty() && riven_go(&foes, damage, full, top, r_left) {

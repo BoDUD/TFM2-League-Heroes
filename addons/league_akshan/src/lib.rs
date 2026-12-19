@@ -802,13 +802,14 @@ pub fn swing_plan_on(map: Map, me: (f64, f64), target: (f64, f64)) -> ((f64, f64
     let d = (dx * dx + dy * dy).sqrt();
     let base = if d < 1.0 { 0.0 } else { dy.atan2(dx) };
     let mut best: Option<(f64, (f64, f64), f64, f64)> = None;
+    let rope = sk(ROPE_R);
     for side in [1.0, -1.0] {
         let h = base + side * HOOK_OFF;
-        let a = (me.0 + ROPE_R * h.cos(), me.1 + ROPE_R * h.sin());
+        let a = (me.0 + rope * h.cos(), me.1 + rope * h.sin());
         let a0 = (me.1 - a.1).atan2(me.0 - a.0);
         for dir in [1.0, -1.0] {
             let th = a0 + dir * SWEEP;
-            let end = (a.0 + ROPE_R * th.cos(), a.1 + ROPE_R * th.sin());
+            let end = (a.0 + rope * th.cos(), a.1 + rope * th.sin());
             // the hook above him on the screen (a smaller y: farther from the camera) - the rope rises from his hand like a
             // swing's; below him it lay along his body down to his feet (「看着这么奇怪」)
             let below = if a.1 > me.1 { 100_000.0 } else { 0.0 };
@@ -831,7 +832,8 @@ pub fn swing_at(a: (f64, f64), a0: f64, dir: f64, age: usize) -> (f64, f64) {
 pub fn swing_at_on(map: Map, a: (f64, f64), a0: f64, dir: f64, age: usize) -> (f64, f64) {
     let th = a0 + dir * SWEEP * (age.min(SWING_T) as f64) / SWING_T as f64;
     let hi = map.extent() - MAP_LO;
-    ((a.0 + ROPE_R * th.cos()).clamp(MAP_LO, hi), (a.1 + ROPE_R * th.sin()).clamp(MAP_LO, hi))
+    let rope = sk(ROPE_R);
+    ((a.0 + rope * th.cos()).clamp(MAP_LO, hi), (a.1 + rope * th.sin()).clamp(MAP_LO, hi))
 }
 
 /// [`swing_at_on`] 挨着峡谷的墙：弧线上这一刻的点站不住（`ok` 说不行：运行时是 `stand_ok`，峡谷的墙往外长一格；游戏自己的
