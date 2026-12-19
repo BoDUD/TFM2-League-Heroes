@@ -693,14 +693,7 @@ mod tests {
     const DARIUS: usize = 2;
 
     fn log_file() -> PathBuf {
-        static SET: std::sync::Once = std::sync::Once::new();
-        let path = std::env::temp_dir().join(format!("league_ivern_test_{}.log", std::process::id()));
-        SET.call_once(|| {
-            std::env::set_var("LEAGUE_IVERN_LOG", &path);
-            let _ = std::fs::remove_file(&path);
-            let _ = std::fs::remove_file(path.with_extension("cfg"));
-        });
-        path
+        super::super::test_log_file()
     }
 
     /// Ivern #0 (team 0, 100 ability power, 1500 health) at (300000, 300000); Garen #1 60000 east of him, Darius #2 20000

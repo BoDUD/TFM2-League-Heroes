@@ -1431,7 +1431,6 @@ mod mock;
 mod tests {
     use super::*;
     use mock::{champion, MPlayer, MUnit, World};
-    use std::path::PathBuf;
 
     fn jungle_unit(name: &str, x: f64, y: f64, hp: usize) -> MUnit {
         MUnit {
@@ -1461,12 +1460,7 @@ mod tests {
     }
 
     fn init_log() {
-        static SET: std::sync::Once = std::sync::Once::new();
-        let path: PathBuf = std::env::temp_dir().join(format!("league_ivern_grove_test_{}.log", std::process::id()));
-        SET.call_once(|| {
-            std::env::set_var("LEAGUE_IVERN_LOG", &path);
-            let _ = std::fs::remove_file(&path);
-        });
+        let _ = super::super::test_log_file();
     }
 
     #[test]

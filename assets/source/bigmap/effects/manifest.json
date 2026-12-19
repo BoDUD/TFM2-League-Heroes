@@ -2,6 +2,8 @@
   "league": {
     "league_corki_fx": "f93149d89a701767c6f01fdee23b940abb060a1f0cdc737e68dfda7afc26517c",
     "league_fiddlesticks_big": "0bee79ed2765891e15338995d9540c1bdfb82044f9bdab5f2b6b3f01e1c11de0",
+    "league_gangplank_big": "d7a09882b69cc52818d571e85344b16fc0d3ae9952700a68c5bd72065f0a48c5",
+    "league_gangplank_sv": "af658fc268b6a1bc2584353e763eeeee9666d772b67fbffbb621861595d32ef3",
     "league_illaoi_big": "618990bd7690dad21af43712d975ab247ebd2e338fb0f17585c0708e55d646e4",
     "league_illaoi_fx": "47b7a1092d8089c0179d68779956cc608c4d0b1bd616417f0ed072352d3b9055",
     "league_ivern_big": "e49fc5c11d75db0ff5d2c04f2862b703029731d8a8c676052e671c72296cd4a0",
@@ -10,6 +12,7 @@
     "league_milio_fx": "59bbf869fb44defac439a77d1b70b0e72c7c6bde53578ac521f75020746b25f8",
     "league_missfortune_fx": "6014e89db9503447b0b1f3f32fa9626073b11148c4c87a33dad7cf8f87d1048d",
     "league_neeko_fx": "fbc5a66ee558dbe65bd7ac8575598586ba760c25f46286341a5690f8e0301860",
+    "league_olaf_fx": "1068443d8f3c35c1479458496ffa2a3fcb6c916427b2fef1b31a803e30dc0767",
     "league_pantheon_fx": "f43a63ee6c021334d3dadcd006714e58ea55338a7aefc7b5e55fedaf536babf5",
     "league_rumble_fx": "6cc562cb2a4ffeb83664934aee0afb316431cf22af03fa2f3a73659e6c924ac0",
     "league_senna_fx": "756bdf02e0e9446c7cbb3660f8afe83d358dbddd14aad4f18dc67533eca53358",

@@ -72,6 +72,18 @@ fn log_path() -> PathBuf {
 
 static LOG_PATH: LazyLock<PathBuf> = LazyLock::new(log_path);
 
+#[cfg(test)]
+pub(crate) fn test_log_file() -> PathBuf {
+    static SET: std::sync::Once = std::sync::Once::new();
+    let path = std::env::temp_dir().join(format!("league_ivern_test_{}.log", std::process::id()));
+    SET.call_once(|| {
+        std::env::set_var("LEAGUE_IVERN_LOG", &path);
+        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_file(path.with_extension("cfg"));
+    });
+    path
+}
+
 pub(crate) fn wlog(msg: impl AsRef<str>) {
     let _guard = LOG_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     // the file stays open (opening it for every line stalled the simulation thread in game, league_talon_vault)

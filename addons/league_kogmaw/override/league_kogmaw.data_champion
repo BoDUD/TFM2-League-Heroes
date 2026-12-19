@@ -1154,21 +1154,6 @@
                     {
                       "casting_type": "Targeting",
                       "effect": {
-                        "type": "AddBuff",
-                        "buff_state": {
-                          "name": "league_kogmaw_e_slow",
-                          "duration": {
-                            "Time": {
-                              "tick": 60
-                            }
-                          },
-                          "move_speed_mult": -35
-                        }
-                      }
-                    },
-                    {
-                      "casting_type": "Targeting",
-                      "effect": {
                         "type": "ViewEffect",
                         "name": "league_kogmaw_e_hit"
                       }
@@ -1376,7 +1361,7 @@
                               "name": "league_kogmaw_e_slow",
                               "duration": {
                                 "Time": {
-                                  "tick": 16
+                                  "tick": 15
                                 }
                               },
                               "move_speed_mult": -35
@@ -1424,7 +1409,7 @@
                               "name": "league_kogmaw_e_slow",
                               "duration": {
                                 "Time": {
-                                  "tick": 16
+                                  "tick": 15
                                 }
                               },
                               "move_speed_mult": -35
@@ -1472,7 +1457,7 @@
                               "name": "league_kogmaw_e_slow",
                               "duration": {
                                 "Time": {
-                                  "tick": 16
+                                  "tick": 15
                                 }
                               },
                               "move_speed_mult": -35
@@ -1520,7 +1505,7 @@
                               "name": "league_kogmaw_e_slow",
                               "duration": {
                                 "Time": {
-                                  "tick": 16
+                                  "tick": 15
                                 }
                               },
                               "move_speed_mult": -35
@@ -1568,7 +1553,7 @@
                               "name": "league_kogmaw_e_slow",
                               "duration": {
                                 "Time": {
-                                  "tick": 16
+                                  "tick": 15
                                 }
                               },
                               "move_speed_mult": -35
@@ -1616,7 +1601,7 @@
                               "name": "league_kogmaw_e_slow",
                               "duration": {
                                 "Time": {
-                                  "tick": 16
+                                  "tick": 15
                                 }
                               },
                               "move_speed_mult": -35
