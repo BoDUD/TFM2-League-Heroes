@@ -393,8 +393,8 @@ struct Fired {
     swings: HashMap<usize, Swing>,
     /// 每个友方英雄上一 tick 身上的记号数。
     marks: HashMap<usize, usize>,
-    /// 每个敌方单位（防御塔除外）上一 tick 的生命 + 护盾。
-    foes: HashMap<usize, usize>,
+    /// 每个敌方单位（防御塔除外）上一 tick 的 `(hp, max_hp, shield)`（拆分存储避免护盾到期误触灼烧）。
+    foes: HashMap<usize, (usize, usize, usize)>,
     /// 每个友方英雄上一 tick 的投射物在哪。
     shots: HashMap<usize, Vec<(f64, f64)>>,
     burns: Vec<Burn>,
@@ -579,8 +579,7 @@ impl Fired {
             self.foes.clear();
             return;
         }
-        // 3. every enemy unit's health + shield, the ones that dropped since the last tick (the ones that died too),
-        //    less what his own burn took
+        // 3. every enemy unit's `(hp, max_hp, shield)`, counting real damage drops (ignoring natural shield/max-HP expiry)
         let mut foes = HashMap::new();
         let mut dropped: Vec<(usize, (f64, f64), usize)> = Vec::new();
         for i in 0..sim.entity_count() {
@@ -589,14 +588,31 @@ impl Fired {
                 continue;
             }
             let id = e.id();
-            let left = e.is_alive().then(|| e.hp().0 + e.shield());
-            if let Some(&was) = self.foes.get(&id) {
-                let amount = lost(was, left, burned.get(&id).copied().unwrap_or(0));
+            let cur = e.is_alive().then(|| {
+                let (hp, max) = e.hp();
+                (hp, max, e.shield())
+            });
+            if let Some(&(whp, wmax, wsh)) = self.foes.get(&id) {
+                let raw_drop = match cur {
+                    None => whp.saturating_add(wsh),
+                    Some((nhp, nmax, nsh)) => {
+                        let hp_drop = if nhp < whp && !(nmax < wmax && nhp == nmax) { whp - nhp } else { 0 };
+                        let sh_drop = wsh.saturating_sub(nsh);
+                        if hp_drop > 0 {
+                            hp_drop.saturating_add(sh_drop)
+                        } else if sh_drop > 0 && nsh > 0 {
+                            sh_drop
+                        } else {
+                            0
+                        }
+                    }
+                };
+                let amount = lost(raw_drop, Some(0), burned.get(&id).copied().unwrap_or(0));
                 if amount > 0 {
                     dropped.push((id, at(&e), amount));
                 }
             }
-            if let Some(v) = left {
+            if let Some(v) = cur {
                 foes.insert(id, v);
             }
         }
@@ -854,6 +870,9 @@ impl StablePlayerAi for UltAi {
                 }
                 let p = at(&e);
                 if e.team() != team {
+                    if !sim.is_visible(team, e.id()) {
+                        continue;
+                    }
                     enemies.push(p);
                     let d = dist(my_at, p);
                     if e.is_targetable() && d <= sk(R_CAST_RANGE) && nearest.is_none_or(|(_, n, _)| d < n) {

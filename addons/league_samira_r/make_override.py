@@ -16,6 +16,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ADDON = os.path.join(ROOT, "addons", "league_samira_r")
+sys.path.insert(0, os.path.join(ROOT, "tools", "kit"))
+import build_samira as kit  # noqa: E402
 MOD_ID = "league_samira_r"
 HERO = "league_samira"
 TEXT_KEY = "description." + MOD_ID + ".ult"
@@ -45,13 +47,19 @@ def build():
     src = open(lp(os.path.join(ADDON, "src", "lib.rs")), encoding="utf-8").read()
     r_on = re.search(r'pub const R_ON: &str = "([^"]+)";', src).group(1)
     with open(lp(os.path.join(ROOT, "league", "champion", HERO + ".data_champion")), encoding="utf-8-sig") as f:
-        champion = json.load(f)
-    if champion.get("passive"):
+        shipped = json.load(f)
+    if shipped.get("passive"):
         sys.exit("Samira has a passive in the main pack now: update this script")
+    if shipped != kit.build(dict(kit.P)):
+        sys.exit("the main pack's league_samira differs from build_samira.P: rebuild it first")
+    champion = kit.build(dict(kit.P, native=1))
     ult = json.dumps(champion["ult"])
     if f'"name": "{r_on}"' not in ult or '"name": "ult", "tick": 120' not in ult:
         sys.exit(f"R no longer spins 120 ticks with {r_on} on her: update src/lib.rs")
-    champion["passive"] = {"passive_ref": MOD_ID + ":walk", "params": {}}
+    champion["passive"] = {
+        "passive_ref": MOD_ID + ":walk",
+        "params": {k: int(kit.P[k]) for k in ("pm_dmg", "pm_ratio", "e_dmg", "e_ratio")},
+    }
     champion["ult"]["description"] = "#asset/base/text/champion?" + TEXT_KEY
     with open(lp(os.path.join(ROOT, "league", "text", "champion.i18n")), encoding="utf-8-sig") as f:
         main_text = json.load(f)

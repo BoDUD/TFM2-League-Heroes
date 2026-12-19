@@ -188,8 +188,8 @@ struct Tide {
     /// 每个带祝福的英雄正在等结果的那次出手（一人一次）；他上一下认过的那次掉血的 tick。
     swings: HashMap<usize, Swing>,
     taken: HashMap<usize, usize>,
-    /// 敌方单位上一 tick 的生命 + 护盾（有人带着祝福时才记）；最近掉的血；上一 tick 她补给每个目标的伤害（减免前）。
-    foes: HashMap<usize, usize>,
+    /// 敌方单位上一 tick 的 `(hp, max_hp, shield)`（有人带着祝福时才记）；最近掉的血；上一 tick 她补给每个目标的伤害（减免前）。
+    foes: HashMap<usize, (usize, usize, usize)>,
     drops: VecDeque<Drop>,
     mine: HashMap<usize, usize>,
 }
@@ -205,15 +205,36 @@ impl Tide {
                 continue;
             }
             let id = u.id();
-            let left = if u.is_alive() { u.hp().0 + u.shield() } else { 0 };
-            if let Some(&was) = self.foes.get(&id) {
-                let amount = was.saturating_sub(left).saturating_sub(own_cap(mine.get(&id).copied().unwrap_or(0)));
+            let cur = if u.is_alive() {
+                let (hp, max) = u.hp();
+                (hp, max, u.shield())
+            } else {
+                (0, 0, 0)
+            };
+            if let Some(&(whp, wmax, wsh)) = self.foes.get(&id) {
+                let (nhp, nmax, nsh) = cur;
+                let hp_drop = if !u.is_alive() {
+                    whp
+                } else if nhp < whp && !(nmax < wmax && nhp == nmax) {
+                    whp - nhp
+                } else {
+                    0
+                };
+                let sh_drop = wsh.saturating_sub(nsh);
+                let raw_drop = if hp_drop > 0 {
+                    hp_drop.saturating_add(sh_drop)
+                } else if sh_drop > 0 && nsh > 0 {
+                    sh_drop
+                } else {
+                    0
+                };
+                let amount = raw_drop.saturating_sub(own_cap(mine.get(&id).copied().unwrap_or(0)));
                 if amount > 0 {
                     self.drops.push_back(Drop { tick: now, id, at: fpos(u.pos()), amount });
                 }
             }
             if u.is_alive() {
-                foes.insert(id, left);
+                foes.insert(id, cur);
             }
         }
         self.foes = foes;

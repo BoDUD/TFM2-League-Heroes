@@ -501,13 +501,23 @@ impl StablePassive for Passive {
         let Some(t) = throw else { return };
         let k = (sim.tick() as u64).saturating_sub(t.at) + 1;
         let mut walled = false;
-        if pos_of(sim, t.target).is_some() {
+        if let Some(cur) = pos_of(sim, t.target) {
             // 峡谷上这一步站不住（离墙比峡谷的寻路允许的近）就甩到这里为止：他停在上一个能站的地方（游戏自己的地图上
-            // stand_ok 总是 true）
+            // stand_ok 总是 true）。使用 1-tick ForceMove 而非 entity_set_pos，确保被晕眩目标客户端画面平滑过肩位移。
             let map = map_here(sim);
             match throw_step(&t, k, |q| stand_ok(map, q)) {
                 Some((x, y)) => {
-                    sim.entity_set_pos(t.target, x.round() as u64, y.round() as u64);
+                    let dx = x.round() as i64 - cur.0.round() as i64;
+                    let dy = y.round() as i64 - cur.1.round() as i64;
+                    let d2 = (dx as i128).unsigned_abs().pow(2) + (dy as i128).unsigned_abs().pow(2);
+                    let speed = (d2 as f64).sqrt().round() as u64;
+                    if speed > 0 {
+                        let mut mv = CcV1::of_kind(CcKindV1::ForceMove, 1);
+                        mv.dx = dx;
+                        mv.dy = dy;
+                        mv.speed = speed;
+                        sim.apply_cc(t.target, &mv);
+                    }
                 }
                 None => walled = true,
             }

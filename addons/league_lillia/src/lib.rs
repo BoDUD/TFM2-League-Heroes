@@ -235,6 +235,32 @@ pub fn was_hit(guard: usize, now: usize, own_dust: usize) -> bool {
     guard.saturating_sub(now) > own_dust
 }
 
+/// 拆分 `(hp, max_hp, shield)` 计算这一 tick 昏睡目标真实受到的伤害：
+/// - 生命真降了（排除最大生命上限 buff 到期导致的 `hp == max_hp` 回落）→ 必定挨了打，连同同帧破掉的护盾计入；
+/// - 生命未降但护盾仅部分减少（`shield > 0 && shield < prev_shield`）或莉莉娅自己非梦尘攻击命中 → 挨了打；
+/// - 护盾自然到期清零（`shield == 0 && hp_drop == 0 && !direct_hit`）→ 绝不误叫醒！
+pub fn sleep_loss(
+    prev: (usize, usize, usize),
+    now: (usize, usize, usize),
+    direct_hit: bool,
+) -> usize {
+    let (whp, wmax, wsh) = prev;
+    let (nhp, nmax, nsh) = now;
+    let hp_drop = if nhp < whp && !(nmax < wmax && nhp == nmax) {
+        whp - nhp
+    } else {
+        0
+    };
+    let sh_drop = wsh.saturating_sub(nsh);
+    if hp_drop > 0 {
+        hp_drop.saturating_add(sh_drop)
+    } else if sh_drop > 0 && (nsh > 0 || direct_hit) {
+        sh_drop
+    } else {
+        0
+    }
+}
+
 /// 她的一跳梦尘最多让目标少多少生命 + 护盾：减免前的伤害再加一半。魔抗只会让它变小；让人多受伤害的 `damaged_amplify`
 /// （主包里一层 10-15%）几个叠在一起也到不了一半。
 pub fn dust_cap(dealt: usize) -> usize {
@@ -270,8 +296,10 @@ struct Sleeper {
     asleep: bool,
     /// 睡着后到这一 tick 自己醒。
     until: usize,
-    /// 上一 tick 的生命 + 护盾。
-    guard: usize,
+    /// 上一 tick 的 `(hp, max_hp, shield)`（拆开存，避免护盾自然到期误打醒）。
+    vitals: (usize, usize, usize),
+    /// 莉莉娅本人刚打中目标时的有效窗口（非梦尘伤害直接打在护盾上时能正常叫醒）。
+    hit_until: usize,
 }
 
 /// 每个莉莉娅一份：参数、带梦尘的敌人、困倦 / 昏睡中的敌人、上一 tick 有没有大招标记、诊断计数。
@@ -301,8 +329,11 @@ fn has_buff(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
         .map_or(false, |e| e.any_buff(|b| b.name() == name))
 }
 
-fn guard_of(sim: &StableSim<'_>, id: usize) -> usize {
-    sim.get_entity(id).map_or(0, |e| e.hp().0 + e.shield())
+fn vitals_of(sim: &StableSim<'_>, id: usize) -> (usize, usize, usize) {
+    sim.get_entity(id).map_or((0, 0, 0), |e| {
+        let (hp, max) = e.hp();
+        (hp, max, e.shield())
+    })
 }
 
 /// The crowd control to put back after waking `target` from this add-on's sleep: every entry but the one Stun whose
@@ -414,7 +445,14 @@ impl Dream {
             sim.add_buff(*id, &b);
             sim.play_sfx(&ll("drowsy"), me, &InputTargetV1::target(*id));
             self.sleepers.retain(|s| s.target != *id);
-            self.sleepers.push(Sleeper { target: *id, sleep_at: tick + self.p.r_drowsy, asleep: false, until: 0, guard: 0 });
+            self.sleepers.push(Sleeper {
+                target: *id,
+                sleep_at: tick + self.p.r_drowsy,
+                asleep: false,
+                until: 0,
+                vitals: (0, 0, 0),
+                hit_until: 0,
+            });
             self.lulled.push(*id);
         }
     }
@@ -437,15 +475,16 @@ impl Dream {
                 sim.play_sfx(&ll("sleep"), me, &InputTargetV1::target(s.target));
                 s.asleep = true;
                 s.until = tick + self.p.r_sleep;
-                s.guard = guard_of(sim, s.target);
+                s.vitals = vitals_of(sim, s.target);
                 self.sleeps += 1;
                 keep.push(s);
                 continue;
             }
-            let now = guard_of(sim, s.target);
+            let now = vitals_of(sim, s.target);
             let data = data_dust(&self.p, ap);
             let own = own_dust(landed, s.target, data);
-            if was_hit(s.guard, now, own) {
+            let loss = sleep_loss(s.vitals, now, tick <= s.hit_until);
+            if loss > own {
                 wake_from_sleep(sim, s.target, s.until.saturating_sub(tick) as u64);
                 sim.entity_remove_buff(s.target, &ll("sleep"));
                 let at = InputTargetV1::target(s.target);
@@ -460,13 +499,13 @@ impl Dream {
                         head(sim, me),
                         self.wakes,
                         s.target,
-                        s.guard.saturating_sub(now),
+                        loss,
                         s.until.saturating_sub(tick)
                     ));
                 }
                 continue;
             }
-            if was_hit(s.guard, now, data) {
+            if loss > data {
                 // her own dust landing: 0.1.1 woke them here
                 self.slept_through += 1;
                 if self.slept_through <= 8 || self.slept_through % 20 == 0 {
@@ -475,7 +514,7 @@ impl Dream {
                         head(sim, me),
                         self.slept_through,
                         s.target,
-                        s.guard.saturating_sub(now),
+                        loss,
                         s.until.saturating_sub(tick)
                     ));
                 }
@@ -483,7 +522,7 @@ impl Dream {
             if tick >= s.until {
                 continue;
             }
-            s.guard = now;
+            s.vitals = now;
             keep.push(s);
         }
         self.sleepers = keep;
@@ -505,6 +544,22 @@ impl StablePassive for Dream {
         self.lulled.clear();
         let team = sim.get_entity(me).map_or(0, |e| e.team());
         wlog(format!("{} SPAWN: the add-on's Lillia (player {player}, team {team}), {:?}", head(sim, me), self.p));
+    }
+
+    fn on_attack(&mut self, sim: &mut StableSim<'_>, _: usize, me: usize, target: usize, damage: &mut usize) {
+        if *damage == 0 {
+            return;
+        }
+        let ap = sim.get_entity(me).map_or(0, |e| e.stat().magic_power);
+        let own = own_dust(&self.queued, target, data_dust(&self.p, ap));
+        if *damage > own {
+            let now = sim.tick();
+            for s in &mut self.sleepers {
+                if s.asleep && s.target == target {
+                    s.hit_until = now + 2;
+                }
+            }
+        }
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _: u64, _: usize, me: usize) {
@@ -755,5 +810,19 @@ mod tests {
         for x in ["dust", "drowsy", "sleep", "r_go", "wake", "e_slow", "d_on", "e_boom", "e_roll_l"] {
             assert!(ll(x).len() <= BUFF_NAME_CAP);
         }
+    }
+
+    #[test]
+    fn shield_and_max_hp_expiry_do_not_wake_sleeper() {
+        // Natural shield expiry (shield 200 -> 0, hp unchanged, no direct hit) => 0 loss (does NOT wake!)
+        assert_eq!(sleep_loss((800, 1000, 200), (800, 1000, 0), false), 0);
+        // Max-HP buff expiry clamping hp == max_hp => 0 loss
+        assert_eq!(sleep_loss((1200, 1200, 0), (1000, 1000, 0), false), 0);
+        // Partial hit into shield (200 -> 120) => 80 damage wakes sleeper
+        assert_eq!(sleep_loss((800, 1000, 200), (800, 1000, 120), false), 80);
+        // Direct hit breaking shield to 0 => 200 damage wakes sleeper
+        assert_eq!(sleep_loss((800, 1000, 200), (800, 1000, 0), true), 200);
+        // Real HP loss + shield break => combined damage
+        assert_eq!(sleep_loss((800, 1000, 100), (700, 1000, 0), false), 200);
     }
 }

@@ -154,8 +154,8 @@ struct Sunlight {
     /// 每个队友正在等结果的那次出手（一人一次）；他上一下认过的那次掉血的 tick。
     swings: HashMap<usize, Swing>,
     taken: HashMap<usize, usize>,
-    /// 带日光的敌方单位上一 tick 的生命 + 护盾；最近掉的血。
-    marked: HashMap<usize, usize>,
+    /// 带日光的敌方单位上一 tick 的 `(hp, max_hp, shield)`；最近掉的血。
+    marked: HashMap<usize, (usize, usize, usize)>,
     drops: VecDeque<Drop>,
 }
 
@@ -172,14 +172,36 @@ impl Sunlight {
             if !(0..u.buff_count()).filter_map(|k| u.buff_at(k)).any(|b| b.name() == MARK) {
                 continue;
             }
-            let left = if u.is_alive() { u.hp().0 + u.shield() } else { 0 };
-            if let Some(&was) = self.marked.get(&id) {
-                if was > left {
-                    self.drops.push_back(Drop { tick: now, id, at: fpos(u.pos()), amount: was - left });
+            let cur = if u.is_alive() {
+                let (hp, max) = u.hp();
+                (hp, max, u.shield())
+            } else {
+                (0, 0, 0)
+            };
+            if let Some(&(whp, wmax, wsh)) = self.marked.get(&id) {
+                let (nhp, nmax, nsh) = cur;
+                let hp_drop = if !u.is_alive() {
+                    whp
+                } else if nhp < whp && !(nmax < wmax && nhp == nmax) {
+                    whp - nhp
+                } else {
+                    0
+                };
+                let sh_drop = wsh.saturating_sub(nsh);
+                // 护盾自然到期清零（nsh == 0 且无真实扣血）绝不误触发日光；真扣血或护盾部分被击穿则计入
+                let amount = if hp_drop > 0 {
+                    hp_drop.saturating_add(sh_drop)
+                } else if sh_drop > 0 && nsh > 0 {
+                    sh_drop
+                } else {
+                    0
+                };
+                if amount > 0 {
+                    self.drops.push_back(Drop { tick: now, id, at: fpos(u.pos()), amount });
                 }
             }
             if u.is_alive() {
-                marked.insert(id, left);
+                marked.insert(id, cur);
             }
         }
         self.marked = marked;

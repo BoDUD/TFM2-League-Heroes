@@ -530,6 +530,8 @@ struct Revenant {
     out: Option<(usize, usize)>,
     /// This sim's number (`SIM_TAG`), drawn at his first spawn.
     sim_no: u64,
+    /// Current entity id (remembered for `on_dead`, which does not receive `me`).
+    me: Option<usize>,
 }
 
 /// Lets `id` out of the realm now. Clearing his CC was enough in 0.6.3 (he cast W 4 ticks after a win); 0.6.4 keeps
@@ -671,6 +673,7 @@ impl StablePassive for Revenant {
     }
 
     fn on_spawn(&mut self, sim: &mut StableSim<'_>, player: usize, me: usize) {
+        self.me = Some(me);
         let p = self.p;
         if self.sim_no == 0 {
             self.sim_no = NEXT_SIM.fetch_add(1, Ordering::Relaxed);
@@ -709,6 +712,7 @@ impl StablePassive for Revenant {
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _: u64, _: usize, me: usize) {
+        self.me = Some(me);
         self.decay(sim, me);
         self.guard(sim, me);
         self.realm(sim, me);
@@ -716,7 +720,18 @@ impl StablePassive for Revenant {
     }
 
     fn on_dead(&mut self, sim: &mut StableSim<'_>, _: usize) {
-        let _ = sim;
+        // Dead champion's on_update does not run: release any surviving Death Realm opponent immediately so they are
+        // not trapped banished & cursed for the full remaining 7s!
+        let Some(me) = self.me else { return };
+        let Some(r) = with_state(sim, me, |s| s.realm.take()) else { return };
+        sim.entity_remove_buff(r.target, &mk("r_curse"));
+        let_out(sim, r.target);
+        wlog(format!(
+            "{} R LOST (on_dead): he died in the realm ({}); {} back immediately",
+            head(sim, me),
+            tally(&r),
+            who(sim, r.target)
+        ));
     }
 }
 
@@ -737,7 +752,7 @@ fn realm(sim: &mut StableSim<'_>, caster: usize, input: InputTargetV1) {
     let (mut champs, mut immune) = (Vec::new(), Vec::new());
     for i in 0..sim.entity_count() {
         let Some(u) = sim.entity_at(i) else { continue };
-        if u.team() == team || !u.is_alive() || !u.is_champion() || !u.is_targetable() {
+        if u.team() == team || !u.is_alive() || !u.is_champion() || !u.is_targetable() || !sim.is_visible(team, u.id()) {
             continue;
         }
         let (x, y) = u.pos();

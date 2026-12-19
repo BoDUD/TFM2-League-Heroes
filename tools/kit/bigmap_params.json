@@ -1163,6 +1163,15 @@
       "leap_range"
     ]
   },
+  "league_samira_r": {
+    "scale": [],
+    "keep": [
+      "e_dmg",
+      "e_ratio",
+      "pm_dmg",
+      "pm_ratio"
+    ]
+  },
   "league_sejuani": {
     "scale": [],
     "keep": [
