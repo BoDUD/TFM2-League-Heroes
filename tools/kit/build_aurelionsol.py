@@ -398,7 +398,7 @@ def build(p):
         grow with his stardust (sized); the champions caught for stardust and E -> Q, and the core, keep e_r and e_core -
         the pull brings the outer ones in, and skill2's tree, which the game copies every tick, stays small."""
         hit = [ap(p["e_dmg"], p["e_ratio"]), {"type": "Pull", "speed": p["e_pull"], "tick": p["e_pull_t"]},
-               buff("e_slow", p["e_p"] + 5, move_speed_mult=-p["e_slow"])]
+               buff("e_slow", p["e_p"], move_speed_mult=-p["e_slow"])]
         caught = [gain("g_e", "e_lk"), sw("eq_lk", NONE, combine(flag("eq_lk", p["e_t"]), refresh("q_go", ctl_p * 3)))]
         core = [pct(p["e_exec"]), view("e_core"), tsfx("e_core")] + ([native("core")] if p["native"] else [])
         return combine(sized(lambda t: combine(view(tier_tag("e_hole", t)),

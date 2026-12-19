@@ -262,7 +262,8 @@ def build(p):
         balls = []
         for k in range(p["e_n"]):
             rest = p["e_t"] - (p["e_rel"] + k * p["e_per"])       # ticks from this ball's throw to the root
-            hit = [ap(p["e_dmg"], p["e_ap"]), buff("e_slow", p["e_slow_t"], move_speed_mult=-p["e_slow"]), view("e_hit"),
+            slow_t = p["e_slow_t"] if k == p["e_n"] - 1 else p["e_per"]
+            hit = [ap(p["e_dmg"], p["e_ap"]), buff("e_slow", slow_t, move_speed_mult=-p["e_slow"]), view("e_hit"),
                    tsfx("e_hit")]
             mark = [buff("e_mark", rest), flag("e_any", rest + 2),
                     casted("Fire", rest + 1, rest, {"type": "Bind", "duration": p["e_root"]}, buff("e_root", p["e_root"]),
@@ -306,7 +307,7 @@ def build(p):
     def channel(t):
         pulses = list(range(p["r_pp"], t, p["r_pp"]))
         slow = lambda k: around(p["r_r"], "EnemyWithoutTower", buff(
-            "r_slow", p["r_pp"] + 2, move_speed_mult=-(p["r_slow0"] + (p["r_slow1"] - p["r_slow0"]) * k // len(pulses))))
+            "r_slow", p["r_pp"], move_speed_mult=-(p["r_slow0"] + (p["r_slow1"] - p["r_slow0"]) * k // len(pulses))))
         # 爆发时连暴风雪的画面一起收掉（引导满了、被打断都一样）
         burst = lambda share: combine(*rm("r_ch", "r_storm"), unanim("ult_loop"), anim("ult_end", p["r_end"]), sfx("r_boom"),
                                       cview("r_burst"),

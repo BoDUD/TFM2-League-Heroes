@@ -343,7 +343,7 @@ def build(p):
              view("sh_hit")]
     storm = [view("r_storm"), sfx("r_storm"),
              field("r_ice", p["r_sr"], p["r_storm"], 10,
-                   [buff("r_slow", 20, move_speed_mult=-p["r_slow"])], first=1, end=burst),
+                   [buff("r_slow", 10, move_speed_mult=-p["r_slow"])], first=1, end=burst),
              delayed(p["r_storm"], view("r_burst"), tsfx("sh_hit"))]
     bola = line("r_bola", p["r_speed"], p["r_len"], p["r_w"], "EnemyChampion", prison, penetrate=False, end=storm)
     r_cast = combine(fight(), anim("ult", p["r_dur"]), sfx("r"), voice("vo_r", p),

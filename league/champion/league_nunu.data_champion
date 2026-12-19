@@ -1212,7 +1212,7 @@
                                                                                 "name": "league_nunu_e_slow",
                                                                                 "duration": {
                                                                                   "Time": {
-                                                                                    "tick": 60
+                                                                                    "tick": 6
                                                                                   }
                                                                                 },
                                                                                 "move_speed_mult": -30
@@ -1451,7 +1451,7 @@
                                                                                 "name": "league_nunu_e_slow",
                                                                                 "duration": {
                                                                                   "Time": {
-                                                                                    "tick": 60
+                                                                                    "tick": 6
                                                                                   }
                                                                                 },
                                                                                 "move_speed_mult": -30
@@ -1690,7 +1690,7 @@
                                                                                 "name": "league_nunu_e_slow",
                                                                                 "duration": {
                                                                                   "Time": {
-                                                                                    "tick": 60
+                                                                                    "tick": 6
                                                                                   }
                                                                                 },
                                                                                 "move_speed_mult": -30
@@ -1929,7 +1929,7 @@
                                                                                 "name": "league_nunu_e_slow",
                                                                                 "duration": {
                                                                                   "Time": {
-                                                                                    "tick": 60
+                                                                                    "tick": 6
                                                                                   }
                                                                                 },
                                                                                 "move_speed_mult": -30
@@ -2168,7 +2168,7 @@
                                                                                 "name": "league_nunu_e_slow",
                                                                                 "duration": {
                                                                                   "Time": {
-                                                                                    "tick": 60
+                                                                                    "tick": 6
                                                                                   }
                                                                                 },
                                                                                 "move_speed_mult": -30
@@ -2958,7 +2958,7 @@
                                                             "name": "league_nunu_e_slow",
                                                             "duration": {
                                                               "Time": {
-                                                                "tick": 60
+                                                                "tick": 6
                                                               }
                                                             },
                                                             "move_speed_mult": -30
@@ -3197,7 +3197,7 @@
                                                             "name": "league_nunu_e_slow",
                                                             "duration": {
                                                               "Time": {
-                                                                "tick": 60
+                                                                "tick": 6
                                                               }
                                                             },
                                                             "move_speed_mult": -30
@@ -3436,7 +3436,7 @@
                                                             "name": "league_nunu_e_slow",
                                                             "duration": {
                                                               "Time": {
-                                                                "tick": 60
+                                                                "tick": 6
                                                               }
                                                             },
                                                             "move_speed_mult": -30
@@ -3675,7 +3675,7 @@
                                                             "name": "league_nunu_e_slow",
                                                             "duration": {
                                                               "Time": {
-                                                                "tick": 60
+                                                                "tick": 6
                                                               }
                                                             },
                                                             "move_speed_mult": -30
@@ -3914,7 +3914,7 @@
                                                             "name": "league_nunu_e_slow",
                                                             "duration": {
                                                               "Time": {
-                                                                "tick": 60
+                                                                "tick": 6
                                                               }
                                                             },
                                                             "move_speed_mult": -30
@@ -4734,7 +4734,7 @@
                                                 "name": "league_nunu_r_slow",
                                                 "duration": {
                                                   "Time": {
-                                                    "tick": 17
+                                                    "tick": 15
                                                   }
                                                 },
                                                 "move_speed_mult": -40
@@ -4892,7 +4892,7 @@
                                                 "name": "league_nunu_r_slow",
                                                 "duration": {
                                                   "Time": {
-                                                    "tick": 17
+                                                    "tick": 15
                                                   }
                                                 },
                                                 "move_speed_mult": -46
@@ -5050,7 +5050,7 @@
                                                 "name": "league_nunu_r_slow",
                                                 "duration": {
                                                   "Time": {
-                                                    "tick": 17
+                                                    "tick": 15
                                                   }
                                                 },
                                                 "move_speed_mult": -53
@@ -5208,7 +5208,7 @@
                                                 "name": "league_nunu_r_slow",
                                                 "duration": {
                                                   "Time": {
-                                                    "tick": 17
+                                                    "tick": 15
                                                   }
                                                 },
                                                 "move_speed_mult": -60
@@ -5366,7 +5366,7 @@
                                                 "name": "league_nunu_r_slow",
                                                 "duration": {
                                                   "Time": {
-                                                    "tick": 17
+                                                    "tick": 15
                                                   }
                                                 },
                                                 "move_speed_mult": -66
@@ -5524,7 +5524,7 @@
                                                 "name": "league_nunu_r_slow",
                                                 "duration": {
                                                   "Time": {
-                                                    "tick": 17
+                                                    "tick": 15
                                                   }
                                                 },
                                                 "move_speed_mult": -73
@@ -6220,7 +6220,7 @@
                                             "name": "league_nunu_r_slow",
                                             "duration": {
                                               "Time": {
-                                                "tick": 17
+                                                "tick": 15
                                               }
                                             },
                                             "move_speed_mult": -40
@@ -6378,7 +6378,7 @@
                                             "name": "league_nunu_r_slow",
                                             "duration": {
                                               "Time": {
-                                                "tick": 17
+                                                "tick": 15
                                               }
                                             },
                                             "move_speed_mult": -44
@@ -6536,7 +6536,7 @@
                                             "name": "league_nunu_r_slow",
                                             "duration": {
                                               "Time": {
-                                                "tick": 17
+                                                "tick": 15
                                               }
                                             },
                                             "move_speed_mult": -48
@@ -6694,7 +6694,7 @@
                                             "name": "league_nunu_r_slow",
                                             "duration": {
                                               "Time": {
-                                                "tick": 17
+                                                "tick": 15
                                               }
                                             },
                                             "move_speed_mult": -53
@@ -6852,7 +6852,7 @@
                                             "name": "league_nunu_r_slow",
                                             "duration": {
                                               "Time": {
-                                                "tick": 17
+                                                "tick": 15
                                               }
                                             },
                                             "move_speed_mult": -57
@@ -7010,7 +7010,7 @@
                                             "name": "league_nunu_r_slow",
                                             "duration": {
                                               "Time": {
-                                                "tick": 17
+                                                "tick": 15
                                               }
                                             },
                                             "move_speed_mult": -62
@@ -7168,7 +7168,7 @@
                                             "name": "league_nunu_r_slow",
                                             "duration": {
                                               "Time": {
-                                                "tick": 17
+                                                "tick": 15
                                               }
                                             },
                                             "move_speed_mult": -66
@@ -7326,7 +7326,7 @@
                                             "name": "league_nunu_r_slow",
                                             "duration": {
                                               "Time": {
-                                                "tick": 17
+                                                "tick": 15
                                               }
                                             },
                                             "move_speed_mult": -71
@@ -7484,7 +7484,7 @@
                                             "name": "league_nunu_r_slow",
                                             "duration": {
                                               "Time": {
-                                                "tick": 17
+                                                "tick": 15
                                               }
                                             },
                                             "move_speed_mult": -75

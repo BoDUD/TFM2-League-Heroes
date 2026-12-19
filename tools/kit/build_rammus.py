@@ -342,7 +342,7 @@ def build(p):
                             delayed(p["e_rel"] - 1, alive(homing("e_taunt", "EnemyChampion", taunt)))))
 
     # ------------------------------------------------------------------ ult: R Soaring Slam
-    shock = [slow("r_slow", p["r_slow"], p["r_slow_t"]), view("r_hit")]
+    shock = [slow("r_slow", p["r_slow"], p["r_pp"]), view("r_hit")]
     after = anchor("r_anchor", field("r_after", p["r_r"], p["r_pulses"] * p["r_pp"], p["r_pp"], shock),
                    *[delayed(k * p["r_pp"], view("r_shock")) for k in range(1, p["r_pulses"] + 1)])
     centre = sw("q_on", around(p["r_c"], "EnemyWithoutTower", [ap(p["q_dmg"], p["q_ap"]),

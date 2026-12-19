@@ -1012,71 +1012,103 @@
           "tick": 7,
           "effects": [
             {
-              "type": "SwitchByBuff",
-              "buff_name": "league_akali_w_go",
-              "effect_buff": {
-                "type": "Combine",
-                "effects": [
-                  {
-                    "type": "RemoveCasterBuff",
-                    "name": "league_akali_w_go"
-                  },
-                  {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "league_akali_w_cd",
-                      "duration": {
-                        "Time": {
-                          "tick": 1080
-                        }
+              "type": "RandomTarget",
+              "range": 1,
+              "casting_target": "AllyOnlySelf",
+              "from_projectile": false,
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "buff_state": {
+                    "name": "league_akali_lives",
+                    "duration": {
+                      "Time": {
+                        "tick": 1
                       }
+                    }
+                  },
+                  "only_to_enemy": false
+                }
+              ]
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "league_akali_lives",
+              "effect_buff": {
+                "type": "SwitchByBuff",
+                "buff_name": "league_akali_w_go",
+                "effect_buff": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "RemoveCasterBuff",
+                      "name": "league_akali_w_go"
                     },
-                    "only_to_enemy": false
-                  },
-                  {
-                    "type": "Sfx",
-                    "name": "league_akali_w_cast"
-                  },
-                  {
-                    "type": "CasterViewEffect",
-                    "name": "league_akali_w_smoke"
-                  },
-                  {
-                    "type": "CasterInvisible",
-                    "tick": 120
-                  },
-                  {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "league_akali_w_ms1",
-                      "duration": {
-                        "Time": {
-                          "tick": 120
+                    {
+                      "type": "AddCasterBuff",
+                      "buff_state": {
+                        "name": "league_akali_w_cd",
+                        "duration": {
+                          "Time": {
+                            "tick": 1080
+                          }
                         }
                       },
-                      "move_speed_mult": 20
+                      "only_to_enemy": false
                     },
-                    "only_to_enemy": false
-                  },
-                  {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "league_akali_w_ms2",
-                      "duration": {
-                        "Time": {
-                          "tick": 60
-                        }
+                    {
+                      "type": "Sfx",
+                      "name": "league_akali_w_cast"
+                    },
+                    {
+                      "type": "CasterViewEffect",
+                      "name": "league_akali_w_smoke"
+                    },
+                    {
+                      "type": "CasterInvisible",
+                      "tick": 120
+                    },
+                    {
+                      "type": "AddCasterBuff",
+                      "buff_state": {
+                        "name": "league_akali_w_ms1",
+                        "duration": {
+                          "Time": {
+                            "tick": 120
+                          }
+                        },
+                        "move_speed_mult": 20
                       },
-                      "move_speed_mult": 20
+                      "only_to_enemy": false
                     },
-                    "only_to_enemy": false
-                  }
-                ]
+                    {
+                      "type": "AddCasterBuff",
+                      "buff_state": {
+                        "name": "league_akali_w_ms2",
+                        "duration": {
+                          "Time": {
+                            "tick": 60
+                          }
+                        },
+                        "move_speed_mult": 20
+                      },
+                      "only_to_enemy": false
+                    }
+                  ]
+                },
+                "effect_none": {
+                  "type": "Combine",
+                  "effects": []
+                }
               },
               "effect_none": {
                 "type": "Combine",
                 "effects": []
               }
+            },
+            {
+              "type": "RemoveCasterBuff",
+              "name": "league_akali_lives"
             }
           ]
         },
@@ -1085,156 +1117,164 @@
           "tick": 11,
           "effects": [
             {
-              "type": "LinearProjectile",
-              "name": "league_akali_e_shuriken",
-              "speed": 6000,
-              "range": 80000,
-              "shape": {
-                "Circle": {
-                  "radius": 7000
+              "type": "RandomTarget",
+              "range": 1,
+              "casting_target": "AllyOnlySelf",
+              "from_projectile": false,
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "buff_state": {
+                    "name": "league_akali_lives",
+                    "duration": {
+                      "Time": {
+                        "tick": 1
+                      }
+                    }
+                  },
+                  "only_to_enemy": false
                 }
-              },
-              "penetrate": false,
-              "y_offset": 2000,
-              "applied_target": "EnemyWithoutTower",
-              "applied_effects": [
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "ApAttack",
-                    "damage": 54,
-                    "attack_ratio": 54
+              ]
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "league_akali_lives",
+              "effect_buff": {
+                "type": "LinearProjectile",
+                "name": "league_akali_e_shuriken",
+                "speed": 6000,
+                "range": 80000,
+                "shape": {
+                  "Circle": {
+                    "radius": 7000
                   }
                 },
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "ViewEffect",
-                    "name": "league_akali_e_hit"
-                  }
-                },
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "TargetSfx",
-                    "name": "league_akali_e_hit"
-                  }
-                },
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "AddBuff",
-                    "buff_state": {
-                      "name": "league_akali_e_mark",
-                      "duration": {
-                        "Time": {
-                          "tick": 42
+                "penetrate": false,
+                "y_offset": 2000,
+                "applied_target": "EnemyWithoutTower",
+                "applied_effects": [
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "ApAttack",
+                      "damage": 54,
+                      "attack_ratio": 54
+                    }
+                  },
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "ViewEffect",
+                      "name": "league_akali_e_hit"
+                    }
+                  },
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "TargetSfx",
+                      "name": "league_akali_e_hit"
+                    }
+                  },
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "AddBuff",
+                      "buff_state": {
+                        "name": "league_akali_e_mark",
+                        "duration": {
+                          "Time": {
+                            "tick": 42
+                          }
                         }
                       }
                     }
-                  }
-                },
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "Delayed",
-                    "tick": 1,
-                    "effects": [
-                      {
-                        "type": "TargetProjectile",
-                        "name": "league_akali_e_twin",
-                        "speed": 100000,
-                        "y_offset": 0,
-                        "applied_target": "EnemyChampion",
-                        "applied_effects": [
-                          {
-                            "casting_type": "Targeting",
-                            "effect": {
-                              "type": "Combine",
-                              "effects": [
-                                {
-                                  "type": "ViewEffect",
-                                  "name": "league_akali_p_ring"
-                                },
-                                {
-                                  "type": "SwitchByBuff",
-                                  "buff_name": "league_akali_e_lock",
-                                  "effect_buff": {
-                                    "type": "Combine",
-                                    "effects": []
+                  },
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "Delayed",
+                      "tick": 1,
+                      "effects": [
+                        {
+                          "type": "TargetProjectile",
+                          "name": "league_akali_e_twin",
+                          "speed": 100000,
+                          "y_offset": 0,
+                          "applied_target": "EnemyChampion",
+                          "applied_effects": [
+                            {
+                              "casting_type": "Targeting",
+                              "effect": {
+                                "type": "Combine",
+                                "effects": [
+                                  {
+                                    "type": "ViewEffect",
+                                    "name": "league_akali_p_ring"
                                   },
-                                  "effect_none": {
-                                    "type": "Combine",
-                                    "effects": [
-                                      {
-                                        "type": "AddCasterBuff",
-                                        "buff_state": {
-                                          "name": "league_akali_e_lock",
-                                          "duration": {
-                                            "Time": {
-                                              "tick": 4
-                                            }
-                                          }
-                                        },
-                                        "only_to_enemy": false
-                                      },
-                                      {
-                                        "type": "Combine",
-                                        "effects": [
-                                          {
-                                            "type": "RemoveCasterBuff",
-                                            "name": "league_akali_p_ready"
-                                          },
-                                          {
-                                            "type": "AddCasterBuff",
-                                            "buff_state": {
-                                              "name": "league_akali_p_ready",
-                                              "duration": {
-                                                "Time": {
-                                                  "tick": 240
-                                                }
-                                              },
-                                              "move_speed_mult": 30
-                                            },
-                                            "only_to_enemy": false
-                                          }
-                                        ]
-                                      }
-                                    ]
-                                  }
-                                },
-                                {
-                                  "type": "SwitchByBuff",
-                                  "buff_name": "league_akali_r_window",
-                                  "effect_buff": {
+                                  {
                                     "type": "SwitchByBuff",
-                                    "buff_name": "league_akali_r_s8",
+                                    "buff_name": "league_akali_e_lock",
                                     "effect_buff": {
                                       "type": "Combine",
                                       "effects": []
                                     },
                                     "effect_none": {
-                                      "type": "SwitchByBuff",
-                                      "buff_name": "league_akali_r_s7",
-                                      "effect_buff": {
-                                        "type": "AddCasterBuff",
-                                        "buff_state": {
-                                          "name": "league_akali_r_s8",
-                                          "duration": {
-                                            "Time": {
-                                              "tick": 190
+                                      "type": "Combine",
+                                      "effects": [
+                                        {
+                                          "type": "AddCasterBuff",
+                                          "buff_state": {
+                                            "name": "league_akali_e_lock",
+                                            "duration": {
+                                              "Time": {
+                                                "tick": 4
+                                              }
                                             }
-                                          }
+                                          },
+                                          "only_to_enemy": false
                                         },
-                                        "only_to_enemy": false
+                                        {
+                                          "type": "Combine",
+                                          "effects": [
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_akali_p_ready"
+                                            },
+                                            {
+                                              "type": "AddCasterBuff",
+                                              "buff_state": {
+                                                "name": "league_akali_p_ready",
+                                                "duration": {
+                                                  "Time": {
+                                                    "tick": 240
+                                                  }
+                                                },
+                                                "move_speed_mult": 30
+                                              },
+                                              "only_to_enemy": false
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  {
+                                    "type": "SwitchByBuff",
+                                    "buff_name": "league_akali_r_window",
+                                    "effect_buff": {
+                                      "type": "SwitchByBuff",
+                                      "buff_name": "league_akali_r_s8",
+                                      "effect_buff": {
+                                        "type": "Combine",
+                                        "effects": []
                                       },
                                       "effect_none": {
                                         "type": "SwitchByBuff",
-                                        "buff_name": "league_akali_r_s6",
+                                        "buff_name": "league_akali_r_s7",
                                         "effect_buff": {
                                           "type": "AddCasterBuff",
                                           "buff_state": {
-                                            "name": "league_akali_r_s7",
+                                            "name": "league_akali_r_s8",
                                             "duration": {
                                               "Time": {
                                                 "tick": 190
@@ -1245,11 +1285,11 @@
                                         },
                                         "effect_none": {
                                           "type": "SwitchByBuff",
-                                          "buff_name": "league_akali_r_s5",
+                                          "buff_name": "league_akali_r_s6",
                                           "effect_buff": {
                                             "type": "AddCasterBuff",
                                             "buff_state": {
-                                              "name": "league_akali_r_s6",
+                                              "name": "league_akali_r_s7",
                                               "duration": {
                                                 "Time": {
                                                   "tick": 190
@@ -1260,11 +1300,11 @@
                                           },
                                           "effect_none": {
                                             "type": "SwitchByBuff",
-                                            "buff_name": "league_akali_r_s4",
+                                            "buff_name": "league_akali_r_s5",
                                             "effect_buff": {
                                               "type": "AddCasterBuff",
                                               "buff_state": {
-                                                "name": "league_akali_r_s5",
+                                                "name": "league_akali_r_s6",
                                                 "duration": {
                                                   "Time": {
                                                     "tick": 190
@@ -1275,11 +1315,11 @@
                                             },
                                             "effect_none": {
                                               "type": "SwitchByBuff",
-                                              "buff_name": "league_akali_r_s3",
+                                              "buff_name": "league_akali_r_s4",
                                               "effect_buff": {
                                                 "type": "AddCasterBuff",
                                                 "buff_state": {
-                                                  "name": "league_akali_r_s4",
+                                                  "name": "league_akali_r_s5",
                                                   "duration": {
                                                     "Time": {
                                                       "tick": 190
@@ -1290,11 +1330,11 @@
                                               },
                                               "effect_none": {
                                                 "type": "SwitchByBuff",
-                                                "buff_name": "league_akali_r_s2",
+                                                "buff_name": "league_akali_r_s3",
                                                 "effect_buff": {
                                                   "type": "AddCasterBuff",
                                                   "buff_state": {
-                                                    "name": "league_akali_r_s3",
+                                                    "name": "league_akali_r_s4",
                                                     "duration": {
                                                       "Time": {
                                                         "tick": 190
@@ -1305,11 +1345,11 @@
                                                 },
                                                 "effect_none": {
                                                   "type": "SwitchByBuff",
-                                                  "buff_name": "league_akali_r_s1",
+                                                  "buff_name": "league_akali_r_s2",
                                                   "effect_buff": {
                                                     "type": "AddCasterBuff",
                                                     "buff_state": {
-                                                      "name": "league_akali_r_s2",
+                                                      "name": "league_akali_r_s3",
                                                       "duration": {
                                                         "Time": {
                                                           "tick": 190
@@ -1317,187 +1357,14 @@
                                                       }
                                                     },
                                                     "only_to_enemy": false
-                                                  },
-                                                  "effect_none": {
-                                                    "type": "AddCasterBuff",
-                                                    "buff_state": {
-                                                      "name": "league_akali_r_s1",
-                                                      "duration": {
-                                                        "Time": {
-                                                          "tick": 190
-                                                        }
-                                                      }
-                                                    },
-                                                    "only_to_enemy": false
-                                                  }
-                                                }
-                                              }
-                                            }
-                                          }
-                                        }
-                                      }
-                                    }
-                                  },
-                                  "effect_none": {
-                                    "type": "Combine",
-                                    "effects": []
-                                  }
-                                }
-                              ]
-                            }
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                },
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "Delayed",
-                    "tick": 30,
-                    "effects": [
-                      {
-                        "type": "RandomTarget",
-                        "range": 1,
-                        "casting_target": "AllyChampionInCC",
-                        "from_projectile": false,
-                        "effects": [
-                          {
-                            "type": "AddCasterBuff",
-                            "buff_state": {
-                              "name": "league_akali_e_cc",
-                              "duration": {
-                                "Time": {
-                                  "tick": 1
-                                }
-                              }
-                            },
-                            "only_to_enemy": false
-                          }
-                        ]
-                      },
-                      {
-                        "type": "SwitchByBuff",
-                        "buff_name": "league_akali_e_cc",
-                        "effect_buff": {
-                          "type": "Combine",
-                          "effects": []
-                        },
-                        "effect_none": {
-                          "type": "Combine",
-                          "effects": [
-                            {
-                              "type": "Sfx",
-                              "name": "league_akali_e2_cast"
-                            },
-                            {
-                              "type": "CasterAnimation",
-                              "name": "skill2_dash",
-                              "tick": 19
-                            },
-                            {
-                              "type": "MoveToTarget",
-                              "speed": 6000,
-                              "range": 150000,
-                              "end_effects": [
-                                {
-                                  "type": "ApAttack",
-                                  "damage": 97,
-                                  "attack_ratio": 97
-                                },
-                                {
-                                  "type": "ViewEffect",
-                                  "name": "league_akali_e2_hit"
-                                },
-                                {
-                                  "type": "TargetSfx",
-                                  "name": "league_akali_e2_hit"
-                                },
-                                {
-                                  "type": "Delayed",
-                                  "tick": 0,
-                                  "effects": [
-                                    {
-                                      "type": "TargetProjectile",
-                                      "name": "league_akali_e2_twin",
-                                      "speed": 100000,
-                                      "y_offset": 0,
-                                      "applied_target": "EnemyChampion",
-                                      "applied_effects": [
-                                        {
-                                          "casting_type": "Targeting",
-                                          "effect": {
-                                            "type": "Combine",
-                                            "effects": [
-                                              {
-                                                "type": "ViewEffect",
-                                                "name": "league_akali_p_ring"
-                                              },
-                                              {
-                                                "type": "SwitchByBuff",
-                                                "buff_name": "league_akali_e2_lock",
-                                                "effect_buff": {
-                                                  "type": "Combine",
-                                                  "effects": []
-                                                },
-                                                "effect_none": {
-                                                  "type": "Combine",
-                                                  "effects": [
-                                                    {
-                                                      "type": "AddCasterBuff",
-                                                      "buff_state": {
-                                                        "name": "league_akali_e2_lock",
-                                                        "duration": {
-                                                          "Time": {
-                                                            "tick": 4
-                                                          }
-                                                        }
-                                                      },
-                                                      "only_to_enemy": false
-                                                    },
-                                                    {
-                                                      "type": "Combine",
-                                                      "effects": [
-                                                        {
-                                                          "type": "RemoveCasterBuff",
-                                                          "name": "league_akali_p_ready"
-                                                        },
-                                                        {
-                                                          "type": "AddCasterBuff",
-                                                          "buff_state": {
-                                                            "name": "league_akali_p_ready",
-                                                            "duration": {
-                                                              "Time": {
-                                                                "tick": 240
-                                                              }
-                                                            },
-                                                            "move_speed_mult": 30
-                                                          },
-                                                          "only_to_enemy": false
-                                                        }
-                                                      ]
-                                                    }
-                                                  ]
-                                                }
-                                              },
-                                              {
-                                                "type": "SwitchByBuff",
-                                                "buff_name": "league_akali_r_window",
-                                                "effect_buff": {
-                                                  "type": "SwitchByBuff",
-                                                  "buff_name": "league_akali_r_s8",
-                                                  "effect_buff": {
-                                                    "type": "Combine",
-                                                    "effects": []
                                                   },
                                                   "effect_none": {
                                                     "type": "SwitchByBuff",
-                                                    "buff_name": "league_akali_r_s7",
+                                                    "buff_name": "league_akali_r_s1",
                                                     "effect_buff": {
                                                       "type": "AddCasterBuff",
                                                       "buff_state": {
-                                                        "name": "league_akali_r_s8",
+                                                        "name": "league_akali_r_s2",
                                                         "duration": {
                                                           "Time": {
                                                             "tick": 190
@@ -1507,57 +1374,211 @@
                                                       "only_to_enemy": false
                                                     },
                                                     "effect_none": {
-                                                      "type": "SwitchByBuff",
-                                                      "buff_name": "league_akali_r_s6",
-                                                      "effect_buff": {
-                                                        "type": "AddCasterBuff",
-                                                        "buff_state": {
-                                                          "name": "league_akali_r_s7",
-                                                          "duration": {
-                                                            "Time": {
-                                                              "tick": 190
-                                                            }
+                                                      "type": "AddCasterBuff",
+                                                      "buff_state": {
+                                                        "name": "league_akali_r_s1",
+                                                        "duration": {
+                                                          "Time": {
+                                                            "tick": 190
                                                           }
-                                                        },
-                                                        "only_to_enemy": false
+                                                        }
                                                       },
-                                                      "effect_none": {
+                                                      "only_to_enemy": false
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "effect_none": {
+                                      "type": "Combine",
+                                      "effects": []
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "Delayed",
+                      "tick": 30,
+                      "effects": [
+                        {
+                          "type": "RandomTarget",
+                          "range": 1,
+                          "casting_target": "AllyOnlySelf",
+                          "from_projectile": false,
+                          "effects": [
+                            {
+                              "type": "AddCasterBuff",
+                              "buff_state": {
+                                "name": "league_akali_lives",
+                                "duration": {
+                                  "Time": {
+                                    "tick": 1
+                                  }
+                                }
+                              },
+                              "only_to_enemy": false
+                            }
+                          ]
+                        },
+                        {
+                          "type": "SwitchByBuff",
+                          "buff_name": "league_akali_lives",
+                          "effect_buff": {
+                            "type": "Combine",
+                            "effects": [
+                              {
+                                "type": "RandomTarget",
+                                "range": 1,
+                                "casting_target": "AllyChampionInCC",
+                                "from_projectile": false,
+                                "effects": [
+                                  {
+                                    "type": "AddCasterBuff",
+                                    "buff_state": {
+                                      "name": "league_akali_e_cc",
+                                      "duration": {
+                                        "Time": {
+                                          "tick": 1
+                                        }
+                                      }
+                                    },
+                                    "only_to_enemy": false
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "SwitchByBuff",
+                                "buff_name": "league_akali_e_cc",
+                                "effect_buff": {
+                                  "type": "Combine",
+                                  "effects": []
+                                },
+                                "effect_none": {
+                                  "type": "Combine",
+                                  "effects": [
+                                    {
+                                      "type": "Sfx",
+                                      "name": "league_akali_e2_cast"
+                                    },
+                                    {
+                                      "type": "CasterAnimation",
+                                      "name": "skill2_dash",
+                                      "tick": 19
+                                    },
+                                    {
+                                      "type": "MoveToTarget",
+                                      "speed": 6000,
+                                      "range": 150000,
+                                      "end_effects": [
+                                        {
+                                          "type": "ApAttack",
+                                          "damage": 97,
+                                          "attack_ratio": 97
+                                        },
+                                        {
+                                          "type": "ViewEffect",
+                                          "name": "league_akali_e2_hit"
+                                        },
+                                        {
+                                          "type": "TargetSfx",
+                                          "name": "league_akali_e2_hit"
+                                        },
+                                        {
+                                          "type": "Delayed",
+                                          "tick": 0,
+                                          "effects": [
+                                            {
+                                              "type": "TargetProjectile",
+                                              "name": "league_akali_e2_twin",
+                                              "speed": 100000,
+                                              "y_offset": 0,
+                                              "applied_target": "EnemyChampion",
+                                              "applied_effects": [
+                                                {
+                                                  "casting_type": "Targeting",
+                                                  "effect": {
+                                                    "type": "Combine",
+                                                    "effects": [
+                                                      {
+                                                        "type": "ViewEffect",
+                                                        "name": "league_akali_p_ring"
+                                                      },
+                                                      {
                                                         "type": "SwitchByBuff",
-                                                        "buff_name": "league_akali_r_s5",
+                                                        "buff_name": "league_akali_e2_lock",
                                                         "effect_buff": {
-                                                          "type": "AddCasterBuff",
-                                                          "buff_state": {
-                                                            "name": "league_akali_r_s6",
-                                                            "duration": {
-                                                              "Time": {
-                                                                "tick": 190
-                                                              }
-                                                            }
-                                                          },
-                                                          "only_to_enemy": false
+                                                          "type": "Combine",
+                                                          "effects": []
                                                         },
                                                         "effect_none": {
-                                                          "type": "SwitchByBuff",
-                                                          "buff_name": "league_akali_r_s4",
-                                                          "effect_buff": {
-                                                            "type": "AddCasterBuff",
-                                                            "buff_state": {
-                                                              "name": "league_akali_r_s5",
-                                                              "duration": {
-                                                                "Time": {
-                                                                  "tick": 190
+                                                          "type": "Combine",
+                                                          "effects": [
+                                                            {
+                                                              "type": "AddCasterBuff",
+                                                              "buff_state": {
+                                                                "name": "league_akali_e2_lock",
+                                                                "duration": {
+                                                                  "Time": {
+                                                                    "tick": 4
+                                                                  }
                                                                 }
-                                                              }
+                                                              },
+                                                              "only_to_enemy": false
                                                             },
-                                                            "only_to_enemy": false
+                                                            {
+                                                              "type": "Combine",
+                                                              "effects": [
+                                                                {
+                                                                  "type": "RemoveCasterBuff",
+                                                                  "name": "league_akali_p_ready"
+                                                                },
+                                                                {
+                                                                  "type": "AddCasterBuff",
+                                                                  "buff_state": {
+                                                                    "name": "league_akali_p_ready",
+                                                                    "duration": {
+                                                                      "Time": {
+                                                                        "tick": 240
+                                                                      }
+                                                                    },
+                                                                    "move_speed_mult": 30
+                                                                  },
+                                                                  "only_to_enemy": false
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "type": "SwitchByBuff",
+                                                        "buff_name": "league_akali_r_window",
+                                                        "effect_buff": {
+                                                          "type": "SwitchByBuff",
+                                                          "buff_name": "league_akali_r_s8",
+                                                          "effect_buff": {
+                                                            "type": "Combine",
+                                                            "effects": []
                                                           },
                                                           "effect_none": {
                                                             "type": "SwitchByBuff",
-                                                            "buff_name": "league_akali_r_s3",
+                                                            "buff_name": "league_akali_r_s7",
                                                             "effect_buff": {
                                                               "type": "AddCasterBuff",
                                                               "buff_state": {
-                                                                "name": "league_akali_r_s4",
+                                                                "name": "league_akali_r_s8",
                                                                 "duration": {
                                                                   "Time": {
                                                                     "tick": 190
@@ -1568,11 +1589,11 @@
                                                             },
                                                             "effect_none": {
                                                               "type": "SwitchByBuff",
-                                                              "buff_name": "league_akali_r_s2",
+                                                              "buff_name": "league_akali_r_s6",
                                                               "effect_buff": {
                                                                 "type": "AddCasterBuff",
                                                                 "buff_state": {
-                                                                  "name": "league_akali_r_s3",
+                                                                  "name": "league_akali_r_s7",
                                                                   "duration": {
                                                                     "Time": {
                                                                       "tick": 190
@@ -1583,11 +1604,11 @@
                                                               },
                                                               "effect_none": {
                                                                 "type": "SwitchByBuff",
-                                                                "buff_name": "league_akali_r_s1",
+                                                                "buff_name": "league_akali_r_s5",
                                                                 "effect_buff": {
                                                                   "type": "AddCasterBuff",
                                                                   "buff_state": {
-                                                                    "name": "league_akali_r_s2",
+                                                                    "name": "league_akali_r_s6",
                                                                     "duration": {
                                                                       "Time": {
                                                                         "tick": 190
@@ -1597,150 +1618,230 @@
                                                                   "only_to_enemy": false
                                                                 },
                                                                 "effect_none": {
-                                                                  "type": "AddCasterBuff",
-                                                                  "buff_state": {
-                                                                    "name": "league_akali_r_s1",
-                                                                    "duration": {
-                                                                      "Time": {
-                                                                        "tick": 190
-                                                                      }
-                                                                    }
-                                                                  },
-                                                                  "only_to_enemy": false
-                                                                }
-                                                              }
-                                                            }
-                                                          }
-                                                        }
-                                                      }
-                                                    }
-                                                  }
-                                                },
-                                                "effect_none": {
-                                                  "type": "Combine",
-                                                  "effects": []
-                                                }
-                                              },
-                                              {
-                                                "type": "AddCasterBuff",
-                                                "buff_state": {
-                                                  "name": "league_akali_e2_on",
-                                                  "duration": {
-                                                    "Time": {
-                                                      "tick": 120
-                                                    }
-                                                  }
-                                                },
-                                                "only_to_enemy": false
-                                              },
-                                              {
-                                                "type": "SwitchByBuff",
-                                                "buff_name": "league_akali_r_window",
-                                                "effect_buff": {
-                                                  "type": "Combine",
-                                                  "effects": [
-                                                    {
-                                                      "type": "RemoveCasterBuff",
-                                                      "name": "league_akali_r_window"
-                                                    },
-                                                    {
-                                                      "type": "Delayed",
-                                                      "tick": 6,
-                                                      "effects": [
-                                                        {
-                                                          "type": "AddCasterBuff",
-                                                          "buff_state": {
-                                                            "name": "league_akali_r2_done",
-                                                            "duration": {
-                                                              "Time": {
-                                                                "tick": 3
-                                                              }
-                                                            }
-                                                          },
-                                                          "only_to_enemy": false
-                                                        },
-                                                        {
-                                                          "type": "Sfx",
-                                                          "name": "league_akali_r2_cast"
-                                                        },
-                                                        {
-                                                          "type": "CasterAnimation",
-                                                          "name": "ult2",
-                                                          "tick": 19
-                                                        },
-                                                        {
-                                                          "type": "CasterAnimation",
-                                                          "name": "ult2_fx1",
-                                                          "tick": 19
-                                                        },
-                                                        {
-                                                          "type": "RushTime",
-                                                          "speed": 8000,
-                                                          "tick": 9,
-                                                          "range": 15000,
-                                                          "casting_target": "EnemyWithoutTower",
-                                                          "penetrate": true,
-                                                          "applied_effects": [
-                                                            {
-                                                              "casting_type": "Targeting",
-                                                              "effect": {
-                                                                "type": "Combine",
-                                                                "effects": [
-                                                                  {
-                                                                    "type": "ApAttack",
-                                                                    "damage": 86,
-                                                                    "attack_ratio": 43
-                                                                  },
-                                                                  {
-                                                                    "type": "ViewEffect",
-                                                                    "name": "league_akali_r2_hit"
-                                                                  },
-                                                                  {
-                                                                    "type": "TargetSfx",
-                                                                    "name": "league_akali_r2_hit"
-                                                                  },
-                                                                  {
-                                                                    "type": "AddBuff",
+                                                                  "type": "SwitchByBuff",
+                                                                  "buff_name": "league_akali_r_s4",
+                                                                  "effect_buff": {
+                                                                    "type": "AddCasterBuff",
                                                                     "buff_state": {
-                                                                      "name": "league_executes_ak_hit",
+                                                                      "name": "league_akali_r_s5",
                                                                       "duration": {
                                                                         "Time": {
-                                                                          "tick": 3
+                                                                          "tick": 190
+                                                                        }
+                                                                      }
+                                                                    },
+                                                                    "only_to_enemy": false
+                                                                  },
+                                                                  "effect_none": {
+                                                                    "type": "SwitchByBuff",
+                                                                    "buff_name": "league_akali_r_s3",
+                                                                    "effect_buff": {
+                                                                      "type": "AddCasterBuff",
+                                                                      "buff_state": {
+                                                                        "name": "league_akali_r_s4",
+                                                                        "duration": {
+                                                                          "Time": {
+                                                                            "tick": 190
+                                                                          }
+                                                                        }
+                                                                      },
+                                                                      "only_to_enemy": false
+                                                                    },
+                                                                    "effect_none": {
+                                                                      "type": "SwitchByBuff",
+                                                                      "buff_name": "league_akali_r_s2",
+                                                                      "effect_buff": {
+                                                                        "type": "AddCasterBuff",
+                                                                        "buff_state": {
+                                                                          "name": "league_akali_r_s3",
+                                                                          "duration": {
+                                                                            "Time": {
+                                                                              "tick": 190
+                                                                            }
+                                                                          }
+                                                                        },
+                                                                        "only_to_enemy": false
+                                                                      },
+                                                                      "effect_none": {
+                                                                        "type": "SwitchByBuff",
+                                                                        "buff_name": "league_akali_r_s1",
+                                                                        "effect_buff": {
+                                                                          "type": "AddCasterBuff",
+                                                                          "buff_state": {
+                                                                            "name": "league_akali_r_s2",
+                                                                            "duration": {
+                                                                              "Time": {
+                                                                                "tick": 190
+                                                                              }
+                                                                            }
+                                                                          },
+                                                                          "only_to_enemy": false
+                                                                        },
+                                                                        "effect_none": {
+                                                                          "type": "AddCasterBuff",
+                                                                          "buff_state": {
+                                                                            "name": "league_akali_r_s1",
+                                                                            "duration": {
+                                                                              "Time": {
+                                                                                "tick": 190
+                                                                              }
+                                                                            }
+                                                                          },
+                                                                          "only_to_enemy": false
                                                                         }
                                                                       }
                                                                     }
                                                                   }
-                                                                ]
+                                                                }
                                                               }
                                                             }
-                                                          ]
+                                                          }
+                                                        },
+                                                        "effect_none": {
+                                                          "type": "Combine",
+                                                          "effects": []
                                                         }
-                                                      ]
-                                                    }
-                                                  ]
-                                                },
-                                                "effect_none": {
-                                                  "type": "Combine",
-                                                  "effects": []
+                                                      },
+                                                      {
+                                                        "type": "AddCasterBuff",
+                                                        "buff_state": {
+                                                          "name": "league_akali_e2_on",
+                                                          "duration": {
+                                                            "Time": {
+                                                              "tick": 120
+                                                            }
+                                                          }
+                                                        },
+                                                        "only_to_enemy": false
+                                                      },
+                                                      {
+                                                        "type": "SwitchByBuff",
+                                                        "buff_name": "league_akali_r_window",
+                                                        "effect_buff": {
+                                                          "type": "Combine",
+                                                          "effects": [
+                                                            {
+                                                              "type": "RemoveCasterBuff",
+                                                              "name": "league_akali_r_window"
+                                                            },
+                                                            {
+                                                              "type": "Delayed",
+                                                              "tick": 6,
+                                                              "effects": [
+                                                                {
+                                                                  "type": "AddCasterBuff",
+                                                                  "buff_state": {
+                                                                    "name": "league_akali_r2_done",
+                                                                    "duration": {
+                                                                      "Time": {
+                                                                        "tick": 3
+                                                                      }
+                                                                    }
+                                                                  },
+                                                                  "only_to_enemy": false
+                                                                },
+                                                                {
+                                                                  "type": "Sfx",
+                                                                  "name": "league_akali_r2_cast"
+                                                                },
+                                                                {
+                                                                  "type": "CasterAnimation",
+                                                                  "name": "ult2",
+                                                                  "tick": 19
+                                                                },
+                                                                {
+                                                                  "type": "CasterAnimation",
+                                                                  "name": "ult2_fx1",
+                                                                  "tick": 19
+                                                                },
+                                                                {
+                                                                  "type": "RushTime",
+                                                                  "speed": 8000,
+                                                                  "tick": 9,
+                                                                  "range": 15000,
+                                                                  "casting_target": "EnemyWithoutTower",
+                                                                  "penetrate": true,
+                                                                  "applied_effects": [
+                                                                    {
+                                                                      "casting_type": "Targeting",
+                                                                      "effect": {
+                                                                        "type": "Combine",
+                                                                        "effects": [
+                                                                          {
+                                                                            "type": "ApAttack",
+                                                                            "damage": 86,
+                                                                            "attack_ratio": 43
+                                                                          },
+                                                                          {
+                                                                            "type": "ViewEffect",
+                                                                            "name": "league_akali_r2_hit"
+                                                                          },
+                                                                          {
+                                                                            "type": "TargetSfx",
+                                                                            "name": "league_akali_r2_hit"
+                                                                          },
+                                                                          {
+                                                                            "type": "AddBuff",
+                                                                            "buff_state": {
+                                                                              "name": "league_executes_ak_hit",
+                                                                              "duration": {
+                                                                                "Time": {
+                                                                                  "tick": 3
+                                                                                }
+                                                                              }
+                                                                            }
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        "effect_none": {
+                                                          "type": "Combine",
+                                                          "effects": []
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
                                                 }
-                                              }
-                                            ]
-                                          }
+                                              ]
+                                            }
+                                          ]
                                         }
                                       ]
                                     }
                                   ]
                                 }
-                              ]
-                            }
-                          ]
+                              }
+                            ]
+                          },
+                          "effect_none": {
+                            "type": "Combine",
+                            "effects": []
+                          }
+                        },
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "league_akali_lives"
                         }
-                      }
-                    ]
+                      ]
+                    }
                   }
-                }
-              ],
-              "end_effects": []
+                ],
+                "end_effects": []
+              },
+              "effect_none": {
+                "type": "Combine",
+                "effects": []
+              }
+            },
+            {
+              "type": "RemoveCasterBuff",
+              "name": "league_akali_lives"
             }
           ]
         }

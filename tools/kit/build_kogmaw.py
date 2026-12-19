@@ -333,10 +333,9 @@ def build(p):
                  combine(life, volley(r_cast)))
 
     # ------------------------------------------------------------------ E Void Ooze
-    slow = buff("e_slow", p["e_slow_t"], move_speed_mult=-p["e_slow"])
     anchors = [line("e_anchor", p["e_speed"], d, 1000, 0, "Ally", False, [],
                     end=[field("e_zone", p["e_zone_r"], p["e_trail"], 15, "EnemyWithoutTower",
-                               [buff("e_slow", 16, move_speed_mult=-p["e_slow"])])])
+                               [buff("e_slow", 15, move_speed_mult=-p["e_slow"])])])
                for d in range(p["e_step"] // 2, p["e_len"] + 1, p["e_step"])]
     # E -> R: a champion the ooze hits gets a shell while a volley is open (a shell more, not counted: the ult's
     # cooldown is the slot's, E cannot spend it)
@@ -344,7 +343,7 @@ def build(p):
     e_fire = combine(anim("skill2", p["e_dur"]), sfx("e_cast"), voice("vo_e", p),
                      delayed(p["e_rel"], sfx("e_shot"), band("e_trail", p["e_len"], p["e_zone_r"] * 2, p["e_trail"]),
                              line("e_ooze", p["e_speed"], p["e_len"], p["e_rad"], p["e_y"], "EnemyWithoutTower", True,
-                                  [attack(p["e_dmg"], p["e_ratio"]), slow, view("e_hit"), tsfx("e_hit")]),
+                                  [attack(p["e_dmg"], p["e_ratio"]), view("e_hit"), tsfx("e_hit")]),
                              line("e_twin", p["e_speed"], p["e_len"], p["e_rad"], p["e_y"], "EnemyChampion", True,
                                   [e_r]),
                              *anchors))

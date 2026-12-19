@@ -223,7 +223,7 @@ def build(p, native=False):
     # ------------------------------------------------------------------ W Smoke Screen: from a hit on a champion
     cloud = {"type": "RangePeriodProjectile", "name": n("w_cloud"), "tick": p["w_cloud"], "period": 10,
              "first_delay": 1, "shape": circle(p["w_r"]), "applied_target": "EnemyWithoutTower",
-             "applied_effects": [T(debuff("w_in", 12, move_speed_mult=-p["w_in"]))], "end_effects": []}
+             "applied_effects": [T(debuff("w_in", 10, move_speed_mult=-p["w_in"]))], "end_effects": []}
     impact = burst("w_hit", p["w_r"], "EnemyWithoutTower", [
         magic(p["w_dmg"], 0), debuff("w_slow", p["w_slow_t"], move_speed_mult=-p["w_slow"]), tsfx("w_hit")])
     blind = burst("w_blind", p["w_r"], "EnemyChampion", [{"type": "BlockAttack", "tick": p["w_blind"]}])

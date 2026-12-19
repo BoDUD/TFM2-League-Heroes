@@ -8236,7 +8236,7 @@
                                                   "name": "league_rumble_r_slow",
                                                   "duration": {
                                                     "Time": {
-                                                      "tick": 36
+                                                      "tick": 30
                                                     }
                                                   },
                                                   "move_speed_mult": -35
@@ -8336,7 +8336,7 @@
                                                   "name": "league_rumble_r_slow",
                                                   "duration": {
                                                     "Time": {
-                                                      "tick": 36
+                                                      "tick": 30
                                                     }
                                                   },
                                                   "move_speed_mult": -35
@@ -8443,7 +8443,7 @@
                                                     "name": "league_rumble_r_slow",
                                                     "duration": {
                                                       "Time": {
-                                                        "tick": 36
+                                                        "tick": 30
                                                       }
                                                     },
                                                     "move_speed_mult": -35
@@ -8543,7 +8543,7 @@
                                                     "name": "league_rumble_r_slow",
                                                     "duration": {
                                                       "Time": {
-                                                        "tick": 36
+                                                        "tick": 30
                                                       }
                                                     },
                                                     "move_speed_mult": -35
@@ -8644,7 +8644,7 @@
                                                   "name": "league_rumble_r_slow",
                                                   "duration": {
                                                     "Time": {
-                                                      "tick": 36
+                                                      "tick": 30
                                                     }
                                                   },
                                                   "move_speed_mult": -35
@@ -8800,7 +8800,7 @@
                                                   "name": "league_rumble_r_slow",
                                                   "duration": {
                                                     "Time": {
-                                                      "tick": 36
+                                                      "tick": 30
                                                     }
                                                   },
                                                   "move_speed_mult": -35
@@ -8900,7 +8900,7 @@
                                                   "name": "league_rumble_r_slow",
                                                   "duration": {
                                                     "Time": {
-                                                      "tick": 36
+                                                      "tick": 30
                                                     }
                                                   },
                                                   "move_speed_mult": -35
@@ -9007,7 +9007,7 @@
                                                     "name": "league_rumble_r_slow",
                                                     "duration": {
                                                       "Time": {
-                                                        "tick": 36
+                                                        "tick": 30
                                                       }
                                                     },
                                                     "move_speed_mult": -35
@@ -9107,7 +9107,7 @@
                                                     "name": "league_rumble_r_slow",
                                                     "duration": {
                                                       "Time": {
-                                                        "tick": 36
+                                                        "tick": 30
                                                       }
                                                     },
                                                     "move_speed_mult": -35
@@ -9208,7 +9208,7 @@
                                                   "name": "league_rumble_r_slow",
                                                   "duration": {
                                                     "Time": {
-                                                      "tick": 36
+                                                      "tick": 30
                                                     }
                                                   },
                                                   "move_speed_mult": -35

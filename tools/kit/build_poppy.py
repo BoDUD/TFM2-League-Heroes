@@ -284,7 +284,7 @@ def build(p):
                 zone(name + "_z", p["q_r"], [attack(p["q_dmg"], p["q_ratio"]), view("q_hit"), tsfx("q_hit")]),
                 zone(name + "_c", p["q_r"], [attack(0, 0, p["q_hp"])], target="EnemyChampion")]
     crack = field("q_field", p["q_r"], p["q_t"], p["q_p"],
-                  [buff("q_slow", p["q_p"] + 2, move_speed_mult=-p["q_slow"])], first=1)
+                  [buff("q_slow", p["q_p"], move_speed_mult=-p["q_slow"])], first=1)
     cracks = [delayed(k, view("q_crack")) for k in range(0, p["q_t"], 15)]
     q_land = [*shock("q_slam"), crack, *cracks, delayed(p["q_t"], *shock("q_burst"))]
     # E -> Q (League's wall stun into Hammer Shock): inside e_combo (opened where the charge's carry ends, on the

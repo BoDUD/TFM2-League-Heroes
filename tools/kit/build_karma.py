@@ -209,6 +209,10 @@ def pick(rng, target, *effects, fp=False):
             "effects": list(effects)}
 
 
+def alive(*effects):
+    return combine(pick(1, "AllyOnlySelf", flag("lives", 1)), sw("lives", combine(*effects)), *rm("lives"))
+
+
 def homing(name, speed, y, target, effects):
     return {"type": "TargetProjectile", "name": n(name), "speed": speed, "y_offset": y, "applied_target": target,
             "applied_effects": [T(e) for e in effects]}
@@ -367,7 +371,7 @@ def build(p):
                                     rq_combo))
         return homing("w_beam", p["w_speed"], 0, "EnemyWithoutTower", [
             magic(p["w_dmg"], p["w_ap"]), view("w_hit"), champ, buff("w_mark", p["w_hold"]),
-            on_me(refresh("w_held", p["w_hold"] + 4)), casted(p["w_hold"], 6, tie), delayed(p["w_hold"], snap)])
+            on_me(refresh("w_held", p["w_hold"] + 4)), casted(p["w_hold"], 6, tie), delayed(p["w_hold"], alive(snap))])
 
     w_plain = combine(sfx("w_cast"), voice("vo_w", p))
     w_emp = combine(*rm("mantra"), refresh("w_renew", p["w_hold"] + 8), sfx("w_cast"), voice("vo_w", p),
@@ -376,8 +380,8 @@ def build(p):
                     "EnemyChampion" if p["w_champ_only"] else "EnemyWithoutTower", combine(
         *rm("c1", "c2"), around(p["w_crowd"], "EnemyChampion", [sw("c1", flag("c2", p["w_st"] + 2),
                                                                     flag("c1", p["w_st"] + 2))]),
-        delayed(p["w_st"] - 1, *rm("w_champ", "w_renew"), sw("mantra", sw("c2", w_emp, w_plain), w_plain), resolve(),
-                on_me(refresh("e_ask", 4)))))
+        delayed(p["w_st"] - 1, alive(*rm("w_champ", "w_renew"), sw("mantra", sw("c2", w_emp, w_plain), w_plain), resolve(),
+                                     on_me(refresh("e_ask", 4))))))
 
     # ------------------------------------------------------------------ ult: R Mantra (arms the next spell)
     refund = sw("mantra", combine(*rm("mantra"), refresh("r_ref", 3, ult_cooldown_mult=4900)))

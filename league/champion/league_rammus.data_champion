@@ -1652,7 +1652,7 @@
                     "name": "league_rammus_r_slow",
                     "duration": {
                       "Time": {
-                        "tick": 90
+                        "tick": 70
                       }
                     },
                     "move_speed_mult": -40
@@ -1772,7 +1772,7 @@
                           "name": "league_rammus_r_slow",
                           "duration": {
                             "Time": {
-                              "tick": 90
+                              "tick": 70
                             }
                           },
                           "move_speed_mult": -40

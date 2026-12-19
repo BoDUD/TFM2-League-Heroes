@@ -5423,265 +5423,75 @@
           "tick": 9,
           "effects": [
             {
-              "type": "RemoveCasterBuff",
-              "name": "league_karma_w_champ"
-            },
-            {
-              "type": "RemoveCasterBuff",
-              "name": "league_karma_w_renew"
+              "type": "RandomTarget",
+              "range": 1,
+              "casting_target": "AllyOnlySelf",
+              "from_projectile": false,
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "buff_state": {
+                    "name": "league_karma_lives",
+                    "duration": {
+                      "Time": {
+                        "tick": 1
+                      }
+                    }
+                  },
+                  "only_to_enemy": false
+                }
+              ]
             },
             {
               "type": "SwitchByBuff",
-              "buff_name": "league_karma_mantra",
+              "buff_name": "league_karma_lives",
               "effect_buff": {
-                "type": "SwitchByBuff",
-                "buff_name": "league_karma_c2",
-                "effect_buff": {
-                  "type": "Combine",
-                  "effects": [
-                    {
-                      "type": "RemoveCasterBuff",
-                      "name": "league_karma_mantra"
-                    },
-                    {
-                      "type": "RemoveCasterBuff",
-                      "name": "league_karma_w_renew"
-                    },
-                    {
-                      "type": "AddCasterBuff",
-                      "buff_state": {
-                        "name": "league_karma_w_renew",
-                        "duration": {
-                          "Time": {
-                            "tick": 88
-                          }
-                        }
-                      },
-                      "only_to_enemy": false
-                    },
-                    {
-                      "type": "Sfx",
-                      "name": "league_karma_w_cast"
-                    },
-                    {
-                      "type": "SwitchByBuff",
-                      "buff_name": "league_karma_vo_cd",
-                      "effect_buff": {
-                        "type": "Combine",
-                        "effects": []
-                      },
-                      "effect_none": {
-                        "type": "Combine",
-                        "effects": [
-                          {
-                            "type": "AddCasterBuff",
-                            "buff_state": {
-                              "name": "league_karma_vo_cd",
-                              "duration": {
-                                "Time": {
-                                  "tick": 600
-                                }
-                              }
-                            },
-                            "only_to_enemy": false
-                          },
-                          {
-                            "type": "Sfx",
-                            "name": "league_karma_vo_w"
-                          }
-                        ]
-                      }
-                    },
-                    {
-                      "type": "Heal",
-                      "amount": 110,
-                      "attack_ratio": 0,
-                      "ap_ratio": 40,
-                      "heal_type": "Caster"
-                    },
-                    {
-                      "type": "CasterViewEffect",
-                      "name": "league_karma_rw_heal"
-                    }
-                  ]
-                },
-                "effect_none": {
-                  "type": "Combine",
-                  "effects": [
-                    {
-                      "type": "Sfx",
-                      "name": "league_karma_w_cast"
-                    },
-                    {
-                      "type": "SwitchByBuff",
-                      "buff_name": "league_karma_vo_cd",
-                      "effect_buff": {
-                        "type": "Combine",
-                        "effects": []
-                      },
-                      "effect_none": {
-                        "type": "Combine",
-                        "effects": [
-                          {
-                            "type": "AddCasterBuff",
-                            "buff_state": {
-                              "name": "league_karma_vo_cd",
-                              "duration": {
-                                "Time": {
-                                  "tick": 600
-                                }
-                              }
-                            },
-                            "only_to_enemy": false
-                          },
-                          {
-                            "type": "Sfx",
-                            "name": "league_karma_vo_w"
-                          }
-                        ]
-                      }
-                    }
-                  ]
-                }
-              },
-              "effect_none": {
                 "type": "Combine",
                 "effects": [
                   {
-                    "type": "Sfx",
-                    "name": "league_karma_w_cast"
+                    "type": "RemoveCasterBuff",
+                    "name": "league_karma_w_champ"
+                  },
+                  {
+                    "type": "RemoveCasterBuff",
+                    "name": "league_karma_w_renew"
                   },
                   {
                     "type": "SwitchByBuff",
-                    "buff_name": "league_karma_vo_cd",
+                    "buff_name": "league_karma_mantra",
                     "effect_buff": {
-                      "type": "Combine",
-                      "effects": []
-                    },
-                    "effect_none": {
-                      "type": "Combine",
-                      "effects": [
-                        {
-                          "type": "AddCasterBuff",
-                          "buff_state": {
-                            "name": "league_karma_vo_cd",
-                            "duration": {
-                              "Time": {
-                                "tick": 600
-                              }
-                            }
+                      "type": "SwitchByBuff",
+                      "buff_name": "league_karma_c2",
+                      "effect_buff": {
+                        "type": "Combine",
+                        "effects": [
+                          {
+                            "type": "RemoveCasterBuff",
+                            "name": "league_karma_mantra"
                           },
-                          "only_to_enemy": false
-                        },
-                        {
-                          "type": "Sfx",
-                          "name": "league_karma_vo_w"
-                        }
-                      ]
-                    }
-                  }
-                ]
-              }
-            },
-            {
-              "type": "TargetProjectile",
-              "name": "league_karma_w_beam",
-              "speed": 100000,
-              "y_offset": 0,
-              "applied_target": "EnemyWithoutTower",
-              "applied_effects": [
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "ApAttack",
-                    "damage": 60,
-                    "attack_ratio": 40,
-                    "hp_ratio": 0,
-                    "can_crit": false
-                  }
-                },
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "ViewEffect",
-                    "name": "league_karma_w_hit"
-                  }
-                },
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "RandomTarget",
-                    "range": 1,
-                    "casting_target": "EnemyChampion",
-                    "from_projectile": true,
-                    "effects": [
-                      {
-                        "type": "RangeEffect",
-                        "shape": {
-                          "Circle": {
-                            "radius": 1000
-                          }
-                        },
-                        "target": "AllyOnlySelf",
-                        "apply_type": "AroundCaster",
-                        "effects": [
                           {
-                            "type": "Combine",
-                            "effects": [
-                              {
-                                "type": "RemoveCasterBuff",
-                                "name": "league_karma_g_pend"
-                              },
-                              {
-                                "type": "AddCasterBuff",
-                                "buff_state": {
-                                  "name": "league_karma_g_pend",
-                                  "duration": {
-                                    "Time": {
-                                      "tick": 240
-                                    }
-                                  }
-                                },
-                                "only_to_enemy": false
-                              }
-                            ]
-                          }
-                        ]
-                      },
-                      {
-                        "type": "RangeEffect",
-                        "shape": {
-                          "Circle": {
-                            "radius": 1000
-                          }
-                        },
-                        "target": "AllyOnlySelf",
-                        "apply_type": "AroundCaster",
-                        "effects": [
+                            "type": "RemoveCasterBuff",
+                            "name": "league_karma_w_renew"
+                          },
                           {
-                            "type": "Combine",
-                            "effects": [
-                              {
-                                "type": "RemoveCasterBuff",
-                                "name": "league_karma_w_champ"
-                              },
-                              {
-                                "type": "AddCasterBuff",
-                                "buff_state": {
-                                  "name": "league_karma_w_champ",
-                                  "duration": {
-                                    "Time": {
-                                      "tick": 88
-                                    }
-                                  }
-                                },
-                                "only_to_enemy": false
+                            "type": "AddCasterBuff",
+                            "buff_state": {
+                              "name": "league_karma_w_renew",
+                              "duration": {
+                                "Time": {
+                                  "tick": 88
+                                }
                               }
-                            ]
+                            },
+                            "only_to_enemy": false
+                          },
+                          {
+                            "type": "Sfx",
+                            "name": "league_karma_w_cast"
                           },
                           {
                             "type": "SwitchByBuff",
-                            "buff_name": "league_karma_e_cd",
+                            "buff_name": "league_karma_vo_cd",
                             "effect_buff": {
                               "type": "Combine",
                               "effects": []
@@ -5692,136 +5502,973 @@
                                 {
                                   "type": "AddCasterBuff",
                                   "buff_state": {
-                                    "name": "league_karma_e_got",
+                                    "name": "league_karma_vo_cd",
                                     "duration": {
                                       "Time": {
-                                        "tick": 3
+                                        "tick": 600
                                       }
                                     }
                                   },
                                   "only_to_enemy": false
                                 },
                                 {
-                                  "type": "RemoveCasterBuff",
-                                  "name": "league_karma_e_cd"
-                                },
+                                  "type": "Sfx",
+                                  "name": "league_karma_vo_w"
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "type": "Heal",
+                            "amount": 110,
+                            "attack_ratio": 0,
+                            "ap_ratio": 40,
+                            "heal_type": "Caster"
+                          },
+                          {
+                            "type": "CasterViewEffect",
+                            "name": "league_karma_rw_heal"
+                          }
+                        ]
+                      },
+                      "effect_none": {
+                        "type": "Combine",
+                        "effects": [
+                          {
+                            "type": "Sfx",
+                            "name": "league_karma_w_cast"
+                          },
+                          {
+                            "type": "SwitchByBuff",
+                            "buff_name": "league_karma_vo_cd",
+                            "effect_buff": {
+                              "type": "Combine",
+                              "effects": []
+                            },
+                            "effect_none": {
+                              "type": "Combine",
+                              "effects": [
                                 {
                                   "type": "AddCasterBuff",
                                   "buff_state": {
-                                    "name": "league_karma_e_cd",
+                                    "name": "league_karma_vo_cd",
                                     "duration": {
                                       "Time": {
-                                        "tick": 540
+                                        "tick": 600
                                       }
                                     }
                                   },
                                   "only_to_enemy": false
                                 },
                                 {
-                                  "type": "RangeEffect",
-                                  "shape": {
-                                    "Circle": {
-                                      "radius": 1000
-                                    }
-                                  },
-                                  "target": "AllyOnlySelf",
-                                  "apply_type": "AroundCaster",
-                                  "effects": [
-                                    {
-                                      "type": "Combine",
-                                      "effects": [
-                                        {
-                                          "type": "Shield",
-                                          "amount": 110,
-                                          "attack_ratio": 0,
-                                          "ap_ratio": 50,
-                                          "tick": 150
-                                        },
-                                        {
-                                          "type": "AddBuff",
-                                          "buff_state": {
-                                            "name": "league_karma_e_on",
-                                            "duration": "WithShield"
-                                          }
-                                        },
-                                        {
-                                          "type": "AddBuff",
-                                          "buff_state": {
-                                            "name": "league_karma_e_haste",
-                                            "duration": {
-                                              "Time": {
-                                                "tick": 90
-                                              }
-                                            },
-                                            "move_speed_mult": 35
-                                          }
-                                        },
-                                        {
-                                          "type": "ViewEffect",
-                                          "name": "league_karma_e_land"
-                                        },
-                                        {
-                                          "type": "Sfx",
-                                          "name": "league_karma_e_cast"
-                                        },
-                                        {
-                                          "type": "SwitchByBuff",
-                                          "buff_name": "league_karma_vo_cd",
-                                          "effect_buff": {
-                                            "type": "Combine",
-                                            "effects": []
-                                          },
-                                          "effect_none": {
-                                            "type": "Combine",
-                                            "effects": [
-                                              {
-                                                "type": "AddCasterBuff",
-                                                "buff_state": {
-                                                  "name": "league_karma_vo_cd",
-                                                  "duration": {
-                                                    "Time": {
-                                                      "tick": 600
-                                                    }
-                                                  }
-                                                },
-                                                "only_to_enemy": false
-                                              },
-                                              {
-                                                "type": "Sfx",
-                                                "name": "league_karma_vo_e"
-                                              }
-                                            ]
-                                          }
-                                        }
-                                      ]
-                                    }
-                                  ]
+                                  "type": "Sfx",
+                                  "name": "league_karma_vo_w"
                                 }
                               ]
                             }
                           }
                         ]
                       }
-                    ]
-                  }
-                },
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "AddBuff",
-                    "buff_state": {
-                      "name": "league_karma_w_mark",
-                      "duration": {
-                        "Time": {
-                          "tick": 80
+                    },
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "Sfx",
+                          "name": "league_karma_w_cast"
+                        },
+                        {
+                          "type": "SwitchByBuff",
+                          "buff_name": "league_karma_vo_cd",
+                          "effect_buff": {
+                            "type": "Combine",
+                            "effects": []
+                          },
+                          "effect_none": {
+                            "type": "Combine",
+                            "effects": [
+                              {
+                                "type": "AddCasterBuff",
+                                "buff_state": {
+                                  "name": "league_karma_vo_cd",
+                                  "duration": {
+                                    "Time": {
+                                      "tick": 600
+                                    }
+                                  }
+                                },
+                                "only_to_enemy": false
+                              },
+                              {
+                                "type": "Sfx",
+                                "name": "league_karma_vo_w"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "TargetProjectile",
+                    "name": "league_karma_w_beam",
+                    "speed": 100000,
+                    "y_offset": 0,
+                    "applied_target": "EnemyWithoutTower",
+                    "applied_effects": [
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "ApAttack",
+                          "damage": 60,
+                          "attack_ratio": 40,
+                          "hp_ratio": 0,
+                          "can_crit": false
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "ViewEffect",
+                          "name": "league_karma_w_hit"
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "RandomTarget",
+                          "range": 1,
+                          "casting_target": "EnemyChampion",
+                          "from_projectile": true,
+                          "effects": [
+                            {
+                              "type": "RangeEffect",
+                              "shape": {
+                                "Circle": {
+                                  "radius": 1000
+                                }
+                              },
+                              "target": "AllyOnlySelf",
+                              "apply_type": "AroundCaster",
+                              "effects": [
+                                {
+                                  "type": "Combine",
+                                  "effects": [
+                                    {
+                                      "type": "RemoveCasterBuff",
+                                      "name": "league_karma_g_pend"
+                                    },
+                                    {
+                                      "type": "AddCasterBuff",
+                                      "buff_state": {
+                                        "name": "league_karma_g_pend",
+                                        "duration": {
+                                          "Time": {
+                                            "tick": 240
+                                          }
+                                        }
+                                      },
+                                      "only_to_enemy": false
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "RangeEffect",
+                              "shape": {
+                                "Circle": {
+                                  "radius": 1000
+                                }
+                              },
+                              "target": "AllyOnlySelf",
+                              "apply_type": "AroundCaster",
+                              "effects": [
+                                {
+                                  "type": "Combine",
+                                  "effects": [
+                                    {
+                                      "type": "RemoveCasterBuff",
+                                      "name": "league_karma_w_champ"
+                                    },
+                                    {
+                                      "type": "AddCasterBuff",
+                                      "buff_state": {
+                                        "name": "league_karma_w_champ",
+                                        "duration": {
+                                          "Time": {
+                                            "tick": 88
+                                          }
+                                        }
+                                      },
+                                      "only_to_enemy": false
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "SwitchByBuff",
+                                  "buff_name": "league_karma_e_cd",
+                                  "effect_buff": {
+                                    "type": "Combine",
+                                    "effects": []
+                                  },
+                                  "effect_none": {
+                                    "type": "Combine",
+                                    "effects": [
+                                      {
+                                        "type": "AddCasterBuff",
+                                        "buff_state": {
+                                          "name": "league_karma_e_got",
+                                          "duration": {
+                                            "Time": {
+                                              "tick": 3
+                                            }
+                                          }
+                                        },
+                                        "only_to_enemy": false
+                                      },
+                                      {
+                                        "type": "RemoveCasterBuff",
+                                        "name": "league_karma_e_cd"
+                                      },
+                                      {
+                                        "type": "AddCasterBuff",
+                                        "buff_state": {
+                                          "name": "league_karma_e_cd",
+                                          "duration": {
+                                            "Time": {
+                                              "tick": 540
+                                            }
+                                          }
+                                        },
+                                        "only_to_enemy": false
+                                      },
+                                      {
+                                        "type": "RangeEffect",
+                                        "shape": {
+                                          "Circle": {
+                                            "radius": 1000
+                                          }
+                                        },
+                                        "target": "AllyOnlySelf",
+                                        "apply_type": "AroundCaster",
+                                        "effects": [
+                                          {
+                                            "type": "Combine",
+                                            "effects": [
+                                              {
+                                                "type": "Shield",
+                                                "amount": 110,
+                                                "attack_ratio": 0,
+                                                "ap_ratio": 50,
+                                                "tick": 150
+                                              },
+                                              {
+                                                "type": "AddBuff",
+                                                "buff_state": {
+                                                  "name": "league_karma_e_on",
+                                                  "duration": "WithShield"
+                                                }
+                                              },
+                                              {
+                                                "type": "AddBuff",
+                                                "buff_state": {
+                                                  "name": "league_karma_e_haste",
+                                                  "duration": {
+                                                    "Time": {
+                                                      "tick": 90
+                                                    }
+                                                  },
+                                                  "move_speed_mult": 35
+                                                }
+                                              },
+                                              {
+                                                "type": "ViewEffect",
+                                                "name": "league_karma_e_land"
+                                              },
+                                              {
+                                                "type": "Sfx",
+                                                "name": "league_karma_e_cast"
+                                              },
+                                              {
+                                                "type": "SwitchByBuff",
+                                                "buff_name": "league_karma_vo_cd",
+                                                "effect_buff": {
+                                                  "type": "Combine",
+                                                  "effects": []
+                                                },
+                                                "effect_none": {
+                                                  "type": "Combine",
+                                                  "effects": [
+                                                    {
+                                                      "type": "AddCasterBuff",
+                                                      "buff_state": {
+                                                        "name": "league_karma_vo_cd",
+                                                        "duration": {
+                                                          "Time": {
+                                                            "tick": 600
+                                                          }
+                                                        }
+                                                      },
+                                                      "only_to_enemy": false
+                                                    },
+                                                    {
+                                                      "type": "Sfx",
+                                                      "name": "league_karma_vo_e"
+                                                    }
+                                                  ]
+                                                }
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "AddBuff",
+                          "buff_state": {
+                            "name": "league_karma_w_mark",
+                            "duration": {
+                              "Time": {
+                                "tick": 80
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "RangeEffect",
+                          "shape": {
+                            "Circle": {
+                              "radius": 1000
+                            }
+                          },
+                          "target": "AllyOnlySelf",
+                          "apply_type": "AroundCaster",
+                          "effects": [
+                            {
+                              "type": "Combine",
+                              "effects": [
+                                {
+                                  "type": "RemoveCasterBuff",
+                                  "name": "league_karma_w_held"
+                                },
+                                {
+                                  "type": "AddCasterBuff",
+                                  "buff_state": {
+                                    "name": "league_karma_w_held",
+                                    "duration": {
+                                      "Time": {
+                                        "tick": 84
+                                      }
+                                    }
+                                  },
+                                  "only_to_enemy": false
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "AddCasted",
+                          "casted_type": "Bleed",
+                          "duration": 80,
+                          "period": 6,
+                          "effects": [
+                            {
+                              "type": "TargetProjectile",
+                              "name": "league_karma_w_tie",
+                              "speed": 100000,
+                              "y_offset": 0,
+                              "applied_target": "EnemyWithoutTower",
+                              "applied_effects": [
+                                {
+                                  "casting_type": "Targeting",
+                                  "effect": {
+                                    "type": "RandomTarget",
+                                    "range": 80000,
+                                    "casting_target": "AllyOnlySelf",
+                                    "from_projectile": true,
+                                    "effects": [
+                                      {
+                                        "type": "AddCasterBuff",
+                                        "buff_state": {
+                                          "name": "league_karma_w_tie",
+                                          "duration": {
+                                            "Time": {
+                                              "tick": 3
+                                            }
+                                          }
+                                        },
+                                        "only_to_enemy": false
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "casting_type": "Targeting",
+                                  "effect": {
+                                    "type": "Delayed",
+                                    "tick": 1,
+                                    "effects": [
+                                      {
+                                        "type": "SwitchByBuff",
+                                        "buff_name": "league_karma_w_tie",
+                                        "effect_buff": {
+                                          "type": "SwitchByBuff",
+                                          "buff_name": "league_karma_w_held",
+                                          "effect_buff": {
+                                            "type": "TargetProjectile",
+                                            "name": "league_karma_w_link",
+                                            "speed": 100000,
+                                            "y_offset": 0,
+                                            "applied_target": "EnemyWithoutTower",
+                                            "applied_effects": [
+                                              {
+                                                "casting_type": "Targeting",
+                                                "effect": {
+                                                  "type": "ParabolicProjectile",
+                                                  "name": "league_karma_w_spot",
+                                                  "travel_time": 1,
+                                                  "range": 400000,
+                                                  "shape": {
+                                                    "Circle": {
+                                                      "radius": 1000
+                                                    }
+                                                  },
+                                                  "range_effect_name": "",
+                                                  "applied_target": "EnemyWithoutTower",
+                                                  "applied_effects": [],
+                                                  "end_effects": [
+                                                    {
+                                                      "type": "BackToCasterLinearProjectile",
+                                                      "name": "league_karma_w_tether",
+                                                      "speed": 3000,
+                                                      "range": 95000,
+                                                      "penetrate": true,
+                                                      "shape": {
+                                                        "Circle": {
+                                                          "radius": 0
+                                                        }
+                                                      },
+                                                      "applied_target": "EnemyWithoutTower",
+                                                      "applied_effects": []
+                                                    }
+                                                  ]
+                                                }
+                                              }
+                                            ]
+                                          },
+                                          "effect_none": {
+                                            "type": "Combine",
+                                            "effects": []
+                                          }
+                                        },
+                                        "effect_none": {
+                                          "type": "Combine",
+                                          "effects": [
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_karma_w_held"
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "Delayed",
+                          "tick": 80,
+                          "effects": [
+                            {
+                              "type": "RandomTarget",
+                              "range": 1,
+                              "casting_target": "AllyOnlySelf",
+                              "from_projectile": false,
+                              "effects": [
+                                {
+                                  "type": "AddCasterBuff",
+                                  "buff_state": {
+                                    "name": "league_karma_lives",
+                                    "duration": {
+                                      "Time": {
+                                        "tick": 1
+                                      }
+                                    }
+                                  },
+                                  "only_to_enemy": false
+                                }
+                              ]
+                            },
+                            {
+                              "type": "SwitchByBuff",
+                              "buff_name": "league_karma_lives",
+                              "effect_buff": {
+                                "type": "Combine",
+                                "effects": [
+                                  {
+                                    "type": "SwitchByBuff",
+                                    "buff_name": "league_karma_w_held",
+                                    "effect_buff": {
+                                      "type": "Combine",
+                                      "effects": [
+                                        {
+                                          "type": "RemoveCasterBuff",
+                                          "name": "league_karma_w_held"
+                                        },
+                                        {
+                                          "type": "SwitchByBuff",
+                                          "buff_name": "league_karma_w_renew",
+                                          "effect_buff": {
+                                            "type": "Combine",
+                                            "effects": [
+                                              {
+                                                "type": "Bind",
+                                                "duration": 140
+                                              },
+                                              {
+                                                "type": "AddBuff",
+                                                "buff_state": {
+                                                  "name": "league_karma_w_root",
+                                                  "duration": {
+                                                    "Time": {
+                                                      "tick": 140
+                                                    }
+                                                  }
+                                                }
+                                              },
+                                              {
+                                                "type": "ApAttack",
+                                                "damage": 60,
+                                                "attack_ratio": 40,
+                                                "hp_ratio": 0,
+                                                "can_crit": false
+                                              },
+                                              {
+                                                "type": "ViewEffect",
+                                                "name": "league_karma_w_snap"
+                                              },
+                                              {
+                                                "type": "TargetSfx",
+                                                "name": "league_karma_w_root"
+                                              }
+                                            ]
+                                          },
+                                          "effect_none": {
+                                            "type": "Combine",
+                                            "effects": [
+                                              {
+                                                "type": "Bind",
+                                                "duration": 100
+                                              },
+                                              {
+                                                "type": "AddBuff",
+                                                "buff_state": {
+                                                  "name": "league_karma_w_root",
+                                                  "duration": {
+                                                    "Time": {
+                                                      "tick": 100
+                                                    }
+                                                  }
+                                                }
+                                              },
+                                              {
+                                                "type": "ApAttack",
+                                                "damage": 60,
+                                                "attack_ratio": 40,
+                                                "hp_ratio": 0,
+                                                "can_crit": false
+                                              },
+                                              {
+                                                "type": "ViewEffect",
+                                                "name": "league_karma_w_snap"
+                                              },
+                                              {
+                                                "type": "TargetSfx",
+                                                "name": "league_karma_w_root"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        {
+                                          "type": "SwitchByBuff",
+                                          "buff_name": "league_karma_w_champ",
+                                          "effect_buff": {
+                                            "type": "SwitchByBuff",
+                                            "buff_name": "league_karma_mantra",
+                                            "effect_buff": {
+                                              "type": "SwitchByBuff",
+                                              "buff_name": "league_karma_q_cd",
+                                              "effect_buff": {
+                                                "type": "Combine",
+                                                "effects": []
+                                              },
+                                              "effect_none": {
+                                                "type": "Combine",
+                                                "effects": [
+                                                  {
+                                                    "type": "RemoveCasterBuff",
+                                                    "name": "league_karma_mantra"
+                                                  },
+                                                  {
+                                                    "type": "RemoveCasterBuff",
+                                                    "name": "league_karma_q_cd"
+                                                  },
+                                                  {
+                                                    "type": "AddCasterBuff",
+                                                    "buff_state": {
+                                                      "name": "league_karma_q_cd",
+                                                      "duration": {
+                                                        "Time": {
+                                                          "tick": 360
+                                                        }
+                                                      }
+                                                    },
+                                                    "only_to_enemy": false
+                                                  },
+                                                  {
+                                                    "type": "Sfx",
+                                                    "name": "league_karma_q_cast"
+                                                  },
+                                                  {
+                                                    "type": "SwitchByBuff",
+                                                    "buff_name": "league_karma_vo_cd",
+                                                    "effect_buff": {
+                                                      "type": "Combine",
+                                                      "effects": []
+                                                    },
+                                                    "effect_none": {
+                                                      "type": "Combine",
+                                                      "effects": [
+                                                        {
+                                                          "type": "AddCasterBuff",
+                                                          "buff_state": {
+                                                            "name": "league_karma_vo_cd",
+                                                            "duration": {
+                                                              "Time": {
+                                                                "tick": 600
+                                                              }
+                                                            }
+                                                          },
+                                                          "only_to_enemy": false
+                                                        },
+                                                        {
+                                                          "type": "Sfx",
+                                                          "name": "league_karma_vo_q"
+                                                        }
+                                                      ]
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "ParabolicProjectile",
+                                                    "name": "league_karma_rq_aim",
+                                                    "travel_time": 1,
+                                                    "range": 400000,
+                                                    "shape": {
+                                                      "Circle": {
+                                                        "radius": 1000
+                                                      }
+                                                    },
+                                                    "range_effect_name": "",
+                                                    "applied_target": "EnemyWithoutTower",
+                                                    "applied_effects": [],
+                                                    "end_effects": [
+                                                      {
+                                                        "type": "LinearProjectile",
+                                                        "name": "league_karma_rq_ball",
+                                                        "penetrate": false,
+                                                        "applied_target": "EnemyWithoutTower",
+                                                        "applied_effects": [],
+                                                        "end_effects": [
+                                                          {
+                                                            "type": "ViewEffect",
+                                                            "name": "league_karma_rq_boom"
+                                                          },
+                                                          {
+                                                            "type": "Sfx",
+                                                            "name": "league_karma_rq_hit"
+                                                          },
+                                                          {
+                                                            "type": "RangeProjectile",
+                                                            "name": "league_karma_q_burst",
+                                                            "shape": {
+                                                              "Circle": {
+                                                                "radius": 14000
+                                                              }
+                                                            },
+                                                            "delay": 1,
+                                                            "apply": 1,
+                                                            "applied_target": "EnemyWithoutTower",
+                                                            "applied_effects": [
+                                                              {
+                                                                "casting_type": "Targeting",
+                                                                "effect": {
+                                                                  "type": "ApAttack",
+                                                                  "damage": 150,
+                                                                  "attack_ratio": 100,
+                                                                  "hp_ratio": 0,
+                                                                  "can_crit": false
+                                                                }
+                                                              },
+                                                              {
+                                                                "casting_type": "Targeting",
+                                                                "effect": {
+                                                                  "type": "AddBuff",
+                                                                  "buff_state": {
+                                                                    "name": "league_karma_q_slow",
+                                                                    "duration": {
+                                                                      "Time": {
+                                                                        "tick": 90
+                                                                      }
+                                                                    },
+                                                                    "move_speed_mult": -35
+                                                                  }
+                                                                }
+                                                              },
+                                                              {
+                                                                "casting_type": "Targeting",
+                                                                "effect": {
+                                                                  "type": "ViewEffect",
+                                                                  "name": "league_karma_q_hit"
+                                                                }
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "type": "RangeProjectile",
+                                                            "name": "league_karma_q_burst_c",
+                                                            "shape": {
+                                                              "Circle": {
+                                                                "radius": 14000
+                                                              }
+                                                            },
+                                                            "delay": 1,
+                                                            "apply": 1,
+                                                            "applied_target": "EnemyChampion",
+                                                            "applied_effects": [
+                                                              {
+                                                                "casting_type": "Targeting",
+                                                                "effect": {
+                                                                  "type": "RangeEffect",
+                                                                  "shape": {
+                                                                    "Circle": {
+                                                                      "radius": 1000
+                                                                    }
+                                                                  },
+                                                                  "target": "AllyOnlySelf",
+                                                                  "apply_type": "AroundCaster",
+                                                                  "effects": [
+                                                                    {
+                                                                      "type": "Combine",
+                                                                      "effects": [
+                                                                        {
+                                                                          "type": "RemoveCasterBuff",
+                                                                          "name": "league_karma_g_pend"
+                                                                        },
+                                                                        {
+                                                                          "type": "AddCasterBuff",
+                                                                          "buff_state": {
+                                                                            "name": "league_karma_g_pend",
+                                                                            "duration": {
+                                                                              "Time": {
+                                                                                "tick": 240
+                                                                              }
+                                                                            }
+                                                                          },
+                                                                          "only_to_enemy": false
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "type": "ViewEffect",
+                                                            "name": "league_karma_rq_field"
+                                                          },
+                                                          {
+                                                            "type": "Sfx",
+                                                            "name": "league_karma_rq_field"
+                                                          },
+                                                          {
+                                                            "type": "Delayed",
+                                                            "tick": 86,
+                                                            "effects": [
+                                                              {
+                                                                "type": "ViewEffect",
+                                                                "name": "league_karma_rq_blast"
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "type": "RangeProjectile",
+                                                            "name": "league_karma_rq_zone",
+                                                            "shape": {
+                                                              "Circle": {
+                                                                "radius": 20000
+                                                              }
+                                                            },
+                                                            "delay": 91,
+                                                            "apply": 91,
+                                                            "applied_target": "EnemyWithoutTower",
+                                                            "applied_effects": [
+                                                              {
+                                                                "casting_type": "Targeting",
+                                                                "effect": {
+                                                                  "type": "ApAttack",
+                                                                  "damage": 70,
+                                                                  "attack_ratio": 50,
+                                                                  "hp_ratio": 0,
+                                                                  "can_crit": false
+                                                                }
+                                                              },
+                                                              {
+                                                                "casting_type": "Targeting",
+                                                                "effect": {
+                                                                  "type": "AddBuff",
+                                                                  "buff_state": {
+                                                                    "name": "league_karma_rq_slow",
+                                                                    "duration": {
+                                                                      "Time": {
+                                                                        "tick": 60
+                                                                      }
+                                                                    },
+                                                                    "move_speed_mult": -50
+                                                                  }
+                                                                }
+                                                              },
+                                                              {
+                                                                "casting_type": "Targeting",
+                                                                "effect": {
+                                                                  "type": "ViewEffect",
+                                                                  "name": "league_karma_q_hit"
+                                                                }
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "type": "RangeProjectile",
+                                                            "name": "league_karma_rq_zone_c",
+                                                            "shape": {
+                                                              "Circle": {
+                                                                "radius": 20000
+                                                              }
+                                                            },
+                                                            "delay": 91,
+                                                            "apply": 91,
+                                                            "applied_target": "EnemyChampion",
+                                                            "applied_effects": [
+                                                              {
+                                                                "casting_type": "Targeting",
+                                                                "effect": {
+                                                                  "type": "RangeEffect",
+                                                                  "shape": {
+                                                                    "Circle": {
+                                                                      "radius": 1000
+                                                                    }
+                                                                  },
+                                                                  "target": "AllyOnlySelf",
+                                                                  "apply_type": "AroundCaster",
+                                                                  "effects": [
+                                                                    {
+                                                                      "type": "Combine",
+                                                                      "effects": [
+                                                                        {
+                                                                          "type": "RemoveCasterBuff",
+                                                                          "name": "league_karma_g_pend"
+                                                                        },
+                                                                        {
+                                                                          "type": "AddCasterBuff",
+                                                                          "buff_state": {
+                                                                            "name": "league_karma_g_pend",
+                                                                            "duration": {
+                                                                              "Time": {
+                                                                                "tick": 240
+                                                                              }
+                                                                            }
+                                                                          },
+                                                                          "only_to_enemy": false
+                                                                        }
+                                                                      ]
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              }
+                                                            ]
+                                                          }
+                                                        ],
+                                                        "speed": 5500,
+                                                        "range": 70000,
+                                                        "shape": {
+                                                          "Circle": {
+                                                            "radius": 5000
+                                                          }
+                                                        },
+                                                        "y_offset": -4000
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            "effect_none": {
+                                              "type": "Combine",
+                                              "effects": []
+                                            }
+                                          },
+                                          "effect_none": {
+                                            "type": "Combine",
+                                            "effects": []
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    "effect_none": {
+                                      "type": "Combine",
+                                      "effects": []
+                                    }
+                                  }
+                                ]
+                              },
+                              "effect_none": {
+                                "type": "Combine",
+                                "effects": []
+                              }
+                            },
+                            {
+                              "type": "RemoveCasterBuff",
+                              "name": "league_karma_lives"
+                            }
+                          ]
                         }
                       }
-                    }
-                  }
-                },
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
+                    ]
+                  },
+                  {
                     "type": "RangeEffect",
                     "shape": {
                       "Circle": {
@@ -5836,15 +6483,15 @@
                         "effects": [
                           {
                             "type": "RemoveCasterBuff",
-                            "name": "league_karma_w_held"
+                            "name": "league_karma_e_ask"
                           },
                           {
                             "type": "AddCasterBuff",
                             "buff_state": {
-                              "name": "league_karma_w_held",
+                              "name": "league_karma_e_ask",
                               "duration": {
                                 "Time": {
-                                  "tick": 84
+                                  "tick": 4
                                 }
                               }
                             },
@@ -5854,589 +6501,16 @@
                       }
                     ]
                   }
-                },
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "AddCasted",
-                    "casted_type": "Bleed",
-                    "duration": 80,
-                    "period": 6,
-                    "effects": [
-                      {
-                        "type": "TargetProjectile",
-                        "name": "league_karma_w_tie",
-                        "speed": 100000,
-                        "y_offset": 0,
-                        "applied_target": "EnemyWithoutTower",
-                        "applied_effects": [
-                          {
-                            "casting_type": "Targeting",
-                            "effect": {
-                              "type": "RandomTarget",
-                              "range": 80000,
-                              "casting_target": "AllyOnlySelf",
-                              "from_projectile": true,
-                              "effects": [
-                                {
-                                  "type": "AddCasterBuff",
-                                  "buff_state": {
-                                    "name": "league_karma_w_tie",
-                                    "duration": {
-                                      "Time": {
-                                        "tick": 3
-                                      }
-                                    }
-                                  },
-                                  "only_to_enemy": false
-                                }
-                              ]
-                            }
-                          },
-                          {
-                            "casting_type": "Targeting",
-                            "effect": {
-                              "type": "Delayed",
-                              "tick": 1,
-                              "effects": [
-                                {
-                                  "type": "SwitchByBuff",
-                                  "buff_name": "league_karma_w_tie",
-                                  "effect_buff": {
-                                    "type": "SwitchByBuff",
-                                    "buff_name": "league_karma_w_held",
-                                    "effect_buff": {
-                                      "type": "TargetProjectile",
-                                      "name": "league_karma_w_link",
-                                      "speed": 100000,
-                                      "y_offset": 0,
-                                      "applied_target": "EnemyWithoutTower",
-                                      "applied_effects": [
-                                        {
-                                          "casting_type": "Targeting",
-                                          "effect": {
-                                            "type": "ParabolicProjectile",
-                                            "name": "league_karma_w_spot",
-                                            "travel_time": 1,
-                                            "range": 400000,
-                                            "shape": {
-                                              "Circle": {
-                                                "radius": 1000
-                                              }
-                                            },
-                                            "range_effect_name": "",
-                                            "applied_target": "EnemyWithoutTower",
-                                            "applied_effects": [],
-                                            "end_effects": [
-                                              {
-                                                "type": "BackToCasterLinearProjectile",
-                                                "name": "league_karma_w_tether",
-                                                "speed": 3000,
-                                                "range": 95000,
-                                                "penetrate": true,
-                                                "shape": {
-                                                  "Circle": {
-                                                    "radius": 0
-                                                  }
-                                                },
-                                                "applied_target": "EnemyWithoutTower",
-                                                "applied_effects": []
-                                              }
-                                            ]
-                                          }
-                                        }
-                                      ]
-                                    },
-                                    "effect_none": {
-                                      "type": "Combine",
-                                      "effects": []
-                                    }
-                                  },
-                                  "effect_none": {
-                                    "type": "Combine",
-                                    "effects": [
-                                      {
-                                        "type": "RemoveCasterBuff",
-                                        "name": "league_karma_w_held"
-                                      }
-                                    ]
-                                  }
-                                }
-                              ]
-                            }
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                },
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "Delayed",
-                    "tick": 80,
-                    "effects": [
-                      {
-                        "type": "SwitchByBuff",
-                        "buff_name": "league_karma_w_held",
-                        "effect_buff": {
-                          "type": "Combine",
-                          "effects": [
-                            {
-                              "type": "RemoveCasterBuff",
-                              "name": "league_karma_w_held"
-                            },
-                            {
-                              "type": "SwitchByBuff",
-                              "buff_name": "league_karma_w_renew",
-                              "effect_buff": {
-                                "type": "Combine",
-                                "effects": [
-                                  {
-                                    "type": "Bind",
-                                    "duration": 140
-                                  },
-                                  {
-                                    "type": "AddBuff",
-                                    "buff_state": {
-                                      "name": "league_karma_w_root",
-                                      "duration": {
-                                        "Time": {
-                                          "tick": 140
-                                        }
-                                      }
-                                    }
-                                  },
-                                  {
-                                    "type": "ApAttack",
-                                    "damage": 60,
-                                    "attack_ratio": 40,
-                                    "hp_ratio": 0,
-                                    "can_crit": false
-                                  },
-                                  {
-                                    "type": "ViewEffect",
-                                    "name": "league_karma_w_snap"
-                                  },
-                                  {
-                                    "type": "TargetSfx",
-                                    "name": "league_karma_w_root"
-                                  }
-                                ]
-                              },
-                              "effect_none": {
-                                "type": "Combine",
-                                "effects": [
-                                  {
-                                    "type": "Bind",
-                                    "duration": 100
-                                  },
-                                  {
-                                    "type": "AddBuff",
-                                    "buff_state": {
-                                      "name": "league_karma_w_root",
-                                      "duration": {
-                                        "Time": {
-                                          "tick": 100
-                                        }
-                                      }
-                                    }
-                                  },
-                                  {
-                                    "type": "ApAttack",
-                                    "damage": 60,
-                                    "attack_ratio": 40,
-                                    "hp_ratio": 0,
-                                    "can_crit": false
-                                  },
-                                  {
-                                    "type": "ViewEffect",
-                                    "name": "league_karma_w_snap"
-                                  },
-                                  {
-                                    "type": "TargetSfx",
-                                    "name": "league_karma_w_root"
-                                  }
-                                ]
-                              }
-                            },
-                            {
-                              "type": "SwitchByBuff",
-                              "buff_name": "league_karma_w_champ",
-                              "effect_buff": {
-                                "type": "SwitchByBuff",
-                                "buff_name": "league_karma_mantra",
-                                "effect_buff": {
-                                  "type": "SwitchByBuff",
-                                  "buff_name": "league_karma_q_cd",
-                                  "effect_buff": {
-                                    "type": "Combine",
-                                    "effects": []
-                                  },
-                                  "effect_none": {
-                                    "type": "Combine",
-                                    "effects": [
-                                      {
-                                        "type": "RemoveCasterBuff",
-                                        "name": "league_karma_mantra"
-                                      },
-                                      {
-                                        "type": "RemoveCasterBuff",
-                                        "name": "league_karma_q_cd"
-                                      },
-                                      {
-                                        "type": "AddCasterBuff",
-                                        "buff_state": {
-                                          "name": "league_karma_q_cd",
-                                          "duration": {
-                                            "Time": {
-                                              "tick": 360
-                                            }
-                                          }
-                                        },
-                                        "only_to_enemy": false
-                                      },
-                                      {
-                                        "type": "Sfx",
-                                        "name": "league_karma_q_cast"
-                                      },
-                                      {
-                                        "type": "SwitchByBuff",
-                                        "buff_name": "league_karma_vo_cd",
-                                        "effect_buff": {
-                                          "type": "Combine",
-                                          "effects": []
-                                        },
-                                        "effect_none": {
-                                          "type": "Combine",
-                                          "effects": [
-                                            {
-                                              "type": "AddCasterBuff",
-                                              "buff_state": {
-                                                "name": "league_karma_vo_cd",
-                                                "duration": {
-                                                  "Time": {
-                                                    "tick": 600
-                                                  }
-                                                }
-                                              },
-                                              "only_to_enemy": false
-                                            },
-                                            {
-                                              "type": "Sfx",
-                                              "name": "league_karma_vo_q"
-                                            }
-                                          ]
-                                        }
-                                      },
-                                      {
-                                        "type": "ParabolicProjectile",
-                                        "name": "league_karma_rq_aim",
-                                        "travel_time": 1,
-                                        "range": 400000,
-                                        "shape": {
-                                          "Circle": {
-                                            "radius": 1000
-                                          }
-                                        },
-                                        "range_effect_name": "",
-                                        "applied_target": "EnemyWithoutTower",
-                                        "applied_effects": [],
-                                        "end_effects": [
-                                          {
-                                            "type": "LinearProjectile",
-                                            "name": "league_karma_rq_ball",
-                                            "penetrate": false,
-                                            "applied_target": "EnemyWithoutTower",
-                                            "applied_effects": [],
-                                            "end_effects": [
-                                              {
-                                                "type": "ViewEffect",
-                                                "name": "league_karma_rq_boom"
-                                              },
-                                              {
-                                                "type": "Sfx",
-                                                "name": "league_karma_rq_hit"
-                                              },
-                                              {
-                                                "type": "RangeProjectile",
-                                                "name": "league_karma_q_burst",
-                                                "shape": {
-                                                  "Circle": {
-                                                    "radius": 14000
-                                                  }
-                                                },
-                                                "delay": 1,
-                                                "apply": 1,
-                                                "applied_target": "EnemyWithoutTower",
-                                                "applied_effects": [
-                                                  {
-                                                    "casting_type": "Targeting",
-                                                    "effect": {
-                                                      "type": "ApAttack",
-                                                      "damage": 150,
-                                                      "attack_ratio": 100,
-                                                      "hp_ratio": 0,
-                                                      "can_crit": false
-                                                    }
-                                                  },
-                                                  {
-                                                    "casting_type": "Targeting",
-                                                    "effect": {
-                                                      "type": "AddBuff",
-                                                      "buff_state": {
-                                                        "name": "league_karma_q_slow",
-                                                        "duration": {
-                                                          "Time": {
-                                                            "tick": 90
-                                                          }
-                                                        },
-                                                        "move_speed_mult": -35
-                                                      }
-                                                    }
-                                                  },
-                                                  {
-                                                    "casting_type": "Targeting",
-                                                    "effect": {
-                                                      "type": "ViewEffect",
-                                                      "name": "league_karma_q_hit"
-                                                    }
-                                                  }
-                                                ]
-                                              },
-                                              {
-                                                "type": "RangeProjectile",
-                                                "name": "league_karma_q_burst_c",
-                                                "shape": {
-                                                  "Circle": {
-                                                    "radius": 14000
-                                                  }
-                                                },
-                                                "delay": 1,
-                                                "apply": 1,
-                                                "applied_target": "EnemyChampion",
-                                                "applied_effects": [
-                                                  {
-                                                    "casting_type": "Targeting",
-                                                    "effect": {
-                                                      "type": "RangeEffect",
-                                                      "shape": {
-                                                        "Circle": {
-                                                          "radius": 1000
-                                                        }
-                                                      },
-                                                      "target": "AllyOnlySelf",
-                                                      "apply_type": "AroundCaster",
-                                                      "effects": [
-                                                        {
-                                                          "type": "Combine",
-                                                          "effects": [
-                                                            {
-                                                              "type": "RemoveCasterBuff",
-                                                              "name": "league_karma_g_pend"
-                                                            },
-                                                            {
-                                                              "type": "AddCasterBuff",
-                                                              "buff_state": {
-                                                                "name": "league_karma_g_pend",
-                                                                "duration": {
-                                                                  "Time": {
-                                                                    "tick": 240
-                                                                  }
-                                                                }
-                                                              },
-                                                              "only_to_enemy": false
-                                                            }
-                                                          ]
-                                                        }
-                                                      ]
-                                                    }
-                                                  }
-                                                ]
-                                              },
-                                              {
-                                                "type": "ViewEffect",
-                                                "name": "league_karma_rq_field"
-                                              },
-                                              {
-                                                "type": "Sfx",
-                                                "name": "league_karma_rq_field"
-                                              },
-                                              {
-                                                "type": "Delayed",
-                                                "tick": 86,
-                                                "effects": [
-                                                  {
-                                                    "type": "ViewEffect",
-                                                    "name": "league_karma_rq_blast"
-                                                  }
-                                                ]
-                                              },
-                                              {
-                                                "type": "RangeProjectile",
-                                                "name": "league_karma_rq_zone",
-                                                "shape": {
-                                                  "Circle": {
-                                                    "radius": 20000
-                                                  }
-                                                },
-                                                "delay": 91,
-                                                "apply": 91,
-                                                "applied_target": "EnemyWithoutTower",
-                                                "applied_effects": [
-                                                  {
-                                                    "casting_type": "Targeting",
-                                                    "effect": {
-                                                      "type": "ApAttack",
-                                                      "damage": 70,
-                                                      "attack_ratio": 50,
-                                                      "hp_ratio": 0,
-                                                      "can_crit": false
-                                                    }
-                                                  },
-                                                  {
-                                                    "casting_type": "Targeting",
-                                                    "effect": {
-                                                      "type": "AddBuff",
-                                                      "buff_state": {
-                                                        "name": "league_karma_rq_slow",
-                                                        "duration": {
-                                                          "Time": {
-                                                            "tick": 60
-                                                          }
-                                                        },
-                                                        "move_speed_mult": -50
-                                                      }
-                                                    }
-                                                  },
-                                                  {
-                                                    "casting_type": "Targeting",
-                                                    "effect": {
-                                                      "type": "ViewEffect",
-                                                      "name": "league_karma_q_hit"
-                                                    }
-                                                  }
-                                                ]
-                                              },
-                                              {
-                                                "type": "RangeProjectile",
-                                                "name": "league_karma_rq_zone_c",
-                                                "shape": {
-                                                  "Circle": {
-                                                    "radius": 20000
-                                                  }
-                                                },
-                                                "delay": 91,
-                                                "apply": 91,
-                                                "applied_target": "EnemyChampion",
-                                                "applied_effects": [
-                                                  {
-                                                    "casting_type": "Targeting",
-                                                    "effect": {
-                                                      "type": "RangeEffect",
-                                                      "shape": {
-                                                        "Circle": {
-                                                          "radius": 1000
-                                                        }
-                                                      },
-                                                      "target": "AllyOnlySelf",
-                                                      "apply_type": "AroundCaster",
-                                                      "effects": [
-                                                        {
-                                                          "type": "Combine",
-                                                          "effects": [
-                                                            {
-                                                              "type": "RemoveCasterBuff",
-                                                              "name": "league_karma_g_pend"
-                                                            },
-                                                            {
-                                                              "type": "AddCasterBuff",
-                                                              "buff_state": {
-                                                                "name": "league_karma_g_pend",
-                                                                "duration": {
-                                                                  "Time": {
-                                                                    "tick": 240
-                                                                  }
-                                                                }
-                                                              },
-                                                              "only_to_enemy": false
-                                                            }
-                                                          ]
-                                                        }
-                                                      ]
-                                                    }
-                                                  }
-                                                ]
-                                              }
-                                            ],
-                                            "speed": 5500,
-                                            "range": 70000,
-                                            "shape": {
-                                              "Circle": {
-                                                "radius": 5000
-                                              }
-                                            },
-                                            "y_offset": -4000
-                                          }
-                                        ]
-                                      }
-                                    ]
-                                  }
-                                },
-                                "effect_none": {
-                                  "type": "Combine",
-                                  "effects": []
-                                }
-                              },
-                              "effect_none": {
-                                "type": "Combine",
-                                "effects": []
-                              }
-                            }
-                          ]
-                        },
-                        "effect_none": {
-                          "type": "Combine",
-                          "effects": []
-                        }
-                      }
-                    ]
-                  }
-                }
-              ]
+                ]
+              },
+              "effect_none": {
+                "type": "Combine",
+                "effects": []
+              }
             },
             {
-              "type": "RangeEffect",
-              "shape": {
-                "Circle": {
-                  "radius": 1000
-                }
-              },
-              "target": "AllyOnlySelf",
-              "apply_type": "AroundCaster",
-              "effects": [
-                {
-                  "type": "Combine",
-                  "effects": [
-                    {
-                      "type": "RemoveCasterBuff",
-                      "name": "league_karma_e_ask"
-                    },
-                    {
-                      "type": "AddCasterBuff",
-                      "buff_state": {
-                        "name": "league_karma_e_ask",
-                        "duration": {
-                          "Time": {
-                            "tick": 4
-                          }
-                        }
-                      },
-                      "only_to_enemy": false
-                    }
-                  ]
-                }
-              ]
+              "type": "RemoveCasterBuff",
+              "name": "league_karma_lives"
             }
           ]
         }

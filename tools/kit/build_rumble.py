@@ -383,7 +383,7 @@ def build(p, native=False):
         return zone(f"r_probe_{ax}", bands[ax], [step], "EnemyChampion")
 
     def lay(ax):
-        burn_ = [ap(p["r_dmg"], p["r_ap"]), buff("r_slow", p["r_p"] + 6, move_speed_mult=-p["r_slow"]), tsfx("r_hit")]
+        burn_ = [ap(p["r_dmg"], p["r_ap"]), buff("r_slow", p["r_p"], move_speed_mult=-p["r_slow"]), tsfx("r_hit")]
         return combine(field(f"r_zone_{ax}", bands[ax], p["r_t"], p["r_p"], burn_, first=p["r_bite"]),
                        view(f"r_band_{ax}"), sfx("r_fall"),
                        # R -> E: the rockets down take E off its cooldown and the controller harpoons

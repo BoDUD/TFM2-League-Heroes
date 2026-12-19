@@ -2289,7 +2289,7 @@
                                         "name": "league_ziggs_e_slow",
                                         "duration": {
                                           "Time": {
-                                            "tick": 90
+                                            "tick": 30
                                           }
                                         },
                                         "move_speed_mult": -30
@@ -2343,7 +2343,7 @@
                                         "name": "league_ziggs_e_slow",
                                         "duration": {
                                           "Time": {
-                                            "tick": 90
+                                            "tick": 30
                                           }
                                         },
                                         "move_speed_mult": -30
