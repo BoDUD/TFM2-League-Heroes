@@ -892,9 +892,9 @@ impl Shock {
     /// - **River**: evenly chains glacial eruptions along the river band up to `span`.
     pub fn visual_spots(&self, m: &MapGrids, blast_dir: Pt, span: f64, wall_cap: usize, extra_cap: usize) -> Vec<VisualSpot> {
         let mut out = Vec::new();
-        let wall_gap = if m.map == Map::Rift { 21_000.0 } else { 16_000.0 };
-        let brush_gap = if m.map == Map::Rift { 24_000.0 } else { 20_000.0 };
-        let river_gap = if m.map == Map::Rift { 30_000.0 } else { 26_000.0 };
+        let wall_gap = if m.map == Map::Rift { 27_000.0 } else { 16_000.0 };
+        let brush_gap = if m.map == Map::Rift { 30_000.0 } else { 24_000.0 };
+        let river_gap = if m.map == Map::Rift { 36_000.0 } else { 30_000.0 };
 
         // ---- 1. Grid wall outer contour ----
         if wall_cap > 0 && !self.wall.is_empty() {

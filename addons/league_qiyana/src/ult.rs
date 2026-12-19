@@ -25,11 +25,11 @@ use super::{alive_at, break_field, current_map, dist, foe_of, foes, note, params
 /// 冲击波的画面最多放几处（保留给旧测试）。
 pub const SPOTS: usize = 8;
 /// 墙体绕边画面点数上限（原版小地图 / 召唤师峡谷大地图）。
-pub const WALL_SPOTS_NATIVE: usize = 18;
-pub const WALL_SPOTS_RIFT: usize = 22;
+pub const WALL_SPOTS_NATIVE: usize = 14;
+pub const WALL_SPOTS_RIFT: usize = 14;
 /// 草丛 / 河道各自画面点数上限。
-pub const EXTRA_SPOTS_NATIVE: usize = 6;
-pub const EXTRA_SPOTS_RIFT: usize = 8;
+pub const EXTRA_SPOTS_NATIVE: usize = 4;
+pub const EXTRA_SPOTS_RIFT: usize = 5;
 /// 她挂 `r_go` 多久（主包数据在冲击波后第 2 tick 读）。
 pub const GO_T: usize = 4;
 
