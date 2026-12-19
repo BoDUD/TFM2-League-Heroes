@@ -30,8 +30,8 @@ const VERSION: &str = match option_env!("ADDON_VERSION_league_shyvana") {
     Some(v) => v,
     None => env!("CARGO_PKG_VERSION"),
 };
-/// 龙形的 buff（主包数据：变龙 dg_t tick）和龙形刚结束、还没播变回动作的标记。
-pub const DRAGON: [&str; 2] = ["league_shyvana_dg", "league_shyvana_was_dg"];
+/// 龙形的 buff（主包数据：变龙 dg_t tick）。不再包含永久标记 `league_shyvana_was_dg`，否则龙形到期脱战后一直画成龙。
+pub const DRAGON: [&str; 1] = ["league_shyvana_dg"];
 /// 龙鳞铁衣的护甲、魔抗（一个永久 buff，层数变了、复活时重新挂）。
 pub const SCALE: &str = "league_shyvana_scalemail";
 /// 被动：副本的 `passive.passive_ref`。
@@ -142,6 +142,9 @@ pub fn unit_source(kind: Option<EntityKindV1>) -> Option<Source> {
 
 /// 同一只史诗野怪只算一次（`on_kill` 和 `on_unit_kill` 都可能报它）：记下的 (单位, tick) 留这么久。
 const SEEN_TICKS: usize = 600;
+/// 同一野怪营地（如锋喙鸟 1 大 5 小、暗影狼 1 大 2 小）只按大型野怪给一次层数。
+const CAMP_R: u64 = 70_000;
+const CAMP_TICKS: usize = 600;
 
 static COUNTS: LazyLock<Mutex<std::collections::HashMap<&'static str, usize>>> =
     LazyLock::new(|| Mutex::new(std::collections::HashMap::new()));
@@ -176,11 +179,12 @@ fn head(sim: &StableSim<'_>, me: usize) -> String {
 /// 看一眼 buff 的间隔（复活是新的实体：那时马上补挂）。
 const KEEP_EVERY: usize = 3;
 
-/// 层数、记过的史诗野怪（单元测试用；被动里就是它）。
+/// 层数、记过的史诗野怪与已计过层的野怪营地（单元测试用；被动里就是它）。
 #[derive(Clone, Debug, Default)]
 pub struct Stacks {
     pub n: usize,
     seen: Vec<(usize, usize)>,
+    camps: Vec<((u64, u64), usize)>,
 }
 
 impl Stacks {
@@ -196,6 +200,26 @@ impl Stacks {
             }
         }
         let n = p.stacks(source);
+        self.n += n;
+        n
+    }
+
+    /// 野怪营地按大型野怪只计一次：同一营地（`CAMP_R` 内）`CAMP_TICKS` 内不重复给小怪层数。
+    pub fn gain_camp(&mut self, p: &Params, pos: (u64, u64), has_larger_alive: bool, tick: usize) -> usize {
+        self.camps.retain(|&(_, t)| t + CAMP_TICKS > tick);
+        if has_larger_alive {
+            return 0;
+        }
+        let dup = self.camps.iter().any(|&((cx, cy), _)| {
+            let dx = pos.0.abs_diff(cx);
+            let dy = pos.1.abs_diff(cy);
+            dx <= CAMP_R && dy <= CAMP_R && dx * dx + dy * dy <= CAMP_R * CAMP_R
+        });
+        if dup {
+            return 0;
+        }
+        self.camps.push((pos, tick));
+        let n = p.stacks(Source::Large);
         self.n += n;
         n
     }
@@ -252,12 +276,37 @@ impl Scalemail {
     }
 
     fn unit(&mut self, sim: &mut StableSim<'_>, me: usize, victim: usize, hook: &str) {
-        let kind = sim.get_entity(victim).and_then(|e| e.kind());
+        let Some((kind, pos, max_hp)) = sim.get_entity(victim).map(|e| (e.kind(), e.pos(), e.hp().1)) else {
+            return;
+        };
         match unit_source(kind) {
             Some(Source::Epic) => self.gain(sim, me, Source::Epic, Some(victim), &format!("epic monster #{victim}, {hook}")),
-            // camps come by on_unit_kill (an on_kill of one would count twice)
+            // camps come by on_unit_kill (an on_kill of one would count twice); only the large monster of a camp counts
             Some(Source::Large) if hook == "on_unit_kill" => {
-                self.gain(sim, me, Source::Large, Some(victim), &format!("camp #{victim}"))
+                let has_larger_alive = (0..sim.entity_count()).filter_map(|i| sim.entity_at(i)).any(|e| {
+                    e.id() != victim
+                        && e.is_alive()
+                        && matches!(e.kind(), Some(EntityKindV1::Jungle))
+                        && e.hp().1 > max_hp
+                        && {
+                            let (ex, ey) = e.pos();
+                            let dx = pos.0.abs_diff(ex);
+                            let dy = pos.1.abs_diff(ey);
+                            dx <= CAMP_R && dy <= CAMP_R && dx * dx + dy * dy <= CAMP_R * CAMP_R
+                        }
+                });
+                let n = self.stacks.gain_camp(&self.p, pos, has_larger_alive, sim.tick());
+                if n > 0 {
+                    self.keep(sim, me);
+                    if let Some(k) = tally(sim, "scale") {
+                        let a = self.p.armour(self.stacks.n);
+                        wlog(format!(
+                            "{} SCALE #{k}: +{n} (large monster #{victim}) -> {} stacks, +{a} armour and magic resist",
+                            head(sim, me),
+                            self.stacks.n
+                        ));
+                    }
+                }
             }
             _ => {}
         }
@@ -368,6 +417,13 @@ mod tests {
         assert_eq!(unit_source(Some(EntityKindV1::Summon)), None);
         assert_eq!(unit_source(None), None);
         assert!(SCALE.len() <= BUFF_NAME_CAP);
+        // Large-monster camp dedup: small monsters before or after the camp leader never grant extra stacks
+        let mut c = Stacks::default();
+        assert_eq!(c.gain_camp(&p, (100_000, 100_000), true, 10), 0); // small raptor killed while big raptor lives
+        assert_eq!(c.gain_camp(&p, (105_000, 102_000), false, 40), 1); // big raptor killed -> +1
+        assert_eq!(c.gain_camp(&p, (108_000, 101_000), false, 60), 0); // remaining small raptors -> 0
+        assert_eq!(c.gain_camp(&p, (300_000, 100_000), false, 80), 1); // another camp -> +1
+        assert_eq!(c.n, 2);
     }
 
     /// The copy: the main pack's attack to the byte (another session measures it), the dragon with only its health

@@ -276,7 +276,7 @@ impl StablePlayerAi for ZoeCombo {
             let q_just_cast = q_slot.is_some_and(|c| c.remaining > 0 && c.cooltime.saturating_sub(c.remaining) <= 50);
             let r_ready = e.cooldown(SkillSlotV1::Ult).is_some_and(|c| c.unlocked && (c.remaining == 0 || c.charges > 0));
             let p_on = buff_left(&e, &zo("p_on")) > 0;
-            let aa_dmg = st.attack + if p_on { 40 + st.magic_power * 30 / 100 } else { 0 };
+            let aa_dmg = st.attack + if p_on { 40 + st.magic_power * 50 / 100 } else { 0 };
             let m = Me {
                 at: (x as f64, y as f64),
                 r: e.radius() as f64,
@@ -315,7 +315,12 @@ impl StablePlayerAi for ZoeCombo {
             }
             let c = decide(&m, &foes, &towers, want)?;
             if let Call::PressQ(t, _) | Call::PressR(t, _) = c {
-                if foes.iter().find(|f| f.id == t).is_some_and(|f| walking_away(base, m.at, f.at)) {
+                // ShardPick (110) 往身后捡碎片发出的 Move 不算基础 AI 撤退，不应打断睡眠爆发 Q/R
+                let picking_shard = base.is_some_and(|b| {
+                    b.kind == InputKindV1::Move.code()
+                        && game_places::pickup::spots_on(&e, super::SHARD_TAG).contains(&(b.x, b.y))
+                });
+                if !picking_shard && foes.iter().find(|f| f.id == t).is_some_and(|f| walking_away(base, m.at, f.at)) {
                     return None;
                 }
             }

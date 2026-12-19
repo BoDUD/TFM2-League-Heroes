@@ -166,9 +166,9 @@ pub struct Params {
 
 impl Default for Params {
     fn default() -> Self {
-        Params { p_keep: 420, p_dmg: 40, p_ratio: 40, q_sdmg: 40, q_sratio: 30, q_slow: 50, q_slow_t: 75, q_cw: 90,
+        Params { p_keep: 420, p_dmg: 45, p_ratio: 45, q_sdmg: 45, q_sratio: 35, q_slow: 50, q_slow_t: 75, q_cw: 90,
                  q_speed: 2200, q_rad: 5000, q_range: 85000, q_slen: 55000, q_soff: 12000, e_range: 75000, e_r: 22000,
-                 atk_range: 55000, r_range: 95000, r_len: 120000, r_w: 10000, r_dmg: 300, r_ratio: 100, r_t: 150, r_p: 15,
+                 atk_range: 55000, r_range: 95000, r_len: 120000, r_w: 10000, r_dmg: 320, r_ratio: 105, r_t: 150, r_p: 15,
                  r_mark: 3 }
     }
 }
@@ -231,6 +231,14 @@ fn sim_no(sim: &StableSim<'_>, id: usize) -> u64 {
 
 /// 每个维克兹的参数（被动出生时存下，原生效果和连招里读）：键是 (这份模拟的编号, 他的编号)。
 static PARAMS: LazyLock<Mutex<HashMap<(u64, usize), Params>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+/// 每个维克兹最近一次释放 Q 时的出手位置，供分裂弹按真实飞行轴线 90° 分裂。
+static Q_ORIGINS: LazyLock<Mutex<HashMap<(u64, usize), Pt>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+
+fn prune_sim_map<V>(map: &mut HashMap<(u64, usize), V>, current_sim: u64) {
+    if map.len() > 256 {
+        map.retain(|&(s, _), _| s + 64 >= current_sim);
+    }
+}
 
 fn params_of(sim: &StableSim<'_>, me: usize) -> Params {
     PARAMS.lock().unwrap_or_else(|e| e.into_inner()).get(&(sim_no(sim, me), me)).copied().unwrap_or_default()
@@ -264,14 +272,19 @@ pub fn burst_damage(p: &Params, ap: usize) -> usize {
     p.p_dmg + p.p_ratio * ap / 100
 }
 
-/// 分裂弹：从命中点 `hit` 起飞的两颗（起点、终点），垂直于从 `me` 到 `hit` 的飞行方向。
-pub fn split_paths(me: Pt, hit: Pt, p: &Params) -> [(Pt, Pt); 2] {
-    let d = dist(me, hit);
-    let (ux, uy) = if d < 1.0 { (1.0, 0.0) } else { ((hit.0 - me.0) / d, (hit.1 - me.1) / d) };
+/// 分裂弹：从命中点 `hit` 起飞的两颗（起点、终点），垂直于从 `origin` 到 `hit` 的飞行方向；起点距 `hit` 为 `off`。
+pub fn split_paths_off(origin: Pt, hit: Pt, off: f64, slen: f64) -> [(Pt, Pt); 2] {
+    let d = dist(origin, hit);
+    let (ux, uy) = if d < 1.0 { (1.0, 0.0) } else { ((hit.0 - origin.0) / d, (hit.1 - origin.1) / d) };
     let (px, py) = (-uy, ux);
-    let (off, far) = (p.q_soff as f64, (p.q_soff + p.q_slen) as f64);
+    let far = off + slen;
     let path = |s: f64| ((hit.0 + px * s * off, hit.1 + py * s * off), (hit.0 + px * s * far, hit.1 + py * s * far));
     [path(1.0), path(-1.0)]
+}
+
+/// 分裂弹：从命中点 `hit` 起飞的两颗（起点、终点），垂直于从 `me` 到 `hit` 的飞行方向。
+pub fn split_paths(me: Pt, hit: Pt, p: &Params) -> [(Pt, Pt); 2] {
+    split_paths_off(me, hit, p.q_soff as f64, p.q_slen as f64)
 }
 
 /// 一波射线的伤害（总伤害平分到每一波）。
@@ -326,8 +339,6 @@ fn deconstruct(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
         return;
     }
     let p = params_of(sim, me);
-    flag(sim, target, &research_name(me), p.p_keep);
-    flag(sim, me, &vk("p_res"), p.p_keep);
     let c = sim.entity_stack_buff(target, &BuffV1::timed(&stacks_name(me), p.p_keep), 3, true);
     if c == 0 {
         if let Some(k) = counted("refused") {
@@ -345,16 +356,27 @@ fn deconstruct(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
             }
         }
         Stack::Burst => {
+            // 英雄联盟：仅触发 3 层有机体解构爆发后才进入「被研究」状态（R 改为真实伤害）
+            flag(sim, target, &research_name(me), p.p_keep);
+            flag(sim, me, &vk("p_res"), p.p_keep);
             sim.entity_remove_buff(target, &stacks_name(me));
             let d = burst_damage(&p, magic_power(sim, me));
             sim.deal_damage_typed(me, target, d, DamageTypeV1::Fixed, AttackTypeV1::Skill);
             sim.play_view_effect(&vk("p_full"), me, &on, 0, 0, 0);
             sim.play_sfx(&vk("p_full"), me, &on);
             if let Some(n) = counted("burst") {
-                wlog(format!("{} BURST #{n}: {} takes {d} true damage", head(sim, me), who(sim, target)));
+                wlog(format!("{} BURST #{n}: {} takes {d} true damage (researched)", head(sim, me), who(sim, target)));
             }
         }
     }
+}
+
+/// Q 出手时记录施法位置，避免飞行期间维克兹走位扭偏分裂弹 90° 方向。
+fn q_cast(sim: &mut StableSim<'_>, me: usize, _: InputTargetV1) {
+    let Some(e) = sim.get_entity(me) else { return };
+    let key = (sim_no(sim, me), me);
+    let mut origins = Q_ORIGINS.lock().unwrap_or_else(|e| e.into_inner());
+    origins.insert(key, fpos(e.pos()));
 }
 
 /// Q 停在打中的地方：左右两颗分裂弹。
@@ -368,12 +390,22 @@ fn fission(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
         _ => return,
     };
     let Some(e) = sim.get_entity(me) else { return };
-    let (at, team) = (fpos(e.pos()), e.team());
+    let (cur, team) = (fpos(e.pos()), e.team());
+    let key = (sim_no(sim, me), me);
+    let origin = Q_ORIGINS.lock().unwrap_or_else(|e| e.into_inner()).get(&key).copied().unwrap_or(cur);
     let p = params_of(sim, me);
+    // 确保分裂弹起点落在大体积主目标碰撞盒之外，避免立即撞击主目标二次命中
+    let prim_mark = vk("q_prim");
+    let prim_r = (0..sim.entity_count())
+        .filter_map(|i| sim.entity_at(i))
+        .filter(|u| u.team() != team && u.is_alive() && u.any_buff(|b| b.name() == prim_mark))
+        .min_by(|a, b| dist(fpos(a.pos()), hit).total_cmp(&dist(fpos(b.pos()), hit)))
+        .map_or(0.0, |u| u.radius() as f64);
+    let off = (p.q_soff as f64).max(prim_r + p.q_rad as f64 + 2_000.0);
     let spot = upos(hit);
     sim.play_sfx(&vk("q_split"), me, &InputTargetV1::pos(spot.0, spot.1));
     let mut sent = 0;
-    for (from, to) in split_paths(at, hit, &p) {
+    for (from, to) in split_paths_off(origin, hit, off, p.q_slen as f64) {
         let (fx, fy) = upos(from);
         let (tx, ty) = upos(to);
         let spec = ProjectileSpawnV1 {
@@ -408,6 +440,10 @@ fn split_hit(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
     }
     let target = input.target_id;
     let Some(champion) = sim.get_entity(target).filter(|e| e.is_alive()).map(|e| e.is_champion()) else { return };
+    // 英雄联盟：分裂弹不可再次命中 Q 主弹的直接目标
+    if has_buff(sim, target, &vk("q_prim")) {
+        return;
+    }
     let p = params_of(sim, me);
     let d = p.q_sdmg + p.q_sratio * magic_power(sim, me) / 100;
     sim.deal_damage_typed(me, target, d, DamageTypeV1::Ap, AttackTypeV1::Skill);
@@ -436,7 +472,11 @@ fn ray(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
     if InputTargetKindV1::from_code(input.kind) != Some(InputTargetKindV1::Target) {
         return;
     }
-    let Some(t) = sim.get_entity(input.target_id).filter(|e| e.is_alive()).map(|e| fpos(e.pos())) else { return };
+    let Some(t) = sim.get_entity(input.target_id).filter(|e| e.is_alive()).map(|e| fpos(e.pos())) else {
+        sim.entity_remove_buff(me, &vk("r_ch"));
+        sim.entity_remove_buff(me, &vk("r_alive"));
+        return;
+    };
     let Some(e) = sim.get_entity(me) else { return };
     let (at, team) = (fpos(e.pos()), e.team());
     let p = params_of(sim, me);
@@ -512,7 +552,13 @@ impl StablePassive for Research {
         let tag = format!("{SIM_TAG}{}", self.sim);
         sim.entity_remove_buff(me, &tag);
         sim.add_buff(me, &BuffV1::named(&tag));
-        PARAMS.lock().unwrap_or_else(|e| e.into_inner()).insert((self.sim, me), self.p);
+        {
+            let mut params = PARAMS.lock().unwrap_or_else(|e| e.into_inner());
+            params.insert((self.sim, me), self.p);
+            prune_sim_map(&mut params, self.sim);
+        }
+        prune_sim_map(&mut WAVES.lock().unwrap_or_else(|e| e.into_inner()), self.sim);
+        prune_sim_map(&mut Q_ORIGINS.lock().unwrap_or_else(|e| e.into_inner()), self.sim);
         let team = sim.get_entity(me).map_or(0, |e| e.team());
         if let Some(k) = counted("spawn") {
             wlog(format!("{} SPAWN #{k}: the add-on's Vel'Koz (player {player}, team {team}), {:?}", head(sim, me), self.p));
@@ -557,6 +603,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
         LOG_PATH.display()
     ));
     module.add_native_effect(format!("{ID}:deconstruct"), Step(deconstruct));
+    module.add_native_effect(format!("{ID}:q_cast"), Step(q_cast));
     module.add_native_effect(format!("{ID}:fission"), Step(fission));
     module.add_native_effect(format!("{ID}:split_hit"), Step(split_hit));
     module.add_native_effect(format!("{ID}:ray"), Step(ray));
@@ -595,7 +642,7 @@ mod tests {
         assert_eq!(outcome(2), Stack::Pips(2));
         assert_eq!(outcome(3), Stack::Burst);
         let p = Params::default();
-        assert_eq!(burst_damage(&p, 100), 80); // 40 + 40 % of 100 AP
+        assert_eq!(burst_damage(&p, 100), 90); // 45 + 45 % of 100 AP
     }
 
     #[test]
@@ -606,6 +653,9 @@ mod tests {
         assert!((a0.0 - 50_000.0).abs() < 1.0 && (a0.1.abs() - 12_000.0).abs() < 1.0);
         assert!((a1.1.abs() - 67_000.0).abs() < 1.0);
         assert!(a0.1 * b0.1 < 0.0 && (b1.0 - 50_000.0).abs() < 1.0);
+        // large primary target clearance pushes spawn outside target radius + bolt radius
+        let [(e0, _), (f0, _)] = split_paths_off((0.0, 0.0), (50_000.0, 0.0), 27_000.0, p.q_slen as f64);
+        assert!((e0.1.abs() - 27_000.0).abs() < 1.0 && (f0.1.abs() - 27_000.0).abs() < 1.0);
         // a hit on his own spot: still two bolts
         let [(c0, _), (d0, _)] = split_paths((10.0, 10.0), (10.0, 10.0), &p);
         assert!(dist(c0, d0) > 20_000.0);
@@ -624,13 +674,13 @@ mod tests {
     #[test]
     fn the_ray_splits_its_damage_into_waves() {
         let p = Params::default();
-        assert_eq!(wave_damage(&p, 0), 30); // 300 over 10 waves
-        assert_eq!(wave_damage(&p, 100), 40); // + 100 % of 100 AP
+        assert_eq!(wave_damage(&p, 0), 32); // 320 over 10 waves
+        assert_eq!(wave_damage(&p, 100), 43); // (320 + 105) / 10 = 42.5 -> 43
     }
 
     #[test]
     fn buff_names_fit() {
-        for x in [stacks_name(usize::MAX), research_name(usize::MAX), vk("q_split_bolt"), vk("p_res")] {
+        for x in [stacks_name(usize::MAX), research_name(usize::MAX), vk("q_split_bolt"), vk("q_prim"), vk("p_res"), vk("r_alive")] {
             assert!(x.len() <= BUFF_NAME_CAP);
         }
     }

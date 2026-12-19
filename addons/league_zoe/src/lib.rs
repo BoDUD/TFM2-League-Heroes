@@ -450,8 +450,12 @@ struct Sleeper {
     sleep_at: usize,
     /// 睡着后到这一 tick 自己醒；0 = 还没睡着。
     until: usize,
-    /// 上一 tick 的生命 + 护盾（睡着以后）。
-    guard: usize,
+    /// 上一 tick 的当前生命、最大生命、护盾（睡着以后）。
+    hp: usize,
+    max_hp: usize,
+    shield: usize,
+    /// 佐伊本人（`on_attack`）命中此睡眠目标的窗口截止 tick（允许佐伊打在护盾上也正常叫醒）。
+    zoe_hit_until: usize,
 }
 
 /// 这一 tick 对一个中了气泡的人做什么（[`watch`]）。
@@ -611,9 +615,39 @@ fn held(sim: &StableSim<'_>, id: usize) -> bool {
         .map_or(false, |e| (0..e.cc_count()).filter_map(|i| e.cc_at(i)).any(|c| c.kind == CcKindV1::Stun.code()))
 }
 
-/// 生命 + 护盾（少了 = 挨了打）。
-fn guard_of(sim: &StableSim<'_>, id: usize) -> usize {
-    sim.get_entity(id).map_or(0, |e| e.hp().0 + e.shield())
+/// 当前生命、最大生命、护盾。
+fn vitals_of(sim: &StableSim<'_>, id: usize) -> (usize, usize, usize) {
+    sim.get_entity(id).map_or((0, 0, 0), |e| {
+        let (hp, max_hp) = e.hp();
+        (hp, max_hp, e.shield())
+    })
+}
+
+/// 睡着期间的真实受击扣血量：
+/// - 生命真降了（排除最大生命上限 buff 到期导致的回落）-> 必定挨了打，连同同帧破掉的护盾算入叫醒伤害；
+/// - 生命没降但护盾降了 -> 只有佐伊本人刚命中目标（`on_attack`）才算打醒，避免护盾自然到期误叫醒白送真伤。
+pub fn sleep_damage(
+    prev_hp: usize,
+    prev_max: usize,
+    prev_shield: usize,
+    hp: usize,
+    max_hp: usize,
+    shield: usize,
+    zoe_hit: bool,
+) -> usize {
+    let hp_drop = if hp < prev_hp && !(max_hp < prev_max && hp == max_hp) {
+        prev_hp - hp
+    } else {
+        0
+    };
+    let sh_drop = prev_shield.saturating_sub(shield);
+    if hp_drop > 0 {
+        hp_drop + sh_drop
+    } else if zoe_hit && sh_drop > 0 {
+        sh_drop
+    } else {
+        0
+    }
 }
 
 /// The crowd control to put back after waking `target` from this bubble's sleep: every entry but the one Stun whose ticks
@@ -650,7 +684,11 @@ static RIFT_BUBBLE_SEEN: AtomicBool = AtomicBool::new(false);
 /// 闪现落在哪张图上：塔站在 1000000 以外就是召唤师峡谷（它的墙：作者的墙体坐标.json，没有时只有地图外），否则游戏自己的图。
 fn ground(sim: &StableSim<'_>) -> summon::Ground<'static> {
     if map_of_sim(sim) == Map::Native {
-        return summon::Ground::Native;
+        let champs: Vec<Pt> = (0..sim.champion_count())
+            .filter_map(|i| sim.get_entity(sim.champion_id_at(i)))
+            .map(|e| fpos(e.pos()))
+            .collect();
+        return summon::Ground::NativeGrid(wall::grid_of(&champs));
     }
     if !RIFT_SEEN.swap(true, Ordering::Relaxed) {
         wlog(format!("== Rift: Zoe's Flash lands on the Rift's {:.0} square clear of its walls (none known without the walls \
@@ -1023,7 +1061,15 @@ impl Sparkles {
         for &id in &now {
             if !self.marked.contains(&id) {
                 self.sleepers.retain(|s| s.target != id);
-                self.sleepers.push(Sleeper { target: id, sleep_at: tick + self.p.e_drowsy, until: 0, guard: 0 });
+                self.sleepers.push(Sleeper {
+                    target: id,
+                    sleep_at: tick + self.p.e_drowsy,
+                    until: 0,
+                    hp: 0,
+                    max_hp: 0,
+                    shield: 0,
+                    zoe_hit_until: 0,
+                });
             }
         }
         self.marked = now;
@@ -1033,19 +1079,28 @@ impl Sparkles {
             if !sim.get_entity(s.target).map_or(false, |e| e.is_alive()) {
                 continue;
             }
-            let guard = guard_of(sim, s.target);
-            let drop = s.guard.saturating_sub(guard);
+            let (hp, max_hp, shield) = vitals_of(sim, s.target);
+            let drop = if s.until != 0 {
+                sleep_damage(s.hp, s.max_hp, s.shield, hp, max_hp, shield, tick <= s.zoe_hit_until)
+            } else {
+                0
+            };
             let at = InputTargetV1::target(s.target);
             match watch(tick, s.sleep_at, s.until, held(sim, s.target), s.until != 0 && drop > 0) {
                 Watch::Wait => keep.push(s),
                 Watch::Asleep => {
-                    s.guard = guard;
+                    s.hp = hp;
+                    s.max_hp = max_hp;
+                    s.shield = shield;
                     keep.push(s);
                 }
                 Watch::Fell => {
                     sim.add_buff(s.target, &BuffV1::timed(&zz, self.p.e_sleep_n));
                     s.until = tick + self.p.e_sleep_n;
-                    s.guard = guard;
+                    s.hp = hp;
+                    s.max_hp = max_hp;
+                    s.shield = shield;
+                    s.zoe_hit_until = 0;
                     self.sleeps += 1;
                     let kind = what(sim, s.target);
                     if kind != "champion" {
@@ -1102,13 +1157,13 @@ impl Sparkles {
     }
 
     /// 窃法巧手的碎片：敌方英雄放大招时掉一块，她走近就捡起，射飞弹、加速。
-    fn shards(&mut self, sim: &mut StableSim<'_>, me: usize, foes: &[(usize, (u64, u64))], pos: (u64, u64), alive: bool,
+    fn shards(&mut self, sim: &mut StableSim<'_>, me: usize, team: usize, foes: &[(usize, (u64, u64))], pos: (u64, u64), alive: bool,
               ap: usize, tick: usize) {
         for &(id, at) in foes {
             let Some(cd) = sim.get_entity(id).and_then(|e| e.cooldown(SkillSlotV1::Ult)) else { continue };
             let now = cd.remaining;
             let was = self.ult_cd.iter().find(|c| c.0 == id).map(|c| c.1);
-            if was.is_some_and(|w| ult_cast(w, now)) && dist(pos, at) <= sk(SHARD_NEAR) {
+            if was.is_some_and(|w| ult_cast(w, now)) && sim.is_visible(team, id) && dist(pos, at) <= sk(SHARD_NEAR) {
                 if self.shards.len() >= MAX_SHARDS {
                     self.shards.remove(0);
                 }
@@ -1133,6 +1188,7 @@ impl Sparkles {
                 self.volleys.push((tick, self.p.w_n, "a shard"));
                 let mut b = BuffV1::timed(&zo("w_haste"), self.p.w_ms_t);
                 b.move_speed_mult = self.p.w_ms as i32;
+                sim.entity_remove_buff(me, &zo("w_haste"));
                 sim.add_buff(me, &b);
                 wlog(format!("{} PICK #{}: shard at {:?} -> {} missiles", head(sim, me), self.picked, s.at, self.p.w_n));
                 // 碎片的召唤师技能（0.8.0 起窃法巧手只从这里发动，大招不再触发）
@@ -1166,7 +1222,12 @@ impl Sparkles {
             if !alive {
                 continue;
             }
-            let near = foes.iter().map(|&(id, p_)| (dist(pos, p_), id)).filter(|&(d, _)| d <= self.p.w_r as u64).min();
+            let near = foes
+                .iter()
+                .filter(|&&(id, _)| sim.is_visible(team, id) && sim.get_entity(id).is_some_and(|e| e.is_targetable()))
+                .map(|&(id, p_)| (dist(pos, p_), id))
+                .filter(|&(d, _)| d <= self.p.w_r as u64)
+                .min();
             if let Some((_, id)) = near {
                 let her = (pos.0 as f64, pos.1 as f64 - CHEST);
                 let tp = foes.iter().find(|f_| f_.0 == id).map_or(pos, |f_| f_.1);
@@ -1198,7 +1259,7 @@ impl Sparkles {
         let speed = self.p.w_speed as f64;
         let mut keep = Vec::new();
         for mut m in std::mem::take(&mut self.missiles) {
-            let Some(tp) = sim.get_entity(m.target).filter(|e| e.is_alive()).map(|e| e.pos()) else {
+            let Some(tp) = sim.get_entity(m.target).filter(|e| e.is_alive() && e.is_targetable()).map(|e| e.pos()) else {
                 self.fizzled += 1;
                 if self.fizzled <= 8 || self.fizzled % 20 == 0 {
                     wlog(format!("{} MISSILE gone #{}: #{} died or left ({} ticks out)", head(sim, me), self.fizzled, m.target,
@@ -1258,6 +1319,18 @@ impl StablePassive for Sparkles {
         wlog(format!("{} SPAWN: the add-on's Zoe (player {player}, team {team}), {:?}", head(sim, me), self.p));
     }
 
+    fn on_attack(&mut self, sim: &mut StableSim<'_>, _: usize, _me: usize, target: usize, damage: &mut usize) {
+        if *damage == 0 {
+            return;
+        }
+        let tick = sim.tick();
+        for s in &mut self.sleepers {
+            if s.target == target && s.until != 0 {
+                s.zoe_hit_until = tick + 2;
+            }
+        }
+    }
+
     fn on_update(&mut self, sim: &mut StableSim<'_>, _: u64, _: usize, me: usize) {
         let Some(e) = sim.get_entity(me) else { return };
         let team = e.team();
@@ -1278,7 +1351,7 @@ impl StablePassive for Sparkles {
             self.aim_bubble(sim, me, &foes, pos);
         }
         self.bubble(sim, me, team, &foes, ap, tick);
-        self.shards(sim, me, &foes, pos, alive, ap, tick);
+        self.shards(sim, me, team, &foes, pos, alive, ap, tick);
         self.fly(sim, me, team, pos, tick);
         if tick >= self.next_report {
             self.next_report = tick + 1800;
@@ -1343,7 +1416,7 @@ impl StablePlayerAi for ShardPick {
             let (hp, max) = me.hp();
             let foes: Vec<(f64, f64)> = (0..sim.champion_count())
                 .filter_map(|i| sim.get_entity(sim.champion_id_at(i)))
-                .filter(|e| e.team() != team && e.is_alive() && e.is_targetable())
+                .filter(|e| e.team() != team && e.is_alive() && e.is_targetable() && sim.is_visible(team, e.id()))
                 .map(|e| (e.pos().0 as f64, e.pos().1 as f64))
                 .collect();
             let to = pickup::go_pick(at, hp as f64 / max.max(1) as f64, &spots, &foes, base, &reach())?;
@@ -1598,5 +1671,19 @@ mod tests {
         let p = parse_params(r#"{"w_rel":5,"w_speed":3500}"#);
         assert_eq!((p.w_rel, p.w_speed), (5, 3500));
         assert_eq!(parse_params(r#"{"w_speed":0}"#).w_speed, 1);
+    }
+
+    #[test]
+    fn shield_expiry_does_not_wake_sleeper_but_real_hits_do() {
+        // Shield expiring naturally while HP is untouched must not wake or grant free true damage
+        assert_eq!(sleep_damage(800, 1000, 300, 800, 1000, 0, false), 0);
+        // Stacked shield partially expiring without Zoe hitting must not wake
+        assert_eq!(sleep_damage(800, 1000, 500, 800, 1000, 200, false), 0);
+        // Temporary max-HP buff expiring clamping current HP must not wake
+        assert_eq!(sleep_damage(1200, 1200, 0, 1000, 1000, 0, false), 0);
+        // Zoe hitting into a shield wakes for the absorbed shield drop
+        assert_eq!(sleep_damage(800, 1000, 300, 800, 1000, 120, true), 180);
+        // Real HP damage breaking through a shield wakes for total HP + shield damage
+        assert_eq!(sleep_damage(800, 1000, 200, 650, 1000, 0, false), 350);
     }
 }

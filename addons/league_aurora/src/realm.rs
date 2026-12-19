@@ -477,14 +477,14 @@ pub fn steer(me: &Me, c: Pt, age: usize, foes: &[Unit], want: Want, aimed: Optio
         return None;
     }
     let in_rift = |u: &&Unit| dist(c, u.at) < sk(rift::RING) + rift::BAND / 2.0;
-    let threat = foes.iter().filter(|u| u.share() >= SPARE_HP && dist(me.at, u.at) <= KITE_R)
+    let threat = foes.iter().filter(|u| u.share() >= SPARE_HP && dist(me.at, u.at) <= sk(KITE_R))
         .min_by(|a, b| dist(me.at, a.at).total_cmp(&dist(me.at, b.at)));
-    let running = threat.is_some_and(|t| me.share() < RUN_FIRST && dist(me.at, t.at) <= PEEL_R);
-    // R → E → Q：怪奇喷涌打出去以后，朝大招的目标（没有就圈里最近的）放飞去来咒
+    let running = threat.is_some_and(|t| me.share() < RUN_FIRST && dist(me.at, t.at) <= sk(PEEL_R));
+    // R → E → Q：怪奇喷涌打出去以后，朝大招的目标（超出 Q 距离则退回圈里最近的）放飞去来咒
     if me.q_ready && !running && (HEX_AFTER..=HEX_UNTIL).contains(&age) {
-        let t = aimed.and_then(|id| foes.iter().find(|u| u.id == id))
-            .or_else(|| foes.iter().filter(in_rift).min_by(|a, b| dist(me.at, a.at).total_cmp(&dist(me.at, b.at))))
-            .filter(|u| dist(me.at, u.at) <= q_reach());
+        let t = aimed.and_then(|id| foes.iter().find(|u| u.id == id && dist(me.at, u.at) <= q_reach()))
+            .or_else(|| foes.iter().filter(in_rift).filter(|u| dist(me.at, u.at) <= q_reach())
+                .min_by(|a, b| dist(me.at, a.at).total_cmp(&dist(me.at, b.at))));
         if let Some(t) = t {
             return Some(Steer::Hex(t.id));
         }
@@ -692,7 +692,7 @@ impl StablePlayerAi for Realm {
                 }
                 if u.team() == team {
                     allies.push(unit_of(&u, 0.0));
-                } else if u.is_targetable() {
+                } else if u.is_targetable() && sim.is_visible(team, u.id()) {
                     champs.push(u.id());
                 }
             }
@@ -705,12 +705,16 @@ impl StablePlayerAi for Realm {
             let aimed = self.aimed.filter(|(_, t)| now >= *t && now <= t + 600).map(|(a, _)| a);
             let shown = on_screen(&sim);
             let kind = base.and_then(|b| InputKindV1::from_code(b.kind));
+            // 防止基础 AI 在连招冷却锁 (q_cd / e_cd) 期间空按 Q/E，导致空播 30 帧动画并把槽位 CD 拉长一倍
+            let blocked_lock = (kind == Some(InputKindV1::Skill) && locked(Q_LOCK))
+                || (kind == Some(InputKindV1::Skill2) && locked(E_LOCK));
             let steered = self.rift.and_then(|(c, t0)| {
                 let want = match (kind, base) {
                     (Some(InputKindV1::Move), Some(b)) => Want::Move((b.x as f64, b.y as f64)),
                     (Some(InputKindV1::Attack), Some(b)) => sim.get_entity(b.target.target_id)
                         .map_or(Want::Cast, |t| Want::Attack(t.id(), pt(&t), t.is_champion())),
                     (None, _) => Want::Idle,
+                    _ if blocked_lock => Want::Idle,
                     _ => Want::Cast,
                 };
                 steer(&me, c, now - t0, &foes, want, aimed).map(|s| {
@@ -751,7 +755,25 @@ impl StablePlayerAi for Realm {
                     let wants = base.filter(|b| b.kind == InputKindV1::Ult.code()).map(|b| {
                         (InputTargetKindV1::from_code(b.target.kind) == Some(InputTargetKindV1::Target)).then_some(b.target.target_id)
                     });
-                    let c = call(&me, &foes, &allies, &towers, wants)?;
+                    let c = match call(&me, &foes, &allies, &towers, wants) {
+                        Some(c) => c,
+                        None if blocked_lock => {
+                            let target = foes.iter().filter(|u| dist(me.at, u.at) <= ATK_REACH)
+                                .min_by(|a, b| a.share().total_cmp(&b.share()));
+                            let act = match target {
+                                Some(u) if me.attack_ready => Steer::Shoot(u.id),
+                                _ => Steer::Stay(me.at),
+                            };
+                            return Some(match act {
+                                Steer::Shoot(tid) => InputV1::action(InputKindV1::Attack, InputTargetV1::target(tid)),
+                                _ => {
+                                    let (x, y) = on_map(me.at);
+                                    InputV1::move_to(x, y)
+                                }
+                            });
+                        }
+                        None => return None,
+                    };
                     let on = match c {
                         Call::R(t, _) | Call::Closer(t, _) | Call::Hold(Some(t)) => Some(t),
                         Call::Hold(None) => None,

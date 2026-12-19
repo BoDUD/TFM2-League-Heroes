@@ -210,10 +210,18 @@ pub fn share(max_hp: usize, pct: usize) -> usize {
     (max_hp * pct / 100).max(1)
 }
 
+/// Is a unit this far from her (squared distance between the centres, accounting for the target's body radius)
+/// at the sweep's edge? Subtracting `foe_radius` measures the target's nearest surface from her centre so point-blank
+/// melee champions (centre-to-centre ~20000 with radius ~10000) do not falsely trigger the 18000 blade-edge bonus.
+pub fn at_edge_with_radius(p: &Params, dist_sq: u64, foe_radius: usize) -> bool {
+    let tip = (p.q_r * p.q_tip / 100) as f64;
+    let edge = ((dist_sq as f64).sqrt() - foe_radius as f64).max(0.0);
+    edge >= tip
+}
+
 /// Is a unit this far from her (squared distance between the centres) at the sweep's edge?
 pub fn at_edge(p: &Params, dist_sq: u64) -> bool {
-    let tip = (p.q_r * p.q_tip / 100) as u64;
-    dist_sq >= tip * tip
+    at_edge_with_radius(p, dist_sq, 0)
 }
 
 /// R's slam: r_dmg + r_ratio% of her attack + r_pct% of the champion's maximum health (before armour).
@@ -312,10 +320,10 @@ impl Matriarch {
         let mark = n("q_edge");
         for id in marked(sim, team, &mark) {
             sim.entity_remove_buff(id, &mark);
-            if !at_edge(&self.p, sim.distance_sq(me, id)) {
+            let Some((max_hp, foe_r)) = sim.get_entity(id).map(|e| (e.hp().1, e.radius())) else { continue };
+            if !at_edge_with_radius(&self.p, sim.distance_sq(me, id), foe_r) {
                 continue;
             }
-            let Some(max_hp) = sim.get_entity(id).map(|e| e.hp().1) else { continue };
             let dmg = share(max_hp, self.p.q_pct);
             sim.deal_damage_typed(me, id, dmg, DamageTypeV1::Ad, AttackTypeV1::Skill);
             sim.play_view_effect(&n("q_tip"), me, &InputTargetV1::target(id), 0, 0, 0);
@@ -371,9 +379,9 @@ impl Matriarch {
         let aim_mark = n("r_aim");
         let champs: Vec<(usize, (u64, u64))> = (0..sim.champion_count())
             .map(|i| sim.champion_id_at(i))
-            .filter_map(|id| sim.get_entity(id).map(|e| (id, e.team(), e.is_alive(), e.pos())))
-            .filter(|&(_, t, alive, _)| t != team && alive)
-            .map(|(id, _, _, pos)| (id, pos))
+            .filter_map(|id| sim.get_entity(id).map(|e| (id, e.team(), e.is_alive(), e.is_targetable(), e.pos())))
+            .filter(|&(_, t, alive, targ, _)| t != team && alive && targ)
+            .map(|(id, _, _, _, pos)| (id, pos))
             .collect();
         let aim = champs.iter().copied().find(|&(id, _)| has(sim, id, &aim_mark));
         for &(id, _) in &champs {
@@ -406,8 +414,17 @@ impl Matriarch {
 
     /// R, r_slam ticks after the pin: the slam and the combos.
     fn slam(&mut self, sim: &mut StableSim<'_>, me: usize, foe: usize) {
-        let Some((alive, max_hp)) = sim.get_entity(foe).map(|e| (e.is_alive(), e.hp().1)) else { return };
-        if !alive {
+        let Some((alive, targ, max_hp, foe_r)) =
+            sim.get_entity(foe).map(|e| (e.is_alive(), e.is_targetable(), e.hp().1, e.radius()))
+        else {
+            return;
+        };
+        if !alive || !targ {
+            return;
+        }
+        let me_r = sim.get_entity(me).map_or(0, |e| e.radius());
+        let max_dist = (me_r + foe_r + 25_000) as u64;
+        if sim.distance_sq(me, foe) > max_dist * max_dist {
             return;
         }
         let attack = sim.get_entity(me).map_or(0, |e| e.stat().attack);
@@ -549,6 +566,10 @@ mod tests {
         assert!(!at_edge(&p, 17999 * 17999));
         assert!(at_edge(&p, 18000 * 18000));
         assert!(at_edge(&p, 29000 * 29000));
+        // Point-blank melee champion (centre distance 20000, body radius 10000 -> surface 10000) is NOT at the edge
+        assert!(!at_edge_with_radius(&p, 20000 * 20000, 10000));
+        assert!(!at_edge_with_radius(&p, 27999 * 27999, 10000));
+        assert!(at_edge_with_radius(&p, 28000 * 28000, 10000));
         assert_eq!(share(2000, 3), 60);
         assert_eq!(share(10, 3), 1);
     }
