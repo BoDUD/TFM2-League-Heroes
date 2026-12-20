@@ -299,6 +299,17 @@ impl Sunlight {
                 continue;
             }
             from.insert(ally, fpos(c.pos()));
+            // 有明确目标的旧出手若目标已阵亡或被移除，不可能再结算命中：立即释放槽位并推进弹道下界，允许同帧或后续接收新出手
+            if self
+                .swings
+                .get(&ally)
+                .and_then(|sw| sw.target)
+                .is_some_and(|t| !sim.get_entity(t).is_some_and(|e| e.is_alive()))
+            {
+                self.swings.remove(&ally);
+                self.ranged_swings.remove(&ally);
+                self.advance_shot_floor(ally, now + 1);
+            }
             if self.swings.contains_key(&ally) {
                 if self.cur_shots.get(&ally).is_some_and(|v| !v.is_empty()) {
                     self.ranged_swings.insert(ally);
@@ -1009,6 +1020,61 @@ mod tests {
             m.units[1].6 = 400; // melee AA hits shield
             m.run(|sim| sun.on_update(sim, 1, 0, 0));
             assert_eq!(m.damage.len(), 2, "real melee AA after settled ranged skill must still pop Sunlight");
+        }
+
+        // 5) P2-2 (Round 5): dead_target_releases_slot_for_next_attack:
+        // t=101 ally #4 attacks A (#1, until=146), t=103 A dies, t=137 ally #4 attacks B (#2) -> t=139 B loses 90 HP -> pops!
+        {
+            let sim_no = allies::next_sim();
+            allies::set_orders_for_test(
+                sim_no,
+                4,
+                allies::Orders { attack: Some((100, 1)), moved: 0, skill: [None; 3] },
+            );
+            let mut m = Mock {
+                tick: 100,
+                units: vec![
+                    (0, true, 50_000, 100_000, 1000, 1000, 0, vec![]),                         // #0 Leona
+                    (1, true, 170_000, 100_000, 800, 1000, 0, vec![BuffV1::timed(MARK, 150)]), // #1 A
+                    (1, true, 170_000, 120_000, 800, 1000, 0, vec![BuffV1::timed(MARK, 150)]), // #2 B
+                    (0, true, 50_000, 100_000, 1000, 1000, 0, vec![]),
+                    (0, true, 130_000, 110_000, 1000, 1000, 0, vec![]), // #4 ally
+                ],
+                players: vec![(0, 0, (0, 0, 0, 0)), (0, 4, (0, 0, 0, 0))],
+                projectiles: vec![],
+                damage: vec![],
+            };
+            let mut sun = Sunlight { sim_no, ..Default::default() };
+            m.run(|sim| sun.on_update(sim, 1, 0, 0)); // t=100
+            m.tick = 101;
+            m.players[1].2 .0 = 36; // AA CD jumps -> locks onto A (#1), until=146
+            m.run(|sim| sun.on_update(sim, 1, 0, 0));
+            m.tick = 103;
+            m.units[1].4 = 0; // A dies!
+            m.players[1].2 .0 = 34;
+            m.run(|sim| sun.on_update(sim, 1, 0, 0));
+            // Cooldown returns to 0 by t=136; ally orders new attack on B (#2) at t=137
+            m.tick = 136;
+            m.players[1].2 .0 = 0;
+            m.run(|sim| sun.on_update(sim, 1, 0, 0));
+            allies::set_orders_for_test(
+                sim_no,
+                4,
+                allies::Orders { attack: Some((137, 2)), moved: 0, skill: [None; 3] },
+            );
+            m.tick = 137;
+            m.players[1].2 .0 = 36; // new AA CD jump BEFORE old until=146
+            m.run(|sim| sun.on_update(sim, 1, 0, 0));
+            m.tick = 138;
+            m.projectiles.push(ProjectileInfoV1 { caster_id: 4, x: 165_000, y: 120_000, is_end: false, ..Default::default() });
+            m.run(|sim| sun.on_update(sim, 1, 0, 0));
+            m.tick = 139;
+            m.projectiles.clear();
+            m.units[2].4 = 710; // B loses 90 HP
+            m.run(|sim| sun.on_update(sim, 1, 0, 0));
+            assert_eq!(m.damage.len(), 1, "dead target A must release swing slot so next attack on B pops Sunlight");
+            assert_eq!(m.damage[0].2, 2);
+            assert_eq!(m.damage[0].3, 32);
         }
     }
 }

@@ -24,7 +24,7 @@
 //!
 //! 日志：`%APPDATA%\TeamSamoyed\TeamfightManager2\data\league_lillia.log`，每次启动游戏重写，上一次的留在 .prev.log。
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
@@ -242,6 +242,7 @@ const ALLY_SHOT_NEAR: f64 = 20_000.0;
 const ALLY_MELEE_REACH: f64 = 35_000.0;
 const ALLY_AA_WINDOW: usize = 20;
 const ALLY_PRE_SHOT_LOOKBACK: usize = 15;
+const ALLY_SKILL_SHOT_GRACE: usize = 2;
 
 fn fdist(a: (u64, u64), b: (u64, u64)) -> f64 {
     ((a.0 as f64) - (b.0 as f64)).hypot((a.1 as f64) - (b.1 as f64))
@@ -316,6 +317,14 @@ struct Sleeper {
     hit_until: usize,
 }
 
+#[derive(Clone, Debug)]
+struct PendingOtherDrop {
+    /// 扣血当帧仍在目标附近飞行的友军投射物 `(caster_id, count_at_drop)`；下一帧若未减少则判定只是飞过，消耗近战普攻。
+    near_casters: Vec<(usize, usize)>,
+    /// 扣血当帧处于近战范围内的最近友军普攻 `(ally_id, aa_until)`。
+    melee_cand: Option<(usize, usize)>,
+}
+
 /// 每个莉莉娅一份：参数、带梦尘的敌人、困倦 / 昏睡中的敌人、上一 tick 有没有大招标记、诊断计数。
 #[derive(Clone, Default)]
 struct Dream {
@@ -342,13 +351,16 @@ struct Dream {
     ally_aa: HashMap<usize, usize>,
     /// 已确认为远程普攻的窗口（entity_id -> until_tick），用于把该次普攻在途多帧的弹道都记为已归属。
     ally_ranged_until: HashMap<usize, usize>,
-    /// 同队其他英雄最近一次技能冷却跳起的 tick（避免近战英雄施放远程技能后误伤下一记近战普攻）。
+    /// 同队其他英雄最近一次技能冷却跳起的 tick；当前在途弹道是否连续归属于该次技能。
     ally_skill_tick: HashMap<usize, usize>,
-    /// 同队其他英雄最近一次被观测到在途弹道的 tick，以及已归属到某次普攻的弹道 tick。
+    ally_skill_streak: HashSet<usize>,
+    /// 同队其他英雄最近一次被观测到在途弹道的 tick，以及已归属到某次技能或普攻的弹道 tick。
     ally_last_shot: HashMap<usize, usize>,
     ally_shot_consumed: HashMap<usize, usize>,
     /// 上一 tick 在场上的同队非莉莉娅投射物 `(caster_id, pos)`（投射物落点当帧已消失，需要并入本 tick 检查）。
     prev_ally_shots: Vec<(usize, (u64, u64))>,
+    /// 扣血当帧附近存在未落地弹道的延迟确认项（下一 tick 验证该弹道是否落地消失，以区分飞过弹道与真实远程命中）。
+    pending_other_drops: Vec<PendingOtherDrop>,
     /// 上一 tick 敌方单位的 `(hp, max_hp, pos)`（确定性顺序），用于识别友军近战普攻已命中（含致死）其他敌人并消耗该次普攻窗口。
     enemy_hp: BTreeMap<usize, (usize, usize, (u64, u64))>,
 }
@@ -486,6 +498,10 @@ impl Dream {
         }
     }
 
+    fn advance_shot_consumed(&mut self, cid: usize, tick: usize) {
+        self.ally_shot_consumed.entry(cid).and_modify(|t| *t = (*t).max(tick)).or_insert(tick);
+    }
+
     /// 跟踪同队非莉莉娅英雄的普攻冷却跳起，用于辅助判定纯护盾吸收的真实受击信号。
     fn track_ally_hits(&mut self, sim: &StableSim<'_>, me: usize, team: usize, tick: usize) {
         for i in 0..sim.player_count() {
@@ -502,6 +518,7 @@ impl Dream {
                 self.ally_aa.remove(&cid);
                 self.ally_ranged_until.remove(&cid);
                 self.ally_skill_tick.remove(&cid);
+                self.ally_skill_streak.remove(&cid);
                 self.ally_last_shot.remove(&cid);
                 self.ally_shot_consumed.remove(&cid);
                 continue;
@@ -509,19 +526,24 @@ impl Dream {
             if let Some(was) = was {
                 if cd.1 > was.1 + 5 || cd.2 > was.2 + 5 || cd.3 > was.3 + 5 {
                     self.ally_skill_tick.insert(cid, tick);
+                    // 仅认领技能冷却跳起前已发出的弹道（如动画末尾跳冷却的远程技能）；
+                    // 无弹道技能不会创建 `ally_skill_streak`，因而不会错误豁免之后新发出的远程普攻弹道。
+                    self.advance_shot_consumed(cid, tick);
+                    if self.prev_ally_shots.iter().any(|&(c, _)| c == cid) {
+                        self.ally_skill_streak.insert(cid);
+                    }
                 }
                 // 普攻槽位冷却跳高（>5 tick）：普攻只打敌方，不会是给队友加盾/治疗；
-                // 若冷却跳起前已观测到属于本次普攻的远程弹道，则直接归入远程普攻，不再加入近战候选。
+                // 若冷却跳起前已观测到未归属任何技能或先前出手的弹道，则直接归入远程普攻，不再加入近战候选。
                 if cd.0 > was.0 + 5 {
-                    let pre_shot = self.ally_last_shot.get(&cid).copied().filter(|&st| {
-                        let consumed = self.ally_shot_consumed.get(&cid).copied().unwrap_or(0);
-                        let recent_skill = self.ally_skill_tick.get(&cid).copied().is_some_and(|kt| {
-                            kt >= st.saturating_sub(ALLY_PRE_SHOT_LOOKBACK) && kt <= tick
-                        });
-                        st > consumed && st >= tick.saturating_sub(ALLY_PRE_SHOT_LOOKBACK) && !recent_skill
-                    });
+                    let consumed = self.ally_shot_consumed.get(&cid).copied().unwrap_or(0);
+                    let pre_shot = self
+                        .ally_last_shot
+                        .get(&cid)
+                        .copied()
+                        .filter(|&st| st > consumed && st >= tick.saturating_sub(ALLY_PRE_SHOT_LOOKBACK));
                     if let Some(st) = pre_shot {
-                        self.ally_shot_consumed.insert(cid, st);
+                        self.advance_shot_consumed(cid, st);
                         self.ally_aa.remove(&cid);
                         self.ally_ranged_until.insert(cid, tick + ALLY_AA_WINDOW);
                     } else {
@@ -537,32 +559,57 @@ impl Dream {
 
     /// 困倦到点的睡着；睡着的被打了就醒（惊醒伤害），到时间自己醒。`landed`：上一次 on_update 打出去的梦尘，这时已经落下了。
     fn sleep(&mut self, sim: &mut StableSim<'_>, me: usize, team: usize, ap: usize, tick: usize, landed: &[(usize, usize)]) {
-        // 只要存在困倦中/刚入睡/昏睡中的目标或有活跃友军普攻窗口，就采集在途投射物并建立敌人生命基线
         let watch_sleep = !self.sleepers.is_empty();
-        let shots_now: Vec<(usize, (u64, u64))> = if watch_sleep || !self.ally_aa.is_empty() {
-            (0..sim.projectile_count())
-                .filter_map(|k| sim.projectile_at(k))
-                .filter(|p| {
-                    !p.is_end
-                        && p.caster_id != me
-                        && sim.get_entity(p.caster_id).is_some_and(|e| e.team() == team)
-                })
-                .map(|p| (p.caster_id, (p.x, p.y)))
-                .collect()
-        } else {
-            Vec::new()
-        };
-        let mut shots = std::mem::replace(&mut self.prev_ally_shots, shots_now.clone());
+        let shots_now: Vec<(usize, (u64, u64))> = (0..sim.projectile_count())
+            .filter_map(|k| sim.projectile_at(k))
+            .filter(|p| {
+                !p.is_end
+                    && p.caster_id != me
+                    && sim.get_entity(p.caster_id).is_some_and(|e| e.team() == team)
+            })
+            .map(|p| (p.caster_id, (p.x, p.y)))
+            .collect();
+        let prev_shots = std::mem::replace(&mut self.prev_ally_shots, shots_now.clone());
+        let mut shots = prev_shots.clone();
         shots.extend(shots_now.iter().copied());
-        // 只要本次普攻已观察到该施法者的在途弹道，就将其永久移出本次近战候选直至下一次独立普攻，
-        // 避免远程普攻打醒 B 或半途被拦截后，后续被重复用于 A 的纯护盾近战推断。
-        for &(cid, _) in &shots_now {
+
+        // 维护技能弹道连续段：只有紧随技能冷却（0..=ALLY_SKILL_SHOT_GRACE tick 内）刚诞生的弹道及其延续才归属技能；
+        // 其余新弹道一律视为非技能弹道，若发生在活跃普攻内则永久移出本次近战候选，若发生在普攻冷却前则留待 pre_shot 识别。
+        let prev_casters: HashSet<usize> = prev_shots.iter().map(|&(c, _)| c).collect();
+        let now_casters: HashSet<usize> = shots_now.iter().map(|&(c, _)| c).collect();
+        self.ally_skill_streak.retain(|cid| now_casters.contains(cid));
+        for &cid in &now_casters {
             self.ally_last_shot.insert(cid, tick);
-            if let Some(until) = self.ally_aa.remove(&cid) {
+            let skill_born = !prev_casters.contains(&cid)
+                && self
+                    .ally_skill_tick
+                    .get(&cid)
+                    .is_some_and(|&kt| tick >= kt && tick <= kt + ALLY_SKILL_SHOT_GRACE);
+            if skill_born || self.ally_skill_streak.contains(&cid) {
+                self.ally_skill_streak.insert(cid);
+                self.advance_shot_consumed(cid, tick);
+            } else if let Some(until) = self.ally_aa.remove(&cid) {
                 self.ally_ranged_until.insert(cid, until);
-                self.ally_shot_consumed.insert(cid, tick);
+                self.advance_shot_consumed(cid, tick);
             } else if self.ally_ranged_until.get(&cid).is_some_and(|&until| tick <= until) {
-                self.ally_shot_consumed.insert(cid, tick);
+                self.advance_shot_consumed(cid, tick);
+            }
+        }
+
+        let shot_count = |list: &[(usize, (u64, u64))], cid: usize| list.iter().filter(|&&(c, _)| c == cid).count();
+
+        // 先结算上一 tick 延迟确认的其他目标扣血：若当时在目标附近的弹道本帧仍未减少，说明它只是飞过并未落地，立即消耗对应近战普攻。
+        for pending in std::mem::take(&mut self.pending_other_drops) {
+            let landed_by_shot = pending
+                .near_casters
+                .iter()
+                .any(|&(cid, cnt_at_drop)| shot_count(&shots_now, cid) < cnt_at_drop);
+            if !landed_by_shot {
+                if let Some((aid, expected_until)) = pending.melee_cand {
+                    if self.ally_aa.get(&aid) == Some(&expected_until) {
+                        self.ally_aa.remove(&aid);
+                    }
+                }
             }
         }
 
@@ -605,22 +652,56 @@ impl Dream {
         }
         self.enemy_hp = next_enemy_hp;
 
-        let in_flight = |aid: usize| shots_now.iter().any(|&(cid, _)| cid == aid);
-        let consume_nearest_melee_aa = |ally_aa: &mut HashMap<usize, usize>, sim: &StableSim<'_>, pos: (u64, u64)| -> Option<usize> {
-            let best = ally_aa
+        let non_skill_in_flight: HashSet<usize> = shots_now
+            .iter()
+            .map(|&(cid, _)| cid)
+            .filter(|cid| !self.ally_skill_streak.contains(cid))
+            .collect();
+        let nearest_melee_aa = |ally_aa: &HashMap<usize, usize>, sim: &StableSim<'_>, pos: (u64, u64)| -> Option<(usize, usize)> {
+            ally_aa
                 .iter()
-                .filter(|(&aid, &until)| tick <= until && !in_flight(aid))
-                .filter_map(|(&aid, _)| {
+                .filter(|(&aid, &until)| tick <= until && !non_skill_in_flight.contains(&aid))
+                .filter_map(|(&aid, &until)| {
                     let a = sim.get_entity(aid).filter(|e| e.is_alive())?;
                     let d = fdist(a.pos(), pos);
-                    (d <= sk(ALLY_MELEE_REACH)).then_some((aid, d))
+                    (d <= sk(ALLY_MELEE_REACH)).then_some((aid, until, d))
                 })
-                .min_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)))
-                .map(|(aid, _)| aid);
-            if let Some(aid) = best {
-                ally_aa.remove(&aid);
+                .min_by(|a, b| a.2.total_cmp(&b.2).then(a.0.cmp(&b.0)))
+                .map(|(aid, until, _)| (aid, until))
+        };
+        let consume_nearest_melee_aa = |ally_aa: &mut HashMap<usize, usize>, sim: &StableSim<'_>, pos: (u64, u64)| -> Option<usize> {
+            let (aid, _) = nearest_melee_aa(ally_aa, sim, pos)?;
+            ally_aa.remove(&aid);
+            Some(aid)
+        };
+        // 判断 pos 处的真实扣血是否由弹道落地造成：
+        // 1) 上一帧在 pos 附近且本帧已消失的弹道 → 已确认落地（不消耗近战普攻）；
+        // 2) 本帧仍在 pos 附近飞行的弹道 → 延迟 1 tick 确认（下帧消失则确认为远程命中，继续飞行则判定只是飞过并消耗近战普攻）；
+        // 3) 两者皆无 → 立即消耗最近的近战普攻。
+        let handle_melee_consumption = |ally_aa: &mut HashMap<usize, usize>,
+                                            pending: &mut Vec<PendingOtherDrop>,
+                                            sim: &StableSim<'_>,
+                                            pos: (u64, u64)| {
+            let vanished_shot_hit = prev_shots.iter().any(|&(cid, p)| {
+                fdist(p, pos) <= sk(ALLY_SHOT_NEAR) && shot_count(&shots_now, cid) < shot_count(&prev_shots, cid)
+            });
+            if vanished_shot_hit {
+                return;
             }
-            best
+            let mut active_near: Vec<(usize, usize)> = Vec::new();
+            for &(cid, p) in &shots_now {
+                if fdist(p, pos) <= sk(ALLY_SHOT_NEAR) && !active_near.iter().any(|&(c, _)| c == cid) {
+                    active_near.push((cid, shot_count(&shots_now, cid)));
+                }
+            }
+            if !active_near.is_empty() {
+                let melee_cand = nearest_melee_aa(ally_aa, sim, pos);
+                if melee_cand.is_some() {
+                    pending.push(PendingOtherDrop { near_casters: active_near, melee_cand });
+                }
+            } else {
+                let _ = consume_nearest_melee_aa(ally_aa, sim, pos);
+            }
         };
 
         let mut keep = Vec::new();
@@ -669,8 +750,8 @@ impl Dream {
 
             let loss = sleep_loss(s.vitals, now, direct_signal);
             if loss > own {
-                if hp_drop > 0 && !direct_signal {
-                    let _ = consume_nearest_melee_aa(&mut self.ally_aa, sim, pos);
+                if hp_drop > 0 && tick > s.hit_until {
+                    handle_melee_consumption(&mut self.ally_aa, &mut self.pending_other_drops, sim, pos);
                 }
                 self.wake_sleeper(sim, me, ap, tick, &s, loss);
                 continue;
@@ -685,14 +766,13 @@ impl Dream {
             keep.push(s);
         }
 
-        // 若有非昏睡（或已阵亡）敌方单位本 tick 的扣血超过莉莉娅自身梦尘，且不是由友军贴身投射物造成，才消耗对应友军的单体近战普攻
+        // 若有非昏睡（或已阵亡）敌方单位本 tick 的扣血超过莉莉娅自身梦尘，且不是由友军已落地投射物造成，才消耗对应友军的单体近战普攻
         for (eid, epos, hp_drop) in other_hp_drops {
             if !sleeper_ids.contains(&eid) {
                 let data_allow = if has_buff(sim, eid, &ll("dust")) { data } else { 0 };
                 let dust_allow = own_dust(landed, eid, data_allow);
-                let other_shot_hit = shots.iter().any(|&(_, p)| fdist(p, epos) <= sk(ALLY_SHOT_NEAR));
-                if hp_drop > dust_allow && !other_shot_hit {
-                    let _ = consume_nearest_melee_aa(&mut self.ally_aa, sim, epos);
+                if hp_drop > dust_allow {
+                    handle_melee_consumption(&mut self.ally_aa, &mut self.pending_other_drops, sim, epos);
                 }
             }
         }
@@ -774,9 +854,11 @@ impl StablePassive for Dream {
         self.ally_aa.clear();
         self.ally_ranged_until.clear();
         self.ally_skill_tick.clear();
+        self.ally_skill_streak.clear();
         self.ally_last_shot.clear();
         self.ally_shot_consumed.clear();
         self.prev_ally_shots.clear();
+        self.pending_other_drops.clear();
         self.enemy_hp.clear();
         let team = sim.get_entity(me).map_or(0, |e| e.team());
         wlog(format!("{} SPAWN: the add-on's Lillia (player {player}, team {team}), {:?}", head(sim, me), self.p));
@@ -1715,6 +1797,151 @@ mod tests {
             s.run(|sim| d.on_update(sim, 1, 0, 0));
             assert_eq!(d.wakes, 1, "real ranged AA into A's shield must still wake A via ally_shot_hit");
             assert!(s.damage.iter().any(|&(_, _, t, dmg, _)| t == 1 && dmg == 80));
+        }
+    }
+
+    #[test]
+    fn review916e_passing_shot_and_nonprojectile_skill() {
+        use shield_mock::{Sim, Unit};
+
+        // 1) P2-1: melee_on_b_while_other_projectile_passes
+        // Ally #3 (melee) hits awake B (#2) at t=103 (-90 HP) while Ally #4's projectile flies past the side of B
+        // at nearest dist 15,000 and continues flying at t=104 (always far from sleeping A #1).
+        // At t=105 A's 300 shield naturally expires -> A must stay asleep!
+        {
+            let mut s = Sim {
+                tick: 100,
+                units: vec![
+                    Unit { team: 0, x: 50_000, y: 100_000, hp: 1000, max: 1000, ap: 0, shields: vec![], buffs: vec![], ccs: vec![] },
+                    Unit {
+                        team: 1,
+                        x: 125_000,
+                        y: 100_000,
+                        hp: 800,
+                        max: 1000,
+                        ap: 0,
+                        shields: vec![(300, 5), (200, 50)], // 300 expires at t=105
+                        buffs: vec![],
+                        ccs: vec![],
+                    },
+                    Unit { team: 1, x: 175_000, y: 100_000, hp: 800, max: 1000, ap: 0, shields: vec![], buffs: vec![], ccs: vec![] },
+                    Unit { team: 0, x: 150_000, y: 100_000, hp: 1000, max: 1000, ap: 0, shields: vec![], buffs: vec![], ccs: vec![] }, // #3 melee ally
+                    Unit { team: 0, x: 150_000, y: 130_000, hp: 1000, max: 1000, ap: 0, shields: vec![], buffs: vec![], ccs: vec![] }, // #4 other ally
+                ],
+                players: vec![(0, 0, (0, 0, 0, 0)), (0, 3, (0, 0, 0, 0)), (0, 4, (0, 0, 0, 0))],
+                ..Default::default()
+            };
+            let mut d = Dream::default();
+            d.sleepers.push(Sleeper { target: 1, sleep_at: 100, asleep: false, until: 0, vitals: (0, 0, 0), hit_until: 0 });
+            s.run(|sim| d.on_update(sim, 1, 0, 0)); // t=100: A sleeps
+            s.step(); // t=101: melee ally #3 AA CD jumps
+            s.players[1].2 .0 = 60;
+            s.run(|sim| d.on_update(sim, 1, 0, 0));
+            s.step(); // t=102: ally #4's shot approaching side of B
+            s.projectiles.push(ProjectileInfoV1 { caster_id: 4, x: 165_000, y: 115_000, is_end: false, ..Default::default() });
+            s.run(|sim| d.on_update(sim, 1, 0, 0));
+            s.step(); // t=103: B loses 90 HP from #3 melee AA; #4's shot passes side of B at dist 15,000
+            s.units[2].hp = 710;
+            s.projectiles[0].x = 175_000;
+            s.projectiles[0].y = 115_000;
+            s.run(|sim| d.on_update(sim, 1, 0, 0));
+            s.step(); // t=104: #4's shot continues flying past B!
+            s.projectiles[0].x = 195_000;
+            s.projectiles[0].y = 115_000;
+            s.run(|sim| d.on_update(sim, 1, 0, 0));
+            s.step(); // t=105: A's 300 shield naturally expires
+            s.projectiles[0].x = 215_000;
+            s.run(|sim| d.on_update(sim, 1, 0, 0));
+            assert_eq!(d.wakes, 0, "passing projectile near B must NOT prevent melee AA consumption and falsely wake A");
+            assert!(s.damage.is_empty());
+        }
+
+        // 2) Control: real_ranged_on_b_and_melee_on_a (both impact-vanish on t=103 and on t=104)
+        for shot_vanishes_at in [103usize, 104usize] {
+            let mut s = Sim {
+                tick: 100,
+                units: vec![
+                    Unit { team: 0, x: 50_000, y: 100_000, hp: 1000, max: 1000, ap: 0, shields: vec![], buffs: vec![], ccs: vec![] },
+                    Unit { team: 1, x: 125_000, y: 100_000, hp: 800, max: 1000, ap: 0, shields: vec![(500, 50)], buffs: vec![], ccs: vec![] },
+                    Unit { team: 1, x: 175_000, y: 100_000, hp: 800, max: 1000, ap: 0, shields: vec![], buffs: vec![], ccs: vec![] },
+                    Unit { team: 0, x: 150_000, y: 100_000, hp: 1000, max: 1000, ap: 0, shields: vec![], buffs: vec![], ccs: vec![] }, // #3 melee
+                    Unit { team: 0, x: 200_000, y: 100_000, hp: 1000, max: 1000, ap: 0, shields: vec![], buffs: vec![], ccs: vec![] }, // #4 ranged
+                ],
+                players: vec![(0, 0, (0, 0, 0, 0)), (0, 3, (0, 0, 0, 0)), (0, 4, (0, 0, 0, 0))],
+                ..Default::default()
+            };
+            let mut d = Dream::default();
+            d.sleepers.push(Sleeper { target: 1, sleep_at: 100, asleep: false, until: 0, vitals: (0, 0, 0), hit_until: 0 });
+            s.run(|sim| d.on_update(sim, 1, 0, 0)); // t=100
+            s.step(); // t=101: #3 melee AA and #4 ranged AA start
+            s.players[1].2 .0 = 60;
+            s.players[2].2 .0 = 60;
+            s.run(|sim| d.on_update(sim, 1, 0, 0));
+            s.step(); // t=102: #4's shot reaches B
+            s.projectiles.push(ProjectileInfoV1 { caster_id: 4, x: 175_000, y: 100_000, is_end: false, ..Default::default() });
+            s.run(|sim| d.on_update(sim, 1, 0, 0));
+            s.step(); // t=103: #4's shot hits B (hp -90)
+            s.units[2].hp = 710;
+            if shot_vanishes_at == 103 {
+                s.projectiles.clear();
+            }
+            s.run(|sim| d.on_update(sim, 1, 0, 0));
+            s.step(); // t=104: shot is gone; #3's melee AA hits A's shield (500 -> 400)
+            s.projectiles.clear();
+            s.units[1].shields[0].0 = 400;
+            s.run(|sim| d.on_update(sim, 1, 0, 0));
+            assert_eq!(d.wakes, 1, "shot_vanishes_at={shot_vanishes_at}: real ranged hit on B + melee hit on A's shield must wake A");
+            assert!(s.damage.iter().any(|&(_, _, t, dmg, _)| t == 1 && dmg == 80));
+        }
+
+        // 3) P3: pre_cd_after_nonprojectile_skill & pre_cd_without_skill
+        // t=101 ally #3 uses non-projectile skill (cd.1 jumps, NO projectile at t=101..111);
+        // t=112..114 ally #3's ranged AA projectile flies (far from A), t=115 blocked, t=116 AA CD jumps,
+        // t=118 A's 300 shield naturally expires -> A must stay asleep in BOTH cases!
+        for cast_nonproj_skill in [false, true] {
+            let mut s = Sim {
+                tick: 100,
+                units: vec![
+                    Unit { team: 0, x: 50_000, y: 100_000, hp: 1000, max: 1000, ap: 0, shields: vec![], buffs: vec![], ccs: vec![] },
+                    Unit {
+                        team: 1,
+                        x: 125_000,
+                        y: 100_000,
+                        hp: 800,
+                        max: 1000,
+                        ap: 0,
+                        shields: vec![(300, 18), (200, 60)], // 300 expires at t=118
+                        buffs: vec![],
+                        ccs: vec![],
+                    },
+                    Unit { team: 0, x: 150_000, y: 100_000, hp: 1000, max: 1000, ap: 0, shields: vec![], buffs: vec![], ccs: vec![] }, // #2 ally 25k from A
+                ],
+                players: vec![(0, 0, (0, 0, 0, 0)), (0, 2, (0, 0, 0, 0))],
+                ..Default::default()
+            };
+            let mut d = Dream::default();
+            d.sleepers.push(Sleeper { target: 1, sleep_at: 100, asleep: false, until: 0, vitals: (0, 0, 0), hit_until: 0 });
+            s.run(|sim| d.on_update(sim, 1, 0, 0)); // t=100
+            for t in 101..=118 {
+                s.step();
+                if t == 101 && cast_nonproj_skill {
+                    s.players[1].2 .1 = 60; // non-projectile skill CD jumps
+                }
+                if (112..=114).contains(&t) {
+                    s.projectiles = vec![ProjectileInfoV1 { caster_id: 2, x: 170_000, y: 100_000, is_end: false, ..Default::default() }];
+                } else {
+                    s.projectiles.clear();
+                }
+                if t == 116 {
+                    s.players[1].2 .0 = 60; // AA CD jumps after pre-CD ranged shot was blocked
+                }
+                s.run(|sim| d.on_update(sim, 1, 0, 0));
+            }
+            assert_eq!(
+                d.wakes, 0,
+                "cast_nonproj_skill={cast_nonproj_skill}: non-projectile skill at t=101 must NOT excuse t=112..114 ranged AA shot"
+            );
+            assert!(s.damage.is_empty());
         }
     }
 }
