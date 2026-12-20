@@ -771,6 +771,14 @@ impl Dream {
             let (nhp, nmax, nsh) = now;
             let hp_drop = if nhp < whp && !(nmax < wmax && nhp == nmax) { whp - nhp } else { 0 };
             let sh_drop = wsh.saturating_sub(nsh);
+            let ally_shot_hit = shots.iter().any(|&(_, p)| fdist(p, pos) <= sk(ALLY_SHOT_NEAR));
+            let direct_signal = tick <= s.hit_until || ally_shot_hit;
+            let loss = sleep_loss(s.vitals, now, direct_signal);
+
+            // 延迟惊醒属于上一帧。本帧的扣血只有超出梦尘可解释的部分，才可能消耗新的友军普攻。
+            if hp_drop > 0 && loss > own && tick > s.hit_until {
+                handle_melee_consumption(&mut self.ally_aa, &mut self.pending_other_drops, sim, pos);
+            }
 
             // 若上一帧依赖暂存近战普攻的纯减盾惊醒在本帧获得弹道落地确认，且目标仍存活并处于同一次睡眠，则补唤醒一次
             if let Some(dw_idx) = deferred_wakes
@@ -778,15 +786,9 @@ impl Dream {
                 .position(|dw| dw.target == s.target && dw.sleep_at == s.sleep_at)
             {
                 let dw = deferred_wakes.remove(dw_idx);
-                if hp_drop > 0 && tick > s.hit_until {
-                    handle_melee_consumption(&mut self.ally_aa, &mut self.pending_other_drops, sim, pos);
-                }
                 self.wake_sleeper(sim, me, ap, tick, &s, dw.loss);
                 continue;
             }
-
-            let ally_shot_hit = shots.iter().any(|&(_, p)| fdist(p, pos) <= sk(ALLY_SHOT_NEAR));
-            let direct_signal = tick <= s.hit_until || ally_shot_hit;
 
             if hp_drop == 0 && sh_drop > 0 && !direct_signal {
                 // 纯护盾下降且无直接信号：延后到 Pass 2，在真实扣血消耗完友军单体普攻后再判定
@@ -794,11 +796,7 @@ impl Dream {
                 continue;
             }
 
-            let loss = sleep_loss(s.vitals, now, direct_signal);
             if loss > own {
-                if hp_drop > 0 && tick > s.hit_until {
-                    handle_melee_consumption(&mut self.ally_aa, &mut self.pending_other_drops, sim, pos);
-                }
                 self.wake_sleeper(sim, me, ap, tick, &s, loss);
                 continue;
             }
@@ -1878,6 +1876,74 @@ mod tests {
             s.run(|sim| d.on_update(sim, 1, 0, 0));
             assert_eq!(d.wakes, 1, "real ranged AA into A's shield must still wake A via ally_shot_hit");
             assert!(s.damage.iter().any(|&(_, _, t, dmg, _)| t == 1 && dmg == 80));
+        }
+    }
+
+    #[test]
+    fn deferred_wake_only_consumes_another_melee_hit_for_damage_beyond_dust() {
+        use shield_mock::{Sim, Unit};
+
+        // A (#1) 的惊醒延迟到 t=104。此时另一名友军 (#6) 能打到 A 和 C (#5)。
+        // A 只掉梦尘伤害时，普攻属于 C；若 A 还吃了普攻，C 只是在同帧自然掉盾。
+        let unit = |team, x| Unit {
+            team, x, y: 100_000, hp: 800, max: 1000, ap: 0, shields: vec![], buffs: vec![], ccs: vec![],
+        };
+        for (dust, hit_a_again) in [(false, false), (true, false), (true, true)] {
+            let mut s = Sim {
+                tick: 100,
+                units: vec![
+                    unit(0, 50_000), unit(1, 160_000), unit(0, 135_000), unit(1, 110_000),
+                    unit(0, 90_000), unit(1, 190_000), unit(0, 175_000),
+                ],
+                players: [0, 2, 4, 6].map(|id| (0, id, (0, 0, 0, 0))).to_vec(),
+                ..Default::default()
+            };
+            s.units[1].shields.push((100, 50));
+            s.units[5].shields.push((100, if hit_a_again { 4 } else { 50 }));
+            let mut d = Dream::default();
+            for target in [1, 5] {
+                d.sleepers.push(Sleeper { target, sleep_at: 100, asleep: false, until: 0, vitals: (0, 0, 0), hit_until: 0 });
+            }
+            if dust {
+                s.units[1].buffs.push(BuffV1::timed(&ll("dust"), 90));
+                d.dusted.push(Dusted { target: 1, next: 103 });
+            }
+            for t in 100..=106 {
+                match t {
+                    101 => {
+                        s.players[1].2.0 = 60;
+                        s.players[2].2.0 = 60;
+                    }
+                    102 => s.projectiles.push(ProjectileInfoV1 {
+                        caster_id: 4, x: 110_000, y: 100_000, ..Default::default()
+                    }),
+                    103 => {
+                        s.units[3].hp -= 90; // B 被弹道命中，下一帧弹道才消失
+                        s.units[1].shields.clear(); // A 被 #2 近战打掉盾
+                    }
+                    104 => {
+                        assert_eq!(d.wakes, 0);
+                        s.projectiles.clear();
+                        if dust {
+                            assert_eq!(d.queued, vec![(1, 10)]);
+                            s.units[1].hp -= d.queued[0].1;
+                        }
+                        s.players[3].2.0 = 60;
+                        if hit_a_again {
+                            s.units[1].hp -= 90;
+                        } else {
+                            s.units[5].shields.clear();
+                        }
+                    }
+                    _ => {}
+                }
+                s.run(|sim| d.on_update(sim, 1, 0, 0));
+                s.step();
+            }
+            let mut wakes: Vec<_> = s.damage.iter().filter(|x| x.3 == 80).map(|x| (x.0, x.2)).collect();
+            wakes.sort_unstable();
+            let expected = if hit_a_again { vec![(104, 1)] } else { vec![(104, 1), (104, 5)] };
+            assert_eq!(wakes, expected, "dust={dust}, hit_a_again={hit_a_again}");
         }
     }
 
