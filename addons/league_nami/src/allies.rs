@@ -81,28 +81,42 @@ pub struct Swing {
     pub attack: bool,
 }
 
-/// 一个敌方单位掉了血：哪一 tick、谁、在哪、掉了多少（生命 + 护盾）、是否仅护盾减少、以及同帧/上帧贴身该目标的友方投射物施法者名单。
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// 一个敌方单位掉了血：哪一 tick、谁、在哪、掉了多少（生命 + 护盾）、是否仅护盾减少、
+/// 同帧/上帧贴身该目标的友方英雄施法者名单（不截断）、以及减盾当帧处于近战范围且无在途弹道的友方英雄快照。
+#[derive(Clone, Debug, PartialEq)]
 pub struct Drop {
     pub tick: usize,
     pub id: usize,
     pub at: (f64, f64),
     pub amount: usize,
     pub shield_only: bool,
-    pub shot_casters: [usize; 5],
-    pub shot_len: u8,
+    pub shot_casters: Vec<usize>,
+    pub melee_casters: Vec<usize>,
+    pub melee_snapshotted: bool,
 }
 
 impl Drop {
     pub fn has_shot_from(&self, caster: usize) -> bool {
-        self.shot_casters[..self.shot_len as usize].contains(&caster)
+        self.shot_casters.contains(&caster)
     }
 
     pub fn push_caster(&mut self, caster: usize) {
-        let len = self.shot_len as usize;
-        if len < self.shot_casters.len() && !self.shot_casters[..len].contains(&caster) {
-            self.shot_casters[len] = caster;
-            self.shot_len = (len + 1) as u8;
+        if !self.shot_casters.contains(&caster) {
+            self.shot_casters.push(caster);
+        }
+    }
+
+    pub fn push_melee(&mut self, caster: usize) {
+        if !self.melee_casters.contains(&caster) {
+            self.melee_casters.push(caster);
+        }
+    }
+
+    pub fn has_melee_from(&self, caster: usize, fallback_dist: f64) -> bool {
+        if self.melee_snapshotted {
+            self.melee_casters.contains(&caster)
+        } else {
+            fallback_dist <= sk(MELEE_REACH)
         }
     }
 }
@@ -161,7 +175,7 @@ pub fn hit_of(
                 d.tick >= shield_since
                     && d.id == t
                     && d.shield_only
-                    && (d.has_shot_from(ally) || (melee_ok && dist(d.at) <= sk(MELEE_REACH)))
+                    && (d.has_shot_from(ally) || (melee_ok && d.has_melee_from(ally, dist(d.at))))
                     && ok(t)
             })
             .map(|d| (t, d.tick));
@@ -322,11 +336,29 @@ mod tests {
     use super::*;
 
     fn drop(tick: usize, id: usize, x: f64, amount: usize) -> Drop {
-        Drop { tick, id, at: (x, 0.0), amount, shield_only: false, shot_casters: [0; 5], shot_len: 0 }
+        Drop {
+            tick,
+            id,
+            at: (x, 0.0),
+            amount,
+            shield_only: false,
+            shot_casters: Vec::new(),
+            melee_casters: Vec::new(),
+            melee_snapshotted: false,
+        }
     }
 
     fn sh_drop(tick: usize, id: usize, x: f64, amount: usize, caster: Option<usize>) -> Drop {
-        let mut d = Drop { tick, id, at: (x, 0.0), amount, shield_only: true, shot_casters: [0; 5], shot_len: 0 };
+        let mut d = Drop {
+            tick,
+            id,
+            at: (x, 0.0),
+            amount,
+            shield_only: true,
+            shot_casters: Vec::new(),
+            melee_casters: Vec::new(),
+            melee_snapshotted: false,
+        };
         if let Some(c) = caster {
             d.push_caster(c);
         }

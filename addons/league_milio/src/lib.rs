@@ -40,7 +40,7 @@
 
 pub mod rules;
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
@@ -389,8 +389,9 @@ struct Fired {
     sim_no: u64,
     /// 每个友方玩家上一 tick 的冷却。
     cds: HashMap<usize, (usize, usize, usize, usize)>,
-    /// 每个友方英雄（实体）正在等结果的那次出手。
+    /// 每个友方英雄（实体）正在等结果的那次出手；是否已观测到远程弹道（锁存，弹道消失后不再追认近战）。
     swings: HashMap<usize, Swing>,
+    ranged_swings: HashSet<usize>,
     /// 每个友方英雄上一 tick 身上的记号数。
     marks: HashMap<usize, usize>,
     /// 每个敌方单位（防御塔除外）上一 tick 的 `(hp, max_hp, shield)`（拆分存储避免护盾到期误触灼烧）。
@@ -413,6 +414,7 @@ impl Fired {
         sim.entity_remove_buff(ally, FIRED);
         self.marks.insert(ally, 0);
         self.swings.remove(&ally);
+        self.ranged_swings.remove(&ally);
         if !alive {
             if let Some(k) = counted("burn_dead") {
                 wlog(format!("{} BURN #{k}: {} {how} hit {} - it died of the blow, mark spent", head(sim, me), who(sim, ally),
@@ -518,6 +520,7 @@ impl Fired {
             seen.push(cid);
             if !c.is_alive() {
                 self.swings.remove(&cid);
+                self.ranged_swings.remove(&cid);
                 self.marks.remove(&cid);
                 self.shots.remove(&cid);
                 continue;
@@ -537,6 +540,7 @@ impl Fired {
                     }
                 }
                 self.swings.remove(&cid);
+                self.ranged_swings.remove(&cid);
                 self.shots.remove(&cid);
                 continue;
             }
@@ -547,9 +551,9 @@ impl Fired {
                 .filter(|p| p.caster_id == cid && !p.is_end)
                 .map(|p| (p.x as f64, p.y as f64))
                 .collect();
+            let shots_now_nonempty = !shots_now.is_empty();
             let mut shots = self.shots.insert(cid, shots_now.clone()).unwrap_or_default();
             shots.extend(shots_now);
-            let in_flight = !shots.is_empty();
             // an action started: the slot's cooldown jumped up (one watched at a time: the earlier lands first)
             if !self.swings.contains_key(&cid) {
                 if let (Some(was), Some(cd)) = (was_cd, cd) {
@@ -557,24 +561,34 @@ impl Fired {
                     if let Some(slot) = jumped.iter().position(|j| *j) {
                         if let Some(sw) = self.open(sim, &c, slot, now) {
                             self.swings.insert(cid, sw);
+                            if shots_now_nonempty {
+                                self.ranged_swings.insert(cid);
+                            } else {
+                                self.ranged_swings.remove(&cid);
+                            }
                         }
                     }
                 }
+            } else if shots_now_nonempty {
+                self.ranged_swings.insert(cid);
             }
             let Some(sw) = self.swings.get(&cid).copied() else { continue };
             if now > sw.until {
                 self.swings.remove(&cid);
+                self.ranged_swings.remove(&cid);
                 continue;
             }
             if now <= sw.start {
                 continue;
             }
+            let in_flight = !shots.is_empty() || self.ranged_swings.contains(&cid);
             let s = c.stat();
             watched.push(Watched { cid, sw, from: at(&c), min: min_amount(sw.attack, s.attack, s.magic_power), shots, in_flight });
         }
         // allies that left the game (or changed entity at a respawn): forget them
         self.marks.retain(|k, _| seen.contains(k));
         self.swings.retain(|k, _| seen.contains(k));
+        self.ranged_swings.retain(|k| seen.contains(k));
         self.shots.retain(|k, _| seen.contains(k));
         // 2. nobody carries a mark: nothing to watch (the enemy scan starts again on the tick one does)
         if !any_mark {
@@ -641,6 +655,7 @@ impl Fired {
                 // the ordered target is gone: stop waiting for it
                 if !sim.get_entity(t).is_some_and(|e| e.is_alive()) {
                     self.swings.remove(&w.cid);
+                    self.ranged_swings.remove(&w.cid);
                 }
             }
         }

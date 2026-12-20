@@ -20,7 +20,7 @@
 //! 日志：`%APPDATA%\TeamSamoyed\TeamfightManager2\data\league_nami.log`，每次启动游戏重写，上一次的留在 .prev.log：`SPAWN`、
 //! `BLESS`（谁拿到祝福）、`TIDE`（谁的第几次命中打了谁、多少伤害），限了条数。
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
@@ -188,26 +188,42 @@ struct Tide {
     blessed: HashMap<usize, (usize, usize)>,
     /// 每个带祝福的英雄正在等结果的那次出手（一人一次）；他上一下认过的那次掉血的 tick。
     swings: HashMap<usize, Swing>,
+    ranged_swings: HashSet<usize>,
     taken: HashMap<usize, usize>,
-    /// 敌方单位上一 tick 的 `(hp, max_hp, shield)`（有人带着祝福时才记）；最近掉的血；上一 tick 她补给每个目标的伤害（减免前）；上/本 tick 友方投射物按施法者归属。
+    /// 敌方单位上一 tick 的 `(hp, max_hp, shield)`（有人带着祝福时才记）；最近掉的血；上一 tick 她补给每个目标的伤害（减免前）；上/本 tick 友方英雄投射物按施法者确定性归属。
     foes: HashMap<usize, (usize, usize, usize)>,
     drops: VecDeque<Drop>,
     mine: HashMap<usize, usize>,
-    prev_shots: HashMap<usize, Vec<(f64, f64)>>,
-    cur_shots: HashMap<usize, Vec<(f64, f64)>>,
+    prev_shots: BTreeMap<usize, Vec<(f64, f64)>>,
+    cur_shots: BTreeMap<usize, Vec<(f64, f64)>>,
 }
 
 impl Tide {
     /// 敌方单位这一 tick 掉了多少（生命 + 护盾，她自己上一 tick 补的那一下扣掉）。
     fn track(&mut self, sim: &StableSim<'_>, team: usize, now: usize) {
-        let mut cur_shots: HashMap<usize, Vec<(f64, f64)>> = HashMap::new();
+        let mut cur_shots: BTreeMap<usize, Vec<(f64, f64)>> = BTreeMap::new();
         for k in 0..sim.projectile_count() {
             let Some(p) = sim.projectile_at(k) else { continue };
-            if !p.is_end && sim.get_entity(p.caster_id).is_some_and(|e| e.team() == team) {
+            // 只采集能携带祝福的友方英雄弹道，避免小兵/召唤物/防御塔弹道污染或截断施法者名单
+            if !p.is_end && sim.get_entity(p.caster_id).is_some_and(|e| e.is_champion() && e.team() == team) {
                 cur_shots.entry(p.caster_id).or_default().push((p.x as f64, p.y as f64));
             }
         }
         self.prev_shots = std::mem::replace(&mut self.cur_shots, cur_shots);
+        for (&ally, pts) in &self.cur_shots {
+            if !pts.is_empty() && self.swings.contains_key(&ally) {
+                self.ranged_swings.insert(ally);
+            }
+        }
+
+        // 记录本帧所有存活友方英雄坐标，供纯减盾发生当帧冻结“近战且无在途弹道”的候选施法者快照
+        let mut ally_champs: Vec<(usize, (f64, f64))> = Vec::new();
+        for i in 0..sim.player_count() {
+            let Some(c) = sim.player_at(i).and_then(|pl| pl.champion()) else { continue };
+            if c.is_alive() && c.team() == team {
+                ally_champs.push((c.id(), fpos(c.pos())));
+            }
+        }
 
         let mine = std::mem::take(&mut self.mine);
         let mut foes = HashMap::new();
@@ -243,11 +259,31 @@ impl Tide {
                 let amount = raw_drop.saturating_sub(own_cap(mine.get(&id).copied().unwrap_or(0)));
                 if amount > 0 {
                     let at = fpos(u.pos());
-                    let mut drop = Drop { tick: now, id, at, amount, shield_only, shot_casters: [0; 5], shot_len: 0 };
+                    let mut drop = Drop {
+                        tick: now,
+                        id,
+                        at,
+                        amount,
+                        shield_only,
+                        shot_casters: Vec::new(),
+                        melee_casters: Vec::new(),
+                        melee_snapshotted: true,
+                    };
                     let near = |s: &(f64, f64)| ((s.0 - at.0).powi(2) + (s.1 - at.1).powi(2)).sqrt() <= sk(allies::SHOT_NEAR);
                     for (&cid, pts) in self.prev_shots.iter().chain(self.cur_shots.iter()) {
                         if pts.iter().any(near) {
                             drop.push_caster(cid);
+                        }
+                    }
+                    if shield_only {
+                        for &(cid, cpos) in &ally_champs {
+                            let d = ((cpos.0 - at.0).powi(2) + (cpos.1 - at.1).powi(2)).sqrt();
+                            let has_shot = self.cur_shots.get(&cid).is_some_and(|v| !v.is_empty())
+                                || self.prev_shots.get(&cid).is_some_and(|v| !v.is_empty())
+                                || self.ranged_swings.contains(&cid);
+                            if d <= sk(allies::MELEE_REACH) && !has_shot {
+                                drop.push_melee(cid);
+                            }
                         }
                     }
                     self.drops.push_back(drop);
@@ -293,11 +329,15 @@ impl Tide {
             }
             if !alive {
                 self.swings.remove(&ally);
+                self.ranged_swings.remove(&ally);
                 continue;
             }
             from.insert(ally, fpos(c.pos()));
             let charges = self.blessed.get(&ally).map_or(0, |b| b.0);
             if charges == 0 || self.swings.contains_key(&ally) {
+                if self.swings.contains_key(&ally) && self.cur_shots.get(&ally).is_some_and(|v| !v.is_empty()) {
+                    self.ranged_swings.insert(ally);
+                }
                 continue;
             }
             let (Some(was), Some(cd)) = (was, cd) else { continue };
@@ -314,6 +354,11 @@ impl Tide {
         }
         for (ally, sw) in opened {
             self.swings.insert(ally, sw);
+            if self.cur_shots.get(&ally).is_some_and(|v| !v.is_empty()) {
+                self.ranged_swings.insert(ally);
+            } else {
+                self.ranged_swings.remove(&ally);
+            }
         }
         if self.swings.is_empty() {
             return;
@@ -325,17 +370,21 @@ impl Tide {
             let sw = self.swings[&ally];
             let Some(&at) = from.get(&ally) else {
                 self.swings.remove(&ally);
+                self.ranged_swings.remove(&ally);
                 continue;
             };
             let foe_alive = |id: usize| sim.get_entity(id).is_some_and(|e| e.is_alive() && foe_unit(&e, team));
-            let in_flight = self.cur_shots.get(&ally).is_some_and(|v| !v.is_empty())
+            let in_flight = self.ranged_swings.contains(&ally)
+                || self.cur_shots.get(&ally).is_some_and(|v| !v.is_empty())
                 || self.prev_shots.get(&ally).is_some_and(|v| !v.is_empty());
             if let Some((t, at_tick)) = allies::hit_of(&sw, ally, &self.drops, at, in_flight, foe_alive) {
                 self.taken.insert(ally, at_tick);
                 hits.push((ally, t, sw.target.is_some()));
                 self.swings.remove(&ally);
+                self.ranged_swings.remove(&ally);
             } else if now > sw.until {
                 self.swings.remove(&ally);
+                self.ranged_swings.remove(&ally);
             }
         }
         for (ally, foe, ordered) in hits {
@@ -388,6 +437,7 @@ impl StablePassive for Tide {
         }
         allies::tag(sim, me, self.sim_no);
         self.swings.clear();
+        self.ranged_swings.clear();
         self.blessed.clear();
         self.prev_shots.clear();
         self.cur_shots.clear();
@@ -417,6 +467,7 @@ impl StablePassive for Tide {
 
     fn on_dead(&mut self, _: &mut StableSim<'_>, _: usize) {
         self.swings.clear();
+        self.ranged_swings.clear();
         self.blessed.clear();
         self.prev_shots.clear();
         self.cur_shots.clear();
@@ -503,7 +554,16 @@ mod tests {
         let atk = Orders { attack: Some((320, 4)), ..Orders::default() };
         let sw = open(&atk, 0, 330, |_| false, 90, 0, 0).expect("watched");
         let mut d = VecDeque::new();
-        d.push_back(Drop { tick: 336, id: 4, at: (10_000.0, 0.0), amount: 90, shield_only: false, shot_casters: [0; 5], shot_len: 0 });
+        d.push_back(Drop {
+            tick: 336,
+            id: 4,
+            at: (10_000.0, 0.0),
+            amount: 90,
+            shield_only: false,
+            shot_casters: Vec::new(),
+            melee_casters: Vec::new(),
+            melee_snapshotted: false,
+        });
         assert_eq!(hit_of(&sw, 7, &d, (0.0, 0.0), false, foe).map(|h| h.0), Some(4));
         // attacking a tower: nothing
         let tw = Orders { attack: Some((320, 55)), ..Orders::default() };
@@ -706,5 +766,221 @@ mod tests {
         m.run(|sim| tide.on_update(sim, 1, 0, 0));
         assert_eq!(m.damage.len(), 1);
         assert_eq!(m.damage[0].3, 50, "ally #4's own arriving shot triggers Tidecaller's Blessing");
+    }
+
+    #[test]
+    fn review916c_six_sources_same_input_and_blocked_projectile() {
+        use std::ffi::c_void;
+        use std::mem::{size_of, zeroed};
+
+        struct Mock {
+            tick: usize,
+            // (team, is_champ, x, y, hp, max, shield, buffs)
+            units: Vec<(usize, bool, u64, u64, usize, usize, usize, Vec<BuffV1>)>,
+            players: Vec<(usize, usize, (usize, usize, usize, usize))>,
+            projectiles: Vec<ProjectileInfoV1>,
+            damage: Vec<(usize, usize, usize, usize)>,
+        }
+        impl Mock {
+            fn run<R>(&mut self, f: impl FnOnce(&mut StableSim<'_>) -> R) -> R {
+                unsafe fn r<'a>(s: *const c_void) -> &'a Mock { &*(s as *const Mock) }
+                unsafe fn m<'a>(s: *mut c_void) -> &'a mut Mock { &mut *(s as *mut Mock) }
+                unsafe extern "C" fn tick(s: *const c_void) -> usize { r(s).tick }
+                unsafe extern "C" fn e_cnt(s: *const c_void) -> usize { r(s).units.len() }
+                unsafe extern "C" fn e_at(s: *const c_void, i: usize) -> EntityHandleV1 {
+                    if i < r(s).units.len() { EntityHandleV1::from_id(i) } else { EntityHandleV1::NULL }
+                }
+                unsafe extern "C" fn e_valid(s: *const c_void, h: EntityHandleV1) -> bool {
+                    h.id().is_some_and(|i| i < r(s).units.len())
+                }
+                unsafe extern "C" fn e_alive(s: *const c_void, h: EntityHandleV1) -> bool {
+                    h.id().and_then(|i| r(s).units.get(i)).is_some_and(|u| u.4 > 0)
+                }
+                unsafe extern "C" fn e_champ(s: *const c_void, h: EntityHandleV1) -> bool {
+                    h.id().and_then(|i| r(s).units.get(i)).is_some_and(|u| u.1)
+                }
+                unsafe extern "C" fn e_team(s: *const c_void, h: EntityHandleV1) -> usize {
+                    h.id().and_then(|i| r(s).units.get(i)).map_or(0, |u| u.0)
+                }
+                unsafe extern "C" fn e_hp(s: *const c_void, h: EntityHandleV1, cur: *mut usize, max: *mut usize) -> bool {
+                    let Some(u) = h.id().and_then(|i| r(s).units.get(i)) else { return false };
+                    (*cur, *max) = (u.4, u.5);
+                    true
+                }
+                unsafe extern "C" fn e_sh(s: *const c_void, h: EntityHandleV1) -> usize {
+                    h.id().and_then(|i| r(s).units.get(i)).map_or(0, |u| u.6)
+                }
+                unsafe extern "C" fn e_pos(s: *const c_void, h: EntityHandleV1, x: *mut u64, y: *mut u64) -> bool {
+                    let Some(u) = h.id().and_then(|i| r(s).units.get(i)) else { return false };
+                    (*x, *y) = (u.2, u.3);
+                    true
+                }
+                unsafe extern "C" fn e_stat(_: *const c_void, _: EntityHandleV1, out: *mut StatV1) -> bool {
+                    *out = StatV1 { attack: 100, magic_power: 0, hp: 1000, ..Default::default() };
+                    true
+                }
+                unsafe extern "C" fn e_bcnt(s: *const c_void, h: EntityHandleV1) -> usize {
+                    h.id().and_then(|i| r(s).units.get(i)).map_or(0, |u| u.7.len())
+                }
+                unsafe extern "C" fn e_bat(s: *const c_void, h: EntityHandleV1, idx: usize, out: *mut BuffV1) -> bool {
+                    let Some(b) = h.id().and_then(|i| r(s).units.get(i)).and_then(|u| u.7.get(idx)) else { return false };
+                    *out = *b;
+                    true
+                }
+                unsafe extern "C" fn add_b(s: *mut c_void, id: usize, b: *const BuffV1) {
+                    if let Some(u) = m(s).units.get_mut(id) { u.7.push(*b); }
+                }
+                unsafe extern "C" fn rm_b(s: *mut c_void, h: EntityHandleV1, ptr: *const u8, len: usize) -> usize {
+                    let name = std::str::from_utf8(std::slice::from_raw_parts(ptr, len)).unwrap_or("");
+                    let Some(u) = h.id().and_then(|i| m(s).units.get_mut(i)) else { return 0 };
+                    let n = u.7.len();
+                    u.7.retain(|b| b.name() != name);
+                    n - u.7.len()
+                }
+                unsafe extern "C" fn dmg(s: *mut c_void, a: usize, t: usize, amt: usize, _: u32, _: u32) -> bool {
+                    let mk = m(s);
+                    mk.damage.push((mk.tick, a, t, amt));
+                    true
+                }
+                unsafe extern "C" fn p_cnt(s: *const c_void) -> usize { r(s).players.len() }
+                unsafe extern "C" fn p_at(s: *const c_void, i: usize) -> PlayerHandleV1 {
+                    if i < r(s).players.len() { PlayerHandleV1::from_id(i) } else { PlayerHandleV1::NULL }
+                }
+                unsafe extern "C" fn p_valid(s: *const c_void, h: PlayerHandleV1) -> bool {
+                    h.id().is_some_and(|i| i < r(s).players.len())
+                }
+                unsafe extern "C" fn p_champ(s: *const c_void, h: PlayerHandleV1) -> EntityHandleV1 {
+                    h.id().and_then(|i| r(s).players.get(i))
+                        .map_or(EntityHandleV1::NULL, |p| EntityHandleV1::from_id(p.1))
+                }
+                unsafe extern "C" fn p_cds(
+                    s: *const c_void,
+                    h: PlayerHandleV1,
+                    a: *mut usize,
+                    s1: *mut usize,
+                    s2: *mut usize,
+                    u: *mut usize,
+                ) -> bool {
+                    let Some(p) = h.id().and_then(|i| r(s).players.get(i)) else { return false };
+                    (*a, *s1, *s2, *u) = p.2;
+                    true
+                }
+                unsafe extern "C" fn pr_cnt(s: *const c_void) -> usize { r(s).projectiles.len() }
+                unsafe extern "C" fn pr_at(s: *const c_void, i: usize) -> ProjectileHandleV1 {
+                    if i < r(s).projectiles.len() { ProjectileHandleV1::from_id(i) } else { ProjectileHandleV1::NULL }
+                }
+                unsafe extern "C" fn pr_valid(s: *const c_void, h: ProjectileHandleV1) -> bool {
+                    h.id().is_some_and(|i| i < r(s).projectiles.len())
+                }
+                unsafe extern "C" fn pr_info(s: *const c_void, h: ProjectileHandleV1, out: *mut ProjectileInfoV1) -> bool {
+                    let Some(p) = h.id().and_then(|i| r(s).projectiles.get(i)) else { return false };
+                    *out = *p;
+                    true
+                }
+                unsafe {
+                    let mut vt: SimVtableV1 = zeroed();
+                    vt.size = size_of::<SimVtableV1>();
+                    vt.tick = Some(tick);
+                    vt.entity_count = Some(e_cnt);
+                    vt.entity_at = Some(e_at);
+                    vt.entity_is_valid = Some(e_valid);
+                    vt.entity_is_alive = Some(e_alive);
+                    vt.entity_is_champion = Some(e_champ);
+                    vt.entity_team = Some(e_team);
+                    vt.entity_hp = Some(e_hp);
+                    vt.entity_shield = Some(e_sh);
+                    vt.entity_pos = Some(e_pos);
+                    vt.entity_stat = Some(e_stat);
+                    vt.entity_buff_count = Some(e_bcnt);
+                    vt.entity_buff_at = Some(e_bat);
+                    vt.add_buff = Some(add_b);
+                    vt.entity_remove_buff = Some(rm_b);
+                    vt.deal_damage_typed = Some(dmg);
+                    vt.player_count = Some(p_cnt);
+                    vt.player_at = Some(p_at);
+                    vt.player_is_valid = Some(p_valid);
+                    vt.player_champion = Some(p_champ);
+                    vt.player_cooldowns = Some(p_cds);
+                    vt.projectile_count = Some(pr_cnt);
+                    vt.projectile_at = Some(pr_at);
+                    vt.projectile_is_valid = Some(pr_valid);
+                    vt.projectile_info = Some(pr_info);
+                    let mut raw: SimCtxV1 = zeroed();
+                    raw.size = size_of::<SimCtxV1>();
+                    raw.state = self as *mut Mock as *mut c_void;
+                    raw.sim = &vt;
+                    let mut sim = StableSim::from_raw(&mut raw).expect("sim");
+                    f(&mut sim)
+                }
+            }
+        }
+
+        // 1) P1 determinism: 1 blessed ranged ally + 5 non-champion (and 5 champion) sources, 128 runs -> 128/128!
+        for extra_is_champ in [false, true] {
+            let mut hits = 0usize;
+            for _ in 0..128 {
+                let mut units = vec![
+                    (0, true, 50_000, 100_000, 1000, 1000, 0, vec![]), // #0 Nami
+                    (1, true, 170_000, 100_000, 800, 1000, 500, vec![]), // #1 enemy
+                ];
+                let mut projs = Vec::new();
+                for cid in 2..=6 {
+                    units.push((0, extra_is_champ, 110_000, 100_000, 500, 500, 0, vec![]));
+                    projs.push(ProjectileInfoV1 { caster_id: cid, x: 165_000, y: 100_000, is_end: false, ..Default::default() });
+                }
+                units.push((0, true, 100_000, 100_000, 1000, 1000, 0, vec![BuffV1::timed(BLESS, 360)]));
+                projs.push(ProjectileInfoV1 { caster_id: 7, x: 165_000, y: 100_000, is_end: false, ..Default::default() });
+                let mut m = Mock {
+                    tick: 100,
+                    units,
+                    players: vec![(0, 0, (0, 0, 0, 0)), (0, 7, (0, 0, 0, 0))],
+                    projectiles: projs,
+                    damage: vec![],
+                };
+                let mut tide = Tide::default();
+                tide.blessed.insert(7, (3, 360));
+                tide.swings.insert(7, Swing { jump: 100, since: 60, until: 145, target: Some(1), min: 20, attack: true });
+                m.run(|sim| tide.on_update(sim, 1, 0, 0));
+                m.tick = 101;
+                m.units[1].6 = 200;
+                m.run(|sim| tide.on_update(sim, 1, 0, 0));
+                if m.damage.len() == 1 && m.damage[0].3 == 50 {
+                    hits += 1;
+                }
+            }
+            assert_eq!(hits, 128, "6 sources (extra_is_champ={extra_is_champ}) must deterministically hit 128/128");
+        }
+
+        // 2) P2 blocked projectile: attacker at 30k fires at t=101, shield expires at t=103 (shot at 26k > 15k),
+        // shot blocked/vanishes at t=104 -> t=105 must NOT retroactively spend blessing on t=103 shield expiry!
+        let mut m = Mock {
+            tick: 100,
+            units: vec![
+                (0, true, 50_000, 100_000, 1000, 1000, 0, vec![]),
+                (1, true, 170_000, 100_000, 800, 1000, 500, vec![]),
+                (0, true, 140_000, 100_000, 1000, 1000, 0, vec![BuffV1::timed(BLESS, 360)]),
+            ],
+            players: vec![(0, 0, (0, 0, 0, 0)), (0, 2, (0, 0, 0, 0))],
+            projectiles: vec![],
+            damage: vec![],
+        };
+        let mut tide = Tide::default();
+        tide.blessed.insert(2, (3, 360));
+        m.run(|sim| tide.on_update(sim, 1, 0, 0));
+        m.tick = 101;
+        tide.swings.insert(2, Swing { jump: 101, since: 61, until: 146, target: Some(1), min: 20, attack: true });
+        m.projectiles.push(ProjectileInfoV1 { caster_id: 2, x: 144_000, y: 100_000, is_end: false, ..Default::default() });
+        m.run(|sim| tide.on_update(sim, 1, 0, 0));
+        m.tick = 103;
+        m.units[1].6 = 200;
+        m.run(|sim| tide.on_update(sim, 1, 0, 0));
+        assert!(m.damage.is_empty());
+        m.tick = 104;
+        m.projectiles.clear();
+        m.run(|sim| tide.on_update(sim, 1, 0, 0));
+        assert!(m.damage.is_empty());
+        m.tick = 105;
+        m.run(|sim| tide.on_update(sim, 1, 0, 0));
+        assert!(m.damage.is_empty(), "blocked projectile must NEVER retroactively spend blessing on old shield drop");
     }
 }
