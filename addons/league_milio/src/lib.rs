@@ -274,6 +274,8 @@ fn make_room(map: &mut OrderBook, n: u64, alive: impl Fn(usize) -> bool) {
 }
 /// 技能命令下了以后这么多 tick 内冷却跳了，才算这道命令放出来的。
 const SKILL_ORDER_FRESH: usize = 30;
+/// 冷却跳起前最多回看这么多 tick 的施法者弹道，用于识别在动作末尾才跳冷却且弹道已提前被挡的远程普攻。
+const PRE_SHOT_LOOKBACK: usize = 15;
 
 fn orders_of(sim_no: u64, ally: usize) -> Orders {
     ORDERS.lock().unwrap_or_else(|e| e.into_inner()).get(&(sim_no, ally)).copied().unwrap_or_default()
@@ -389,9 +391,12 @@ struct Fired {
     sim_no: u64,
     /// 每个友方玩家上一 tick 的冷却。
     cds: HashMap<usize, (usize, usize, usize, usize)>,
-    /// 每个友方英雄（实体）正在等结果的那次出手；是否已观测到远程弹道（锁存，弹道消失后不再追认近战）。
+    /// 每个友方英雄（实体）正在等结果的那次出手；是否已观测到远程弹道（锁存，弹道消失后不再追认近战）；
+    /// 最近观测到其投射物的 tick；新出手允许回溯弹道的最早 tick。
     swings: HashMap<usize, Swing>,
     ranged_swings: HashSet<usize>,
+    last_shot_tick: HashMap<usize, usize>,
+    shot_floor: HashMap<usize, usize>,
     /// 每个友方英雄上一 tick 身上的记号数。
     marks: HashMap<usize, usize>,
     /// 每个敌方单位（防御塔除外）上一 tick 的 `(hp, max_hp, shield)`（拆分存储避免护盾到期误触灼烧）。
@@ -404,6 +409,10 @@ struct Fired {
 }
 
 impl Fired {
+    fn advance_shot_floor(&mut self, ally: usize, floor: usize) {
+        self.shot_floor.entry(ally).and_modify(|f| *f = (*f).max(floor)).or_insert(floor);
+    }
+
     /// 这一下打中了 `target`：开始灼烧，`ally` 身上的记号用掉。
     fn ignite(&mut self, sim: &mut StableSim<'_>, me: usize, ally: usize, target: usize, how: &str) {
         let now = sim.tick();
@@ -415,6 +424,7 @@ impl Fired {
         self.marks.insert(ally, 0);
         self.swings.remove(&ally);
         self.ranged_swings.remove(&ally);
+        self.advance_shot_floor(ally, now + 1);
         if !alive {
             if let Some(k) = counted("burn_dead") {
                 wlog(format!("{} BURN #{k}: {} {how} hit {} - it died of the blow, mark spent", head(sim, me), who(sim, ally),
@@ -501,6 +511,13 @@ impl Fired {
             shots: Vec<(f64, f64)>,
             in_flight: bool,
         }
+        let mut cur_shots: BTreeMap<usize, Vec<(f64, f64)>> = BTreeMap::new();
+        for k in 0..sim.projectile_count() {
+            let Some(p) = sim.projectile_at(k) else { continue };
+            if !p.is_end && p.caster_id != me {
+                cur_shots.entry(p.caster_id).or_default().push((p.x as f64, p.y as f64));
+            }
+        }
         let mut seen = Vec::new();
         let mut watched: Vec<Watched> = Vec::new();
         let mut any_mark = false;
@@ -523,7 +540,14 @@ impl Fired {
                 self.ranged_swings.remove(&cid);
                 self.marks.remove(&cid);
                 self.shots.remove(&cid);
+                self.last_shot_tick.remove(&cid);
+                self.shot_floor.remove(&cid);
                 continue;
+            }
+            let shots_now = cur_shots.remove(&cid).unwrap_or_default();
+            let shots_now_nonempty = !shots_now.is_empty();
+            if shots_now_nonempty {
+                self.last_shot_tick.insert(cid, now);
             }
             let n = marks(&c, FIRED);
             let had = self.marks.insert(cid, n).unwrap_or(0);
@@ -539,6 +563,11 @@ impl Fired {
                         wlog(format!("{} FIRED UNUSED #{k}: {}'s mark ran out", head(sim, me), who(sim, cid)));
                     }
                 }
+                if let (Some(was), Some(cd)) = (was_cd, cd) {
+                    if used(was.0, cd.0) || used(was.1, cd.1) || used(was.2, cd.2) || used(was.3, cd.3) {
+                        self.advance_shot_floor(cid, now + 1);
+                    }
+                }
                 self.swings.remove(&cid);
                 self.ranged_swings.remove(&cid);
                 self.shots.remove(&cid);
@@ -546,12 +575,6 @@ impl Fired {
             }
             any_mark = true;
             // where its projectiles are (this tick and the last: a shot that landed is gone now)
-            let shots_now: Vec<(f64, f64)> = (0..sim.projectile_count())
-                .filter_map(|k| sim.projectile_at(k))
-                .filter(|p| p.caster_id == cid && !p.is_end)
-                .map(|p| (p.x as f64, p.y as f64))
-                .collect();
-            let shots_now_nonempty = !shots_now.is_empty();
             let mut shots = self.shots.insert(cid, shots_now.clone()).unwrap_or_default();
             shots.extend(shots_now);
             // an action started: the slot's cooldown jumped up (one watched at a time: the earlier lands first)
@@ -560,12 +583,19 @@ impl Fired {
                     let jumped = [used(was.0, cd.0), used(was.1, cd.1), used(was.2, cd.2), used(was.3, cd.3)];
                     if let Some(slot) = jumped.iter().position(|j| *j) {
                         if let Some(sw) = self.open(sim, &c, slot, now) {
+                            let o = orders_of(self.sim_no, cid);
+                            let order_since = o.attack.filter(|(t, _)| *t >= o.moved).map_or(0, |(t, _)| t);
+                            let floor = self.shot_floor.get(&cid).copied().unwrap_or(0);
+                            let shot_since = now.saturating_sub(PRE_SHOT_LOOKBACK).max(floor).max(order_since);
+                            let pre_shot = sw.attack && self.last_shot_tick.get(&cid).is_some_and(|&t| t >= shot_since);
                             self.swings.insert(cid, sw);
-                            if shots_now_nonempty {
+                            if shots_now_nonempty || pre_shot {
                                 self.ranged_swings.insert(cid);
                             } else {
                                 self.ranged_swings.remove(&cid);
                             }
+                        } else {
+                            self.advance_shot_floor(cid, now + 1);
                         }
                     }
                 }
@@ -576,6 +606,7 @@ impl Fired {
             if now > sw.until {
                 self.swings.remove(&cid);
                 self.ranged_swings.remove(&cid);
+                self.advance_shot_floor(cid, now + 1);
                 continue;
             }
             if now <= sw.start {
@@ -590,6 +621,8 @@ impl Fired {
         self.swings.retain(|k, _| seen.contains(k));
         self.ranged_swings.retain(|k| seen.contains(k));
         self.shots.retain(|k, _| seen.contains(k));
+        self.last_shot_tick.retain(|k, _| seen.contains(k));
+        self.shot_floor.retain(|k, _| seen.contains(k));
         // 2. nobody carries a mark: nothing to watch (the enemy scan starts again on the tick one does)
         if !any_mark {
             self.foes.clear();
@@ -656,6 +689,7 @@ impl Fired {
                 if !sim.get_entity(t).is_some_and(|e| e.is_alive()) {
                     self.swings.remove(&w.cid);
                     self.ranged_swings.remove(&w.cid);
+                    self.advance_shot_floor(w.cid, now + 1);
                 }
             }
         }
@@ -1238,5 +1272,105 @@ mod tests {
         m.run(|sim| fired.on_update(sim, 1, 0, 0));
         assert_eq!(fired.burns.len(), 1, "projectile arrival into shield must schedule 1 burn");
         assert_eq!(fired.burns[0].parts.len(), 6, "burn must contain 6 scheduled parts");
+
+        // Round-4 P2-1: projectile appears at t=102, blocked/vanishes at t=103, AA CD jumps at t=103 or t=104,
+        // shield naturally expires at t=105 -> must NOT ignite!
+        for cd_jump_tick in [103usize, 104usize] {
+            let sim_no = NEXT_SIM.fetch_add(1, Ordering::Relaxed);
+            ORDERS.lock().unwrap_or_else(|e| e.into_inner()).insert(
+                (sim_no, 4),
+                Orders { attack: Some((100, 1)), moved: 0, skill: [None; 3] },
+            );
+            let mut m = Mock {
+                tick: 100,
+                units: vec![
+                    (0, 80_000, 100_000, 1000, 1000, 0, vec![]),
+                    (1, 130_000, 100_000, 800, 1000, 500, vec![]),
+                    (0, 50_000, 100_000, 1000, 1000, 0, vec![]),
+                    (0, 50_000, 100_000, 1000, 1000, 0, vec![]),
+                    (0, 100_000, 100_000, 1000, 1000, 0, vec![BuffV1::timed(FIRED, 120)]),
+                ],
+                players: vec![(0, 0, (0, 0, 0, 0)), (0, 4, (0, 0, 0, 0))],
+                projectiles: vec![],
+            };
+            let mut fired = Fired { sim_no, ..Default::default() };
+            m.run(|sim| fired.on_update(sim, 1, 0, 0)); // t=100
+            m.tick = 101;
+            m.run(|sim| fired.on_update(sim, 1, 0, 0));
+            m.tick = 102;
+            m.projectiles.push(ProjectileInfoV1 { caster_id: 4, x: 104_000, y: 100_000, is_end: false, ..Default::default() });
+            m.run(|sim| fired.on_update(sim, 1, 0, 0));
+            m.tick = 103;
+            m.projectiles.clear();
+            if cd_jump_tick == 103 {
+                m.players[1].2 .0 = 60;
+            }
+            m.run(|sim| fired.on_update(sim, 1, 0, 0));
+            m.tick = 104;
+            if cd_jump_tick == 104 {
+                m.players[1].2 .0 = 60;
+            }
+            m.run(|sim| fired.on_update(sim, 1, 0, 0));
+            m.tick = 105;
+            m.units[1].5 = 200; // shield expires 500 -> 200
+            m.run(|sim| fired.on_update(sim, 1, 0, 0));
+            assert!(
+                fired.burns.is_empty(),
+                "cd_jump_tick={cd_jump_tick}: projectile blocked before CD jump must NOT ignite on t=105 shield expiry"
+            );
+        }
+
+        // Control: previous ranged skill projectile must NOT block a subsequent real melee AA into shield!
+        {
+            let sim_no = NEXT_SIM.fetch_add(1, Ordering::Relaxed);
+            ORDERS.lock().unwrap_or_else(|e| e.into_inner()).insert(
+                (sim_no, 4),
+                Orders { attack: None, moved: 0, skill: [Some((90, Aim::Foe(1))), None, None] },
+            );
+            let mut m = Mock {
+                tick: 90,
+                units: vec![
+                    (0, 80_000, 100_000, 1000, 1000, 0, vec![]),
+                    (1, 130_000, 100_000, 800, 1000, 500, vec![]),
+                    (0, 50_000, 100_000, 1000, 1000, 0, vec![]),
+                    (0, 50_000, 100_000, 1000, 1000, 0, vec![]),
+                    (0, 105_000, 100_000, 1000, 1000, 0, vec![BuffV1::timed(FIRED, 120)]),
+                ],
+                players: vec![(0, 0, (0, 0, 0, 0)), (0, 4, (0, 0, 0, 0))],
+                projectiles: vec![],
+            };
+            let mut fired = Fired { sim_no, ..Default::default() };
+            m.run(|sim| fired.on_update(sim, 1, 0, 0)); // t=90
+            m.tick = 91;
+            m.players[1].2 .1 = 60; // skill Q CD jumps
+            m.projectiles.push(ProjectileInfoV1 { caster_id: 4, x: 120_000, y: 100_000, is_end: false, ..Default::default() });
+            m.run(|sim| fired.on_update(sim, 1, 0, 0));
+            m.tick = 92;
+            m.units[1].3 = 750; // Q hits #1 -> ignites & consumes mark
+            m.run(|sim| fired.on_update(sim, 1, 0, 0));
+            assert_eq!(fired.burns.len(), 1);
+            // Re-mark ally #4, clear projectile, issue fresh melee AA at t=95..97
+            m.tick = 93;
+            m.projectiles.clear();
+            m.units[4].6.push(BuffV1::timed(FIRED, 120));
+            m.run(|sim| fired.on_update(sim, 1, 0, 0));
+            ORDERS.lock().unwrap_or_else(|e| e.into_inner()).insert(
+                (sim_no, 4),
+                Orders { attack: Some((95, 1)), moved: 0, skill: [Some((90, Aim::Foe(1))), None, None] },
+            );
+            m.tick = 95;
+            m.run(|sim| fired.on_update(sim, 1, 0, 0));
+            m.tick = 96;
+            m.players[1].2 .0 = 60; // melee AA CD jumps
+            m.run(|sim| fired.on_update(sim, 1, 0, 0));
+            m.tick = 97;
+            m.units[1].5 = 400; // melee AA hits shield
+            m.run(|sim| fired.on_update(sim, 1, 0, 0));
+            assert_eq!(fired.burns.len(), 1);
+            assert!(
+                m.units[4].6.iter().all(|b| b.name() != FIRED),
+                "real melee AA after settled ranged skill must consume Fired Up mark and schedule burn"
+            );
+        }
     }
 }

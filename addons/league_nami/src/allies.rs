@@ -220,6 +220,11 @@ pub fn orders_of(sim_no: u64, champion: usize) -> Orders {
     ORDERS.lock().unwrap_or_else(|e| e.into_inner()).get(&(sim_no, champion)).copied().unwrap_or_default()
 }
 
+#[cfg(test)]
+pub fn set_orders_for_test(sim_no: u64, champion: usize, orders: Orders) {
+    ORDERS.lock().unwrap_or_else(|e| e.into_inner()).insert((sim_no, champion), orders);
+}
+
 /// 她身上挂的编号（0：没有）。
 pub fn sim_tag(e: &StableEntity<'_, '_>) -> u64 {
     e.find_buff(|b| b.name().strip_prefix(SIM_TAG).and_then(|v| v.parse().ok()))

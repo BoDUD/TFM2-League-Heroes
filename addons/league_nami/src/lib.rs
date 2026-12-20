@@ -186,10 +186,13 @@ struct Tide {
     last_cd: HashMap<usize, (usize, usize, usize, usize)>,
     /// 带祝福的英雄 -> (还剩几次, 祝福上一 tick 还剩几 tick)。
     blessed: HashMap<usize, (usize, usize)>,
-    /// 每个带祝福的英雄正在等结果的那次出手（一人一次）；他上一下认过的那次掉血的 tick。
+    /// 每个带祝福的英雄正在等结果的那次出手（一人一次）；该次出手是否已出现过远程弹道（锁存）；
+    /// 他上一下认过的那次掉血的 tick；最近观测到其投射物的 tick；新出手允许回溯弹道的最早 tick。
     swings: HashMap<usize, Swing>,
     ranged_swings: HashSet<usize>,
     taken: HashMap<usize, usize>,
+    last_shot_tick: HashMap<usize, usize>,
+    shot_floor: HashMap<usize, usize>,
     /// 敌方单位上一 tick 的 `(hp, max_hp, shield)`（有人带着祝福时才记）；最近掉的血；上一 tick 她补给每个目标的伤害（减免前）；上/本 tick 友方英雄投射物按施法者确定性归属。
     foes: HashMap<usize, (usize, usize, usize)>,
     drops: VecDeque<Drop>,
@@ -199,6 +202,10 @@ struct Tide {
 }
 
 impl Tide {
+    fn advance_shot_floor(&mut self, ally: usize, floor: usize) {
+        self.shot_floor.entry(ally).and_modify(|f| *f = (*f).max(floor)).or_insert(floor);
+    }
+
     /// 敌方单位这一 tick 掉了多少（生命 + 护盾，她自己上一 tick 补的那一下扣掉）。
     fn track(&mut self, sim: &StableSim<'_>, team: usize, now: usize) {
         let mut cur_shots: BTreeMap<usize, Vec<(f64, f64)>> = BTreeMap::new();
@@ -211,8 +218,11 @@ impl Tide {
         }
         self.prev_shots = std::mem::replace(&mut self.cur_shots, cur_shots);
         for (&ally, pts) in &self.cur_shots {
-            if !pts.is_empty() && self.swings.contains_key(&ally) {
-                self.ranged_swings.insert(ally);
+            if !pts.is_empty() {
+                self.last_shot_tick.insert(ally, now);
+                if self.swings.contains_key(&ally) {
+                    self.ranged_swings.insert(ally);
+                }
             }
         }
 
@@ -301,7 +311,7 @@ impl Tide {
 
     fn watch(&mut self, sim: &mut StableSim<'_>, me: usize, team: usize, now: usize) {
         let mut from: HashMap<usize, (f64, f64)> = HashMap::new();
-        let mut opened: Vec<(usize, Swing)> = Vec::new();
+        let mut opened: Vec<(usize, Swing, bool)> = Vec::new();
         for i in 0..sim.player_count() {
             let Some(pl) = sim.player_at(i) else { continue };
             let pid = pl.id();
@@ -330,6 +340,8 @@ impl Tide {
             if !alive {
                 self.swings.remove(&ally);
                 self.ranged_swings.remove(&ally);
+                self.last_shot_tick.remove(&ally);
+                self.shot_floor.remove(&ally);
                 continue;
             }
             from.insert(ally, fpos(c.pos()));
@@ -337,24 +349,38 @@ impl Tide {
             if charges == 0 || self.swings.contains_key(&ally) {
                 if self.swings.contains_key(&ally) && self.cur_shots.get(&ally).is_some_and(|v| !v.is_empty()) {
                     self.ranged_swings.insert(ally);
+                } else if charges == 0
+                    && was.zip(cd).and_then(|(w, cur)| jumped(w, cur)).is_some()
+                {
+                    self.advance_shot_floor(ally, now + 1);
                 }
                 continue;
             }
             let (Some(was), Some(cd)) = (was, cd) else { continue };
             let Some(slot) = jumped(was, cd) else { continue };
             if !counts(me, ally, slot) {
+                self.advance_shot_floor(ally, now + 1);
                 continue;
             }
             let o = allies::orders_of(self.sim_no, ally);
             let st = c.stat();
             let floor = self.taken.get(&ally).map_or(0, |t| t + 1);
             if let Some(sw) = allies::open(&o, slot, now, |id| tower(sim, id), st.attack, st.magic_power, floor) {
-                opened.push((ally, sw));
+                let order_since = o.attack.filter(|(t, _)| *t >= o.moved).map_or(0, |(t, _)| t);
+                let shot_since = now
+                    .saturating_sub(allies::SHIELD_LOOKBACK)
+                    .max(floor)
+                    .max(self.shot_floor.get(&ally).copied().unwrap_or(0))
+                    .max(order_since);
+                let pre_shot = sw.attack && self.last_shot_tick.get(&ally).is_some_and(|&t| t >= shot_since);
+                opened.push((ally, sw, pre_shot));
+            } else {
+                self.advance_shot_floor(ally, now + 1);
             }
         }
-        for (ally, sw) in opened {
+        for (ally, sw, pre_shot) in opened {
             self.swings.insert(ally, sw);
-            if self.cur_shots.get(&ally).is_some_and(|v| !v.is_empty()) {
+            if self.cur_shots.get(&ally).is_some_and(|v| !v.is_empty()) || pre_shot {
                 self.ranged_swings.insert(ally);
             } else {
                 self.ranged_swings.remove(&ally);
@@ -371,6 +397,7 @@ impl Tide {
             let Some(&at) = from.get(&ally) else {
                 self.swings.remove(&ally);
                 self.ranged_swings.remove(&ally);
+                self.advance_shot_floor(ally, now + 1);
                 continue;
             };
             let foe_alive = |id: usize| sim.get_entity(id).is_some_and(|e| e.is_alive() && foe_unit(&e, team));
@@ -382,9 +409,11 @@ impl Tide {
                 hits.push((ally, t, sw.target.is_some()));
                 self.swings.remove(&ally);
                 self.ranged_swings.remove(&ally);
+                self.advance_shot_floor(ally, now + 1);
             } else if now > sw.until {
                 self.swings.remove(&ally);
                 self.ranged_swings.remove(&ally);
+                self.advance_shot_floor(ally, now + 1);
             }
         }
         for (ally, foe, ordered) in hits {
@@ -441,6 +470,8 @@ impl StablePassive for Tide {
         self.blessed.clear();
         self.prev_shots.clear();
         self.cur_shots.clear();
+        self.last_shot_tick.clear();
+        self.shot_floor.clear();
         if let Some(k) = counted("spawn") {
             wlog(format!("{} SPAWN #{k}: the add-on's Nami (player {player}, sim {})", head(sim, me), self.sim_no));
         }
@@ -450,6 +481,11 @@ impl StablePassive for Tide {
         let now = sim.tick();
         let Some(team) = sim.get_entity(me).filter(|e| e.is_alive()).map(|e| e.team()) else {
             self.swings.clear();
+            self.ranged_swings.clear();
+            self.prev_shots.clear();
+            self.cur_shots.clear();
+            self.last_shot_tick.clear();
+            self.shot_floor.clear();
             return;
         };
         // the enemies' health only while somebody carries a blessing or a hit is still awaited
@@ -461,6 +497,12 @@ impl StablePassive for Tide {
             self.mine.clear();
             self.prev_shots.clear();
             self.cur_shots.clear();
+            for k in 0..sim.projectile_count() {
+                let Some(p) = sim.projectile_at(k) else { continue };
+                if !p.is_end && sim.get_entity(p.caster_id).is_some_and(|e| e.is_champion() && e.team() == team) {
+                    self.last_shot_tick.insert(p.caster_id, now);
+                }
+            }
         }
         self.watch(sim, me, team, now);
     }
@@ -471,6 +513,8 @@ impl StablePassive for Tide {
         self.blessed.clear();
         self.prev_shots.clear();
         self.cur_shots.clear();
+        self.last_shot_tick.clear();
+        self.shot_floor.clear();
     }
 }
 
@@ -982,5 +1026,102 @@ mod tests {
         m.tick = 105;
         m.run(|sim| tide.on_update(sim, 1, 0, 0));
         assert!(m.damage.is_empty(), "blocked projectile must NEVER retroactively spend blessing on old shield drop");
+
+        // 3) P2-1 (Round 4): projectile appears at t=102, blocked/vanishes at t=103, AA CD jumps at t=103 or t=104,
+        // shield naturally expires at t=105 -> must NOT spend blessing!
+        for cd_jump_tick in [103usize, 104usize] {
+            let sim_no = allies::next_sim();
+            allies::set_orders_for_test(
+                sim_no,
+                4,
+                allies::Orders { attack: Some((100, 1)), moved: 0, skill: [None; 3] },
+            );
+            let mut m = Mock {
+                tick: 100,
+                units: vec![
+                    (0, true, 50_000, 100_000, 1000, 1000, 0, vec![]),
+                    (1, true, 170_000, 100_000, 800, 1000, 500, vec![]),
+                    (0, true, 50_000, 100_000, 1000, 1000, 0, vec![]),
+                    (0, true, 50_000, 100_000, 1000, 1000, 0, vec![]),
+                    (0, true, 140_000, 100_000, 1000, 1000, 0, vec![BuffV1::timed(BLESS, 360)]),
+                ],
+                players: vec![(0, 0, (0, 0, 0, 0)), (0, 4, (0, 0, 0, 0))],
+                projectiles: vec![],
+                damage: vec![],
+            };
+            let mut tide = Tide { sim_no, ..Default::default() };
+            tide.blessed.insert(4, (3, 360));
+            m.run(|sim| tide.on_update(sim, 1, 0, 0)); // t=100
+            m.tick = 101;
+            m.run(|sim| tide.on_update(sim, 1, 0, 0));
+            m.tick = 102;
+            m.projectiles.push(ProjectileInfoV1 { caster_id: 4, x: 144_000, y: 100_000, is_end: false, ..Default::default() });
+            m.run(|sim| tide.on_update(sim, 1, 0, 0));
+            m.tick = 103;
+            m.projectiles.clear();
+            if cd_jump_tick == 103 {
+                m.players[1].2 .0 = 60;
+            }
+            m.run(|sim| tide.on_update(sim, 1, 0, 0));
+            m.tick = 104;
+            if cd_jump_tick == 104 {
+                m.players[1].2 .0 = 60;
+            }
+            m.run(|sim| tide.on_update(sim, 1, 0, 0));
+            m.tick = 105;
+            m.units[1].6 = 200; // shield expires 500 -> 200
+            m.run(|sim| tide.on_update(sim, 1, 0, 0));
+            assert!(
+                m.damage.is_empty(),
+                "cd_jump_tick={cd_jump_tick}: projectile blocked before CD jump must NOT spend blessing on t=105 shield expiry"
+            );
+        }
+
+        // 4) Control: previous ranged skill projectile must NOT poison a subsequent real melee AA into shield!
+        {
+            let sim_no = allies::next_sim();
+            allies::set_orders_for_test(
+                sim_no,
+                4,
+                allies::Orders { attack: None, moved: 0, skill: [Some((90, allies::Aim::Foe(1))), None, None] },
+            );
+            let mut m = Mock {
+                tick: 90,
+                units: vec![
+                    (0, true, 50_000, 100_000, 1000, 1000, 0, vec![]),
+                    (1, true, 170_000, 100_000, 800, 1000, 500, vec![]),
+                    (0, true, 50_000, 100_000, 1000, 1000, 0, vec![]),
+                    (0, true, 50_000, 100_000, 1000, 1000, 0, vec![]),
+                    (0, true, 145_000, 100_000, 1000, 1000, 0, vec![BuffV1::timed(BLESS, 360)]),
+                ],
+                players: vec![(0, 0, (0, 0, 0, 0)), (0, 4, (0, 0, 0, 0))],
+                projectiles: vec![],
+                damage: vec![],
+            };
+            let mut tide = Tide { sim_no, ..Default::default() };
+            tide.blessed.insert(4, (3, 360));
+            m.run(|sim| tide.on_update(sim, 1, 0, 0)); // t=90
+            m.tick = 91;
+            m.projectiles.push(ProjectileInfoV1 { caster_id: 4, x: 165_000, y: 100_000, is_end: false, ..Default::default() });
+            m.players[1].2 .1 = 60; // skill Q CD jumps
+            m.units[1].4 = 750; // Q hits #1 for real HP -> spends charge 1/3 and settles skill swing
+            m.run(|sim| tide.on_update(sim, 1, 0, 0));
+            assert_eq!(m.damage.len(), 1);
+            m.tick = 92;
+            m.projectiles.clear();
+            m.run(|sim| tide.on_update(sim, 1, 0, 0));
+            allies::set_orders_for_test(
+                sim_no,
+                4,
+                allies::Orders { attack: Some((95, 1)), moved: 0, skill: [Some((90, allies::Aim::Foe(1))), None, None] },
+            );
+            m.tick = 95;
+            m.run(|sim| tide.on_update(sim, 1, 0, 0));
+            m.tick = 96;
+            m.players[1].2 .0 = 60; // melee AA CD jumps
+            m.units[1].6 = 400; // melee AA hits shield
+            m.run(|sim| tide.on_update(sim, 1, 0, 0));
+            assert_eq!(m.damage.len(), 2, "real melee AA after settled ranged skill must still trigger blessing");
+        }
     }
 }
