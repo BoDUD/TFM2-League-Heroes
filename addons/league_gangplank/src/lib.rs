@@ -1387,15 +1387,18 @@ mod tests {
         assert_eq!(w1.damage.len(), 1, "shot id must be consumed once");
 
         // Queue rejection cleans up stashed shot and falls back to Scurvy::third
-        let (mut w3, mut sc3) = setup_triple_world(150);
+        let (mut w3, mut sc3) = setup_triple_world(157);
         w3.queue_ok = false;
-        let before_len = THIRD_SHOTS.lock().unwrap_or_else(|e| e.into_inner()).len();
         w3.sim(|sim| {
             let t = sim.tick();
             sc3.triple_barrel(sim, 0, t);
         });
-        let after_len = THIRD_SHOTS.lock().unwrap_or_else(|e| e.into_inner()).len();
-        assert_eq!(after_len, before_len, "rejected queue_effect must clean up stashed shot");
+        let leaked = THIRD_SHOTS
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .values()
+            .any(|s| s.ad == 157);
+        assert!(!leaked, "rejected queue_effect must clean up stashed shot");
         assert_eq!(sc3.third.len(), 1, "fallback records shot locally");
         for _ in 0..THIRD_FUSE {
             w3.step();
@@ -1405,7 +1408,7 @@ mod tests {
             sc3.third_boom(sim, 0, t);
         });
         assert_eq!(w3.damage.len(), 1);
-        assert_eq!(w3.damage[0].3, 250, "fallback preserves 150 AD snapshot: 40 + 150 + 60 = 250");
+        assert_eq!(w3.damage[0].3, 257, "fallback preserves 157 AD snapshot: 40 + 157 + 60 = 257");
     }
 
     #[test]

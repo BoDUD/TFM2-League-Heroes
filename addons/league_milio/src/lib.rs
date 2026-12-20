@@ -497,6 +497,7 @@ impl Fired {
             from: (f64, f64),
             min: usize,
             shots: Vec<(f64, f64)>,
+            in_flight: bool,
         }
         let mut seen = Vec::new();
         let mut watched: Vec<Watched> = Vec::new();
@@ -548,6 +549,7 @@ impl Fired {
                 .collect();
             let mut shots = self.shots.insert(cid, shots_now.clone()).unwrap_or_default();
             shots.extend(shots_now);
+            let in_flight = !shots.is_empty();
             // an action started: the slot's cooldown jumped up (one watched at a time: the earlier lands first)
             if !self.swings.contains_key(&cid) {
                 if let (Some(was), Some(cd)) = (was_cd, cd) {
@@ -568,7 +570,7 @@ impl Fired {
                 continue;
             }
             let s = c.stat();
-            watched.push(Watched { cid, sw, from: at(&c), min: min_amount(sw.attack, s.attack, s.magic_power), shots });
+            watched.push(Watched { cid, sw, from: at(&c), min: min_amount(sw.attack, s.attack, s.magic_power), shots, in_flight });
         }
         // allies that left the game (or changed entity at a respawn): forget them
         self.marks.retain(|k, _| seen.contains(k));
@@ -630,7 +632,8 @@ impl Fired {
                     shield_only: *shield_only,
                 })
                 .collect();
-            if let Some(t) = hit_of(w.sw.target, &drops, w.min) {
+            let allow_melee_shield = w.sw.attack && !w.in_flight;
+            if let Some(t) = hit_of_action(w.sw.target, &drops, w.min, allow_melee_shield) {
                 let slot = if w.sw.attack { "attack" } else { "spell" };
                 let how = if w.sw.target.is_some() { format!("{slot} (ordered at it)") } else { format!("{slot} (guessed)") };
                 fire.push((w.cid, t, how));
@@ -1047,5 +1050,178 @@ mod tests {
                          ("mon_cap", d.mon_cap)] {
             assert!(src.contains(&format!("\"{key}\": {v}")), "{key} is not {v} in make_override.PASSIVE");
         }
+    }
+
+    #[test]
+    fn review916b_close_ranged_spell_in_flight_does_not_false_ignite_on_shield_expiry() {
+        use std::ffi::c_void;
+        use std::mem::{size_of, zeroed};
+
+        struct Mock {
+            tick: usize,
+            // (team, x, y, hp, max, shield, buffs)
+            units: Vec<(usize, u64, u64, usize, usize, usize, Vec<BuffV1>)>,
+            players: Vec<(usize, usize, (usize, usize, usize, usize))>,
+            projectiles: Vec<ProjectileInfoV1>,
+        }
+        impl Mock {
+            fn run<R>(&mut self, f: impl FnOnce(&mut StableSim<'_>) -> R) -> R {
+                unsafe fn r<'a>(s: *const c_void) -> &'a Mock { &*(s as *const Mock) }
+                unsafe fn m<'a>(s: *mut c_void) -> &'a mut Mock { &mut *(s as *mut Mock) }
+                unsafe extern "C" fn tick(s: *const c_void) -> usize { r(s).tick }
+                unsafe extern "C" fn e_cnt(s: *const c_void) -> usize { r(s).units.len() }
+                unsafe extern "C" fn e_at(s: *const c_void, i: usize) -> EntityHandleV1 {
+                    if i < r(s).units.len() { EntityHandleV1::from_id(i) } else { EntityHandleV1::NULL }
+                }
+                unsafe extern "C" fn e_valid(s: *const c_void, h: EntityHandleV1) -> bool {
+                    h.id().is_some_and(|i| i < r(s).units.len())
+                }
+                unsafe extern "C" fn e_alive(s: *const c_void, h: EntityHandleV1) -> bool {
+                    h.id().and_then(|i| r(s).units.get(i)).is_some_and(|u| u.3 > 0)
+                }
+                unsafe extern "C" fn e_champ(_: *const c_void, _: EntityHandleV1) -> bool { true }
+                unsafe extern "C" fn e_team(s: *const c_void, h: EntityHandleV1) -> usize {
+                    h.id().and_then(|i| r(s).units.get(i)).map_or(0, |u| u.0)
+                }
+                unsafe extern "C" fn e_hp(s: *const c_void, h: EntityHandleV1, cur: *mut usize, max: *mut usize) -> bool {
+                    let Some(u) = h.id().and_then(|i| r(s).units.get(i)) else { return false };
+                    (*cur, *max) = (u.3, u.4);
+                    true
+                }
+                unsafe extern "C" fn e_sh(s: *const c_void, h: EntityHandleV1) -> usize {
+                    h.id().and_then(|i| r(s).units.get(i)).map_or(0, |u| u.5)
+                }
+                unsafe extern "C" fn e_pos(s: *const c_void, h: EntityHandleV1, x: *mut u64, y: *mut u64) -> bool {
+                    let Some(u) = h.id().and_then(|i| r(s).units.get(i)) else { return false };
+                    (*x, *y) = (u.1, u.2);
+                    true
+                }
+                unsafe extern "C" fn e_stat(_: *const c_void, _: EntityHandleV1, out: *mut StatV1) -> bool {
+                    *out = StatV1 { attack: 100, magic_power: 100, hp: 1000, ..Default::default() };
+                    true
+                }
+                unsafe extern "C" fn e_bcnt(s: *const c_void, h: EntityHandleV1) -> usize {
+                    h.id().and_then(|i| r(s).units.get(i)).map_or(0, |u| u.6.len())
+                }
+                unsafe extern "C" fn e_bat(s: *const c_void, h: EntityHandleV1, idx: usize, out: *mut BuffV1) -> bool {
+                    let Some(b) = h.id().and_then(|i| r(s).units.get(i)).and_then(|u| u.6.get(idx)) else { return false };
+                    *out = *b;
+                    true
+                }
+                unsafe extern "C" fn add_b(s: *mut c_void, id: usize, b: *const BuffV1) {
+                    if let Some(u) = m(s).units.get_mut(id) { u.6.push(*b); }
+                }
+                unsafe extern "C" fn rm_b(s: *mut c_void, h: EntityHandleV1, ptr: *const u8, len: usize) -> usize {
+                    let name = std::str::from_utf8(std::slice::from_raw_parts(ptr, len)).unwrap_or("");
+                    let Some(u) = h.id().and_then(|i| m(s).units.get_mut(i)) else { return 0 };
+                    let n = u.6.len();
+                    u.6.retain(|b| b.name() != name);
+                    n - u.6.len()
+                }
+                unsafe extern "C" fn p_cnt(s: *const c_void) -> usize { r(s).players.len() }
+                unsafe extern "C" fn p_at(s: *const c_void, i: usize) -> PlayerHandleV1 {
+                    if i < r(s).players.len() { PlayerHandleV1::from_id(i) } else { PlayerHandleV1::NULL }
+                }
+                unsafe extern "C" fn p_valid(s: *const c_void, h: PlayerHandleV1) -> bool {
+                    h.id().is_some_and(|i| i < r(s).players.len())
+                }
+                unsafe extern "C" fn p_champ(s: *const c_void, h: PlayerHandleV1) -> EntityHandleV1 {
+                    h.id().and_then(|i| r(s).players.get(i))
+                        .map_or(EntityHandleV1::NULL, |p| EntityHandleV1::from_id(p.1))
+                }
+                unsafe extern "C" fn p_cds(
+                    s: *const c_void,
+                    h: PlayerHandleV1,
+                    a: *mut usize,
+                    s1: *mut usize,
+                    s2: *mut usize,
+                    u: *mut usize,
+                ) -> bool {
+                    let Some(p) = h.id().and_then(|i| r(s).players.get(i)) else { return false };
+                    (*a, *s1, *s2, *u) = p.2;
+                    true
+                }
+                unsafe extern "C" fn pr_cnt(s: *const c_void) -> usize { r(s).projectiles.len() }
+                unsafe extern "C" fn pr_at(s: *const c_void, i: usize) -> ProjectileHandleV1 {
+                    if i < r(s).projectiles.len() { ProjectileHandleV1::from_id(i) } else { ProjectileHandleV1::NULL }
+                }
+                unsafe extern "C" fn pr_valid(s: *const c_void, h: ProjectileHandleV1) -> bool {
+                    h.id().is_some_and(|i| i < r(s).projectiles.len())
+                }
+                unsafe extern "C" fn pr_info(s: *const c_void, h: ProjectileHandleV1, out: *mut ProjectileInfoV1) -> bool {
+                    let Some(p) = h.id().and_then(|i| r(s).projectiles.get(i)) else { return false };
+                    *out = *p;
+                    true
+                }
+                unsafe {
+                    let mut vt: SimVtableV1 = zeroed();
+                    vt.size = size_of::<SimVtableV1>();
+                    vt.tick = Some(tick);
+                    vt.entity_count = Some(e_cnt);
+                    vt.entity_at = Some(e_at);
+                    vt.entity_is_valid = Some(e_valid);
+                    vt.entity_is_alive = Some(e_alive);
+                    vt.entity_is_champion = Some(e_champ);
+                    vt.entity_team = Some(e_team);
+                    vt.entity_hp = Some(e_hp);
+                    vt.entity_shield = Some(e_sh);
+                    vt.entity_pos = Some(e_pos);
+                    vt.entity_stat = Some(e_stat);
+                    vt.entity_buff_count = Some(e_bcnt);
+                    vt.entity_buff_at = Some(e_bat);
+                    vt.add_buff = Some(add_b);
+                    vt.entity_remove_buff = Some(rm_b);
+                    vt.player_count = Some(p_cnt);
+                    vt.player_at = Some(p_at);
+                    vt.player_is_valid = Some(p_valid);
+                    vt.player_champion = Some(p_champ);
+                    vt.player_cooldowns = Some(p_cds);
+                    vt.projectile_count = Some(pr_cnt);
+                    vt.projectile_at = Some(pr_at);
+                    vt.projectile_is_valid = Some(pr_valid);
+                    vt.projectile_info = Some(pr_info);
+                    let mut raw: SimCtxV1 = zeroed();
+                    raw.size = size_of::<SimCtxV1>();
+                    raw.state = self as *mut Mock as *mut c_void;
+                    raw.sim = &vt;
+                    let mut sim = StableSim::from_raw(&mut raw).expect("sim");
+                    f(&mut sim)
+                }
+            }
+        }
+
+        // Entity #0: Milio (team 0); Entity #1: Enemy (team 1, x=130k, hp=800, shield=500);
+        // Entity #4: Fired-up ally (team 0, x=100k -> dist 30k <= MELEE_REACH) casting a ranged spell whose projectile is at x=105k (dist 25k > 15k)!
+        let mut m = Mock {
+            tick: 100,
+            units: vec![
+                (0, 80_000, 100_000, 1000, 1000, 0, vec![]),
+                (1, 130_000, 100_000, 800, 1000, 500, vec![]),
+                (0, 50_000, 100_000, 1000, 1000, 0, vec![]),
+                (0, 50_000, 100_000, 1000, 1000, 0, vec![]),
+                (0, 100_000, 100_000, 1000, 1000, 0, vec![BuffV1::timed(FIRED, 120)]),
+            ],
+            players: vec![(0, 0, (0, 0, 0, 0)), (0, 4, (0, 0, 0, 0))],
+            projectiles: vec![ProjectileInfoV1 { caster_id: 4, x: 105_000, y: 100_000, is_end: false, ..Default::default() }],
+        };
+        let mut fired = Fired::default();
+        fired.swings.insert(4, Swing { start: 99, until: 160, target: Some(1), attack: false });
+        // Tick 100: seed baseline foe vitals (hp=800, shield=500)
+        m.run(|sim| fired.on_update(sim, 1, 0, 0));
+        assert!(fired.burns.is_empty());
+        // Tick 101: Enemy #1's 300 shield layer naturally expires (500 -> 200), spell projectile still 25k away!
+        m.tick = 101;
+        m.units[1].5 = 200;
+        m.run(|sim| fired.on_update(sim, 1, 0, 0));
+        assert!(fired.burns.is_empty(), "in-flight ranged spell at 30k must NOT ignite on shield expiry");
+        assert_eq!(m.units[4].6.iter().filter(|b| b.name() == FIRED).count(), 1, "Fired Up mark must remain unspent");
+
+        // Tick 102: Now ally #4's projectile arrives within 15k (x=120k, dist=10k) and hits remaining shield (200 -> 100) -> ignites!
+        m.tick = 102;
+        m.projectiles[0].x = 120_000;
+        m.units[1].5 = 100;
+        m.run(|sim| fired.on_update(sim, 1, 0, 0));
+        assert_eq!(fired.burns.len(), 1, "projectile arrival into shield must schedule 1 burn");
+        assert_eq!(fired.burns[0].parts.len(), 6, "burn must contain 6 scheduled parts");
     }
 }

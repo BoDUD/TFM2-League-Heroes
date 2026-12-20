@@ -113,13 +113,13 @@ pub struct Drop {
 }
 
 /// 这一 tick 友方这次出手打中了谁：知道命令目标时，就看它掉没掉血；不知道时，在 `REACH` 以内、掉得够多（`min_amount`）的
-/// 敌人里，先看身边有它投射物的，再取离它最近的。经典引擎里量过（10 分钟一局，基础英雄混战）：只取出手时最近的敌人
-/// 对 66% / 72%（目标是英雄 / 其他），这样猜 80-84% / 90-91%；有命令目标时 98%。
-pub fn hit_of(target: Option<usize>, drops: &[Drop], min_amount: usize) -> Option<usize> {
+/// 敌人里，先看身边有它投射物的，再取离它最近的。纯护盾下降（无真实扣血）时，只有投射物贴身（`by_shot`），或允许近战兜底
+/// （`allow_melee_shield`：明确普攻且该施法者当前无在途弹道）且目标在 `MELEE_REACH` 内才算命中。
+pub fn hit_of_action(target: Option<usize>, drops: &[Drop], min_amount: usize, allow_melee_shield: bool) -> Option<usize> {
     if let Some(t) = target {
         return drops
             .iter()
-            .any(|d| d.id == t && (!d.shield_only || d.by_shot || d.dist <= sk(MELEE_REACH)))
+            .any(|d| d.id == t && (!d.shield_only || d.by_shot || (allow_melee_shield && d.dist <= sk(MELEE_REACH))))
             .then_some(t);
     }
     let pool: Vec<&Drop> = drops
@@ -129,6 +129,10 @@ pub fn hit_of(target: Option<usize>, drops: &[Drop], min_amount: usize) -> Optio
     let shot: Vec<&Drop> = pool.iter().copied().filter(|d| d.by_shot).collect();
     let from = if shot.is_empty() { pool } else { shot };
     from.into_iter().min_by(|a, b| a.dist.total_cmp(&b.dist).then(a.id.cmp(&b.id))).map(|d| d.id)
+}
+
+pub fn hit_of(target: Option<usize>, drops: &[Drop], min_amount: usize) -> Option<usize> {
+    hit_of_action(target, drops, min_amount, true)
 }
 
 /// 没有命令目标时，掉多少血才算友方这一下：普攻 `MIN_SHARE`% 攻击力；技能按攻击力和法强里大的那个。
@@ -310,10 +314,15 @@ mod tests {
         assert_eq!(hit_of(None, &shot_hit, 20), Some(9), "ranged shot into shield matches");
         assert_eq!(hit_of(Some(9), &shot_hit, 20), Some(9));
         let melee_hit = [Drop { id: 9, dist: 20_000.0, amount: 120, by_shot: false, shield_only: true }];
-        assert_eq!(hit_of(Some(9), &melee_hit, 20), Some(9), "ordered melee hit into shield matches");
+        assert_eq!(hit_of_action(Some(9), &melee_hit, 20, true), Some(9), "ordered melee AA into shield matches");
+        assert_eq!(
+            hit_of_action(Some(9), &melee_hit, 20, false),
+            None,
+            "close-range spell or in-flight projectile must NOT trigger melee shield fallback"
+        );
         assert_eq!(hit_of(None, &melee_hit, 20), None, "untargeted cast still rejects shield-only without shot");
         let hp_hit = [drop(9, 50_000.0, 120, false)];
-        assert_eq!(hit_of(Some(9), &hp_hit, 20), Some(9), "real HP follow-up hit always matches");
+        assert_eq!(hit_of_action(Some(9), &hp_hit, 20, false), Some(9), "real HP follow-up hit always matches");
     }
 
     #[test]

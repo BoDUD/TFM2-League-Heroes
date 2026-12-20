@@ -512,6 +512,7 @@ impl StableMatchHook for BundleMatch {
         lucian::Aim.on_match_tick(sim, rng_seed);
         ksante::Cap.on_match_tick(sim, rng_seed);
         kogmaw::Forms.on_match_tick(sim, rng_seed);
+        hwei::Relay.on_match_tick(sim, rng_seed);
         dash_cut::Cut.on_match_tick(sim, rng_seed);
         macro_log::Watch.on_match_tick(sim, rng_seed);
         fight_log::Watch.on_match_tick(sim, rng_seed);

@@ -339,8 +339,10 @@ struct Dream {
     last_ally_cd: HashMap<usize, (usize, usize, usize, usize)>,
     /// 同队其他英雄最近一次普攻冷却跳起的有效窗口（entity_id -> until_tick）。
     ally_aa: HashMap<usize, usize>,
-    /// 上一 tick 在场上的同队非莉莉娅投射物位置（投射物落点当帧已消失，需要并入本 tick 检查）。
-    prev_ally_shots: Vec<(u64, u64)>,
+    /// 上一 tick 在场上的同队非莉莉娅投射物 `(caster_id, pos)`（投射物落点当帧已消失，需要并入本 tick 检查）。
+    prev_ally_shots: Vec<(usize, (u64, u64))>,
+    /// 上一 tick 敌方单位的 `(hp, max_hp)`，用于识别友军近战普攻已命中其他（非昏睡）敌人并消耗该次普攻窗口。
+    enemy_hp: HashMap<usize, (usize, usize)>,
 }
 
 fn has_buff(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
@@ -504,7 +506,7 @@ impl Dream {
     /// 困倦到点的睡着；睡着的被打了就醒（惊醒伤害），到时间自己醒。`landed`：上一次 on_update 打出去的梦尘，这时已经落下了。
     fn sleep(&mut self, sim: &mut StableSim<'_>, me: usize, team: usize, ap: usize, tick: usize, landed: &[(usize, usize)]) {
         let any_asleep = self.sleepers.iter().any(|s| s.asleep);
-        let shots_now: Vec<(u64, u64)> = if any_asleep {
+        let shots_now: Vec<(usize, (u64, u64))> = if any_asleep {
             (0..sim.projectile_count())
                 .filter_map(|k| sim.projectile_at(k))
                 .filter(|p| {
@@ -512,15 +514,60 @@ impl Dream {
                         && p.caster_id != me
                         && sim.get_entity(p.caster_id).is_some_and(|e| e.team() == team)
                 })
-                .map(|p| (p.x, p.y))
+                .map(|p| (p.caster_id, (p.x, p.y)))
                 .collect()
         } else {
             Vec::new()
         };
         let mut shots = std::mem::replace(&mut self.prev_ally_shots, shots_now.clone());
-        shots.extend(shots_now);
+        shots.extend(shots_now.iter().copied());
+
+        // 统计本 tick 所有敌方单位的真实生命下降（用于消耗已打中其他敌人的友军单体普攻窗口）
+        let mut next_enemy_hp = HashMap::new();
+        let mut other_hp_drops: Vec<(usize, (u64, u64))> = Vec::new();
+        if any_asleep || !self.ally_aa.is_empty() {
+            for i in 0..sim.entity_count() {
+                let Some(u) = sim.entity_at(i) else { continue };
+                if u.team() == team || !u.is_alive() {
+                    continue;
+                }
+                let id = u.id();
+                let cur = u.hp();
+                if let Some(&(whp, wmax)) = self.enemy_hp.get(&id) {
+                    if cur.0 < whp && !(cur.1 < wmax && cur.0 == cur.1) {
+                        other_hp_drops.push((id, u.pos()));
+                    }
+                }
+                next_enemy_hp.insert(id, cur);
+            }
+        }
+        self.enemy_hp = next_enemy_hp;
+
+        let in_flight = |aid: usize| shots_now.iter().any(|&(cid, _)| cid == aid);
+        let consume_nearest_melee_aa = |ally_aa: &mut HashMap<usize, usize>, sim: &StableSim<'_>, pos: (u64, u64)| -> Option<usize> {
+            let best = ally_aa
+                .iter()
+                .filter(|(&aid, &until)| tick <= until && !in_flight(aid))
+                .filter_map(|(&aid, _)| {
+                    let a = sim.get_entity(aid).filter(|e| e.is_alive())?;
+                    let d = fdist(a.pos(), pos);
+                    (d <= sk(ALLY_MELEE_REACH)).then_some((aid, d))
+                })
+                .min_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)))
+                .map(|(aid, _)| aid);
+            if let Some(aid) = best {
+                ally_aa.remove(&aid);
+            }
+            best
+        };
 
         let mut keep = Vec::new();
+        let mut pending_shield: Vec<(Sleeper, (usize, usize, usize), (u64, u64), usize, usize)> = Vec::new();
+        let mut sleeper_ids: Vec<usize> = Vec::new();
+        let data = data_dust(&self.p, ap);
+
+        // Pass 1：先处理困倦转昏睡、真实生命下降（hp_drop > 0）、莉莉娅本人命中（hit_until）以及友军投射物贴身命中；
+        // 真实扣血命中时立即消耗对应的友军单体近战普攻窗口，防止同一次普攻后续误唤醒第二个仅护盾到期的目标。
         for mut s in std::mem::take(&mut self.sleepers) {
             if !sim.get_entity(s.target).map_or(false, |e| e.is_alive()) {
                 continue;
@@ -541,53 +588,62 @@ impl Dream {
                 keep.push(s);
                 continue;
             }
+            sleeper_ids.push(s.target);
             let now = vitals_of(sim, s.target);
-            let data = data_dust(&self.p, ap);
             let own = own_dust(landed, s.target, data);
             let pos = sim.get_entity(s.target).map_or((0, 0), |e| e.pos());
-            let ally_shot_hit = shots.iter().any(|&p| fdist(p, pos) <= sk(ALLY_SHOT_NEAR));
-            let ally_melee_hit = self.ally_aa.iter().any(|(&aid, &until)| {
-                tick <= until
-                    && sim
-                        .get_entity(aid)
-                        .is_some_and(|a| a.is_alive() && fdist(a.pos(), pos) <= sk(ALLY_MELEE_REACH))
-            });
-            let hit_signal = tick <= s.hit_until || ally_shot_hit || ally_melee_hit;
-            let loss = sleep_loss(s.vitals, now, hit_signal);
+            let (whp, wmax, wsh) = s.vitals;
+            let (nhp, nmax, nsh) = now;
+            let hp_drop = if nhp < whp && !(nmax < wmax && nhp == nmax) { whp - nhp } else { 0 };
+            let sh_drop = wsh.saturating_sub(nsh);
+            let ally_shot_hit = shots.iter().any(|&(_, p)| fdist(p, pos) <= sk(ALLY_SHOT_NEAR));
+            let direct_signal = tick <= s.hit_until || ally_shot_hit;
+
+            if hp_drop == 0 && sh_drop > 0 && !direct_signal {
+                // 纯护盾下降且无直接信号：延后到 Pass 2，在真实扣血消耗完友军单体普攻后再判定
+                pending_shield.push((s, now, pos, own, data));
+                continue;
+            }
+
+            let loss = sleep_loss(s.vitals, now, direct_signal);
             if loss > own {
-                wake_from_sleep(sim, s.target, s.until.saturating_sub(tick) as u64);
-                sim.entity_remove_buff(s.target, &ll("sleep"));
-                let at = InputTargetV1::target(s.target);
-                sim.play_view_effect(&ll("wake"), me, &at, 0, 0, 0);
-                sim.play_sfx(&ll("wake"), me, &at);
-                let dmg = wake_damage(&self.p, ap);
-                sim.deal_damage_typed(me, s.target, dmg, DamageTypeV1::Ap, AttackTypeV1::Skill);
-                self.wakes += 1;
-                if self.wakes <= 8 || self.wakes % 20 == 0 {
-                    wlog(format!(
-                        "{} WAKE #{}: #{} hit for {} while asleep ({} ticks left) -> {dmg} magic",
-                        head(sim, me),
-                        self.wakes,
-                        s.target,
-                        loss,
-                        s.until.saturating_sub(tick)
-                    ));
+                if hp_drop > 0 && !direct_signal {
+                    let _ = consume_nearest_melee_aa(&mut self.ally_aa, sim, pos);
                 }
+                self.wake_sleeper(sim, me, ap, tick, &s, loss);
                 continue;
             }
             if loss > data {
-                // her own dust landing: 0.1.1 woke them here
-                self.slept_through += 1;
-                if self.slept_through <= 8 || self.slept_through % 20 == 0 {
-                    wlog(format!(
-                        "{} SLEEPS ON #{}: #{} lost {} while asleep, her own dust landing (up to {own}) ({} ticks left)",
-                        head(sim, me),
-                        self.slept_through,
-                        s.target,
-                        loss,
-                        s.until.saturating_sub(tick)
-                    ));
-                }
+                self.note_slept_through(sim, me, tick, &s, loss, own);
+            }
+            if tick >= s.until {
+                continue;
+            }
+            s.vitals = now;
+            keep.push(s);
+        }
+
+        // 若有非昏睡敌方单位本 tick 真掉了生命，也视为消耗对应友军的单体近战普攻
+        for (eid, epos) in other_hp_drops {
+            if !sleeper_ids.contains(&eid) {
+                let _ = consume_nearest_melee_aa(&mut self.ally_aa, sim, epos);
+            }
+        }
+
+        // Pass 2：仅对尚未被真实命中消耗的友军单体近战普攻做 1 对 1 匹配（一个近战普攻最多只能唤醒一个纯减盾目标）
+        for (mut s, now, pos, own, data) in pending_shield {
+            let mut woke = false;
+            let sh_loss = sleep_loss(s.vitals, now, true);
+            if sh_loss > own && consume_nearest_melee_aa(&mut self.ally_aa, sim, pos).is_some() {
+                self.wake_sleeper(sim, me, ap, tick, &s, sh_loss);
+                woke = true;
+            }
+            if woke {
+                continue;
+            }
+            let loss = sleep_loss(s.vitals, now, false);
+            if loss > data {
+                self.note_slept_through(sim, me, tick, &s, loss, own);
             }
             if tick >= s.until {
                 continue;
@@ -596,6 +652,42 @@ impl Dream {
             keep.push(s);
         }
         self.sleepers = keep;
+    }
+
+    fn wake_sleeper(&mut self, sim: &mut StableSim<'_>, me: usize, ap: usize, tick: usize, s: &Sleeper, loss: usize) {
+        wake_from_sleep(sim, s.target, s.until.saturating_sub(tick) as u64);
+        sim.entity_remove_buff(s.target, &ll("sleep"));
+        let at = InputTargetV1::target(s.target);
+        sim.play_view_effect(&ll("wake"), me, &at, 0, 0, 0);
+        sim.play_sfx(&ll("wake"), me, &at);
+        let dmg = wake_damage(&self.p, ap);
+        sim.deal_damage_typed(me, s.target, dmg, DamageTypeV1::Ap, AttackTypeV1::Skill);
+        self.wakes += 1;
+        if self.wakes <= 8 || self.wakes % 20 == 0 {
+            wlog(format!(
+                "{} WAKE #{}: #{} hit for {} while asleep ({} ticks left) -> {dmg} magic",
+                head(sim, me),
+                self.wakes,
+                s.target,
+                loss,
+                s.until.saturating_sub(tick)
+            ));
+        }
+    }
+
+    fn note_slept_through(&mut self, sim: &StableSim<'_>, me: usize, tick: usize, s: &Sleeper, loss: usize, own: usize) {
+        // her own dust landing: 0.1.1 woke them here
+        self.slept_through += 1;
+        if self.slept_through <= 8 || self.slept_through % 20 == 0 {
+            wlog(format!(
+                "{} SLEEPS ON #{}: #{} lost {} while asleep, her own dust landing (up to {own}) ({} ticks left)",
+                head(sim, me),
+                self.slept_through,
+                s.target,
+                loss,
+                s.until.saturating_sub(tick)
+            ));
+        }
     }
 }
 
@@ -614,6 +706,7 @@ impl StablePassive for Dream {
         self.lulled.clear();
         self.ally_aa.clear();
         self.prev_ally_shots.clear();
+        self.enemy_hp.clear();
         let team = sim.get_entity(me).map_or(0, |e| e.team());
         wlog(format!("{} SPAWN: the add-on's Lillia (player {player}, team {team}), {:?}", head(sim, me), self.p));
     }
@@ -1235,5 +1328,76 @@ mod tests {
         s3.step();
         s3.run(|sim| dream3.on_update(sim, 1, 0, 0));
         assert_eq!(dream3.wakes, 1, "ranged ally projectile hitting shielded sleeper must wake it");
+    }
+
+    #[test]
+    fn review916b_ally_aa_hitting_b_does_not_wake_shield_expiring_a() {
+        use shield_mock::{Sim, Unit};
+
+        // Tick 100: A (#1, shields 300+200, hp=800) and B (#2, hp=1000) both fall asleep; melee ally #3 is within 35k of both.
+        let mut s = Sim {
+            tick: 100,
+            units: vec![
+                Unit { team: 0, x: 100_000, y: 100_000, hp: 1000, max: 1000, ap: 0, shields: vec![], buffs: vec![], ccs: vec![] },
+                Unit {
+                    team: 1,
+                    x: 160_000,
+                    y: 100_000,
+                    hp: 800,
+                    max: 1000,
+                    ap: 0,
+                    shields: vec![(300, 3), (200, 50)],
+                    buffs: vec![],
+                    ccs: vec![],
+                },
+                Unit { team: 1, x: 145_000, y: 100_000, hp: 1000, max: 1000, ap: 0, shields: vec![], buffs: vec![], ccs: vec![] },
+                Unit { team: 0, x: 150_000, y: 100_000, hp: 1000, max: 1000, ap: 0, shields: vec![], buffs: vec![], ccs: vec![] },
+            ],
+            players: vec![(0, 0, (0, 0, 0, 0)), (0, 3, (0, 0, 0, 0))],
+            ..Default::default()
+        };
+        let mut dream = Dream::default();
+        dream.sleepers.push(Sleeper { target: 1, sleep_at: 100, asleep: false, until: 0, vitals: (0, 0, 0), hit_until: 0 });
+        dream.sleepers.push(Sleeper { target: 2, sleep_at: 100, asleep: false, until: 0, vitals: (0, 0, 0), hit_until: 0 });
+        s.run(|sim| dream.on_update(sim, 1, 0, 0));
+        assert_eq!(dream.sleeps, 2);
+
+        // Tick 101: Ally #3 auto-attacks B ONLY (cd.0 jumps 0 -> 60, B hp 1000 -> 910). B wakes for 80 dmg, consuming #3's AA!
+        s.step();
+        s.players[1].2 .0 = 60;
+        s.units[2].hp = 910;
+        s.run(|sim| dream.on_update(sim, 1, 0, 0));
+        assert_eq!(dream.wakes, 1);
+        assert_eq!(s.damage.iter().filter(|d| d.2 == 2 && d.3 == 80).count(), 1, "B wakes once");
+        assert_eq!(s.damage.iter().filter(|d| d.2 == 1).count(), 0, "A stays asleep at tick 101");
+
+        // Tick 102..104: A's 300 shield layer naturally expires at tick 103 (500 -> 200, hp=800). Must NOT wake A!
+        for _ in 0..3 {
+            s.step();
+            s.run(|sim| dream.on_update(sim, 1, 0, 0));
+        }
+        assert_eq!(dream.wakes, 1, "ally AA consumed by B must NEVER wake A when A's shield expires");
+        assert_eq!(s.damage.iter().filter(|d| d.2 == 1).count(), 0, "A receives 0 wake damage");
+
+        // Control: real AoE HP hit hitting BOTH sleepers still wakes both!
+        let mut s2 = Sim {
+            tick: 200,
+            units: vec![
+                Unit { team: 0, x: 100_000, y: 100_000, hp: 1000, max: 1000, ap: 0, shields: vec![], buffs: vec![], ccs: vec![] },
+                Unit { team: 1, x: 160_000, y: 100_000, hp: 800, max: 1000, ap: 0, shields: vec![], buffs: vec![], ccs: vec![] },
+                Unit { team: 1, x: 145_000, y: 100_000, hp: 800, max: 1000, ap: 0, shields: vec![], buffs: vec![], ccs: vec![] },
+            ],
+            players: vec![(0, 0, (0, 0, 0, 0))],
+            ..Default::default()
+        };
+        let mut dream2 = Dream::default();
+        dream2.sleepers.push(Sleeper { target: 1, sleep_at: 200, asleep: false, until: 0, vitals: (0, 0, 0), hit_until: 0 });
+        dream2.sleepers.push(Sleeper { target: 2, sleep_at: 200, asleep: false, until: 0, vitals: (0, 0, 0), hit_until: 0 });
+        s2.run(|sim| dream2.on_update(sim, 1, 0, 0));
+        s2.step();
+        s2.units[1].hp = 700;
+        s2.units[2].hp = 700;
+        s2.run(|sim| dream2.on_update(sim, 1, 0, 0));
+        assert_eq!(dream2.wakes, 2, "real AoE HP hit wakes both sleepers");
     }
 }

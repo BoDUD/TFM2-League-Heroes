@@ -45,6 +45,7 @@ fn hwei_exports_passive_effects_and_combo_ai_end_to_end() {
         let ais = std::slice::from_raw_parts(ex.player_ai_ptr, ex.player_ai_len);
         assert_eq!(ais.len(), 1);
         assert_eq!(((*ais[0].vtable).id.unwrap())(ais[0].userdata).as_str(), "league_hwei:combo");
+        assert!(!ex.match_hook.vtable.is_null(), "Relay match hook must be exported for dead-caster recovery");
 
         // End-to-end HweiAi combo + QPickFx check with TWO enemies:
         // A (#1) marked by R (not CC'd), B (#2) stunned by ally -> AI emits Skill(Target(1))

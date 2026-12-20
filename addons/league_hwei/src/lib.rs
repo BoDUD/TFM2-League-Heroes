@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, Weak};
 
 use game_places::pickup;
@@ -38,6 +38,7 @@ const Q_DIRECT_Q: &str = "league_hwei_q_dq";
 const COMBO_WINDOW: usize = 24;
 const SIGN_DEDUP_T: usize = 2;
 const MAX_DETACHED_SIMS: usize = 64;
+const PULSE_RETRY_LIMIT: usize = 3;
 const BODY: f64 = 10_000.0;
 const AI_PRIORITY: i32 = 420;
 
@@ -240,7 +241,13 @@ impl HweiSim {
 enum SimSlot {
     /// Passive-owned simulation state: never evicted while the Visionary passive lives.
     Live(Weak<Mutex<HweiSim>>),
-    /// Standalone or dead-relay pinned state (capped at `MAX_DETACHED_SIMS`).
+    /// Active dead-caster relay holding pending R canvases or Signature bursts:
+    /// NEVER evicted by the idle/detached cache cap; released when pending completes, Hwei respawns, or match ends.
+    Relay {
+        strong: Arc<Mutex<HweiSim>>,
+        live: Option<Weak<Mutex<HweiSim>>>,
+    },
+    /// Standalone no-passive fallback cache (capped at `MAX_DETACHED_SIMS`).
     Detached(Arc<Mutex<HweiSim>>),
 }
 
@@ -248,6 +255,7 @@ impl SimSlot {
     fn upgrade(&self) -> Option<Arc<Mutex<HweiSim>>> {
         match self {
             SimSlot::Live(w) => w.upgrade(),
+            SimSlot::Relay { strong, .. } => Some(Arc::clone(strong)),
             SimSlot::Detached(a) => Some(Arc::clone(a)),
         }
     }
@@ -255,8 +263,39 @@ impl SimSlot {
 
 static NEXT_SID: AtomicU64 = AtomicU64::new(1);
 static TOUCH_SEQ: AtomicU64 = AtomicU64::new(1);
+static PENDING_RELAYS: AtomicUsize = AtomicUsize::new(0);
 static SIMS: LazyLock<Mutex<HashMap<u64, SimSlot>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 static LAST_PARAMS: Mutex<Option<Params>> = Mutex::new(None);
+
+fn sync_relay_count(map: &HashMap<u64, SimSlot>) {
+    let n = map.values().filter(|s| matches!(s, SimSlot::Relay { .. })).count();
+    PENDING_RELAYS.store(n, Ordering::Relaxed);
+}
+
+fn pin_relay(sid: u64, arc: &Arc<Mutex<HweiSim>>) {
+    let mut map = SIMS.lock().unwrap_or_else(|e| e.into_inner());
+    let live = match map.get(&sid) {
+        Some(SimSlot::Live(w)) => Some(Weak::clone(w)),
+        Some(SimSlot::Relay { live, .. }) => live.as_ref().map(Weak::clone),
+        _ => None,
+    };
+    map.insert(sid, SimSlot::Relay { strong: Arc::clone(arc), live });
+    sync_relay_count(&map);
+}
+
+fn release_relay(sid: u64) {
+    let mut map = SIMS.lock().unwrap_or_else(|e| e.into_inner());
+    let next = match map.remove(&sid) {
+        Some(SimSlot::Relay { live: Some(w), .. }) if w.strong_count() > 0 => Some(SimSlot::Live(w)),
+        Some(SimSlot::Relay { .. }) => None,
+        Some(SimSlot::Detached(a)) if Arc::strong_count(&a) == 1 => None,
+        other => other,
+    };
+    if let Some(slot) = next {
+        map.insert(sid, slot);
+    }
+    sync_relay_count(&map);
+}
 
 fn last_params() -> Params {
     LAST_PARAMS.lock().unwrap_or_else(|e| e.into_inner()).unwrap_or_default()
@@ -306,7 +345,7 @@ fn set_sim_tag(sim: &mut StableSim<'_>, entity: usize, sid: u64) {
 fn prune_sims(map: &mut HashMap<u64, SimSlot>) {
     map.retain(|_, slot| match slot {
         SimSlot::Live(w) => w.strong_count() > 0,
-        SimSlot::Detached(_) => true,
+        SimSlot::Relay { .. } | SimSlot::Detached(_) => true,
     });
     loop {
         let mut detached_count = 0usize;
@@ -332,6 +371,7 @@ fn prune_sims(map: &mut HashMap<u64, SimSlot>) {
         let Some((victim, _)) = oldest_idle.or(oldest_any) else { break };
         map.remove(&victim);
     }
+    sync_relay_count(map);
 }
 
 fn lookup_sim(sid: u64) -> Option<Arc<Mutex<HweiSim>>> {
@@ -393,39 +433,103 @@ fn ensure_sim(
 
 fn arm_pulse_if_dead(sim: &mut StableSim<'_>, sid: u64, fallback_caster: usize) {
     let Some(arc) = lookup_sim(sid) else { return };
-    let (live_caster, should_arm) = {
+    let (live_caster, has_pending, should_arm) = {
         let mut st = arc.lock().unwrap_or_else(|e| e.into_inner());
         let c = st.caster;
         if sim.get_entity(c).is_some_and(|e| e.is_alive()) {
             st.pulse_armed = false;
             return;
         }
-        if st.has_pending() && !st.pulse_armed {
+        let pending = st.has_pending();
+        if pending && !st.pulse_armed {
             st.pulse_armed = true;
-            (c, true)
+            (c, true, true)
         } else {
-            (c, false)
+            (c, pending, false)
         }
     };
+    if !has_pending {
+        release_relay(sid);
+        return;
+    }
+    // Pin into active-relay slot (never evicted by idle/detached cache cap)
+    // so both PulseFx and independent match-tick recovery (`Relay::on_match_tick`) always locate this sid.
+    pin_relay(sid, &arc);
     if !should_arm {
         return;
     }
-    // Pin while dead-relay is armed so pending canvases/bursts finish even if passive were dropped.
-    {
-        let mut map = SIMS.lock().unwrap_or_else(|e| e.into_inner());
-        map.insert(sid, SimSlot::Detached(Arc::clone(&arc)));
-    }
     let target_caster = if sim.get_entity(live_caster).is_some() { live_caster } else { fallback_caster };
-    let ok = sim.queue_effect(
-        &format!("{ID}:pulse"),
-        AttackTypeV1::Skill,
-        target_caster,
-        &InputTargetV1::pos(sid, 0),
-        1,
-    );
+    let mut ok = false;
+    for _ in 0..PULSE_RETRY_LIMIT {
+        if sim.queue_effect(
+            &format!("{ID}:pulse"),
+            AttackTypeV1::Skill,
+            target_caster,
+            &InputTargetV1::pos(sid, 0),
+            1,
+        ) {
+            ok = true;
+            break;
+        }
+    }
     if !ok {
         let mut st = arc.lock().unwrap_or_else(|e| e.into_inner());
         st.pulse_armed = false;
+    }
+}
+
+/// 独立存活的比赛 tick 兜底接力：彗阵亡期间若 `queue_effect` 被宿主拒收导致接力队列断开，
+/// 由本比赛级回调在下一 tick 自动推进待结算画卷/落款并重新入队；对局结束时自动回收接力槽位。
+pub struct Relay;
+
+impl StableMatchHook for Relay {
+    fn on_match_tick(&self, sim: &mut StableSim<'_>, _: u64) {
+        if PENDING_RELAYS.load(Ordering::Relaxed) == 0 {
+            return;
+        }
+        let mut sids: Vec<u64> = Vec::new();
+        for i in 0..sim.entity_count() {
+            let Some(e) = sim.entity_at(i) else { continue };
+            if let Some(sid) = read_sim_tag(sim, e.id()) {
+                if !sids.contains(&sid) {
+                    sids.push(sid);
+                }
+            }
+        }
+        if sids.is_empty() {
+            return;
+        }
+        let ended = sim.is_end();
+        for sid in sids {
+            let arc = {
+                let map = SIMS.lock().unwrap_or_else(|e| e.into_inner());
+                match map.get(&sid) {
+                    Some(SimSlot::Relay { strong, .. }) => Some(Arc::clone(strong)),
+                    _ => None,
+                }
+            };
+            let Some(arc) = arc else { continue };
+            if ended {
+                release_relay(sid);
+                continue;
+            }
+            let (caster, has_pending, armed) = {
+                let st = arc.lock().unwrap_or_else(|e| e.into_inner());
+                (st.caster, st.has_pending(), st.pulse_armed)
+            };
+            if !has_pending || sim.get_entity(caster).is_some_and(|e| e.is_alive()) {
+                release_relay(sid);
+                continue;
+            }
+            if !armed {
+                let still_pending = step_sim(sim, sid, false);
+                if still_pending {
+                    arm_pulse_if_dead(sim, sid, caster);
+                } else {
+                    release_relay(sid);
+                }
+            }
+        }
     }
 }
 
@@ -826,12 +930,7 @@ impl StableEffectType for PulseFx {
         if still_pending {
             arm_pulse_if_dead(sim, sid, caster);
         } else {
-            let mut map = SIMS.lock().unwrap_or_else(|e| e.into_inner());
-            if let Some(SimSlot::Detached(arc)) = map.get(&sid) {
-                if Arc::strong_count(arc) == 1 {
-                    map.remove(&sid);
-                }
-            }
+            release_relay(sid);
         }
     }
 }
@@ -867,6 +966,7 @@ impl Visionary {
                 let mut map = SIMS.lock().unwrap_or_else(|e| e.into_inner());
                 prune_sims(&mut map);
                 map.insert(sid, SimSlot::Live(Arc::downgrade(&arc)));
+                sync_relay_count(&map);
             }
             (sid, arc)
         } else {
@@ -880,6 +980,7 @@ impl Visionary {
                         Arc::new(Mutex::new(HweiSim::new(me, team, ap, self.p, touch)))
                     });
                     map.insert(tag_sid, SimSlot::Live(Arc::downgrade(&arc)));
+                    sync_relay_count(&map);
                     (tag_sid, arc)
                 } else {
                     let sid = NEXT_SID.fetch_add(1, Ordering::Relaxed);
@@ -1044,6 +1145,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     module.add_native_effect(format!("{ID}:q_pick"), QPickFx);
     module.add_native_effect(format!("{ID}:pulse"), PulseFx);
     module.add_player_input_ai(HweiAi::default());
+    module.set_match_hook(Relay);
     host.log(LogLevel::Info, "league_hwei loaded (per-target Signature, magic QQ % max HP, real Q CD combo AI, persistent R canvas).");
 }
 
@@ -1387,5 +1489,95 @@ mod tests {
         // Normal Q cast with no combo mark -> neither direct flag set (falls back to normal picks)
         w.sim(|sim| QPickFx.apply(sim, 0, 0, InputTargetV1::target(1)));
         assert!(!w.has(0, Q_DIRECT_W) && !w.has(0, Q_DIRECT_Q), "normal cast falls back to picks");
+    }
+
+    #[test]
+    fn review916b_dead_relay_recovers_after_mid_flight_queue_rejection_without_double_burst() {
+        let mut w = World::default();
+        let mut hw_u = champion(HERO, 0, 100_000.0, 100_000.0);
+        hw_u.stat.magic_power = 100;
+        let victim = champion("league_jhin", 1, 150_000.0, 100_000.0);
+        w.units = vec![hw_u, victim];
+        w.players = vec![MPlayer { team: 0, champion: 0, ..Default::default() }];
+
+        let mut p = Visionary::default();
+        p.configure("{}");
+        w.sim(|sim| p.on_spawn(sim, 0, 0));
+
+        // Attach R, then Hwei dies -> initial pulse queued cleanly
+        w.sim(|sim| RattachFx.apply(sim, 0, 0, InputTargetV1::target(1)));
+        w.units[0].hp = 0;
+        w.units[0].died = Some(w.tick);
+        w.sim(|sim| p.on_dead(sim, 0));
+        assert_eq!(w.queue.len(), 1);
+
+        // Tick +1: first pulse executes, host rejects ALL queue_effect calls on this tick!
+        w.step();
+        w.queue_ok = false;
+        drain_pulses(&mut w);
+        assert!(w.queue.is_empty(), "queue dropped after rejection on this tick");
+
+        // Tick +2 onward: host accepts queue_effect again, NO new spell events!
+        // Independent match-tick hook (`Relay`) automatically steps and re-arms PulseFx without double bursts.
+        w.queue_ok = true;
+        for _ in 0..190 {
+            w.step();
+            drain_pulses(&mut w);
+            w.sim(|sim| Relay.on_match_tick(sim, 0));
+        }
+        assert_eq!(w.viewed("league_hwei_r_burst"), 1, "R canvas must detonate exactly once after queue rejection");
+        assert_eq!(
+            w.damage.iter().filter(|&&(_, _, t, d, _)| t == 1 && d == 165).count(),
+            1,
+            "R burst damage must never fire twice"
+        );
+        // Active relay cleaned up once finished
+        let sid = p.sid.expect("sid");
+        let is_still_relay = matches!(
+            SIMS.lock().unwrap_or_else(|e| e.into_inner()).get(&sid),
+            Some(SimSlot::Relay { .. })
+        );
+        assert!(!is_still_relay, "completed relay must release back to Live");
+    }
+
+    #[test]
+    fn review916b_65_dead_relays_are_never_evicted_by_idle_cache() {
+        let mut sims: Vec<(World, Visionary)> = Vec::with_capacity(65);
+        for _ in 0..65 {
+            let mut w = World::default();
+            let mut hw_u = champion(HERO, 0, 100_000.0, 100_000.0);
+            hw_u.stat.magic_power = 100;
+            let victim = champion("league_jhin", 1, 150_000.0, 100_000.0);
+            w.units = vec![hw_u, victim];
+            w.players = vec![MPlayer { team: 0, champion: 0, ..Default::default() }];
+
+            let mut p = Visionary::default();
+            p.configure("{}");
+            w.sim(|sim| p.on_spawn(sim, 0, 0));
+            w.sim(|sim| RattachFx.apply(sim, 0, 0, InputTargetV1::target(1)));
+            w.units[0].hp = 0;
+            w.units[0].died = Some(w.tick);
+            w.sim(|sim| p.on_dead(sim, 0));
+            sims.push((w, p));
+        }
+
+        // Advance every one of the 65 dead-relay sims 190 ticks: ALL 65 must detonate!
+        let mut total_bursts = 0usize;
+        for (w, _) in &mut sims {
+            for _ in 0..190 {
+                w.step();
+                drain_pulses(w);
+            }
+            total_bursts += w.viewed("league_hwei_r_burst");
+        }
+        assert_eq!(total_bursts, 65, "all 65 concurrent dead-relay sims must detonate without cache eviction");
+        let remaining_relays = {
+            let map = SIMS.lock().unwrap_or_else(|e| e.into_inner());
+            sims.iter()
+                .filter(|(_, p)| p.sid.is_some_and(|sid| matches!(map.get(&sid), Some(SimSlot::Relay { .. }))))
+                .count()
+        };
+        assert_eq!(remaining_relays, 0, "all 65 completed relays must be released");
+        drop(sims);
     }
 }
