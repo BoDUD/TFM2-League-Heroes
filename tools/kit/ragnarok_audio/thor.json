@@ -1,0 +1,71 @@
+{
+  "voice": [
+    {
+      "id": "wake",
+      "source_url": "https://www.youtube.com/watch?v=VVvE8XbIHOw",
+      "source_start": 15.4,
+      "source_end": 18.27,
+      "speaker": "索尔 / 绿川光, PV 15.52–26.68s"
+    },
+    {
+      "id": "sleepy",
+      "source_url": "https://www.youtube.com/watch?v=VVvE8XbIHOw",
+      "source_start": 18.84,
+      "source_end": 20.49,
+      "speaker": "索尔 / 绿川光, PV 15.52–26.68s"
+    },
+    {
+      "id": "address",
+      "source_url": "https://www.youtube.com/watch?v=VVvE8XbIHOw",
+      "source_start": 20.84,
+      "source_end": 21.91,
+      "speaker": "索尔 / 绿川光, PV 15.52–26.68s"
+    },
+    {
+      "id": "praise",
+      "source_url": "https://www.youtube.com/watch?v=VVvE8XbIHOw",
+      "source_start": 23.73,
+      "source_end": 26.84,
+      "speaker": "索尔 / 绿川光, PV 15.52–26.68s"
+    }
+  ],
+  "thunder_CC0": [
+    "https://freesound.org/people/Terry93D/sounds/327986/",
+    "https://freesound.org/people/seth-m/sounds/458015/",
+    "https://freesound.org/people/Infinita08/sounds/729539/"
+  ],
+  "foley_CC0": {
+    "Swish_4": "https://cc0-sounds.exi.software/sounds/Micro%20Pack%20-%20Organic%20Wooshes/Swish%204.wav",
+    "cloth-heavy": "https://opengameart.org/sites/default/files/rpg_sound_pack.zip#cloth-heavy.wav",
+    "bfh1_hit_06": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_hit_06.ogg",
+    "metal_hit_01": "https://cc0-sounds.exi.software/sounds/100-CC0-wood-metal-SFX/metal_hit_01.ogg",
+    "bfh1_wood_breaking_03": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_wood_breaking_03.ogg",
+    "chainmail1": "https://opengameart.org/sites/default/files/rpg_sound_pack.zip#chainmail1.wav",
+    "wood_breaking_01": "https://cc0-sounds.exi.software/sounds/100-CC0-wood-metal-SFX/wood_breaking_01.ogg",
+    "metal_sheet_01": "https://cc0-sounds.exi.software/sounds/100-CC0-wood-metal-SFX/metal_sheet_01.ogg",
+    "bfh1_glass_breaking_03": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_glass_breaking_03.ogg",
+    "bfh1_rock_breaking_03": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_rock_breaking_03.ogg",
+    "bfh1_hit_03": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_hit_03.ogg",
+    "Classic_Swish_2": "https://cc0-sounds.exi.software/sounds/Micro%20Pack%20-%20Organic%20Wooshes/Classic%20Swish%202.wav",
+    "Swish_6": "https://cc0-sounds.exi.software/sounds/Micro%20Pack%20-%20Organic%20Wooshes/Swish%206.wav",
+    "cloth": "https://opengameart.org/sites/default/files/rpg_sound_pack.zip#cloth.wav",
+    "bfh1_hit_01": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_hit_01.ogg",
+    "metal_hit_03": "https://cc0-sounds.exi.software/sounds/100-CC0-wood-metal-SFX/metal_hit_03.ogg",
+    "bfh1_breaking_01": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_breaking_01.ogg",
+    "impactSoft_heavy_001": "https://cc0-sounds.exi.software/sounds/kenney_impactsounds/Audio/impactSoft_heavy_001.ogg",
+    "bfh1_hit_02": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_hit_02.ogg",
+    "Whistle_2": "https://cc0-sounds.exi.software/sounds/Micro%20Pack%20-%20Organic%20Wooshes/Whistle%202.wav",
+    "Swish_1": "https://cc0-sounds.exi.software/sounds/Micro%20Pack%20-%20Organic%20Wooshes/Swish%201.wav",
+    "armor-light": "https://opengameart.org/sites/default/files/rpg_sound_pack.zip#armor-light.wav",
+    "bfh1_hit_08": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_hit_08.ogg",
+    "bfh1_metal_hit_01": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_metal_hit_01.ogg",
+    "chainmail2": "https://opengameart.org/sites/default/files/rpg_sound_pack.zip#chainmail2.wav",
+    "impactPunch_medium_000": "https://cc0-sounds.exi.software/sounds/kenney_impactsounds/Audio/impactPunch_medium_000.ogg",
+    "metal_slam_01": "https://cc0-sounds.exi.software/sounds/100-CC0-wood-metal-SFX/metal_slam_01.ogg",
+    "Swish_3": "https://cc0-sounds.exi.software/sounds/Micro%20Pack%20-%20Organic%20Wooshes/Swish%203.wav",
+    "Classic_Swish_3": "https://cc0-sounds.exi.software/sounds/Micro%20Pack%20-%20Organic%20Wooshes/Classic%20Swish%203.wav",
+    "impactSoft_heavy_002": "https://cc0-sounds.exi.software/sounds/kenney_impactsounds/Audio/impactSoft_heavy_002.ogg",
+    "bfh1_rock_breaking_01": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_rock_breaking_01.ogg",
+    "bfh1_rock_falling_01": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_rock_falling_01.ogg"
+  }
+}

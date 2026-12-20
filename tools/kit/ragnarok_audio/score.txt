@@ -1,0 +1,302 @@
+[adam 0.08]
+jab_wind_1 sw2:124 robe:102:22
+jab_hit_1 palm:87:84 hit3:115:83:6 jab:115:53:7
+counter_wind slash:117 gust:130:64:46 robe:133:22
+counter_hit slap:89 hit3:86:87:5 smack:83:48:9 low:99:39:6
+eyes_on fold:147:43 ~knife:114:38 robe:109:43:4 tap:184:16:16 veil:310:20
+dodge sw3:133 robe:125:28:14
+eye_strain creak:129:58 pulse::36:9 rip:148:30:105
+copy_ready ~scrape:142:36 robe:135:45:6 glass:175:17:54
+time_charge ~harp:79:38 pulse::30 ~sw1:48:63:39 tick:81:28
+time_release ~slap:77:63 sw1:109:83:25 dart:142:48:75
+time_hit punch:80:65 slap:72:100:16 door:94:84:16 low:63:64:12 rip:81:34:39
+body_fall robe:88:62 sub:122:93:22 thud:111:54:30
+[zeus 0.16]
+jab_wind_2 thunk:145:73 sw3:132:80:19
+jab_hit_1 smack:84:72 hit2:95:77:8 punch:89:70:4
+barrage_wind rush:155 sw1:186:74:39 slash:172:67:89
+barrage_hit slap:96:81 jab:115:91:3 palm:88:76:64 hit3:126:71:65 smack:75:92:125 punch:115:78:130
+form_compress creak:61:57 pulse::36 ~sub:91:57:56 snap:70:66:94 rip:59:60:210 low:62:65:248 low:60:50:447
+form_expand ~bass:85:34 body:80:46 tear:61:62:30 snap:48:54:221 sub:78:73:295
+form_release slam:63:78 crack:72:58:13 sub:57:55:10 growl:67:22:4:1200 roll:117:18:42:700
+form_revert ~hit2:53:55 tear:103:53:12 robe:78:47:49 pulse::30
+time_charge tick:75:66 tick:65:44:169 ~stringlow:84:38:85 ~thud:53:56:110
+time_release ~gust:67:76 slash:72:89:41 blade:98:28:55
+time_hit palm:57:72 low:54:67:16 hit1:87:87:13 boom:94:78:22 stone:90:22:69
+[apollo 0.14]
+jab gust:125:75 belt:147:27
+jab_hit slap:110:98 jab:127:60:4 links:145:24:9
+thread_cast whistle:116:83 string:150:41:13 links:126:31:39
+thread_charge ~harp:148:46 ~whistle:76:56 robe:140:24:26
+thread_bind hook:126:56 links:144:44:6 twang:132:56:13 sw1:105:45:26 string:156:12:51
+thread_fade ~robe:143:48 chain:135:27 string:124:23:18
+bow_draw draw:64:61 creak:86:57:21 belt:86:41:74
+bow_form fold:110:44 harp:135:40:34 gem:108:32:65
+arrow_fire bow:98:86 dart:135:71:3 string:118:43
+arrow_hit stick:130:75 hit3:123:71:6 snap:117:44:19
+artemis_manifest bell:184:24 harp:88:45:42 harp:132:32:128 ~sweep:52:53:81
+artemis_tension ~string:94:78 creak:78:65:26 draw:95:40:117 ~rush:39:56:88
+sun_dash bow:68:80 sw2:61:80:8 whistle:80:31:29 chain:106:23:24
+sun_hit glass:78:61 hit1:91:95:15 chest:94:69:16 bowl:178:14:32
+[beelzebub 0.20]
+palm_cut sw3:86:67 stringlow:153:24:6:1150
+palm_hit palm:75 hit3:102:65:9 pulse::33:11
+wave_charge ~bass:121:62 pulse::43 ~gust:72:54:59
+wave bass:77:21:0:820 sweep:59:78:8 pulse::63:8 thud:63:52:20
+wave_hit hit1:81:78 chest:107:67:9 hit2:113:41:49 hit2:137:29:91
+ripples pluck:82:60:0:1500 pluck:119:39:83:1600 pluck:145:19:152:1800 ~robe:120:17:125
+guard_raise unsheathe:62:45 bass:115:50:28 ~sw3:58:52
+guard_block slam:88:74 sheet:69:64:6 pulse::44:4
+guard_fade ~pluck:122:43 gust:69:62:9:1600
+chaos_charge ~bass:74:49:70 pulse::77:5 ~roll:99:65:65:730 creak:53:41:26
+chaos_burst ~hit1:56:59:0:1200 sub:63:77:22 pulse::88:5 low:54:62:34 bass:77:65:24:680 slam:59:64:43:1100
+chaos_hit door:70:77 hit3:66:74:26 rock:68:41:58 sub:74:61:72:370
+staff_land tap:73:57 plank:98:75:13 links:76:37:60
+fall robe:84:57 sub:83:92:24
+[buddha 0.17]
+staff sw1:90 plank:139:22 robe:105:28:33
+staff_hit plank:104:76 hit2:99:75:3 jab:104:43:4
+focus bowl:162:22 ~robe:117:50:23 sw3:86:32:17:1700
+vajra_load sheath:69:73 fold:98:47:41 ~sweep:81:48:24
+vajra whoosh:61:90 edge:88:34:12 rush:83:38:66
+vajra_hit hammer:71:62 hit1:83:87:4 body:104:64:10
+shield_open fold:78:66 chain:87:43:35 lock:78:72:105 bell:99:21:130
+shield_block sheet:65:95 slam:81:76:6 bowl:138:19:11
+shield_end lock:108:68 belt:144:43:35
+nirvana_ready bell:151:37 sheath:70:54:17 tap:99:26:53
+nirvana_load ~bowl:118:35:64 ~blade2:75:37:35 ~sw2:40:68:125
+nirvana cut:76:77 sw2:54:96:3 sword:77:49:18
+nirvana_hit crack:91:60 hit1:84:82:6 boom:108:70:12 bell:153:18:9
+fall robe:93:78 hit3:88:72:28 belt:100:16:54
+[hades 0.19]
+thrust dart:75:82 robe:110:36 blade2:105:29:14
+thrust_hit hit3:85:77 scrape:118:34:14 rip:95:61:4
+wind_prep ~whoosh:57:75 robe:77:37:22
+wind sw1:57:84 gust:68:78:40 veil:133:33
+wind_hit hit2:76:79 punch:70:61:3 crack:84:34:18
+slam_prep clang:61:38 ~sw2:55:76:25 robe:105:42
+slam door:79:70 bang:73:79:8 slam:66:53:4
+slam_hit smack:66:87 low:72:53:3 rock:78:53:11
+dust break:83:58 grit:95:71:47 sweep:57:32:23:1280
+ichor low:64:52 drop:67:61:36 tear:71:52:97 low:70:61:193 ~bass:89:37:93
+desmos sw1:53:86 edge:60:55:11 wash:71:36:7
+desmos_hit hit1:71:77 clang:51:54:3 goo:116:53:5 low:58:49:3
+fall thud:81:64 sub:115:78:13 belt:82:29:56
+spear_fall sheet:82:79 iron:75:58:20 chain:102:29:47
+[heracles 0.13]
+club_swing sw3:49:87 thunk:66:57:27 robe:74:43:18
+club_hit plank:71:69 hit3:75:84:7 punch:82:63:11
+club_slam crack:60:68 door:76:78:6 low:57:51:16 rubble:100:33:28
+lion_wave roar:88:66 whoosh:51:71:6 body:73:47:11
+guard stick:60:68 belt:73:44:8 thud:81:49:49
+awakening low:68:65 howl:91:45:21 creak:62:58:36 ~gust:48:44:52
+form_change growl:78:67 snap:54:56:31 hit1:61:71:85 boom:70:48:98
+fist_whoosh sw2:77 rush:106:58:39
+fist_hit slap:68:70 hit2:85:82:7 jab:81:55:10
+fist_slam smack:62:72 hit1:76:81:10 chest:87:61:19 stone:127:37:27
+body_drop sub:88:91 robe:79:72:9
+club_drop plank:68:79 door:84:59:6 stick:88:46:108
+
+[jack 0.09]
+knife_release whistle:147:65 flick:149:51:11 sw3:152:33
+knife_hit flick:113:42 stick:118:61:3 rip:115:58:1 jab:149:35:16
+fan_release dart:130:79 dart:155:62:35 whistle:148:62:72 blade2:131:47:27 links:138:21:50
+metal_stow sheath:129:63 click:123:69:31
+fan_hit tick:111:66 rip:126:54:9 tick:123:51:55 knife:145:29:69 hit2:122:53:93
+umbrella lock:85:65:0 fold:85:73:10 paper:127:44:33 robe:145:44:7
+close fold:112:71 click:136:64:48 sw2:115:36
+cloak robe:104:86 paper:113:56:30 rush:110:36:16
+artifact ~bowl:165:32 ~knife:92:43:74 click:90:64:106
+glint tap:142:41 ~flick:123:48:21
+ult_hit thud:93:64 low:77:41:9 hit3:107:71:17 goo:103:45:36 rip:85:34:32
+fall robe:118:84 thud:100:70:21 chain:128:29:53
+[kintoki 0.19]
+sweep whoosh:68:80 blade:78:46:21 robe:116:34:31
+sweep_hit hammer:75:58 hit3:87:84:11 low:87:50:14
+divinity bell:126:33 pulse::41:39 ~gust:51:63:115 zap::24:98
+cleave_cast edge:75:42 gust:62:72:7 slash:77:60:45 zap::25:17
+cleave_hit plank:58:69 crack:70:69:7 low:68:52:10 thunder:152:36:14:3500
+rush_trail sw2:62:87 boot:143:42:27 gust:93:64:86 zap::24:28
+rush_hit hit1:114:90 iron:103:57:5 jab:99:64:11
+final_hit slam:60:80 bolt:115:70:23 rock:73:29:61 low:59:64:17 zap::31:36
+fall body:94:66 belt:91:48:13 thud:85:72:9
+[kojiro 0.13]
+cut_1 sw1:108:82 cut:124:57:2
+cut_2 slash:105:73 edge:115:57:20 sw2:121:42:34
+hit_1 blade:122:57 rip:105:68:12 hit2:115:64:10
+hit_2 tap:101:37 hit3:111:70:6 snap:94:62:2
+prediction ~bell:183:32 string:108:34:22 ~paper:99:30:5
+dodge robe:114:74 sw3:107:85:27
+tsubame_down unsheathe:93:60 sweep:66:89:13 whoosh:61:33:46
+tsubame_up ~edge:119:49 rush:89:76:19 whistle:110:55:54
+niten_first sw3:85:71 scrape:101:38:17 sword:108:48:46
+niten_cross slash:83:84 cut:122:50:7 gust:108:73:78 blade2:128:55:94 tap:120:34:133
+sword_drop clang:105:58 iron:105:47:13 blade:132:51:93
+body_drop robe:90:83 sub:119:82:18
+[leonidas 0.15]
+bash thud:92:67 boot:128:44:7 sheet:95:24:27
+bash_hit slam:95:76 hit3:113:76:6 chest:110:60:22
+chain_windup chain:74:71 hook:95:51:48 ~rush:81:58
+chain_throw sw2:69:85 chain:114:68:13 links:77:46:120
+chain_retract ~sweep:67:64 links:108:82:10 hook:133:47:112
+disc_catch lock:78:76 door:110:68:6 chain:106:45:33
+disc_hit hammer:82:68 snap:85:52:5 hit2:75:75:8
+guard_raise belt:79:59 slam:103:80:44
+guard_fade chain:117:52 robe:90:62:17
+arrow_reflect ping:112:63 sheet:88:66:3 dart:127:66:36
+truth_shield sheet:65:57 lock:66:67:74 bell:114:24:79
+phalanx_dash boot:88:61 boot:110:55:113 whoosh:44:75:31 links:75:34:78
+phalanx_hit bang:72:80 hammer:63:67:11 low:58:59:13 rock:97:32:49
+shield_land slam:78:87 sheet:87:61:38 chain:91:31:73
+fall boot:96:57 sub:91:82:14 robe:79:41:34
+[loki 0.24]
+flick sw1:147:57 chain:117:71
+flick_hit stick:144:64 blade:131:54:5 slap:113:72:7
+hook_windup ~links:94:75 spin:98:48:6
+hook sw3:109:80 hook:112:65:4 chain:118:43:64 whistle:137:29
+hook_hit tap:120:44 iron:104:57:12 hit2:123:64:9 rip:125:44:16
+shadow_veil ~harp:67:34 sw2:55:56:27:1650 pulse::19:8
+decoy fold:93:60 glass:133:36:34 ~sweep:64:62:14 ~chain:105:24
+phantom_charge ~stringlow:156:38 links:67:46:16 ~sw3:62:54:54
+phantom_field hook:76:53 harp:123:13:20 chain:92:48:85 ~bowl:137:10:102 gust:50:68:13 pulse::25:51
+phantom_hit rip:83:50 hit1:103:74:6 chain:70:49:11 shards:97:38:39
+fall leather:123:51 sub:124:86:21 links:107:22:37
+[odin 0.25]
+thrust sw3:116:80 iron:108:27:8
+thrust_hit plank:92:54 hit1:89:76:4 low:79:58:9
+spear_cast whistle:70:60 sweep:75:83:15 blade:84:42:24
+spear_hit bang:87:82 clang:67:47:1 crack:82:47:14 pulse::28:9
+ward ~bowl:65:41:40 ~bass:79:36:11 lock:62:47:143 robe:69:48
+ward_hit slam:80:69 bell:137:34:6 iron:75:46:4
+chant bowl:74:28 harp:72:18:64 stringlow:67:14:83 veil:101:27 ~sw2:43:28:68:720
+field bass:72:45 gust:44:58:16:1100 pulse::34:50 bell:74:24:26
+ravens caw:139:30:0:4000 fold:80:66:4 robe:105:52:59 fold:93:49:134
+fall robe:82:72 door:82:61:33 chain:77:31:41
+[okita 0.105]
+slash_release unsheathe:142:51 sw2:124:82:7
+sword_hit tap:142:35 slap:112:72:5 hit2:126:64:11
+thrust_1 dart:175:69 edge:153:45:5
+thrust_2 rush:141:76 knife:168:47:10
+thrust_3 whistle:123:56 slash:109:77:3 blade:131:42:25
+oni_charge ~sw1:49:63 low:73:43:9 low:79:42:147
+oni_ignite rip:81:41 low:68:44:6 slash:60:73:21 flare:83:35:7
+ult_charge ~sheath:89:65 ~gust:81:61:21
+ult_release rush:148:73 whistle:146:64:47 sw2:130:74:117 edge:133:56:141 blade:138:49:193
+finisher_hit blade2:71:52 crack:90:65:11 hit1:97:88:16 low:88:50:24
+fall robe:144:75 thud:90:69:33 sheath:117:34:43
+
+[poseidon 0.16]
+thrust_wind_1 rush:152:81 dart:148:54:6
+thrust_hit_1 iron:118:40 hit3:122:66:4 wash:119:53:11
+flurry_wind dart:131:61 sw2:147:74:47 whistle:139:65:97 surf:129:51:26
+flurry_hit slap:99:68 tap:133:31:7 tick:106:49:55 hit2:126:65:73 splash:129:46:51
+undertow ~wave:87:69 sw3:85:55:18:1250 rain:113:37
+rain_rise ~splash:85:73 ~gust:79:68:15
+rain_drop whistle:115:58 splash2:123:60:6 rain:142:36:6
+rain_hit hit1:114:76 splash:126:66:3 jab:116:55:9
+flood_charge ~rain:98:52 ~surf:77:63:42 ~sw2:52:72:48
+flood_barrage rush:133:72 sw1:141:68:46 rush:148:61:96 dart:127:66:141 wave:103:97:14 rain:95:54
+flood_hit splash2:86:89 surf:103:63:23 slap:85:56:6 thunder:147:36:12:1500 punch:78:65:11
+trident_drop sheet:106:73 blade2:118:45:46 links:121:34:88
+body_fall wave:83:52 robe:111:56:6 body:109:75:20
+[qin 0.12]
+claw sw2:98:83 edge:134:51:12
+claw_hit slap:95:75 flick:121:53:5 jab:120:55:7
+breath ~gust:70:74:0:1750 robe:116:54
+bubble drop:120:60 sw1:112:72:17 string:155:13:23
+pop drop:135:56 palm:121:74:3 hit2:130:55:8
+guard belt:85:55 chain:103:48:27 ~sweep:74:52:8
+receive thud:80:67 sheet:81:45:9 low:73:43:9
+counter ~rush:83:44 whoosh:85:67:67 blade:120:32:82
+counter_hit palm:84:75 hit1:98:73:5 chest:106:49:12
+jian_reveal unsheathe:77:65 harp:141:34:26 tap:137:25:39
+jian_cut sw2:79:78 sword:93:53:14 blade2:104:34:65
+jian_hit hit1:88:81 iron:89:43:6 snap:90:54:15 low:72:49:10
+fall robe:94:74 sub:99:77:17 chain:107:35:30
+[raiden 0.09]
+palm_sweep thunk:106:81 whoosh:118:60:26
+palm_hit slap:78:95 smack:97:75:6 punch:96:58:12
+chain_first sw3:121:85 robe:143:35:14
+chain_second sw2:103:75 thunk:135:68:36
+chain_hit palm:82:85 hit3:81:71:11 chest:98:66:12
+foot_lift robe:113:65 ~boot:108:60:13
+shiko whoosh:71:73 boot:77:71:79
+ground hit1:81:75 low:58:54:5 grit:84:41:33
+release tear:63:42 creak:69:59:37 sub:80:64:72
+tension pulse::42 rip:71:55:32 ~thud:50:74:34 low:68:45:125
+yatagarasu sw1:48:77 palm:80:70:52 thunk:70:62:21
+yatagarasu_hit slap:61:98 bang:74:87:4 low:57:65:8 boom:94:48:28
+fall hit2:63:73 sub:74:74:8 robe:76:59:19
+[shiva 0.12]
+arm sw2:119:78 belt:160:37
+arm_hit palm:89:83 hit2:116:73:6 jab:126:52:5
+combo_up ~sw1:121:61 rush:140:67:33
+combo_low thunk:118:73 sw2:136:70:47
+step boot:132:69 links:134:47:15
+firestep boot:115:68 fire:128:43:13 flare:135:52:31
+fire_punch sw3:94:83 blaze:114:59:6 fire:131:47
+fire_hit smack:90:70 hit1:120:81:6 flare:112:58:13
+ignite_prep ~fire:105:58 ~sweep:60:73:47 pulse::26:18
+ignite flare:73:65 fire:76:53:24 boom:136:72:14 whoosh:55:54:12
+kick_load ~sw2:91:53 belt:141:40 fire:116:36
+kick slash:59:91 blaze:83:52:10 whoosh:91:41:69
+finish hit1:76:81 boom:95:63:8 low:78:59:6 fire:78:41:20
+fall belt:98:55 sub:100:79:17 robe:106:59:27
+[simo 0.14]
+shot_release rifle:96:92 click:123:46:21 punch:115:54:5
+shot_hit tick:98:58 hit3:122:69:3 snow2:133:41:9
+precision_charge lock:104:73 click:116:60:85 robe:127:25
+precision_release gun:111:90 rifle:124:44:7 jab:101:38:6
+snow_step snow:130:75 snow3:126:46:29
+snow_veil snow2:82:68 robe:88:63:36 veil:147:37
+white_charge lock:75:67 ~snow3:90:44:33 ~sw1:46:49:51
+white_release rifle:76:85 gun:80:74:4 low:84:51:5 boom:132:48:18
+white_hit crack:82:72 smack:83:59:7 hit1:118:64:14 snow:129:33:27
+fall snow:85:73 body:98:65:17 leather:107:36:32
+[susanoo 0.18]
+slash_release edge:92:56 sw2:64:87:3 cut:109:39:32
+sword_hit clang:80:44 hit3:85:77:7 rip:74:54:9
+stance_set sheath:91:61 lock:133:38:74 robe:111:32:37
+tenma_charge ~sw2:45:63 ~scrape:78:38:102 veil:140:34
+tenma_release sw3:49:88 blade2:74:41:12 veil:116:39 whoosh:66:53:85
+muso_release ~sweep:67:63 slash:62:83:50 boom:125:45:62 snap:89:51:65
+[tesla 0.145]
+punch gust:102:69 lock:134:55:13 zap::29:21
+punch_hit hit2:93:74 slam:118:62:9 zap::32:10
+step_lift boot:119:66 click:143:32:29
+step_slide scrape:130:35 sw1:110:72:9 boot:127:47:22
+step_land boot:126:75 sheet:147:38:11 chest:119:49:9
+warp_depart ~gust:79:62 snap:107:52:53 zap::36
+warp_arrive palm:115:84 lock:112:57:9 low:94:49:7 zap::38:14
+zone_charge pulse::56 ~chain:106:45:38 zap::46:67
+zone_deploy bang:94:63 zap::51:7 hook:113:45:69 pulse::34:57
+zone_loop pulse::44 zap::46:56 zap::25:251
+twin_charge ~whoosh:52:62 ~sheet:116:44:23 zap::43:32
+twin_first slash:114:82 click:118:46:11 zap::38:5
+twin_second gust:78:83 clang:93:38:21 zap::46:7
+twin_hit slam:88:47 hit1:90:72:3 bolt:138:32:12:4300 zap::73:11 zap::40:63
+fall boot:99:76 sheet:78:54:31 sub:83:57:19
+[zerofuku 0.19]
+chop sw1:66:88 blade:96:41:9
+chop_hit plank:72:69 hit2:79:77:7 rip:86:45:10
+cleaver_heavy thunk:52:67 whoosh:48:81:27 scrape:79:32:16
+cleaver_land bang:79:76 hit1:84:71:6 rock:93:49:34
+misfortune ~bass:88:43 pulse::42 ~shards:75:41:44
+ground door:68:73 stone:101:47:18 low:70:40:8
+ground_hit hit3:78:80 grit:96:57:18 chest:91:56:7
+shell_rise creak:61:67 tear:66:58:36 ~sub:77:58:61
+shell_open crack:57:67 rip:60:66:29 break:75:56:85 growl:84:47:79
+armblade sw3:89:77 sword:78:46:11 snap:88:49:27
+armblade_hit smack:87:71 iron:89:51:4 tear:85:54:10
+drill_spool ~bass:156:49 pulse::48 ~spin:140:51:32
+drill spin:115:72 scrape:77:45 pulse::47:11
+drill_hit hit2:87:75 rip:115:59:6 creak:119:46:58 snap:120:44:108
+demon_crush slam:75:70 smack:68:75:7 low:62:50:5
+demon_finish beast:80:55 whoosh:57:79:8 crack:64:63:49
+demon_hit bang:70:80 boom:84:53:8 rock:84:49:19 low:63:52:8
+fall robe:99:65 sub:109:76:8 plank:85:38:47
+
+[apollo 0.14]
+fall robe:117:71 sub:113:77:9 string:128:23:39
+[zeus 0.16]
+fall hit2:75:72 chest:79:67:10 break:108:42:31

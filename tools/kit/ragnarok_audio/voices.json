@@ -1,0 +1,1460 @@
+{
+  "ragnarok_adam_vo_introduce": {
+    "title": "自报姓名",
+    "source": "https://twitter.com/ragnarok_PR/status/1404272382970368003",
+    "range": [
+      15.07,
+      16.72
+    ],
+    "actor": "Adam / Soma Saito",
+    "separated": false,
+    "active_db": -17.0,
+    "peak": 0.523
+  },
+  "ragnarok_adam_vo_recognized": {
+    "title": "大家认得我吗",
+    "source": "https://twitter.com/ragnarok_PR/status/1404272382970368003",
+    "range": [
+      17.66,
+      19.15
+    ],
+    "actor": "Adam / Soma Saito",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.588
+  },
+  "ragnarok_adam_vo_first_human": {
+    "title": "最早的人类",
+    "source": "https://twitter.com/ragnarok_PR/status/1404272382970368003",
+    "range": [
+      20.1,
+      23.18
+    ],
+    "actor": "Adam / Soma Saito",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.658
+  },
+  "ragnarok_adam_vo_duel_resolve": {
+    "title": "与神交手",
+    "source": "https://twitter.com/ragnarok_PR/status/1404272382970368003",
+    "range": [
+      33.65,
+      38.92
+    ],
+    "actor": "Adam / Soma Saito",
+    "separated": false,
+    "active_db": -17.3,
+    "peak": 0.673
+  },
+  "ragnarok_adam_vo_unfazed": {
+    "title": "对手是神也无所谓",
+    "source": "https://twitter.com/ragnarok_PR/status/1404272382970368003",
+    "range": [
+      50.63,
+      52.76
+    ],
+    "actor": "Adam / Soma Saito",
+    "separated": false,
+    "active_db": -17.4,
+    "peak": 0.67
+  },
+  "ragnarok_adam_vo_full_force": {
+    "title": "全力出拳",
+    "source": "https://twitter.com/ragnarok_PR/status/1404272382970368003",
+    "range": [
+      53.86,
+      55.91
+    ],
+    "actor": "Adam / Soma Saito",
+    "separated": false,
+    "active_db": -17.3,
+    "peak": 0.642
+  },
+  "ragnarok_adam_vo_protect": {
+    "title": "保护孩子",
+    "source": "https://www.youtube.com/watch?v=wsi8Lwjb--s",
+    "range": [
+      9.48,
+      14.68
+    ],
+    "actor": "Adam / Soma Saito",
+    "separated": true,
+    "trim_lead": 0.352,
+    "active_db": -17.1,
+    "peak": 0.587
+  },
+  "ragnarok_apollo_vo_select": {
+    "title": "选人 · 你喜欢我吧",
+    "source": "https://www.youtube.com/watch?v=Cl5afD9sHXw",
+    "range": [
+      50.55,
+      54.23
+    ],
+    "actor": "鈴村 健一",
+    "separated": true,
+    "active_db": -17.2,
+    "peak": 0.637
+  },
+  "ragnarok_apollo_vo_challenge": {
+    "title": "挑衅 · 觉得太耀眼吗",
+    "source": "https://www.youtube.com/watch?v=o5GRIchY2M4",
+    "range": [
+      38.17,
+      41.94
+    ],
+    "actor": "鈴村 健一",
+    "separated": true,
+    "active_db": -17.2,
+    "peak": 0.7
+  },
+  "ragnarok_apollo_vo_silver_arrow": {
+    "title": "大招 · 银箭突进",
+    "source": "https://www.youtube.com/watch?v=SvqP_BkADe4",
+    "range": [
+      37.69,
+      38.95
+    ],
+    "actor": "鈴村 健一",
+    "separated": true,
+    "active_db": -17.2,
+    "peak": 0.577
+  },
+  "ragnarok_beelzebub_vo_interest": {
+    "title": "选人 · 这倒有意思",
+    "source": "https://www.youtube.com/watch?v=o5GRIchY2M4",
+    "range": [
+      12.47,
+      15.86
+    ],
+    "actor": "浪川 大輔",
+    "separated": true,
+    "active_db": -17.3,
+    "peak": 0.722
+  },
+  "ragnarok_beelzebub_vo_taunt": {
+    "title": "战斗 · 催促对手",
+    "source": "https://www.youtube.com/watch?v=Yv7wxDqS6vI",
+    "range": [
+      2.19,
+      5.59
+    ],
+    "actor": "浪川 大輔",
+    "separated": true,
+    "active_db": -17.3,
+    "peak": 0.616
+  },
+  "ragnarok_beelzebub_vo_guard": {
+    "title": "格挡 · 地狱之门",
+    "source": "https://www.youtube.com/watch?v=SvqP_BkADe4",
+    "range": [
+      33.97,
+      35.57
+    ],
+    "actor": "浪川 大輔",
+    "separated": true,
+    "active_db": -17.2,
+    "peak": 0.678
+  },
+  "ragnarok_beelzebub_vo_oath": {
+    "title": "入场 · 迎战宣言",
+    "source": "https://www.youtube.com/watch?v=Cl5afD9sHXw",
+    "range": [
+      38.9,
+      43.72
+    ],
+    "actor": "浪川 大輔",
+    "separated": true,
+    "trim_lead": 0.593,
+    "active_db": -17.2,
+    "peak": 0.664
+  },
+  "ragnarok_beelzebub_vo_win": {
+    "title": "胜利 · 结局独白",
+    "source": "https://www.youtube.com/watch?v=Yv7wxDqS6vI",
+    "range": [
+      61.86,
+      66.29
+    ],
+    "actor": "浪川 大輔",
+    "separated": true,
+    "active_db": -17.1,
+    "peak": 0.534
+  },
+  "ragnarok_buddha_vo_question": {
+    "title": "互动 · 这也得我来吗",
+    "source": "https://twitter.com/ragnarok_PR/status/1646660788990476289",
+    "range": [
+      3.88,
+      6.96
+    ],
+    "actor": "中村悠一",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.66
+  },
+  "ragnarok_buddha_vo_indifferent": {
+    "title": "展示 · 神意和诸神黄昏都无所谓",
+    "source": "https://twitter.com/ragnarok_PR/status/1646660788990476289",
+    "range": [
+      8.02,
+      13.17
+    ],
+    "actor": "中村悠一",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.626
+  },
+  "ragnarok_buddha_vo_brief": {
+    "title": "互动短版 · 都无所谓",
+    "source": "https://twitter.com/ragnarok_PR/status/1646660788990476289",
+    "range": [
+      11.73,
+      13.17
+    ],
+    "actor": "中村悠一",
+    "separated": false,
+    "active_db": -17.1,
+    "peak": 0.578
+  },
+  "ragnarok_buddha_vo_resolve": {
+    "title": "展示 · 能让我行动的只有我自己",
+    "source": "https://twitter.com/ragnarok_PR/status/1646660788990476289",
+    "range": [
+      14.32,
+      22.14
+    ],
+    "actor": "中村悠一",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.679
+  },
+  "ragnarok_buddha_vo_resolve_short": {
+    "title": "宣言短版 · 天上天下只有我自己",
+    "source": "https://twitter.com/ragnarok_PR/status/1646660788990476289",
+    "range": [
+      17.91,
+      22.14
+    ],
+    "actor": "中村悠一",
+    "separated": false,
+    "active_db": -17.1,
+    "peak": 0.68
+  },
+  "ragnarok_hades_vo_open": {
+    "title": "入场 · 开战前的致意",
+    "source": "https://www.youtube.com/watch?v=YuEA2X8f_Pg",
+    "range": [
+      0.05,
+      3.66
+    ],
+    "actor": "置鮎龍太郎",
+    "separated": true,
+    "active_db": -17.2,
+    "peak": 0.658
+  },
+  "ragnarok_hades_vo_brother": {
+    "title": "宣言 · 为弟弟而战",
+    "source": "https://www.youtube.com/watch?v=YuEA2X8f_Pg",
+    "range": [
+      3.69,
+      13.32
+    ],
+    "actor": "置鮎龍太郎",
+    "separated": true,
+    "active_db": -17.2,
+    "peak": 0.674
+  },
+  "ragnarok_hades_vo_eye": {
+    "title": "互动 · 眼睛看得见",
+    "source": "https://www.youtube.com/watch?v=YuEA2X8f_Pg",
+    "range": [
+      43.05,
+      47.76
+    ],
+    "actor": "置鮎龍太郎",
+    "separated": true,
+    "active_db": -17.2,
+    "peak": 0.601
+  },
+  "ragnarok_hades_vo_earth": {
+    "title": "重砸 · 冥府的铁槌",
+    "source": "https://www.youtube.com/watch?v=YuEA2X8f_Pg",
+    "range": [
+      72.64,
+      75.76
+    ],
+    "actor": "置鮎龍太郎",
+    "separated": true,
+    "active_db": -17.1,
+    "peak": 0.646
+  },
+  "ragnarok_hades_vo_thrust": {
+    "title": "攻击 · 出手短喝",
+    "source": "https://www.youtube.com/watch?v=Kaeo8gE_3SM",
+    "range": [
+      0.02,
+      1.17
+    ],
+    "actor": "置鮎龍太郎",
+    "separated": true,
+    "active_db": -17.0,
+    "peak": 0.542
+  },
+  "ragnarok_hades_vo_wind": {
+    "title": "风压斩 · 珀耳塞福涅",
+    "source": "https://www.youtube.com/watch?v=Kaeo8gE_3SM",
+    "range": [
+      1.87,
+      4.29
+    ],
+    "actor": "置鮎龍太郎",
+    "separated": true,
+    "active_db": -17.1,
+    "peak": 0.558
+  },
+  "ragnarok_hades_vo_parry": {
+    "title": "互动 · 质问卸力",
+    "source": "https://www.youtube.com/watch?v=Kaeo8gE_3SM",
+    "range": [
+      21.69,
+      24.73
+    ],
+    "actor": "置鮎龍太郎",
+    "separated": true,
+    "trim_lead": 0.41,
+    "active_db": -17.2,
+    "peak": 0.683
+  },
+  "ragnarok_heracles_vo_principle": {
+    "title": "展示 · 我反对人类灭亡",
+    "source": "https://twitter.com/ragnarok_PR/status/1645713305766428672",
+    "range": [
+      0.47,
+      3.89
+    ],
+    "actor": "小西克幸",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.654
+  },
+  "ragnarok_heracles_vo_ragnarok": {
+    "title": "展示 · 既然诸神黄昏已经开始",
+    "source": "https://twitter.com/ragnarok_PR/status/1645713305766428672",
+    "range": [
+      5.43,
+      9.03
+    ],
+    "actor": "小西克幸",
+    "separated": false,
+    "active_db": -17.3,
+    "peak": 0.718
+  },
+  "ragnarok_heracles_vo_representative": {
+    "title": "展示 · 作为神的代表而战",
+    "source": "https://twitter.com/ragnarok_PR/status/1645713305766428672",
+    "range": [
+      10.01,
+      14.88
+    ],
+    "actor": "小西克幸",
+    "separated": false,
+    "active_db": -17.3,
+    "peak": 0.687
+  },
+  "ragnarok_heracles_vo_determination": {
+    "title": "迎战 · 打到彻底取胜",
+    "source": "https://twitter.com/ragnarok_PR/status/1645713305766428672",
+    "range": [
+      15.76,
+      17.47
+    ],
+    "actor": "小西克幸",
+    "separated": false,
+    "active_db": -17.1,
+    "peak": 0.646
+  },
+  "ragnarok_heracles_vo_humanity": {
+    "title": "展示 · 要求拯救人类",
+    "source": "https://twitter.com/ragnarok_PR/status/1645713305766428672",
+    "range": [
+      19.68,
+      23.9
+    ],
+    "actor": "小西克幸",
+    "separated": false,
+    "active_db": -17.1,
+    "peak": 0.647
+  },
+  "ragnarok_heracles_vo_entry": {
+    "title": "入场 · 我始终站在正义一边",
+    "source": "https://twitter.com/ragnarok_PR/status/1645713305766428672",
+    "range": [
+      36.2,
+      39.97
+    ],
+    "actor": "小西克幸",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.642
+  },
+  "ragnarok_jack_vo_reveal": {
+    "title": "展示 · 接下来请认识我",
+    "source": "https://twitter.com/ragnarok_PR/status/1645350912737828865",
+    "range": [
+      1.58,
+      6.92
+    ],
+    "actor": "杉田智和",
+    "separated": false,
+    "active_db": -17.4,
+    "peak": 0.73
+  },
+  "ragnarok_jack_vo_etiquette": {
+    "title": "展示 · 决斗礼节",
+    "source": "https://twitter.com/ragnarok_PR/status/1645350912737828865",
+    "range": [
+      8.52,
+      15.09
+    ],
+    "actor": "杉田智和",
+    "separated": false,
+    "active_db": -17.4,
+    "peak": 0.701
+  },
+  "ragnarok_jack_vo_rule": {
+    "title": "待机 · 这就是规矩",
+    "source": "https://twitter.com/ragnarok_PR/status/1645350912737828865",
+    "range": [
+      16.27,
+      18.84
+    ],
+    "actor": "杉田智和",
+    "separated": false,
+    "active_db": -17.1,
+    "peak": 0.683
+  },
+  "ragnarok_jack_vo_color": {
+    "title": "展示 · 神会染上什么颜色",
+    "source": "https://twitter.com/ragnarok_PR/status/1645350912737828865",
+    "range": [
+      19.95,
+      29.78
+    ],
+    "actor": "杉田智和",
+    "separated": false,
+    "active_db": -17.4,
+    "peak": 0.715
+  },
+  "ragnarok_jack_vo_delight": {
+    "title": "挑衅 · 我很期待",
+    "source": "https://twitter.com/ragnarok_PR/status/1645350912737828865",
+    "range": [
+      30.95,
+      34.56
+    ],
+    "actor": "杉田智和",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.678
+  },
+  "ragnarok_jack_vo_showtime": {
+    "title": "登场 · 表演时间",
+    "source": "https://twitter.com/ragnarok_PR/status/1645350912737828865",
+    "range": [
+      48.53,
+      50.77
+    ],
+    "actor": "杉田智和",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.712
+  },
+  "ragnarok_kojiro_vo_entry": {
+    "title": "入场 · 轮到我了吗",
+    "source": "https://twitter.com/ragnarok_PR/status/1403909992336424960",
+    "range": [
+      1.2,
+      4.23
+    ],
+    "actor": "山路和弘",
+    "separated": false,
+    "active_db": -17.1,
+    "peak": 0.566
+  },
+  "ragnarok_kojiro_vo_idle": {
+    "title": "待机 · 回神",
+    "source": "https://twitter.com/ragnarok_PR/status/1403909992336424960",
+    "range": [
+      4.71,
+      7.04
+    ],
+    "actor": "山路和弘",
+    "separated": false,
+    "active_db": -17.1,
+    "peak": 0.572
+  },
+  "ragnarok_kojiro_vo_focus": {
+    "title": "展示 · 与神交手前的思考",
+    "source": "https://twitter.com/ragnarok_PR/status/1403909992336424960",
+    "range": [
+      7.5,
+      11.88
+    ],
+    "actor": "山路和弘",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.655
+  },
+  "ragnarok_kojiro_vo_defeats": {
+    "title": "展示 · 一直败下来的剑士",
+    "source": "https://twitter.com/ragnarok_PR/status/1403909992336424960",
+    "range": [
+      12.96,
+      18.99
+    ],
+    "actor": "山路和弘",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.63
+  },
+  "ragnarok_kojiro_vo_challenge": {
+    "title": "入场 · 能与神打到什么地步",
+    "source": "https://twitter.com/ragnarok_PR/status/1403909992336424960",
+    "range": [
+      19.14,
+      23.12
+    ],
+    "actor": "山路和弘",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.682
+  },
+  "ragnarok_kojiro_vo_witness": {
+    "title": "展示 · 请亲眼见证",
+    "source": "https://twitter.com/ragnarok_PR/status/1403909992336424960",
+    "range": [
+      23.24,
+      26.63
+    ],
+    "actor": "山路和弘",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.671
+  },
+  "ragnarok_kojiro_vo_victory": {
+    "title": "胜利 · 神也会败",
+    "source": "https://twitter.com/ragnarok_PR/status/1403909992336424960",
+    "range": [
+      35.77,
+      38.27
+    ],
+    "actor": "山路和弘",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.681
+  },
+  "ragnarok_kojiro_vo_charge": {
+    "title": "登场或大招 · 小次郎上阵",
+    "source": "https://twitter.com/ragnarok_PR/status/1403909992336424960",
+    "range": [
+      38.75,
+      42.1
+    ],
+    "actor": "山路和弘",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.661
+  },
+  "ragnarok_leonidas_vo_sparta": {
+    "title": "选人 · 以斯巴达之名",
+    "source": "https://www.youtube.com/watch?v=Cl5afD9sHXw",
+    "range": [
+      47.11,
+      49.9
+    ],
+    "actor": "白熊 寛嗣",
+    "separated": true,
+    "active_db": -17.1,
+    "peak": 0.595
+  },
+  "ragnarok_leonidas_vo_challenge": {
+    "title": "入场 · 接受挑战",
+    "source": "https://www.youtube.com/watch?v=Cl5afD9sHXw",
+    "range": [
+      43.88,
+      46.1
+    ],
+    "actor": "白熊 寛嗣",
+    "separated": true,
+    "trim_lead": 0.31,
+    "active_db": -17.2,
+    "peak": 0.641
+  },
+  "ragnarok_leonidas_vo_apollo": {
+    "title": "挑衅 · 对阿波罗宣战",
+    "source": "https://www.youtube.com/watch?v=o5GRIchY2M4",
+    "range": [
+      34.88,
+      38.21
+    ],
+    "actor": "白熊 寛嗣",
+    "separated": true,
+    "trim_lead": 0.329,
+    "active_db": -17.1,
+    "peak": 0.646
+  },
+  "ragnarok_leonidas_vo_taunt": {
+    "title": "战斗 · 别挡在斯巴达面前",
+    "source": "https://www.youtube.com/watch?v=5xCVIiyC99M",
+    "range": [
+      35.12,
+      39.74
+    ],
+    "actor": "白熊 寛嗣",
+    "separated": true,
+    "active_db": -17.3,
+    "peak": 0.718
+  },
+  "ragnarok_leonidas_vo_chain": {
+    "title": "链盾 · 投掷招式喊声",
+    "source": "https://www.youtube.com/watch?v=5xCVIiyC99M",
+    "range": [
+      56.25,
+      60.29
+    ],
+    "actor": "白熊 寛嗣",
+    "separated": true,
+    "active_db": -17.2,
+    "peak": 0.624
+  },
+  "ragnarok_leonidas_vo_charge": {
+    "title": "冲锋 · 斯巴达王的警告",
+    "source": "https://www.youtube.com/watch?v=5xCVIiyC99M",
+    "range": [
+      31.65,
+      34.77
+    ],
+    "actor": "白熊 寛嗣",
+    "separated": true,
+    "trim_lead": 0.465,
+    "active_db": -17.2,
+    "peak": 0.686
+  },
+  "ragnarok_loki_vo_select": {
+    "title": "日语原声 · 初见",
+    "source": "https://x.com/ragnarok_PR/status/1714597200729096412",
+    "range": [
+      0.15,
+      6.14
+    ],
+    "actor": "松岡禎丞",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.603
+  },
+  "ragnarok_loki_vo_delight": {
+    "title": "日语原声 · 有意思",
+    "source": "https://x.com/ragnarok_PR/status/1714597200729096412",
+    "range": [
+      13.18,
+      16.98
+    ],
+    "actor": "松岡禎丞",
+    "separated": false,
+    "active_db": -17.1,
+    "peak": 0.535
+  },
+  "ragnarok_loki_vo_laugh": {
+    "title": "日语原声 · 得意笑",
+    "source": "https://x.com/ragnarok_PR/status/1714597200729096412",
+    "range": [
+      17.82,
+      20.53
+    ],
+    "actor": "松岡禎丞",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.661
+  },
+  "ragnarok_loki_vo_taunt": {
+    "title": "日语原声 · 挑战",
+    "source": "https://x.com/ragnarok_PR/status/1714597200729096412",
+    "range": [
+      22.1,
+      29.63
+    ],
+    "actor": "松岡禎丞",
+    "separated": false,
+    "active_db": -17.3,
+    "peak": 0.626
+  },
+  "ragnarok_loki_vo_reaction": {
+    "title": "日语原声 · 惊讶",
+    "source": "https://x.com/ragnarok_PR/status/1669268516913156096",
+    "range": [
+      33.3,
+      34.73
+    ],
+    "actor": "松岡禎丞",
+    "separated": true,
+    "active_db": -17.1,
+    "peak": 0.55
+  },
+  "ragnarok_loki_vo_buddha_rival": {
+    "title": "日语原声 · 挑衅释迦",
+    "source": "https://www.youtube.com/watch?v=QYAqOcH-tvA",
+    "range": [
+      45.28,
+      48.03
+    ],
+    "actor": "松岡禎丞",
+    "separated": true,
+    "active_db": -17.1,
+    "peak": 0.491
+  },
+  "ragnarok_odin_vo_ambition": {
+    "title": "日语原声 · 夙愿",
+    "source": "https://www.youtube.com/watch?v=o5GRIchY2M4",
+    "range": [
+      6.43,
+      9.54
+    ],
+    "actor": "速水 奨",
+    "separated": true,
+    "active_db": -17.2,
+    "peak": 0.683
+  },
+  "ragnarok_odin_vo_warning": {
+    "title": "日语原声 · 警告",
+    "source": "https://www.youtube.com/watch?v=o5GRIchY2M4",
+    "range": [
+      9.88,
+      11.7
+    ],
+    "actor": "速水 奨",
+    "separated": true,
+    "active_db": -17.1,
+    "peak": 0.608
+  },
+  "ragnarok_okita_vo_select": {
+    "title": "日语 · 选人",
+    "source": "Original mod dialogue generated using Microsoft Japanese neural speech.",
+    "range": [
+      0,
+      1.1701814058956916
+    ],
+    "actor": "ja-JP-KeitaNeural",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.564
+  },
+  "ragnarok_okita_vo_start": {
+    "title": "日语 · 开战",
+    "source": "Original mod dialogue generated using Microsoft Japanese neural speech.",
+    "range": [
+      0,
+      1.5212698412698413
+    ],
+    "actor": "ja-JP-KeitaNeural",
+    "separated": false,
+    "active_db": -17.1,
+    "peak": 0.577
+  },
+  "ragnarok_okita_vo_challenge": {
+    "title": "日语 · 挑战",
+    "source": "Original mod dialogue generated using Microsoft Japanese neural speech.",
+    "range": [
+      0,
+      1.7656462585034014
+    ],
+    "actor": "ja-JP-KeitaNeural",
+    "separated": false,
+    "active_db": -17.3,
+    "peak": 0.585
+  },
+  "ragnarok_okita_vo_q": {
+    "title": "日语 · 三连刺",
+    "source": "Original mod dialogue generated using Microsoft Japanese neural speech.",
+    "range": [
+      0,
+      0.6277777777777778
+    ],
+    "actor": "ja-JP-KeitaNeural",
+    "separated": false,
+    "active_db": -17.3,
+    "peak": 0.597
+  },
+  "ragnarok_okita_vo_e": {
+    "title": "日语 · 鬼子",
+    "source": "Original mod dialogue generated using Microsoft Japanese neural speech.",
+    "range": [
+      0,
+      2.1524489795918367
+    ],
+    "actor": "ja-JP-KeitaNeural",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.632
+  },
+  "ragnarok_okita_vo_r": {
+    "title": "日语 · 终结突刺",
+    "source": "Original mod dialogue generated using Microsoft Japanese neural speech.",
+    "range": [
+      0,
+      1.0992290249433108
+    ],
+    "actor": "ja-JP-KeitaNeural",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.57
+  },
+  "ragnarok_poseidon_vo_indifferent": {
+    "title": "人类的命运与我无关",
+    "source": "https://twitter.com/ragnarok_PR/status/1402823584263905283",
+    "range": [
+      1.64,
+      6.12
+    ],
+    "actor": "Poseidon / Takahiro Sakurai",
+    "separated": false,
+    "active_db": -17.3,
+    "peak": 0.699
+  },
+  "ragnarok_poseidon_vo_in_my_way": {
+    "title": "轻蔑短句",
+    "source": "https://twitter.com/ragnarok_PR/status/1402823584263905283",
+    "range": [
+      7.16,
+      9.37
+    ],
+    "actor": "Poseidon / Takahiro Sakurai",
+    "separated": false,
+    "active_db": -17.4,
+    "peak": 0.654
+  },
+  "ragnarok_poseidon_vo_no_mercy": {
+    "title": "扫清拦路者",
+    "source": "https://twitter.com/ragnarok_PR/status/1402823584263905283",
+    "range": [
+      9.7,
+      12.04
+    ],
+    "actor": "Poseidon / Takahiro Sakurai",
+    "separated": false,
+    "active_db": -17.3,
+    "peak": 0.634
+  },
+  "ragnarok_poseidon_vo_no_defiance": {
+    "title": "休想反抗神明",
+    "source": "https://twitter.com/ragnarok_PR/status/1402823584263905283",
+    "range": [
+      13.1,
+      18.18
+    ],
+    "actor": "Poseidon / Takahiro Sakurai",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.665
+  },
+  "ragnarok_poseidon_vo_watch_me": {
+    "title": "准你亲眼看这场战斗",
+    "source": "https://twitter.com/ragnarok_PR/status/1402823584263905283",
+    "range": [
+      28.03,
+      33.9
+    ],
+    "actor": "Poseidon / Takahiro Sakurai",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.652
+  },
+  "ragnarok_poseidon_vo_dont_miss": {
+    "title": "不准错过",
+    "source": "https://twitter.com/ragnarok_PR/status/1402823584263905283",
+    "range": [
+      44.73,
+      47.92
+    ],
+    "actor": "Poseidon / Takahiro Sakurai",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.627
+  },
+  "ragnarok_poseidon_vo_divine_independence": {
+    "title": "神无须依赖",
+    "source": "https://www.youtube.com/watch?v=Yrlpp7fW6II",
+    "range": [
+      17.98,
+      19.42
+    ],
+    "actor": "Poseidon / Takahiro Sakurai",
+    "separated": true,
+    "active_db": -17.2,
+    "peak": 0.65
+  },
+  "ragnarok_poseidon_vo_a_true_god": {
+    "title": "这才是神",
+    "source": "https://www.youtube.com/watch?v=Yrlpp7fW6II",
+    "range": [
+      19.48,
+      21.0
+    ],
+    "actor": "Poseidon / Takahiro Sakurai",
+    "separated": true,
+    "active_db": -17.2,
+    "peak": 0.567
+  },
+  "ragnarok_poseidon_vo_alone": {
+    "title": "无需同伴",
+    "source": "https://www.youtube.com/watch?v=Yrlpp7fW6II",
+    "range": [
+      25.86,
+      27.99
+    ],
+    "actor": "Poseidon / Takahiro Sakurai",
+    "separated": true,
+    "active_db": -17.1,
+    "peak": 0.563
+  },
+  "ragnarok_qin_vo_taunt": {
+    "title": "互动 · 头抬得太高了",
+    "source": "https://www.youtube.com/watch?v=fAgeLsSIvZA",
+    "range": [
+      30.98,
+      33.41
+    ],
+    "actor": "石川界人",
+    "separated": true,
+    "trim_lead": 0.272,
+    "active_db": -17.2,
+    "peak": 0.596
+  },
+  "ragnarok_qin_vo_entrance": {
+    "title": "入场 · 朕所至之处",
+    "source": "https://www.youtube.com/watch?v=fAgeLsSIvZA",
+    "range": [
+      35.8,
+      44.49
+    ],
+    "actor": "石川界人",
+    "separated": true,
+    "active_db": -17.2,
+    "peak": 0.665
+  },
+  "ragnarok_qin_vo_big_one": {
+    "title": "互动 · 你还挺有精神",
+    "source": "https://www.youtube.com/watch?v=fAgeLsSIvZA",
+    "range": [
+      67.65,
+      70.18
+    ],
+    "actor": "石川界人",
+    "separated": true,
+    "trim_lead": 0.409,
+    "active_db": -17.2,
+    "peak": 0.632
+  },
+  "ragnarok_qin_vo_armor": {
+    "title": "承力天凤 · 蚩尤铠式",
+    "source": "https://www.youtube.com/watch?v=Kaeo8gE_3SM",
+    "range": [
+      55.67,
+      58.45
+    ],
+    "actor": "石川界人",
+    "separated": true,
+    "trim_lead": 0.274,
+    "active_db": -17.2,
+    "peak": 0.702
+  },
+  "ragnarok_qin_vo_counter": {
+    "title": "承力天凤 · 技名",
+    "source": "https://www.youtube.com/watch?v=Kaeo8gE_3SM",
+    "range": [
+      63.433,
+      65.38
+    ],
+    "actor": "石川界人",
+    "separated": true,
+    "active_db": -17.2,
+    "peak": 0.621
+  },
+  "ragnarok_qin_vo_hades": {
+    "title": "互动 · 冥界之王",
+    "source": "https://www.youtube.com/watch?v=Kaeo8gE_3SM",
+    "range": [
+      72.73,
+      75.88
+    ],
+    "actor": "石川界人",
+    "separated": true,
+    "trim_lead": 0.322,
+    "active_db": -17.1,
+    "peak": 0.631
+  },
+  "ragnarok_qin_vo_one_king": {
+    "title": "宣言 · 天下只此一王",
+    "source": "https://www.youtube.com/watch?v=Kaeo8gE_3SM",
+    "range": [
+      80.65,
+      85.59
+    ],
+    "actor": "石川界人",
+    "separated": true,
+    "trim_lead": 0.38,
+    "active_db": -17.1,
+    "peak": 0.681
+  },
+  "ragnarok_raiden_vo_awake": {
+    "title": "待机 · 怎么了",
+    "source": "https://twitter.com/ragnarok_PR/status/1645996411165503491",
+    "range": [
+      9.5,
+      11.17
+    ],
+    "actor": "木村昴",
+    "separated": false,
+    "active_db": -17.3,
+    "peak": 0.662
+  },
+  "ragnarok_raiden_vo_dream": {
+    "title": "展示 · 正睡得香",
+    "source": "https://twitter.com/ragnarok_PR/status/1645996411165503491",
+    "range": [
+      12.45,
+      16.74
+    ],
+    "actor": "木村昴",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.645
+  },
+  "ragnarok_raiden_vo_turn": {
+    "title": "入场 · 该轮到我了",
+    "source": "https://twitter.com/ragnarok_PR/status/1645996411165503491",
+    "range": [
+      20.25,
+      27.45
+    ],
+    "actor": "木村昴",
+    "separated": false,
+    "active_db": -17.1,
+    "peak": 0.607
+  },
+  "ragnarok_raiden_vo_arena": {
+    "title": "展示 · 诸神黄昏场场满座",
+    "source": "https://twitter.com/ragnarok_PR/status/1645996411165503491",
+    "range": [
+      28.97,
+      31.8
+    ],
+    "actor": "木村昴",
+    "separated": false,
+    "active_db": -17.0,
+    "peak": 0.609
+  },
+  "ragnarok_raiden_vo_battle": {
+    "title": "挑衅 · 大家总爱看比试",
+    "source": "https://twitter.com/ragnarok_PR/status/1645996411165503491",
+    "range": [
+      32.22,
+      36.52
+    ],
+    "actor": "木村昴",
+    "separated": false,
+    "active_db": -17.1,
+    "peak": 0.665
+  },
+  "ragnarok_raiden_vo_serious": {
+    "title": "迎战 · 我一直是认真的",
+    "source": "https://twitter.com/ragnarok_PR/status/1645996411165503491",
+    "range": [
+      43.88,
+      47.52
+    ],
+    "actor": "木村昴",
+    "separated": false,
+    "active_db": -17.3,
+    "peak": 0.649
+  },
+  "ragnarok_shiva_vo_entry": {
+    "title": "入场 · 终于轮到我了",
+    "source": "https://twitter.com/ragnarok_PR/status/1646358798976843777",
+    "range": [
+      0.25,
+      4.56
+    ],
+    "actor": "鈴木達央",
+    "separated": false,
+    "active_db": -17.1,
+    "peak": 0.642
+  },
+  "ragnarok_shiva_vo_excite": {
+    "title": "展示 · 久违地热血沸腾",
+    "source": "https://twitter.com/ragnarok_PR/status/1646358798976843777",
+    "range": [
+      5.24,
+      8.74
+    ],
+    "actor": "鈴木達央",
+    "separated": false,
+    "active_db": -17.3,
+    "peak": 0.688
+  },
+  "ragnarok_shiva_vo_challenge": {
+    "title": "挑衅 · 别再得意了",
+    "source": "https://twitter.com/ragnarok_PR/status/1646358798976843777",
+    "range": [
+      9.42,
+      14.2
+    ],
+    "actor": "鈴木達央",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.669
+  },
+  "ragnarok_shiva_vo_rally": {
+    "title": "展示 · 打起精神",
+    "source": "https://twitter.com/ragnarok_PR/status/1646358798976843777",
+    "range": [
+      14.91,
+      20.06
+    ],
+    "actor": "鈴木達央",
+    "separated": false,
+    "active_db": -17.1,
+    "peak": 0.614
+  },
+  "ragnarok_shiva_vo_festival": {
+    "title": "展示 · 别错过这场热闹",
+    "source": "https://twitter.com/ragnarok_PR/status/1646358798976843777",
+    "range": [
+      20.53,
+      25.41
+    ],
+    "actor": "鈴木達央",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.649
+  },
+  "ragnarok_shiva_vo_dance": {
+    "title": "释放 · 在终末跳到天亮",
+    "source": "https://twitter.com/ragnarok_PR/status/1646358798976843777",
+    "range": [
+      34.56,
+      37.88
+    ],
+    "actor": "鈴木達央",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.656
+  },
+  "ragnarok_simo_vo_select": {
+    "title": "日语 · 选人",
+    "source": "Original mod dialogue generated using Microsoft Japanese neural speech.",
+    "range": [
+      0,
+      1.2373015873015873
+    ],
+    "actor": "ja-JP-KeitaNeural",
+    "separated": false,
+    "active_db": -17.1,
+    "peak": 0.532
+  },
+  "ragnarok_simo_vo_start": {
+    "title": "日语 · 开战",
+    "source": "Original mod dialogue generated using Microsoft Japanese neural speech.",
+    "range": [
+      0,
+      1.0682312925170068
+    ],
+    "actor": "ja-JP-KeitaNeural",
+    "separated": false,
+    "active_db": -17.1,
+    "peak": 0.599
+  },
+  "ragnarok_simo_vo_challenge": {
+    "title": "日语 · 挑战",
+    "source": "Original mod dialogue generated using Microsoft Japanese neural speech.",
+    "range": [
+      0,
+      1.6551700680272108
+    ],
+    "actor": "ja-JP-KeitaNeural",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.575
+  },
+  "ragnarok_simo_vo_q": {
+    "title": "日语 · 精确一击",
+    "source": "Original mod dialogue generated using Microsoft Japanese neural speech.",
+    "range": [
+      0,
+      0.636734693877551
+    ],
+    "actor": "ja-JP-KeitaNeural",
+    "separated": false,
+    "active_db": -17.3,
+    "peak": 0.643
+  },
+  "ragnarok_simo_vo_e": {
+    "title": "日语 · 雪幕",
+    "source": "Original mod dialogue generated using Microsoft Japanese neural speech.",
+    "range": [
+      0,
+      1.2355555555555555
+    ],
+    "actor": "ja-JP-KeitaNeural",
+    "separated": false,
+    "active_db": -17.3,
+    "peak": 0.626
+  },
+  "ragnarok_simo_vo_r": {
+    "title": "日语 · 白色死神",
+    "source": "Original mod dialogue generated using Microsoft Japanese neural speech.",
+    "range": [
+      0,
+      1.3720861678004534
+    ],
+    "actor": "ja-JP-KeitaNeural",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.536
+  },
+  "ragnarok_tesla_vo_open": {
+    "title": "入场 · 由我来展示",
+    "source": "https://www.youtube.com/watch?v=qF3T_NiQ62I",
+    "range": [
+      0.04,
+      1.87
+    ],
+    "actor": "古川 慎",
+    "separated": true,
+    "trim_lead": 0.691,
+    "active_db": -17.1,
+    "peak": 0.612
+  },
+  "ragnarok_tesla_vo_evolution": {
+    "title": "宣言 · 人类的进化",
+    "source": "https://www.youtube.com/watch?v=qF3T_NiQ62I",
+    "range": [
+      5.19,
+      9.72
+    ],
+    "actor": "古川 慎",
+    "separated": true,
+    "trim_lead": 0.258,
+    "active_db": -17.1,
+    "peak": 0.63
+  },
+  "ragnarok_tesla_vo_punch": {
+    "title": "战斗 · 等离子脉冲拳",
+    "source": "https://www.youtube.com/watch?v=Yv7wxDqS6vI",
+    "range": [
+      20.06,
+      23.68
+    ],
+    "actor": "古川 慎",
+    "separated": true,
+    "trim_lead": 0.679,
+    "active_db": -17.1,
+    "peak": 0.553
+  },
+  "ragnarok_tesla_vo_twin": {
+    "title": "绝招 · 双拳短喝",
+    "source": "https://www.youtube.com/watch?v=Yv7wxDqS6vI",
+    "range": [
+      23.97,
+      26.32
+    ],
+    "actor": "古川 慎",
+    "separated": true,
+    "trim_lead": 0.285,
+    "active_db": -17.1,
+    "peak": 0.509
+  },
+  "ragnarok_tesla_vo_zone": {
+    "title": "领域 · 神之监狱",
+    "source": "https://www.youtube.com/watch?v=qF3T_NiQ62I",
+    "range": [
+      23.97,
+      29.47
+    ],
+    "actor": "古川 慎",
+    "separated": true,
+    "active_db": -17.2,
+    "peak": 0.694
+  },
+  "ragnarok_tesla_vo_god": {
+    "title": "挑衅 · 在这座领域里",
+    "source": "https://www.youtube.com/watch?v=qF3T_NiQ62I",
+    "range": [
+      79.9,
+      85.52
+    ],
+    "actor": "古川 慎",
+    "separated": true,
+    "trim_lead": 0.581,
+    "active_db": -17.1,
+    "peak": 0.576
+  },
+  "ragnarok_tesla_vo_rally": {
+    "title": "鼓舞 · 抬起头",
+    "source": "https://www.youtube.com/watch?v=-nwMDDgSp_Q",
+    "range": [
+      2.08,
+      6.55
+    ],
+    "actor": "古川 慎",
+    "separated": true,
+    "trim_lead": 1.443,
+    "active_db": -17.0,
+    "peak": 0.486
+  },
+  "ragnarok_tesla_vo_keep_going": {
+    "title": "退场 · 人类别停下",
+    "source": "https://www.youtube.com/watch?v=-nwMDDgSp_Q",
+    "range": [
+      47.21,
+      50.71
+    ],
+    "actor": "古川 慎",
+    "separated": true,
+    "trim_lead": 0.207,
+    "active_db": -17.1,
+    "peak": 0.584
+  },
+  "ragnarok_zerofuku_vo_zero_arrival": {
+    "title": "零福 · 终于等到这一刻",
+    "source": "https://www.youtube.com/watch?v=OtHiAWIV4WY",
+    "range": [
+      47.18,
+      53.87
+    ],
+    "actor": "村瀬 歩",
+    "separated": true,
+    "active_db": -17.2,
+    "peak": 0.686
+  },
+  "ragnarok_zerofuku_vo_zero_threat": {
+    "title": "零福 · 挑衅",
+    "source": "https://www.youtube.com/watch?v=OtHiAWIV4WY",
+    "range": [
+      53.96,
+      59.3
+    ],
+    "actor": "村瀬 歩",
+    "separated": true,
+    "active_db": -17.1,
+    "peak": 0.543
+  },
+  "ragnarok_zerofuku_vo_zero_why": {
+    "title": "零福 · 不解",
+    "source": "https://www.youtube.com/watch?v=OtHiAWIV4WY",
+    "range": [
+      69.82,
+      73.2
+    ],
+    "actor": "村瀬 歩",
+    "separated": true,
+    "active_db": -17.2,
+    "peak": 0.712
+  },
+  "ragnarok_zerofuku_vo_zero_outburst": {
+    "title": "零福 · 情绪爆发",
+    "source": "https://www.youtube.com/watch?v=OtHiAWIV4WY",
+    "range": [
+      73.26,
+      76.35
+    ],
+    "actor": "村瀬 歩",
+    "separated": true,
+    "active_db": -17.3,
+    "peak": 0.674
+  },
+  "ragnarok_zerofuku_vo_hajun_why": {
+    "title": "波旬 · 失手时的质问",
+    "source": "https://www.youtube.com/watch?v=zqUPBxCZcL8",
+    "range": [
+      45.52,
+      47.35
+    ],
+    "actor": "稲田 徹",
+    "separated": true,
+    "active_db": -17.1,
+    "peak": 0.544
+  },
+  "ragnarok_zerofuku_vo_hajun_challenge": {
+    "title": "波旬 · 连斩未中",
+    "source": "https://www.youtube.com/watch?v=zqUPBxCZcL8",
+    "range": [
+      47.35,
+      50.58
+    ],
+    "actor": "稲田 徹",
+    "separated": true,
+    "active_db": -17.1,
+    "peak": 0.553
+  },
+  "ragnarok_zeus_vo_greet": {
+    "title": "上场提醒",
+    "source": "https://twitter.com/ragnarok_PR/status/1403185220870840321",
+    "range": [
+      2.39,
+      5.76
+    ],
+    "actor": "Zeus / Wataru Takagi",
+    "separated": false,
+    "active_db": -17.3,
+    "peak": 0.661
+  },
+  "ragnarok_zeus_vo_taunt": {
+    "title": "长挑衅",
+    "source": "https://twitter.com/ragnarok_PR/status/1403185220870840321",
+    "range": [
+      5.78,
+      11.1
+    ],
+    "actor": "Zeus / Wataru Takagi",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.659
+  },
+  "ragnarok_zeus_vo_eager": {
+    "title": "期待交手",
+    "source": "https://twitter.com/ragnarok_PR/status/1403185220870840321",
+    "range": [
+      23.7,
+      26.89
+    ],
+    "actor": "Zeus / Wataru Takagi",
+    "separated": false,
+    "active_db": -17.2,
+    "peak": 0.657
+  },
+  "ragnarok_zeus_vo_fun": {
+    "title": "战意",
+    "source": "https://twitter.com/ragnarok_PR/status/1403185220870840321",
+    "range": [
+      30.24,
+      32.95
+    ],
+    "actor": "Zeus / Wataru Takagi",
+    "separated": false,
+    "active_db": -17.3,
+    "peak": 0.664
+  },
+  "ragnarok_zeus_vo_anticipation": {
+    "title": "期待",
+    "source": "https://twitter.com/ragnarok_PR/status/1403185220870840321",
+    "range": [
+      45.85,
+      48.01
+    ],
+    "actor": "Zeus / Wataru Takagi",
+    "separated": false,
+    "active_db": -17.3,
+    "peak": 0.657
+  }
+}
