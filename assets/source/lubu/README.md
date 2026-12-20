@@ -17,7 +17,43 @@ Codex 做的 4 倍高清图集（4096 x 4096）是原画逐像素放大 4 倍，
 
 技能图标三张（`ragnarok/icons/`）是用户确认的高清版，原样 256 x 256，哈希和清单一致。
 
-音频（15 条原创音效、10 条官方日语原声）不进仓库：`python tools/kit/seed_lubu_audio.py` 从交付里复制到 `ragnarok/sound/sfx/`。
+## 吕布音频 v3
+
+游戏用 20 条 MP3。v3 重做 10 条战斗音效，分离宣传片中 4 句日语的人声（认可对手、终于遇见、全心全力、倾尽力量），
+其余 6 句倒计时原声从原交付沿用。出招、命中、破盾和大招配音仍走原来的独立事件。音频和模型留在本地。
+
+### 导入与打包
+
+从仓库根目录执行。默认读取游戏目录下早期交付的 `TeamFightMange2-mod-ragnarok-lubu/mods/ragnarok_lubu/sound/sfx`
+和 `outputs/lubu_audio_v3/mp3`，游戏目录可用 `TFM2_GAME_DIR` 指定。
+
+```sh
+python tools/kit/seed_lubu_audio.py
+python tools/package_mod.py --src ragnarok --hero lubu --install
+```
+
+如两份素材放在别处，用 `--from <旧版目录> --v3 <新版目录>`。已有包含全部 20 条成品的目录时，可只传
+`--from <完整目录>`。导入时先检查文件，并核对 14 条新版的 SHA-256，全部通过后才写入 `ragnarok/sound/sfx/`。
+打包时按现有流程放进 `sound/bgm/`，部分台词会被统一调高音量。校验值对应打包前的文件。
+
+### 从原始素材重制（可选）
+
+[清单](audio/v3.json) 记录了文件哈希、片段截取时间和拟音素材地址。将以下输入放在同一目录。
+
+- 原交付 `design/ragnarok_lubu/audio/voice/ja/original/` 下的 4 条 `ragnarok_lubu_vo_*.wav`，对应清单的 `voice`。
+- [UVR 公共模型](https://github.com/TRvlvr/model_repo/releases/tag/all_public_uvr_models) 中的
+  `Kim_Vocal_2.onnx` 和 `UVR-MDX-NET-Voc_FT.onnx`。保留关智一的原始发音，两组分离结果按 58% 和 42% 混合，可能还有轻微伴奏残留。
+- 清单 `samples` 下的 CC0 素材，按原文件名保存，文件名中的 `%20` 表示空格。
+  包括 Organic Wooshes、Wood Metal、Breaking Falling Hit、Kenney Impact Sounds 和 artisticdude 的 RPG Sound Pack。
+  带 `#` 的条目共用同一个 `rpg_sound_pack.zip`，无需解压。
+
+```sh
+python tools/kit/render_lubu_audio.py <输入目录> <新的输出目录>
+```
+
+该命令离线生成并校验 14 条 MP3。试听版使用 Windows、Python 3.14、numpy 2.4.4、scipy 1.18.1、
+soundfile 0.14.0、imageio-ffmpeg 0.6.0（FFmpeg 7.1）和 onnxruntime 1.32.0 CPU。
+编码器版本或浮点运算差异可能导致哈希不同。使用现成的交付文件只需运行导入步骤。
 
 ## 第一轮补画（2026-11-20，Codex 分支 `codex/ragnarok-lubu-req1`）
 
