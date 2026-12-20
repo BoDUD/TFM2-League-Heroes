@@ -109,6 +109,8 @@ jobs:
         run: python -I tools/kit/vo_gate.py --check
       - name: Armed ults' refunds read a flag that is still up (a flag of n ticks is seen on n - 1 of them)
         run: python -I tools/kit/check_arm_refund.py
+      - name: Every champion's target filter fields use valid TFM2 TargetFilter enum variants
+        run: python -I tools/kit/check_target_enums.py
       - name: Range buffs are league.dll's league:range markers (no `range` on a buff, the attack reads them, table up to date)
         run: python -I tools/kit/range_buffs.py --check
       - name: The big-map mod (league_bigmap) - its scaling rules, and every passive param of our heroes classified as a skill distance or not (tools/kit/bigmap_params.json)

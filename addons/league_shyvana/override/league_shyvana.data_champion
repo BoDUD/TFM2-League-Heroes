@@ -706,69 +706,30 @@
                             "type": "Combine",
                             "effects": [
                               {
-                                "type": "Combine",
+                                "type": "RangeEffect",
+                                "shape": {
+                                  "Circle": {
+                                    "radius": 26000
+                                  }
+                                },
+                                "target": "Enemy",
+                                "apply_type": "AroundCaster",
                                 "effects": [
                                   {
-                                    "type": "RangeEffect",
-                                    "shape": {
-                                      "Circle": {
-                                        "radius": 26000
-                                      }
-                                    },
-                                    "target": "EnemyWithoutTower",
-                                    "apply_type": "AroundCaster",
-                                    "effects": [
-                                      {
-                                        "type": "Attack",
-                                        "damage": 25,
-                                        "attack_ratio": 110,
-                                        "hp_ratio": 0,
-                                        "target_hp_ratio": 0,
-                                        "attack_effect_type": "Target"
-                                      },
-                                      {
-                                        "type": "ViewEffect",
-                                        "name": "league_shyvana_q2_hit"
-                                      },
-                                      {
-                                        "type": "TargetSfx",
-                                        "name": "league_shyvana_q2_hit"
-                                      }
-                                    ]
+                                    "type": "Attack",
+                                    "damage": 25,
+                                    "attack_ratio": 110,
+                                    "hp_ratio": 0,
+                                    "target_hp_ratio": 0,
+                                    "attack_effect_type": "Target"
                                   },
                                   {
-                                    "type": "TargetProjectile",
-                                    "name": "league_shyvana_q2_tw",
-                                    "speed": 20000,
-                                    "y_offset": 0,
-                                    "applied_target": "Tower",
-                                    "applied_effects": [
-                                      {
-                                        "casting_type": "Targeting",
-                                        "effect": {
-                                          "type": "Attack",
-                                          "damage": 25,
-                                          "attack_ratio": 110,
-                                          "hp_ratio": 0,
-                                          "target_hp_ratio": 0,
-                                          "attack_effect_type": "Target"
-                                        }
-                                      },
-                                      {
-                                        "casting_type": "Targeting",
-                                        "effect": {
-                                          "type": "ViewEffect",
-                                          "name": "league_shyvana_q2_hit"
-                                        }
-                                      },
-                                      {
-                                        "casting_type": "Targeting",
-                                        "effect": {
-                                          "type": "TargetSfx",
-                                          "name": "league_shyvana_q2_hit"
-                                        }
-                                      }
-                                    ]
+                                    "type": "ViewEffect",
+                                    "name": "league_shyvana_q2_hit"
+                                  },
+                                  {
+                                    "type": "TargetSfx",
+                                    "name": "league_shyvana_q2_hit"
                                   }
                                 ]
                               },
@@ -1129,69 +1090,30 @@
                             "type": "Combine",
                             "effects": [
                               {
-                                "type": "Combine",
+                                "type": "RangeEffect",
+                                "shape": {
+                                  "Circle": {
+                                    "radius": 26000
+                                  }
+                                },
+                                "target": "Enemy",
+                                "apply_type": "AroundCaster",
                                 "effects": [
                                   {
-                                    "type": "RangeEffect",
-                                    "shape": {
-                                      "Circle": {
-                                        "radius": 26000
-                                      }
-                                    },
-                                    "target": "EnemyWithoutTower",
-                                    "apply_type": "AroundCaster",
-                                    "effects": [
-                                      {
-                                        "type": "Attack",
-                                        "damage": 25,
-                                        "attack_ratio": 110,
-                                        "hp_ratio": 0,
-                                        "target_hp_ratio": 0,
-                                        "attack_effect_type": "Target"
-                                      },
-                                      {
-                                        "type": "ViewEffect",
-                                        "name": "league_shyvana_q2_hit"
-                                      },
-                                      {
-                                        "type": "TargetSfx",
-                                        "name": "league_shyvana_q2_hit"
-                                      }
-                                    ]
+                                    "type": "Attack",
+                                    "damage": 25,
+                                    "attack_ratio": 110,
+                                    "hp_ratio": 0,
+                                    "target_hp_ratio": 0,
+                                    "attack_effect_type": "Target"
                                   },
                                   {
-                                    "type": "TargetProjectile",
-                                    "name": "league_shyvana_q2_tw",
-                                    "speed": 20000,
-                                    "y_offset": 0,
-                                    "applied_target": "Tower",
-                                    "applied_effects": [
-                                      {
-                                        "casting_type": "Targeting",
-                                        "effect": {
-                                          "type": "Attack",
-                                          "damage": 25,
-                                          "attack_ratio": 110,
-                                          "hp_ratio": 0,
-                                          "target_hp_ratio": 0,
-                                          "attack_effect_type": "Target"
-                                        }
-                                      },
-                                      {
-                                        "casting_type": "Targeting",
-                                        "effect": {
-                                          "type": "ViewEffect",
-                                          "name": "league_shyvana_q2_hit"
-                                        }
-                                      },
-                                      {
-                                        "casting_type": "Targeting",
-                                        "effect": {
-                                          "type": "TargetSfx",
-                                          "name": "league_shyvana_q2_hit"
-                                        }
-                                      }
-                                    ]
+                                    "type": "ViewEffect",
+                                    "name": "league_shyvana_q2_hit"
+                                  },
+                                  {
+                                    "type": "TargetSfx",
+                                    "name": "league_shyvana_q2_hit"
                                   }
                                 ]
                               },
