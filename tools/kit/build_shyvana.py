@@ -312,9 +312,8 @@ def build(p):
     human_atk = combine(sfx("a"), delayed(p["a_hit"] - 1, alive(homing("a_claw", p["a_speed"], "Enemy", on_hit), tag="a_al")))
     dragon_atk = combine(anim("d_attack", p["d_atk_dur"]), sfx("d_a"),
                          delayed(p["d_rel"] - 1, alive(homing("d_claw", p["a_speed"], "Enemy", on_hit), tag="da_al")))
-    # the second strike: a slam round her (plus direct Tower hit so Q2 never whiffs on turrets); dragon's opens bite
-    q2_slam = combine(around(p["q2_r"], "EnemyWithoutTower", [attack(p["q2_dmg"], p["q2_ratio"]), view("q2_hit"), tsfx("q2_hit")]),
-                      homing("q2_tw", p["a_speed"], "Tower", [attack(p["q2_dmg"], p["q2_ratio"]), view("q2_hit"), tsfx("q2_hit")]))
+    # the second strike: a slam round her (`Enemy` so Q2 also hits turrets cleanly; `Tower` is not a valid TFM2 target enum); dragon's opens bite
+    q2_slam = around(p["q2_r"], "Enemy", [attack(p["q2_dmg"], p["q2_ratio"]), view("q2_hit"), tsfx("q2_hit")])
     q2_atk = combine(*rm("q2"), form(combine(refresh("q3", p["q_win"]), anim("d_skill_b", p["q2_dur"]), sfx("d_q2")),
                                      combine(anim("skill_b", p["q2_dur"]), sfx("q2"))),
                      form(delayed(p["d_q2_at"] - 1, alive(q2_slam, cview("d_q2_wave"), gain, tag="dq2_al")),
