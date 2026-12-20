@@ -185,6 +185,10 @@ def pick(rng, target, *effects):
             "effects": list(effects)}
 
 
+def alive(*effects):
+    return combine(pick(1, "AllyOnlySelf", flag("lives", 1)), sw("lives", combine(*effects)), *rm("lives"))
+
+
 def homing(name, speed, y, target, effects):
     return {"type": "TargetProjectile", "name": n(name), "speed": speed, "y_offset": y, "applied_target": target,
             "applied_effects": [T(e) for e in effects]}
@@ -271,9 +275,9 @@ def build(p):
         return combine(*rm(tag), fire, pick(aim, "EnemyChampion", flag(tag, 1), beam(full)), sw(tag, NONE, beam(full)))
 
     full = combine(anim("skill", p["q_full_t"] + p["q_rec"]), cview("q_charge"), sfx("q_charge"), voice("vo_q", p),
-                   delayed(p["q_full_t"], release(True)))
+                   delayed(p["q_full_t"], alive(release(True))))
     quick = combine(anim("skill_quick", p["q_quick_t"] + p["q_rec"]), cview("q_charge_s"), sfx("q_charge"),
-                    delayed(p["q_quick_t"], release(False)))
+                    delayed(p["q_quick_t"], alive(release(False))))
     skill = action("skill", 3, p["q_cd"], 1, p["q_range"], "Direction", "EnemyWithoutTower",
                    combine(*rm("q_full"), pick(p["q_aim_f"], "EnemyChampion", flag("q_full", 1)),
                            sw("q_full", full, quick)))
@@ -304,7 +308,7 @@ def build(p):
     skill2 = action("skill2", p["c_dur"], p["c_cd"], p["c_st"], p["c_range"], "Targeting", "EnemyWithoutTower", combine(
         *rm("w_on"), flag("e_d1", p["e_band1"]), flag("e_d2", p["e_band2"]),
         cview("e_cast"), sfx("e_cast"), voice("vo_e", p), e_orb, e_twin,
-        delayed(p["e_fall"], sw("w_on", NONE, eye))))
+        delayed(p["e_fall"], alive(sw("w_on", NONE, eye)))))
 
     # ------------------------------------------------------------------ ult: R Rite of the Arcane
     shots = [f"r_s{i}" for i in range(1, p["r_n"])]

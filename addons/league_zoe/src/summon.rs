@@ -85,7 +85,7 @@ pub type Unit = (usize, u64, f64);
 pub fn pick(me_hp: f64, controlled: bool, in_ult: bool, foes: &[Unit], allies: &[Unit], roll: u64)
             -> (Spell, Option<usize>, &'static str) {
     let nearest = foes.iter().min_by_key(|f| f.1).copied();
-    let close = nearest.filter(|f| f.1 <= CLOSE);
+    let close = nearest.filter(|f| f.1 <= sk(CLOSE));
     if controlled {
         return (Spell::Cleanse, None, "controlled");
     }
@@ -135,6 +135,7 @@ pub const FLASH_D: f64 = 45_000.0;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Ground<'a> {
     Native,
+    NativeGrid(&'static [&'static str]),
     Rift(Option<&'a Walls>),
 }
 
@@ -143,6 +144,10 @@ impl Ground<'_> {
     pub fn blocked(&self, x: f64, y: f64) -> bool {
         match self {
             Ground::Native => is_wall(x, y),
+            Ground::NativeGrid(rows) => {
+                const MAP: f64 = 960_000.0;
+                !(x >= 0.0 && y >= 0.0 && x < MAP && y < MAP) || super::wall::is_wall(rows, x, y)
+            }
             Ground::Rift(walls) => {
                 let side = Map::Rift.extent();
                 !(x >= 0.0 && y >= 0.0 && x < side && y < side) || walls.is_some_and(|w| w.is_wall(x, y))
@@ -224,6 +229,21 @@ mod tests {
         let t = flash_spot((30_000, 30_000), (60_000, 60_000)).unwrap();
         assert!(t.0 < 960_000 && t.1 < 960_000);
         assert_eq!(pick(0.2, false, false, &[(1, 50_000, 1.0)], &[], 0).0, Spell::Heal);
+    }
+
+    #[test]
+    fn flash_native_grid_uses_detected_map_walls() {
+        let single = Ground::NativeGrid(&super::super::maps::SINGLE_LANE);
+        for y in (40_000..920_000).step_by(64_000) {
+            for x in (40_000..920_000).step_by(64_000) {
+                if single.blocked(x as f64, y as f64) {
+                    continue;
+                }
+                if let Some(t) = flash_spot_on(single, (x, y), (x + 10_000, y + 3_000)) {
+                    assert!(!single.blocked(t.0 as f64, t.1 as f64), "{x},{y} -> {t:?}");
+                }
+            }
+        }
     }
 
     #[test]

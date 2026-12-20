@@ -264,12 +264,11 @@ def build(p):
     e_try = sw("e_cd", NONE, sw(hs[p["e_need"] - 1], e_fire))
 
     # ------------------------------------------------------------------ W Venom Cask
-    slow_hit = buff("w_slow", p["w_slow_t"], move_speed_mult=-p["w_slow"])
     pool = [field("w_pool", p["w_r"], p["w_pool"], 15, "EnemyWithoutTower",
-                  [buff("w_slow", 16, move_speed_mult=-p["w_slow"])]),
+                  [buff("w_slow", 15, move_speed_mult=-p["w_slow"])]),
             field("w_pool_v", p["w_r"], p["w_pool"], 60, "EnemyWithoutTower", [*venom, champ_hit("w")])]
     cask = lob("w_cask", p["w_travel"], p["w_r"], "EnemyWithoutTower",
-               [*venom, slow_hit, view("w_hit"), champ_hit("w")], end=[view("w_pool"), *pool])
+               [*venom, view("w_hit"), champ_hit("w")], end=[view("w_pool"), *pool])
 
     def throw(follow_e):
         out = [refresh("w_cd", p["w_cd"]), anim("skill2", p["w_dur"]), sfx("w_cast"), voice("vo_w", p),

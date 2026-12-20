@@ -276,6 +276,11 @@ impl Walls {
 
     /// 墙立着时每 tick：挡住碰墙的敌人；到时间的倒下（一行总账）。
     pub fn block(&mut self, sim: &mut StableSim<'_>, me: usize) {
+        let level = sim.get_entity(me).map_or(1, |e| e.level());
+        self.block_at_level(sim, me, level);
+    }
+
+    pub fn block_at_level(&mut self, sim: &mut StableSim<'_>, me: usize, level: usize) {
         if self.live.is_empty() {
             return;
         }
@@ -295,7 +300,6 @@ impl Walls {
             .filter(|e| e.is_alive() && blocks(e.kind(), e.team(), mine))
             .map(|e| (e.id(), summon::at_of(&e), e.is_champion(), ignore_wall(&e), e.attack_interval()))
             .collect();
-        let level = sim.get_entity(me).map_or(1, |e| e.level());
         for w in self.live.iter_mut() {
             let mut moves = Vec::new();
             for (id, now_at, champion, ghost, every) in &units {

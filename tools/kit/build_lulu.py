@@ -233,11 +233,10 @@ def build(p):
                     buff("r_on", p["r_t"], hp=p["r_hp"], radius_mult=p["r_rad"]), heal_ally(p["r_hp"], p["r_hp_ap"]),
                     view("r_burst"),
                     drop("r_lob", zone("r_up", p["r_r"], "EnemyWithoutTower",
-                                       [{"type": "Airborne", "duration": p["r_up"]}, view("r_hit"),
-                                        buff("r_slow", p["r_period"] + 2, move_speed_mult=-p["r_slow"])])),
+                                       [{"type": "Airborne", "duration": p["r_up"]}, view("r_hit")])),
                     casted(p["r_t"], p["r_period"],
                            drop("r_aura", zone("r_slow", p["r_r"], "EnemyWithoutTower",
-                                               [buff("r_slow", p["r_period"] + 2, move_speed_mult=-p["r_slow"])])))))
+                                               [buff("r_slow", p["r_period"], move_speed_mult=-p["r_slow"])])))))
 
     # the probe: a hidden lob onto a random allied champion in reach (her too) counts the enemy champions round him
     # (r_n1, r_n2 on her); two ticks later, on him, enough of them -> he grows

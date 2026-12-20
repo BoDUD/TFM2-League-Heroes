@@ -195,8 +195,8 @@ def lob(name, travel, end, seen=""):
 
 
 def zone(name, shape, tick, effects, target="EnemyWithoutTower"):
-    return {"type": "RangePeriodProjectile", "name": n(name), "shape": shape, "tick": tick, "period": 3,
-            "first_delay": 1, "applied_target": target, "applied_effects": [T(e) for e in effects], "end_effects": []}
+    return {"type": "ApplyInProjectile", "name": n(name), "shape": shape, "tick": tick,
+            "follow_caster": False, "applied_target": target, "applied_effects": [T(e) for e in effects]}
 
 
 def voice(name, p):

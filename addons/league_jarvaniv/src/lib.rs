@@ -20,6 +20,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex};
 
 use game_places::skill_scale::sk;
@@ -278,6 +279,33 @@ struct Cataclysm {
     leapt_logged: HashSet<usize>,
     /// 这道墙已经记过 `THROUGH` 的单位（0.1.4）。
     ghost_logged: HashSet<usize>,
+    /// 阵亡期间交给 `:pulse` 接力维护的岩墙编号。
+    dead_id: Option<u64>,
+}
+
+static NEXT_DEAD: AtomicU64 = AtomicU64::new(1);
+static DEAD: LazyLock<Mutex<HashMap<u64, Cataclysm>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+const MAX_DEAD: usize = 64;
+
+struct PulseFx;
+impl StableEffectType for PulseFx {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        let id = input.x;
+        let Some(mut c) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&id) else { return };
+        let now = sim.tick();
+        c.block(sim, now);
+        if c.ring.is_some() {
+            let mut map = DEAD.lock().unwrap_or_else(|e| e.into_inner());
+            if map.len() >= MAX_DEAD {
+                if let Some(&old) = map.keys().min() {
+                    map.remove(&old);
+                }
+            }
+            map.insert(id, c);
+            drop(map);
+            sim.queue_effect(&format!("{ID}:pulse"), AttackTypeV1::Skill, caster, &InputTargetV1::pos(id, 0), 1);
+        }
+    }
 }
 
 impl Cataclysm {
@@ -385,6 +413,18 @@ impl StablePassive for Cataclysm {
     fn on_spawn(&mut self, sim: &mut StableSim<'_>, player: usize, me: usize) {
         self.me = me;
         self.had_r_on = false;
+        self.last_pos.clear();
+        // 复活时收回尚未过期的阵亡接力岩墙（避免旧 last_pos 干扰或双份拦截）
+        if let Some(id) = self.dead_id.take() {
+            if let Some(d) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&id) {
+                self.ring = d.ring;
+                self.side = d.side;
+                self.last_pos = d.last_pos;
+                self.logged = d.logged;
+                self.leapt_logged = d.leapt_logged;
+                self.ghost_logged = d.ghost_logged;
+            }
+        }
         let team = sim.get_entity(me).map_or(0, |e| e.team());
         if let Some(k) = counted("spawn") {
             wlog(format!("{} SPAWN #{k}: the add-on's Jarvan IV (player {player}, team {team}), {:?}", head(sim, me), self.p));
@@ -399,6 +439,44 @@ impl StablePassive for Cataclysm {
             self.had_r_on = false;
         }
         self.block(sim, now);
+    }
+
+    fn on_dead(&mut self, sim: &mut StableSim<'_>, _: usize) {
+        self.had_r_on = false;
+        let Some(ring) = self.ring.take() else {
+            self.side.clear();
+            self.last_pos.clear();
+            return;
+        };
+        if sim.tick() >= ring.from + self.p.r_t {
+            self.side.clear();
+            self.last_pos.clear();
+            return;
+        }
+        let id = NEXT_DEAD.fetch_add(1, Ordering::Relaxed);
+        let handed = Cataclysm {
+            p: self.p,
+            me: self.me,
+            had_r_on: false,
+            ring: Some(ring),
+            side: std::mem::take(&mut self.side),
+            last_pos: std::mem::take(&mut self.last_pos),
+            logged: std::mem::take(&mut self.logged),
+            leapt_logged: std::mem::take(&mut self.leapt_logged),
+            ghost_logged: std::mem::take(&mut self.ghost_logged),
+            dead_id: None,
+        };
+        {
+            let mut map = DEAD.lock().unwrap_or_else(|e| e.into_inner());
+            if map.len() >= MAX_DEAD {
+                if let Some(&old) = map.keys().min() {
+                    map.remove(&old);
+                }
+            }
+            map.insert(id, handed);
+        }
+        self.dead_id = Some(id);
+        sim.queue_effect(&format!("{ID}:pulse"), AttackTypeV1::Skill, self.me, &InputTargetV1::pos(id, 0), 1);
     }
 }
 
@@ -417,6 +495,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
         LOG_PATH.display()
     ));
     module.add_native_passive(format!("{ID}:cataclysm"), Cataclysm::default());
+    module.add_native_effect(format!("{ID}:pulse"), PulseFx);
     host.log(LogLevel::Info, "league_jarvaniv loaded (Cataclysm's real rock ring).");
 }
 

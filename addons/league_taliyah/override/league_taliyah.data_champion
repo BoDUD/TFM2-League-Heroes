@@ -309,6 +309,22 @@
           ]
         },
         {
+          "type": "SwitchByBuff",
+          "buff_name": "league_taliyah_own",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "AddCasterBuff",
+            "buff_state": {
+              "name": "league_taliyah_own",
+              "duration": "Permanent"
+            },
+            "only_to_enemy": false
+          }
+        },
+        {
           "type": "Combine",
           "effects": [
             {
@@ -496,6 +512,42 @@
                                             "type": "TargetSfx",
                                             "name": "league_taliyah_q_big_hit"
                                           }
+                                        },
+                                        {
+                                          "casting_type": "Targeting",
+                                          "effect": {
+                                            "type": "RandomTarget",
+                                            "range": 1,
+                                            "casting_target": "EnemyChampion",
+                                            "from_projectile": true,
+                                            "effects": [
+                                              {
+                                                "type": "RemoveCasterBuff",
+                                                "name": "league_taliyah_surf"
+                                              },
+                                              {
+                                                "type": "Combine",
+                                                "effects": [
+                                                  {
+                                                    "type": "RemoveCasterBuff",
+                                                    "name": "league_taliyah_fight"
+                                                  },
+                                                  {
+                                                    "type": "AddCasterBuff",
+                                                    "buff_state": {
+                                                      "name": "league_taliyah_fight",
+                                                      "duration": {
+                                                        "Time": {
+                                                          "tick": 240
+                                                        }
+                                                      }
+                                                    },
+                                                    "only_to_enemy": false
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
                                         }
                                       ],
                                       "end_effects": []
@@ -658,6 +710,42 @@
                                                       "type": "TargetSfx",
                                                       "name": "league_taliyah_q_hit"
                                                     }
+                                                  },
+                                                  {
+                                                    "casting_type": "Targeting",
+                                                    "effect": {
+                                                      "type": "RandomTarget",
+                                                      "range": 1,
+                                                      "casting_target": "EnemyChampion",
+                                                      "from_projectile": true,
+                                                      "effects": [
+                                                        {
+                                                          "type": "RemoveCasterBuff",
+                                                          "name": "league_taliyah_surf"
+                                                        },
+                                                        {
+                                                          "type": "Combine",
+                                                          "effects": [
+                                                            {
+                                                              "type": "RemoveCasterBuff",
+                                                              "name": "league_taliyah_fight"
+                                                            },
+                                                            {
+                                                              "type": "AddCasterBuff",
+                                                              "buff_state": {
+                                                                "name": "league_taliyah_fight",
+                                                                "duration": {
+                                                                  "Time": {
+                                                                    "tick": 240
+                                                                  }
+                                                                }
+                                                              },
+                                                              "only_to_enemy": false
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
                                                   }
                                                 ],
                                                 "end_effects": []
@@ -750,6 +838,42 @@
                                                     "effect": {
                                                       "type": "TargetSfx",
                                                       "name": "league_taliyah_q_hit"
+                                                    }
+                                                  },
+                                                  {
+                                                    "casting_type": "Targeting",
+                                                    "effect": {
+                                                      "type": "RandomTarget",
+                                                      "range": 1,
+                                                      "casting_target": "EnemyChampion",
+                                                      "from_projectile": true,
+                                                      "effects": [
+                                                        {
+                                                          "type": "RemoveCasterBuff",
+                                                          "name": "league_taliyah_surf"
+                                                        },
+                                                        {
+                                                          "type": "Combine",
+                                                          "effects": [
+                                                            {
+                                                              "type": "RemoveCasterBuff",
+                                                              "name": "league_taliyah_fight"
+                                                            },
+                                                            {
+                                                              "type": "AddCasterBuff",
+                                                              "buff_state": {
+                                                                "name": "league_taliyah_fight",
+                                                                "duration": {
+                                                                  "Time": {
+                                                                    "tick": 240
+                                                                  }
+                                                                }
+                                                              },
+                                                              "only_to_enemy": false
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
                                                     }
                                                   }
                                                 ],
@@ -844,6 +968,42 @@
                                                       "type": "TargetSfx",
                                                       "name": "league_taliyah_q_hit"
                                                     }
+                                                  },
+                                                  {
+                                                    "casting_type": "Targeting",
+                                                    "effect": {
+                                                      "type": "RandomTarget",
+                                                      "range": 1,
+                                                      "casting_target": "EnemyChampion",
+                                                      "from_projectile": true,
+                                                      "effects": [
+                                                        {
+                                                          "type": "RemoveCasterBuff",
+                                                          "name": "league_taliyah_surf"
+                                                        },
+                                                        {
+                                                          "type": "Combine",
+                                                          "effects": [
+                                                            {
+                                                              "type": "RemoveCasterBuff",
+                                                              "name": "league_taliyah_fight"
+                                                            },
+                                                            {
+                                                              "type": "AddCasterBuff",
+                                                              "buff_state": {
+                                                                "name": "league_taliyah_fight",
+                                                                "duration": {
+                                                                  "Time": {
+                                                                    "tick": 240
+                                                                  }
+                                                                }
+                                                              },
+                                                              "only_to_enemy": false
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
                                                   }
                                                 ],
                                                 "end_effects": []
@@ -937,6 +1097,42 @@
                                                       "type": "TargetSfx",
                                                       "name": "league_taliyah_q_hit"
                                                     }
+                                                  },
+                                                  {
+                                                    "casting_type": "Targeting",
+                                                    "effect": {
+                                                      "type": "RandomTarget",
+                                                      "range": 1,
+                                                      "casting_target": "EnemyChampion",
+                                                      "from_projectile": true,
+                                                      "effects": [
+                                                        {
+                                                          "type": "RemoveCasterBuff",
+                                                          "name": "league_taliyah_surf"
+                                                        },
+                                                        {
+                                                          "type": "Combine",
+                                                          "effects": [
+                                                            {
+                                                              "type": "RemoveCasterBuff",
+                                                              "name": "league_taliyah_fight"
+                                                            },
+                                                            {
+                                                              "type": "AddCasterBuff",
+                                                              "buff_state": {
+                                                                "name": "league_taliyah_fight",
+                                                                "duration": {
+                                                                  "Time": {
+                                                                    "tick": 240
+                                                                  }
+                                                                }
+                                                              },
+                                                              "only_to_enemy": false
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
+                                                    }
                                                   }
                                                 ],
                                                 "end_effects": []
@@ -1029,6 +1225,42 @@
                                                     "effect": {
                                                       "type": "TargetSfx",
                                                       "name": "league_taliyah_q_hit"
+                                                    }
+                                                  },
+                                                  {
+                                                    "casting_type": "Targeting",
+                                                    "effect": {
+                                                      "type": "RandomTarget",
+                                                      "range": 1,
+                                                      "casting_target": "EnemyChampion",
+                                                      "from_projectile": true,
+                                                      "effects": [
+                                                        {
+                                                          "type": "RemoveCasterBuff",
+                                                          "name": "league_taliyah_surf"
+                                                        },
+                                                        {
+                                                          "type": "Combine",
+                                                          "effects": [
+                                                            {
+                                                              "type": "RemoveCasterBuff",
+                                                              "name": "league_taliyah_fight"
+                                                            },
+                                                            {
+                                                              "type": "AddCasterBuff",
+                                                              "buff_state": {
+                                                                "name": "league_taliyah_fight",
+                                                                "duration": {
+                                                                  "Time": {
+                                                                    "tick": 240
+                                                                  }
+                                                                }
+                                                              },
+                                                              "only_to_enemy": false
+                                                            }
+                                                          ]
+                                                        }
+                                                      ]
                                                     }
                                                   }
                                                 ],
@@ -1126,6 +1358,22 @@
               "name": "league_taliyah_x"
             }
           ]
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "league_taliyah_own",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "AddCasterBuff",
+            "buff_state": {
+              "name": "league_taliyah_own",
+              "duration": "Permanent"
+            },
+            "only_to_enemy": false
+          }
         },
         {
           "type": "SwitchByBuff",
@@ -1265,7 +1513,7 @@
                                           "name": "league_taliyah_e_slow",
                                           "duration": {
                                             "Time": {
-                                              "tick": 12
+                                              "tick": 6
                                             }
                                           },
                                           "move_speed_mult": -20
@@ -2034,7 +2282,7 @@
                                                                                         "name": "league_taliyah_e_slow",
                                                                                         "duration": {
                                                                                           "Time": {
-                                                                                            "tick": 12
+                                                                                            "tick": 6
                                                                                           }
                                                                                         },
                                                                                         "move_speed_mult": -20
@@ -2965,7 +3213,7 @@
                                                                                           "name": "league_taliyah_e_slow",
                                                                                           "duration": {
                                                                                             "Time": {
-                                                                                              "tick": 12
+                                                                                              "tick": 6
                                                                                             }
                                                                                           },
                                                                                           "move_speed_mult": -20
@@ -3513,7 +3761,7 @@
                                                                             "name": "league_taliyah_e_slow",
                                                                             "duration": {
                                                                               "Time": {
-                                                                                "tick": 12
+                                                                                "tick": 6
                                                                               }
                                                                             },
                                                                             "move_speed_mult": -20

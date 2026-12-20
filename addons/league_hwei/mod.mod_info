@@ -1,0 +1,20 @@
+{
+  "author": "BoDUD",
+  "contains_code": true,
+  "dependencies": [
+    {
+      "mod_id": "base",
+      "version": ">=0.4.11"
+    },
+    {
+      "mod_id": "league",
+      "version": ">=0.194.0"
+    }
+  ],
+  "description": "Hwei's native Visionary add-on (needs League of Legends Heroes): per-champion AoE Signature of the Visionary (independent marks per enemy), Devastating Fire % max health as true magic damage, real Disaster slot cooldown (full Ability Haste support and smart Torment/Despair -> Disaster combo AI), and Spiraling Despair's canvas tracking, non-stacking ramping slow and exact-tick death/expiry burst even after Hwei dies.",
+  "last_updated": "2026-12-20",
+  "mod_id": "league_hwei",
+  "mod_type": "native",
+  "name": "League Heroes: Hwei the Visionary",
+  "version": "0.1.0"
+}

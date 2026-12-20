@@ -240,7 +240,7 @@ def build(p):
         """At the tomb's spot (a lob's end_effects): the burst and the slowing field."""
         hit = zone("r_area", p["r_burst_r"], 1, 1, "EnemyWithoutTower", [ap(p["r_sp"], p["r_sp_ap"]), tsfx("r_hit")])
         ice = field("r_field", p["r_field_r"], p["r_field_t"], 15, "EnemyWithoutTower",
-                    [slow("r_slow", p["r_slow"], 20)])
+                    [slow("r_slow", p["r_slow"], 15)])
         return [view("r_burst"), hit, ice]
 
     tomb_enemy = combine(*rm("r_armed"), anim("ult", p["r_anim"]), cview("r_cast"), sfx("r_cast"),

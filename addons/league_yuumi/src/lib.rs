@@ -517,7 +517,9 @@ fn champions(sim: &StableSim<'_>, team: usize, mates: bool) -> Vec<(usize, (u64,
     for i in 0..sim.champion_count() {
         let id = sim.champion_id_at(i);
         let Some(e) = sim.get_entity(id) else { continue };
-        if (e.team() == team) == mates && e.is_alive() && !dead_man(sim, id) {
+        if (e.team() == team) == mates && e.is_alive() && !dead_man(sim, id)
+            && (mates || (e.is_targetable() && sim.is_visible(team, id)))
+        {
             out.push((id, e.pos()));
         }
     }

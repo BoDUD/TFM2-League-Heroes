@@ -326,7 +326,8 @@ def build(p):
     off_hit = {
         "cal": attack(0, p["off_c_ad"]),
         "sev": heal(p["off_s_heal"], p["off_s_hr"]),
-        "grav": combine(buff("g_slow", p["grav_slow_t"], move_speed_mult=-p["off_g_slow"]), grav_mark()),
+        "grav": combine(buff("g_slow", min(p["grav_slow_t"], p["q_r_per"], 2 * (p["q_s_t"] // p["q_s_n"])),
+                             move_speed_mult=-p["off_g_slow"]), grav_mark()),
         "inf": attack(0, p["off_i_ad"]),
         "cre": flag("cre", p["cre_t"], attack_mult=p["cre_ad"]),
     }

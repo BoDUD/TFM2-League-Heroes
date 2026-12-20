@@ -535,6 +535,8 @@
       "p_per",
       "p_t",
       "p_tr",
+      "re_slow",
+      "re_slow_t",
       "t_dmg",
       "t_first",
       "t_life",
@@ -551,6 +553,29 @@
       "x_slow_t",
       "xb_dmg",
       "xb_ratio"
+    ]
+  },
+  "league_hwei": {
+    "scale": [
+      "e_range",
+      "q_range",
+      "r_r",
+      "sig_r"
+    ],
+    "keep": [
+      "q_q_hp",
+      "r_dmg",
+      "r_dps",
+      "r_dps_r",
+      "r_per",
+      "r_ratio",
+      "r_slow0",
+      "r_slow1",
+      "r_t",
+      "sig_at",
+      "sig_dmg",
+      "sig_ratio",
+      "sig_t"
     ]
   },
   "league_illaoi": {
@@ -1138,6 +1163,15 @@
       "leap_range"
     ]
   },
+  "league_samira_r": {
+    "scale": [],
+    "keep": [
+      "e_dmg",
+      "e_ratio",
+      "pm_dmg",
+      "pm_ratio"
+    ]
+  },
   "league_sejuani": {
     "scale": [],
     "keep": [
@@ -1200,6 +1234,7 @@
       "e_kb_speed"
     ],
     "keep": [
+      "atk_range",
       "e_kb_t",
       "e_ratio",
       "e_stun",
@@ -1353,11 +1388,13 @@
   },
   "league_trundle": {
     "scale": [
+      "e_r",
       "e_wall",
       "p_r",
       "w_r"
     ],
     "keep": [
+      "e_slow",
       "e_t",
       "p_pct",
       "q_flat",
@@ -1404,6 +1441,12 @@
   "league_udyr": {
     "scale": [],
     "keep": [
+      "q2_dmg",
+      "q2_ratio",
+      "r2_dmg",
+      "r2_ratio",
+      "r_dmg",
+      "r_ratio",
       "w_hp",
       "w_icd",
       "w_sh",

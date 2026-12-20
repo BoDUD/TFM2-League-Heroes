@@ -126,7 +126,8 @@ SLOTS = "abc"
 # the numbers the add-on's passive reads (passive.params)
 NATIVE_KEYS = ("q_place", "q_speed", "t_life", "t_per", "t_first", "t_r", "t_dmg", "t_ratio", "tb_dmg", "tb_ratio",
                "x_life", "x_per", "x_first", "x_r", "x_dmg", "x_ratio", "x_slow", "x_slow_t", "xb_dmg", "xb_ratio",
-               "p_r", "p_tr", "p_per", "p_ms", "p_t", "t_speed", "b_speed", "x_speed", "q_range", "e_range", "re_r")
+               "p_r", "p_tr", "p_per", "p_ms", "p_t", "t_speed", "b_speed", "x_speed", "q_range", "e_range", "re_r",
+               "re_slow", "re_slow_t")
 
 
 def lp(path):
@@ -305,14 +306,17 @@ def build(p):
             up = flag("wcx", p["t_life"]) if k == p["wc_n"] - 1 else flag(f"wc{k + 1}", p["t_life"])
             step = sw(f"wc{k}", combine(*rm(f"wc{k}"), up), step)
         return sw("wcx", NONE, step)
-    # only while a turret of his stands (League: the charge goes to the turrets near): a 1-tick flag from the slots
-    stands = combine(*(sw(f"t{s}_busy", flag("t_up", 1)) for s in SLOTS), sw("t_up", climb()), *rm("t_up"))
+    # only while a turret (Q or R+Q apex) of his stands (League: the charge goes to the turrets near): a 1-tick flag
+    stands = combine(*(sw(f"t{s}_busy", flag("t_up", 1)) for s in SLOTS), sw("x_busy", flag("t_up", 1)),
+                     sw("t_up", climb()), *rm("t_up"))
     charge = pick(1, "EnemyChampion", stands, here=True)
 
     def rockets(target, k=p["w_n"], gap=p["w_gap"]):
-        shots = [delayed(i * gap, homing("w_rocket", target,
-                                         [ap(p["w_dmg"], p["w_ratio"]), view("w_hit"), tsfx("w_hit"), charge],
-                                         p["w_speed"], p["w_y"])) for i in range(k)]
+        def one(i):
+            shot = homing("w_rocket", target, [ap(p["w_dmg"], p["w_ratio"]), view("w_hit"), tsfx("w_hit"), charge],
+                          p["w_speed"], p["w_y"])
+            return delayed(i * gap, alive(shot)) if i > 0 else delayed(0, shot)
+        shots = [one(i) for i in range(k)]
         return [sfx("w"), *shots]
     count = sw("a_two", combine(*rm("a_two"), *rockets("EnemyWithoutTower")),
                sw("a_one", combine(*rm("a_one"), flag("a_two", None)), flag("a_one", None)))
@@ -336,7 +340,7 @@ def build(p):
     xcannon = [ap(p["x_dmg"], p["x_ratio"]), buff("x_slow", p["x_slow_t"], move_speed_mult=-p["x_slow"]),
                view("x_hit"), tsfx("x_hit")]
     xbeam = [ap(p["xb_dmg"], p["xb_ratio"]), view("x_beam"), tsfx("t_beam")]
-    apex = [*rm("upg"), sfx("rq"),
+    apex = [*rm("upg"), flag("x_busy", p["x_life"]), sfx("rq"),
             place("q_place", p["q_speed"], p["q_place"],
                   [side("x") if native else view("x_turret"), sfx("x_spawn"),
                    *([] if native else gun("x_shot", "x", p["x_r"], p["x_life"], p["x_per"], p["x_first"], xcannon,
@@ -344,19 +348,26 @@ def build(p):
             *stand("x")]
 
     def storm(k):
+        # Prevent 3x CH-3X bounces from stacking -40% slow into -120%: native refreshes cleanly via Rust; main pack
+        # caps bounces 0/1 to r_gap so slows bridge smoothly without overlapping.
+        re_slow_fx = ({"type": "Native", "effect_ref": f"{ID}:re_slow"} if native
+                      else buff("e_slow", p["r_gap"] if k < 2 else p["re_slow_t"], move_speed_mult=-p["re_slow"]))
         return [view("re_blast"), sfx("re_land"),
-                zone(f"re_storm{k}", p["re_r"], [ap(p["re_dmg"], p["re_ratio"]),
-                                                  buff("e_slow", p["re_slow_t"], move_speed_mult=-p["re_slow"]),
-                                                  view("e_hit")]),
+                zone(f"re_storm{k}", p["re_r"], [ap(p["re_dmg"], p["re_ratio"]), re_slow_fx, view("e_hit")]),
                 zone(f"re_core{k}", p["re_sr"], [stun(p["re_stun"]), tsfx("e_stun")]),
                 zone(f"re_hold{k}", p["re_sr"], [refresh("e_combo", p["e_combo"])], "EnemyChampion")]
     lightning = [*rm("upg"), sfx("re"),
                  *(delayed(k * p["r_gap"], lob("re_grenade", p["e_travel"], storm(k))) for k in range(3))]
 
-    # the upgrade goes only at an enemy champion within the spell's reach (the turret toward him, CH-3X on him; q_up /
-    # e_up: the search found one); none - the plain spell, the upgrade waits
-    up_q = pick(p["q_range"], "EnemyChampion", flag("q_up", 1), *apex)
-    up_e = pick(p["e_range"], "EnemyChampion", flag("e_up", 1), *lightning)
+    # the upgrade goes only at an enemy champion within the spell's reach (q_up / e_up: the search found one); none -
+    # the plain spell, the upgrade waits. In native=1, combo.rs already chose the exact clump/target/direction, so probe
+    # without replacing the cast's target/direction; in main pack, keep pick() so minion casts still redirect to a champ.
+    if native:
+        up_q = combine(pick(p["q_range"], "EnemyChampion", flag("q_up", 1)), sw("q_up", combine(*apex)))
+        up_e = combine(pick(p["e_range"], "EnemyChampion", flag("e_up", 1)), sw("e_up", combine(*lightning)))
+    else:
+        up_q = pick(p["q_range"], "EnemyChampion", flag("q_up", 1), *apex)
+        up_e = pick(p["e_range"], "EnemyChampion", flag("e_up", 1), *lightning)
 
     # ------------------------------------------------------------------ skill: Q the turret, in the first free slot
     def slot(i):
@@ -364,9 +375,12 @@ def build(p):
         put = combine(flag(f"t{s}_busy", p["t_life"]), place("q_place", p["q_speed"], p["q_place"], turret(s)),
                       *stand("q"))
         return sw(f"t{s}_busy", NONE if i == len(SLOTS) - 1 else slot(i + 1), put)   # all three up: none
+    # In native=1, casting Q with all 3 turrets active replaces the oldest turret (League) instead of whiffing CD:
+    # clear slot a's flag so slot(0) places a fresh turret and Rust retires the oldest active Q turret.
+    q_plain = combine(sw("ta_busy", sw("tb_busy", sw("tc_busy", combine(*rm("ta_busy"))))), slot(0)) if native else slot(0)
     skill = action("skill", p["q_dur"], p["q_cd"], 1, p["q_range"], "Direction", "EnemyWithoutTower",
                    combine(decoy(p["t_dmg"] * 4, p["t_ratio"] * 4, ap), sfx("q"), voice("vo_q", p),
-                           delayed(p["q_rel"] - 1, alive(*rm("q_up"), sw("upg", up_q), sw("q_up", NONE, slot(0))))))
+                           delayed(p["q_rel"] - 1, alive(*rm("q_up"), sw("upg", up_q), sw("q_up", NONE, q_plain)))))
 
     # ------------------------------------------------------------------ skill2: E the grenade
     blast = [view("e_blast"), sfx("e_land"),

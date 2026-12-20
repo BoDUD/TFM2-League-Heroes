@@ -439,6 +439,9 @@ mod hecarim;
 #[allow(dead_code)] // items public in the add-on's own crate
 #[path = "../../league_kogmaw/src/lib.rs"]
 mod kogmaw;
+#[allow(dead_code)] // items public in the add-on's own crate
+#[path = "../../league_hwei/src/lib.rs"]
+mod hwei;
 
 pub const ID: &str = "league_addons";
 
@@ -509,6 +512,7 @@ impl StableMatchHook for BundleMatch {
         lucian::Aim.on_match_tick(sim, rng_seed);
         ksante::Cap.on_match_tick(sim, rng_seed);
         kogmaw::Forms.on_match_tick(sim, rng_seed);
+        hwei::Relay.on_match_tick(sim, rng_seed);
         dash_cut::Cut.on_match_tick(sim, rng_seed);
         macro_log::Watch.on_match_tick(sim, rng_seed);
         fight_log::Watch.on_match_tick(sim, rng_seed);
@@ -677,6 +681,7 @@ fn init(host: &StableHost) -> StableMod {
     alistar::register(host, &mut module);
     hecarim::register(host, &mut module);
     kogmaw::register(host, &mut module);
+    hwei::register(host, &mut module);
     dash_cut::register(host, &mut module);
     module.set_map_customizer(MapReaders);
     module.set_extension(BundleClient);

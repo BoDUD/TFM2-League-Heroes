@@ -294,6 +294,8 @@ struct Veil {
     me: usize,
     /// 跟着她的灵物到哪一 tick（一起刷新，最多 sp_max 个）。
     spirits: Vec<usize>,
+    /// 灵物回血的小数余数（1/60 点生命，避免 1 级 3 HP/s × 15 / 60 整除截断为 0）。
+    heal_rem: usize,
     /// 击杀记录读到第几条。
     kills_seen: usize,
 }
@@ -310,12 +312,14 @@ pub fn is_takedown(k: &KillLogV1, team: usize, lane: u32) -> bool {
 }
 
 impl Veil {
-    /// 新抽出的灵物（spirit.rs 挂的标记）、每 HEAL_EVERY tick 回一次血。
-    fn spirits(&mut self, sim: &mut StableSim<'_>, me: usize, now: usize, level: usize, ap: usize, fresh: bool) {
-        if fresh {
+    /// 新抽出的灵物（spirit.rs 挂的标记，同帧多名英雄触发按次数计）、每 HEAL_EVERY tick 回一次血。
+    fn spirits(&mut self, sim: &mut StableSim<'_>, me: usize, now: usize, level: usize, ap: usize, fresh: usize) {
+        if fresh > 0 {
             sim.entity_remove_buff(me, spirit::NEW_SPIRIT);
-            if self.spirits.len() < self.p.sp_max {
-                self.spirits.push(now);
+            for _ in 0..fresh {
+                if self.spirits.len() < self.p.sp_max {
+                    self.spirits.push(now);
+                }
             }
             for t in self.spirits.iter_mut() {
                 *t = now + self.p.sp_t;
@@ -323,8 +327,12 @@ impl Veil {
             sim.play_view_effect(spirit::HEAL_VIEW, me, &InputTargetV1::target(me), 0, 0, 0);
         }
         self.spirits.retain(|&t| now < t);
-        if !self.spirits.is_empty() && now % HEAL_EVERY == 0 {
-            let amount = self.spirits.len() * spirit::spirit_heal(&self.p, level, ap) * HEAL_EVERY / 60;
+        if self.spirits.is_empty() {
+            self.heal_rem = 0;
+        } else if now % HEAL_EVERY == 0 {
+            let total = self.spirits.len() * spirit::spirit_heal(&self.p, level, ap) * HEAL_EVERY + self.heal_rem;
+            let amount = total / 60;
+            self.heal_rem = total % 60;
             if amount > 0 {
                 sim.heal(me, me, amount);
             }
@@ -369,6 +377,7 @@ impl StablePassive for Veil {
         self.low = false;
         self.rift = None;
         self.spirits.clear();
+        self.heal_rem = 0;
         self.me = me;
         self.kills_seen = sim.kill_log_count();
         let team = sim.get_entity(me).map_or(0, |e| e.team());
@@ -384,7 +393,7 @@ impl StablePassive for Veil {
         }
         let (hp, max) = e.hp();
         let (level, ap) = (e.level(), e.stat().magic_power);
-        let fresh = e.any_buff(|b| b.name() == spirit::NEW_SPIRIT);
+        let fresh = (0..e.buff_count()).filter_map(|i| e.buff_at(i)).filter(|b| b.name() == spirit::NEW_SPIRIT).count();
         let low = is_low(&self.p, hp, max);
         if low {
             sim.entity_remove_buff(me, LOW);
@@ -409,6 +418,7 @@ impl StablePassive for Veil {
         // 死了 buff 全清，下一条命满血；领域跟着关（英雄联盟一样），灵物也散了
         self.low = false;
         self.spirits.clear();
+        self.heal_rem = 0;
         if let Some(r) = self.rift.take() {
             rift::died(sim, self.me, &r);
         }

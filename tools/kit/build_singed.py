@@ -258,7 +258,7 @@ def build(p):
                 field("q_me", p["q_gap"], p["q_t"], p["ctl_p"], [refresh("in_cloud", p["ctl_p"] + 1)],
                       target="AllyOnlySelf", first=1)]
     strong = cloud(p["r_q_r"], p["r_q"])
-    strong[0]["applied_effects"].append(T(buff("q_gw", p["q_p"] + 6, heal_reduce=p["r_gw"])))
+    strong[0]["applied_effects"].append(T(buff("q_gw", p["q_p"], heal_reduce=p["r_gw"])))
     drop = sw("in_cloud", NONE, combine(refresh("in_cloud", p["ctl_p"] + 1),
                                         sw("r_on", combine(anchor("q_drop", strong), on_me(view("q_cloud_r"))),
                                            combine(anchor("q_drop", cloud(p["q_r"], 100)), on_me(view("q_cloud"))))))
@@ -280,7 +280,7 @@ def build(p):
     # ------------------------------------------------------------------ W Mega Adhesive
     def w_cast(target):
         glue = field("w_glue", p["w_r"], p["w_t"], p["w_p"],
-                     [buff("w_slow", p["w_p"] + 6, move_speed_mult=-p["w_slow"]),
+                     [buff("w_slow", p["w_p"], move_speed_mult=-p["w_slow"]),
                       {"type": "BlockMoveSkill", "tick": p["w_p"] + 6}], first=1)
         land = [glue, view("w_glue"), sfx("w_land")]
         return combine(refresh("w_cd", p["w_cd"]), anim("skill2", p["w_dur"]), sfx("w"), voice("vo_w", p),

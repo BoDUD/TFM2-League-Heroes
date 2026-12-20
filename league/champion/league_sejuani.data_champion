@@ -4238,7 +4238,7 @@
                                         "name": "league_sejuani_r_slow",
                                         "duration": {
                                           "Time": {
-                                            "tick": 20
+                                            "tick": 10
                                           }
                                         },
                                         "move_speed_mult": -35

@@ -198,8 +198,8 @@ def on_me(*effects):
     return around(1000, "AllyOnlySelf", *effects)
 
 
-def pick(rng, target, *effects):
-    return {"type": "RandomTarget", "range": rng, "casting_target": target, "from_projectile": False,
+def pick(rng, target, *effects, fp=False):
+    return {"type": "RandomTarget", "range": rng, "casting_target": target, "from_projectile": fp,
             "effects": [e for e in effects if e is not None]}
 
 
@@ -279,13 +279,14 @@ def build(p):
     def rock(k):
         """The k-th rock (League's repeat rocks: half damage), thrown from where she is then - she walks on after the
         first (the action ends at q_dur; the rest follow by Delayed)."""
-        hit = [ap(p["q_dmg"], p["q_ap"]) if k == 0 else ap(p["q_dmg2"], p["q_ap2"]), view("q_hit"), tsfx("q_hit")]
+        hit = [ap(p["q_dmg"], p["q_ap"]) if k == 0 else ap(p["q_dmg2"], p["q_ap2"]), view("q_hit"), tsfx("q_hit"),
+               pick(1, "EnemyChampion", *fight, fp=True)]
         return alive(sfx("q_rock"), line("q_rock", p["q_speed"], rng, p["q_w"], "EnemyWithoutTower", hit))
     volley = [delayed(k * p["q_gap"], rock(k)) for k in range(p["q_n"])]
     ground = anchor("q_work", [field("q_ground", circle(p["q_gr"]), p["q_gt"], p["q_p"],
                                      [refresh("on_ground", p["q_p"] + 1)], target="AllyOnlySelf", first=1)])
     boulder_hit = [ap(p["q_b_dmg"], p["q_b_ap"]), buff("q_slow", p["q_b_slow_t"], move_speed_mult=-p["q_b_slow"]),
-                   view("q_big_hit"), tsfx("q_big_hit")]
+                   view("q_big_hit"), tsfx("q_big_hit"), pick(1, "EnemyChampion", *fight, fp=True)]
     boulder = combine(refresh("q_used", p["q_gt"]), sfx("q_big"),
                       line("q_boulder", p["q_b_speed"], rng, p["q_b_w"], "EnemyWithoutTower", boulder_hit,
                            penetrate=True))
@@ -294,12 +295,13 @@ def build(p):
         # Worked Ground: on it (and not spent) the boulder, else a volley and new ground (combo); the volley written once
         sw("on_ground", sw("q_used", NONE, flag("big", 1))), sw("big", combine(*rm("big"), boulder), threads))))
     skill = action("skill", p["q_dur"], p["q_cd"], 1, p["q_range"], "Position", "EnemyWithoutTower",
-                   combine(decoy(p["q_dmg"] * 3, p["q_ap"] * 3), q_cast))
+                   combine(decoy(p["q_dmg"] * 3, p["q_ap"] * 3), sw("own", NONE, flag("own", None)), q_cast))
 
     # ------------------------------------------------------------------ skill2: W Seismic Shove + E Unraveled Earth
     def w_cast(target):
+        # Match e_slow duration to e_p period so consecutive ticks never stack -20% slow additively
         mines = field("e_mines", circle(p["e_r"]), p["e_t"], p["e_p"],
-                      [buff("e_slow", p["e_p"] + 6, move_speed_mult=-p["e_slow"])], first=1)
+                      [buff("e_slow", p["e_p"], move_speed_mult=-p["e_slow"])], first=1)
         blast = [ap(p["e_dmg"], p["e_ap"]), {"type": "Stun", "duration": p["e_stun"]}, view("e_blast"),
                  tsfx("e_blast")]
         # thrown toward her through the mines, which blow up as they land
@@ -326,6 +328,7 @@ def build(p):
 
     skill2 = action("idle", 3, 60, 1, p["w_range"], "Targeting", "EnemyChampion",
                     combine(decoy(p["w_dmg"] + p["e_dmg"], p["w_ap"] + p["e_ap"]),
+                            sw("own", NONE, flag("own", None)),
                             sw("w_cd", NONE, w_cast("EnemyChampion"))), key="skill2")
 
     # ------------------------------------------------------------------ ult: R Weaver's Wall
@@ -338,7 +341,7 @@ def build(p):
             field("r_out", rect(p["r_w"], p["r_h"]), p["r_out"], 2, [{"type": "Grab", "speed": p["r_go"], "tick": 2}],
                   first=1),
             field("r_stone", rect(p["r_w"], p["r_h"]), p["r_t"], p["r_p"],
-                  [buff("r_stuck", p["r_p"] + 2, move_speed_mult=-p["r_slow"])], first=1)]
+                  [buff("r_stuck", p["r_p"], move_speed_mult=-p["r_slow"])], first=1)]
     # R -> W only for Taliyah herself (`own`, a flag her attack raises): league_sylas's copy steals the ult tree, and
     # League's Sylas gets the wall (and the ride), not her Shove
     w_now = sw("own", combine(*rm("w_cd"), w_cast("EnemyChampion")) if p["r_reset"] else
@@ -358,7 +361,7 @@ def build(p):
     # takes it down, so the steps after it do nothing; W's CasterAnimation ends the ride's.
     stretch = [view("r_wall_h"),
                field("r_seg", rect(p["r_seg"], p["r_w"]), p["r_t"], p["r_p"],
-                     [] if native else [buff("r_stuck", p["r_p"] + 2, move_speed_mult=-p["r_slow"])], first=1)]
+                     [] if native else [buff("r_stuck", p["r_p"], move_speed_mult=-p["r_slow"])], first=1)]
     lay = [line("r_lay", p["r_lay_speed"], k * p["r_seg"] + 1, 1000, "Ally", [], end=stretch, penetrate=True)
            for k in range(p["r_n"])]
     ride_t = p["r_steps"] * p["r_step"]

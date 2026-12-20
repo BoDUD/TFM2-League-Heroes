@@ -297,17 +297,27 @@ pub struct Daisy {
     live: Option<Live>,
     wake: Option<summon::Wake>,
     drop: Option<DropWatch>,
+    /// Tick until which an already-spawned real Daisy unit may still be alive after Ivern dies/respawns early.
+    unit_until: usize,
     n: usize,
 }
 
 impl Daisy {
     pub fn spawned(&mut self, sim: &mut StableSim<'_>, me: usize) {
+        let tick = sim.tick();
+        let prev_until = self.unit_until;
         // a new life is a new entity: Daisy of the old one is no longer his to watch
         if let Some(live) = self.live.take() {
             wlog(format!("{} DAISY #{}: the unit #{} still on the books at his respawn (his death did not reach on_dead) - let \
                           go", head(sim, me), live.unit.n, live.unit.id));
         }
-        *self = Daisy { me, n: self.n, ..Daisy::default() };
+        *self = Daisy { me, n: self.n, unit_until: prev_until, ..Daisy::default() };
+        // If Ivern respawns while an earlier real Daisy unit is still active, re-apply D_UNIT so the riding
+        // AddCasted fallback on the enemy champion never activates alongside her.
+        if prev_until > tick {
+            sim.entity_remove_buff(me, D_UNIT);
+            sim.add_buff(me, &BuffV1::timed(D_UNIT, prev_until - tick));
+        }
     }
 
     pub fn dead(&mut self, sim: &mut StableSim<'_>, player: usize) {
@@ -315,6 +325,7 @@ impl Daisy {
         let Some(live) = self.live.take() else { return };
         let me = sim.get_player(player).and_then(|p| p.champion()).map_or(self.me, |e| e.id());
         let (tick, u) = (sim.tick(), &live.unit);
+        self.unit_until = tick + u.left(tick) + FLAG_MORE;
         if let Some(k) = tally(sim, "daisy orphan") {
             wlog(format!("{} DAISY #{} ORPHAN #{k}: Ivern died, Daisy #{} at {} has {} ticks left and hp {}/{} - she fights on \
                           unwatched (no more slams)", head(sim, me), u.n, u.id, summon::pt(u.at), u.left(tick), u.hp, u.max));
@@ -437,10 +448,12 @@ impl Daisy {
                         wlog(format!("{} DAISY #{}: the unit #{} of an earlier one is still out - no longer watched", head(sim, me),
                                      self.n, old.unit.id));
                     }
+                    self.unit_until = born + D_DROP + D_LIFE + FLAG_MORE;
                     self.live = Some(Live { unit, heard: false, next: None, last: None, hits: 0, slams: (0, 0, 0) });
                 }
                 Err(why) if tries + 1 >= LOOK_TRIES => {
                     self.stage = None;
+                    self.unit_until = 0;
                     sim.entity_remove_buff(me, D_UNIT);
                     if let Some(d) = self.drop.take() {
                         drop_picture(sim, me, d.target);
@@ -469,13 +482,35 @@ impl Daisy {
                     }
                 }
                 // her punches by the clock while his passive hears none: a champion in her reach is punched every D_COOL
-                // (not while she drops: the Animation CC holds her)
+                // (not while she drops or is hard-CC'd/disarmed; skips invisible enemies)
+                let daisy_cc = sim.get_entity(live.unit.id).is_some_and(|d| {
+                    (0..d.cc_count()).filter_map(|i| d.cc_at(i)).any(|c| {
+                        matches!(
+                            CcKindV1::from_code(c.kind),
+                            Some(
+                                CcKindV1::Stun
+                                    | CcKindV1::Airborne
+                                    | CcKindV1::Fear
+                                    | CcKindV1::Charm
+                                    | CcKindV1::Taunt
+                                    | CcKindV1::BlockAttack
+                            )
+                        )
+                    })
+                });
                 let mut presumed = None;
-                if self.drop.is_some() {
+                if self.drop.is_some() || daisy_cc {
                     live.next = None;
                 } else if !live.heard {
+                    let sight = sim.is_visible(team, me);
                     let near = (0..sim.entity_count()).filter_map(|i| sim.entity_at(i))
-                        .filter(|u| u.team() != team && u.is_champion() && u.is_alive() && u.is_targetable())
+                        .filter(|u| {
+                            u.team() != team
+                                && u.is_champion()
+                                && u.is_alive()
+                                && u.is_targetable()
+                                && (!sight || sim.is_visible(team, u.id()))
+                        })
                         .map(|u| (u.id(), summon::dist(summon::at_of(&u), live.unit.at)))
                         .filter(|u| u.1 <= D_RANGE as f64 + D_BODIES)
                         .min_by(|a, b| a.1.total_cmp(&b.1))
@@ -508,6 +543,7 @@ impl Daisy {
                 }
                 if end.age <= LOST_AGE {
                     // never really there: the riding punches go on, with the drop's picture on him
+                    self.unit_until = 0;
                     sim.entity_remove_buff(me, D_UNIT);
                     if let Some(d) = drop {
                         drop_picture(sim, me, d.target);
@@ -657,14 +693,7 @@ mod tests {
     const DARIUS: usize = 2;
 
     fn log_file() -> PathBuf {
-        static SET: std::sync::Once = std::sync::Once::new();
-        let path = std::env::temp_dir().join(format!("league_ivern_test_{}.log", std::process::id()));
-        SET.call_once(|| {
-            std::env::set_var("LEAGUE_IVERN_LOG", &path);
-            let _ = std::fs::remove_file(&path);
-            let _ = std::fs::remove_file(path.with_extension("cfg"));
-        });
-        path
+        super::super::test_log_file()
     }
 
     /// Ivern #0 (team 0, 100 ability power, 1500 health) at (300000, 300000); Garen #1 60000 east of him, Darius #2 20000

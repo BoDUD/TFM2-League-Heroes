@@ -254,17 +254,24 @@ def build(p, native=False):
     ability = combine(*rm("p1"), quick, None if native else mantle)   # every ability
 
     # ------------------------------------------------------------------ attack
+    def ad_magic(dmg, ratio, ref):
+        """AD-scaled magic damage: add-on deals genuine Ap damage scaled by AD via native effect;
+        main pack falls back to AD-scaled Attack so scaling is never dead (Udyr has 0 AP)."""
+        if native:
+            return {"type": "Native", "effect_ref": f"{ID}:{ref}"}
+        return attack(dmg, ratio)
+
     quick_spent = sw("p2", combine(*rm("p2"), flag("p1", p["p_t"], attack_speed_mult=p["p_as"])), combine(*rm("p1")))
     mend = spend("w", p["w_t"], [on_me(heal(p["w_heal"], p["w_heal_r"])), cview("w_heal")])
     plain = [attack(0, 100), view("a_hit"), tsfx("a_hit")]
-    bolt = splash("q_bolt", p["q2_speed"], p["q2_r"], [magic(p["q2_dmg"], p["q2_ratio"]), view("q_bolt_hit"),
-                                                       tsfx("q_bolt_hit")])
+    bolt = splash("q_bolt", p["q2_speed"], p["q2_r"], [ad_magic(p["q2_dmg"], p["q2_ratio"], "q_bolt_dmg"),
+                                                       view("q_bolt_hit"), tsfx("q_bolt_hit")])
     claw = [homing("a_q", p["a_speed"], "Enemy", [attack(p["q_dmg"], 100 + p["q_ratio"], 0, p["q_thp"]),
                                                    view("q_hit"), tsfx("q_hit")]),
             homing("a_qc", p["a_speed"], "EnemyChampion", [refresh("r_go", p["win_r"])]),   # Q -> R
             sw("q_lit", combine(bolt, sfx("q_bolt")))]
     hit = sw("q2", NONE, sw("q1", NONE, homing("a_hit", p["a_speed"], "Enemy", plain)))
-    swing = delayed(p["a_hit"] - 1, hit, spend("q", p["q_t"], claw, rm("q_lit")), mend, quick_spent)
+    swing = delayed(p["a_hit"] - 1, alive(hit, spend("q", p["q_t"], claw, rm("q_lit")), mend, quick_spent))
     attack_a = action("attack", p["atk_dur"], p["atk_cd"], 1, p["atk_range"], "Targeting", "Enemy",
                       combine(by_stance(combine(anim("q_attack", p["atk_dur"]), sfx("a_q")),
                                         combine(anim("e_attack", p["atk_dur"]), sfx("a_e")),
@@ -298,19 +305,21 @@ def build(p, native=False):
                             delayed(p["e_go"] - 1, charge)))
 
     # ------------------------------------------------------------------ R Wingborne Storm (the Phoenix)
-    struck = [magic(p["r_dmg"], p["r_ratio"]), buff("r_slow", p["r_slow_t"], move_speed_mult=-p["r_slow"]),
-              view("r_hit"), tsfx("r_hit")]
-    pulse = alive(around(p["r_r"], "EnemyWithoutTower", struck), sfx("r_pulse"))
-    unleash = alive(pick(p["r2_range"], "EnemyChampion",
-                         splash("r_rel", p["r2_speed"], p["r2_r"],
-                                [magic(p["r2_dmg"], p["r2_ratio"]),
-                                 buff("r2_slow", p["r2_slow_t"], move_speed_mult=-p["r2_slow"]),
-                                 view("r_rel_hit"), tsfx("r_rel_hit")])), sfx("r_rel"))
-
     def storm(gap):
+        # Match r_slow duration to pulse period so consecutive ticks never stack -25% move speed additively.
+        struck = [ad_magic(p["r_dmg"], p["r_ratio"], "r_pulse_dmg"),
+                  buff("r_slow", min(p["r_slow_t"], gap), move_speed_mult=-p["r_slow"]),
+                  view("r_hit"), tsfx("r_hit")]
+        pulse = alive(around(p["r_r"], "EnemyWithoutTower", struck), sfx("r_pulse"))
         k = p["r_t"] // gap
         return combine(refresh("r_storm", k * gap), *[delayed(p["r_at"] - 1 + i * gap, pulse) for i in range(k)],
                        delayed(p["r_at"] - 1 + k * gap, unleash))
+
+    unleash = alive(pick(p["r2_range"], "EnemyChampion",
+                         splash("r_rel", p["r2_speed"], p["r2_r"],
+                                [ad_magic(p["r2_dmg"], p["r2_ratio"], "r_rel_dmg"),
+                                 buff("r2_slow", p["r2_slow_t"], move_speed_mult=-p["r2_slow"]),
+                                 view("r_rel_hit"), tsfx("r_rel_hit")])), sfx("r_rel"))
     ult = action("ult", p["r_dur"], p["r_cd"], 1, p["r_range"], "Targeting", "EnemyChampion",
                  combine(anim("ult", p["r_dur"]), sfx("r"), cview("r_on"), voice("vo_r", p), enter("st_r"), ability,
                          sw("r_go", combine(*rm("r_go"), storm(p["r_fast"])), storm(p["r_gap"]))))
@@ -341,7 +350,8 @@ def build(p, native=False):
     }
     if native:
         kit["passive"] = {"passive_ref": "league_udyr:mantle",
-                          "params": {k: int(p[k]) for k in ("w_hp", "w_icd", "w_sh", "w_sh_r", "w_sh_t", "w_t")}}
+                          "params": {k: int(p[k]) for k in ("w_hp", "w_icd", "w_sh", "w_sh_r", "w_sh_t", "w_t",
+                                                            "q2_dmg", "q2_ratio", "r_dmg", "r_ratio", "r2_dmg", "r2_ratio")}}
     return kit
 
 

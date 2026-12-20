@@ -896,7 +896,7 @@
                                     "name": "league_vex_q_far",
                                     "duration": {
                                       "Time": {
-                                        "tick": 3
+                                        "tick": 6
                                       }
                                     }
                                   },
@@ -1085,7 +1085,7 @@
                                             "name": "league_vex_q_far",
                                             "duration": {
                                               "Time": {
-                                                "tick": 3
+                                                "tick": 6
                                               }
                                             }
                                           },
@@ -1161,7 +1161,7 @@
                                     "name": "league_vex_q_scare",
                                     "duration": {
                                       "Time": {
-                                        "tick": 13
+                                        "tick": 15
                                       }
                                     }
                                   },
@@ -1193,7 +1193,7 @@
         },
         {
           "type": "Delayed",
-          "tick": 20,
+          "tick": 22,
           "effects": [
             {
               "type": "Combine",
@@ -2206,7 +2206,7 @@
                                                 "penetrate": false,
                                                 "shape": {
                                                   "Circle": {
-                                                    "radius": 48000
+                                                    "radius": 34000
                                                   }
                                                 },
                                                 "applied_target": "EnemyChampion",
@@ -2227,52 +2227,52 @@
                                                 "tick": 12,
                                                 "effects": [
                                                   {
-                                                    "type": "ApAttack",
-                                                    "damage": 164,
-                                                    "attack_ratio": 50,
-                                                    "hp_ratio": 0,
-                                                    "can_crit": false
-                                                  },
-                                                  {
-                                                    "type": "ViewEffect",
-                                                    "name": "league_vex_r_hit"
-                                                  },
-                                                  {
-                                                    "type": "TargetSfx",
-                                                    "name": "league_vex_r_hit"
-                                                  },
-                                                  {
-                                                    "type": "SwitchByBuff",
-                                                    "buff_name": "league_vex_w_cd",
-                                                    "effect_buff": {
-                                                      "type": "Combine",
-                                                      "effects": []
-                                                    },
-                                                    "effect_none": {
-                                                      "type": "Combine",
-                                                      "effects": [
-                                                        {
-                                                          "type": "AddCasterBuff",
-                                                          "buff_state": {
-                                                            "name": "league_vex_w_cd",
-                                                            "duration": {
-                                                              "Time": {
-                                                                "tick": 720
+                                                    "type": "Combine",
+                                                    "effects": [
+                                                      {
+                                                        "type": "RandomTarget",
+                                                        "range": 1,
+                                                        "casting_target": "AllyOnlySelf",
+                                                        "from_projectile": false,
+                                                        "effects": [
+                                                          {
+                                                            "type": "AddCasterBuff",
+                                                            "buff_state": {
+                                                              "name": "league_vex_lives",
+                                                              "duration": {
+                                                                "Time": {
+                                                                  "tick": 1
+                                                                }
                                                               }
-                                                            }
-                                                          },
-                                                          "only_to_enemy": false
-                                                        },
-                                                        {
+                                                            },
+                                                            "only_to_enemy": false
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "SwitchByBuff",
+                                                        "buff_name": "league_vex_lives",
+                                                        "effect_buff": {
                                                           "type": "Combine",
                                                           "effects": [
                                                             {
-                                                              "type": "Sfx",
-                                                              "name": "league_vex_w"
+                                                              "type": "ApAttack",
+                                                              "damage": 164,
+                                                              "attack_ratio": 50,
+                                                              "hp_ratio": 0,
+                                                              "can_crit": false
+                                                            },
+                                                            {
+                                                              "type": "ViewEffect",
+                                                              "name": "league_vex_r_hit"
+                                                            },
+                                                            {
+                                                              "type": "TargetSfx",
+                                                              "name": "league_vex_r_hit"
                                                             },
                                                             {
                                                               "type": "SwitchByBuff",
-                                                              "buff_name": "league_vex_vo_cd",
+                                                              "buff_name": "league_vex_w_cd",
                                                               "effect_buff": {
                                                                 "type": "Combine",
                                                                 "effects": []
@@ -2283,255 +2283,289 @@
                                                                   {
                                                                     "type": "AddCasterBuff",
                                                                     "buff_state": {
-                                                                      "name": "league_vex_vo_cd",
+                                                                      "name": "league_vex_w_cd",
                                                                       "duration": {
                                                                         "Time": {
-                                                                          "tick": 600
+                                                                          "tick": 720
                                                                         }
                                                                       }
                                                                     },
                                                                     "only_to_enemy": false
                                                                   },
                                                                   {
-                                                                    "type": "Sfx",
-                                                                    "name": "league_vex_vo_w"
-                                                                  }
-                                                                ]
-                                                              }
-                                                            },
-                                                            {
-                                                              "type": "RandomTarget",
-                                                              "range": 1,
-                                                              "casting_target": "AllyOnlySelf",
-                                                              "from_projectile": false,
-                                                              "effects": [
-                                                                {
-                                                                  "type": "Shield",
-                                                                  "amount": 66,
-                                                                  "attack_ratio": 0,
-                                                                  "ap_ratio": 75,
-                                                                  "tick": 150
-                                                                }
-                                                              ]
-                                                            },
-                                                            {
-                                                              "type": "CasterViewEffect",
-                                                              "name": "league_vex_w_shield"
-                                                            },
-                                                            {
-                                                              "type": "CasterViewEffect",
-                                                              "name": "league_vex_w_ring"
-                                                            },
-                                                            {
-                                                              "type": "SwitchByBuff",
-                                                              "buff_name": "league_vex_p_wait",
-                                                              "effect_buff": {
-                                                                "type": "Combine",
-                                                                "effects": [
-                                                                  {
-                                                                    "type": "RangeEffect",
-                                                                    "shape": {
-                                                                      "Circle": {
-                                                                        "radius": 40000
-                                                                      }
-                                                                    },
-                                                                    "target": "EnemyWithoutTower",
-                                                                    "apply_type": "AroundCaster",
-                                                                    "effects": [
-                                                                      {
-                                                                        "type": "ApAttack",
-                                                                        "damage": 105,
-                                                                        "attack_ratio": 30,
-                                                                        "hp_ratio": 0,
-                                                                        "can_crit": false
-                                                                      },
-                                                                      {
-                                                                        "type": "ViewEffect",
-                                                                        "name": "league_vex_w_hit"
-                                                                      },
-                                                                      {
-                                                                        "type": "TargetSfx",
-                                                                        "name": "league_vex_w_hit"
-                                                                      }
-                                                                    ]
-                                                                  },
-                                                                  {
-                                                                    "type": "RangeEffect",
-                                                                    "shape": {
-                                                                      "Circle": {
-                                                                        "radius": 40000
-                                                                      }
-                                                                    },
-                                                                    "target": "EnemyChampion",
-                                                                    "apply_type": "AroundCaster",
-                                                                    "effects": [
-                                                                      {
-                                                                        "type": "SwitchByBuff",
-                                                                        "buff_name": "league_vex_g_win",
-                                                                        "effect_buff": {
-                                                                          "type": "Combine",
-                                                                          "effects": [
-                                                                            {
-                                                                              "type": "RemoveCasterBuff",
-                                                                              "name": "league_vex_g_win"
-                                                                            },
-                                                                            {
-                                                                              "type": "ApAttack",
-                                                                              "damage": 66,
-                                                                              "attack_ratio": 25,
-                                                                              "hp_ratio": 0,
-                                                                              "can_crit": false
-                                                                            },
-                                                                            {
-                                                                              "type": "ViewEffect",
-                                                                              "name": "league_vex_g_pop"
-                                                                            },
-                                                                            {
-                                                                              "type": "TargetSfx",
-                                                                              "name": "league_vex_g_pop"
-                                                                            }
-                                                                          ]
-                                                                        },
-                                                                        "effect_none": {
-                                                                          "type": "Combine",
-                                                                          "effects": []
-                                                                        }
-                                                                      }
-                                                                    ]
-                                                                  }
-                                                                ]
-                                                              },
-                                                              "effect_none": {
-                                                                "type": "Combine",
-                                                                "effects": [
-                                                                  {
                                                                     "type": "Combine",
                                                                     "effects": [
                                                                       {
                                                                         "type": "Sfx",
-                                                                        "name": "league_vex_p_fear"
+                                                                        "name": "league_vex_w"
                                                                       },
                                                                       {
-                                                                        "type": "AddCasterBuff",
-                                                                        "buff_state": {
-                                                                          "name": "league_vex_p_wait",
-                                                                          "duration": {
-                                                                            "Time": {
-                                                                              "tick": 900
-                                                                            }
-                                                                          }
+                                                                        "type": "SwitchByBuff",
+                                                                        "buff_name": "league_vex_vo_cd",
+                                                                        "effect_buff": {
+                                                                          "type": "Combine",
+                                                                          "effects": []
                                                                         },
-                                                                        "only_to_enemy": false
-                                                                      },
-                                                                      {
-                                                                        "type": "Delayed",
-                                                                        "tick": 900,
-                                                                        "effects": [
-                                                                          {
-                                                                            "type": "CasterViewEffect",
-                                                                            "name": "league_vex_p_ready"
-                                                                          },
-                                                                          {
-                                                                            "type": "Sfx",
-                                                                            "name": "league_vex_p_ready"
-                                                                          }
-                                                                        ]
-                                                                      }
-                                                                    ]
-                                                                  },
-                                                                  {
-                                                                    "type": "Combine",
-                                                                    "effects": [
-                                                                      {
-                                                                        "type": "RangeEffect",
-                                                                        "shape": {
-                                                                          "Circle": {
-                                                                            "radius": 40000
-                                                                          }
-                                                                        },
-                                                                        "target": "EnemyWithoutTower",
-                                                                        "apply_type": "AroundCaster",
-                                                                        "effects": [
-                                                                          {
-                                                                            "type": "ApAttack",
-                                                                            "damage": 105,
-                                                                            "attack_ratio": 30,
-                                                                            "hp_ratio": 0,
-                                                                            "can_crit": false
-                                                                          },
-                                                                          {
-                                                                            "type": "ViewEffect",
-                                                                            "name": "league_vex_w_hit"
-                                                                          },
-                                                                          {
-                                                                            "type": "TargetSfx",
-                                                                            "name": "league_vex_w_hit"
-                                                                          },
-                                                                          {
-                                                                            "type": "Airborne",
-                                                                            "duration": 2
-                                                                          },
-                                                                          {
-                                                                            "type": "Fear",
-                                                                            "tick": 45
-                                                                          },
-                                                                          {
-                                                                            "type": "AddBuff",
-                                                                            "buff_state": {
-                                                                              "name": "league_vex_p_fslow",
-                                                                              "duration": {
-                                                                                "Time": {
-                                                                                  "tick": 45
+                                                                        "effect_none": {
+                                                                          "type": "Combine",
+                                                                          "effects": [
+                                                                            {
+                                                                              "type": "AddCasterBuff",
+                                                                              "buff_state": {
+                                                                                "name": "league_vex_vo_cd",
+                                                                                "duration": {
+                                                                                  "Time": {
+                                                                                    "tick": 600
+                                                                                  }
                                                                                 }
                                                                               },
-                                                                              "move_speed_mult": -80
+                                                                              "only_to_enemy": false
+                                                                            },
+                                                                            {
+                                                                              "type": "Sfx",
+                                                                              "name": "league_vex_vo_w"
                                                                             }
+                                                                          ]
+                                                                        }
+                                                                      },
+                                                                      {
+                                                                        "type": "RandomTarget",
+                                                                        "range": 1,
+                                                                        "casting_target": "AllyOnlySelf",
+                                                                        "from_projectile": false,
+                                                                        "effects": [
+                                                                          {
+                                                                            "type": "Shield",
+                                                                            "amount": 66,
+                                                                            "attack_ratio": 0,
+                                                                            "ap_ratio": 75,
+                                                                            "tick": 150
                                                                           }
                                                                         ]
                                                                       },
                                                                       {
-                                                                        "type": "RangeEffect",
-                                                                        "shape": {
-                                                                          "Circle": {
-                                                                            "radius": 40000
-                                                                          }
-                                                                        },
-                                                                        "target": "EnemyChampion",
-                                                                        "apply_type": "AroundCaster",
-                                                                        "effects": [
-                                                                          {
-                                                                            "type": "SwitchByBuff",
-                                                                            "buff_name": "league_vex_g_win",
-                                                                            "effect_buff": {
-                                                                              "type": "Combine",
+                                                                        "type": "CasterViewEffect",
+                                                                        "name": "league_vex_w_shield"
+                                                                      },
+                                                                      {
+                                                                        "type": "CasterViewEffect",
+                                                                        "name": "league_vex_w_ring"
+                                                                      },
+                                                                      {
+                                                                        "type": "SwitchByBuff",
+                                                                        "buff_name": "league_vex_p_wait",
+                                                                        "effect_buff": {
+                                                                          "type": "Combine",
+                                                                          "effects": [
+                                                                            {
+                                                                              "type": "RangeEffect",
+                                                                              "shape": {
+                                                                                "Circle": {
+                                                                                  "radius": 40000
+                                                                                }
+                                                                              },
+                                                                              "target": "EnemyWithoutTower",
+                                                                              "apply_type": "AroundCaster",
                                                                               "effects": [
                                                                                 {
-                                                                                  "type": "RemoveCasterBuff",
-                                                                                  "name": "league_vex_g_win"
-                                                                                },
-                                                                                {
                                                                                   "type": "ApAttack",
-                                                                                  "damage": 66,
-                                                                                  "attack_ratio": 25,
+                                                                                  "damage": 105,
+                                                                                  "attack_ratio": 30,
                                                                                   "hp_ratio": 0,
                                                                                   "can_crit": false
                                                                                 },
                                                                                 {
                                                                                   "type": "ViewEffect",
-                                                                                  "name": "league_vex_g_pop"
+                                                                                  "name": "league_vex_w_hit"
                                                                                 },
                                                                                 {
                                                                                   "type": "TargetSfx",
-                                                                                  "name": "league_vex_g_pop"
+                                                                                  "name": "league_vex_w_hit"
                                                                                 }
                                                                               ]
                                                                             },
-                                                                            "effect_none": {
-                                                                              "type": "Combine",
-                                                                              "effects": []
+                                                                            {
+                                                                              "type": "RangeEffect",
+                                                                              "shape": {
+                                                                                "Circle": {
+                                                                                  "radius": 40000
+                                                                                }
+                                                                              },
+                                                                              "target": "EnemyChampion",
+                                                                              "apply_type": "AroundCaster",
+                                                                              "effects": [
+                                                                                {
+                                                                                  "type": "SwitchByBuff",
+                                                                                  "buff_name": "league_vex_g_win",
+                                                                                  "effect_buff": {
+                                                                                    "type": "Combine",
+                                                                                    "effects": [
+                                                                                      {
+                                                                                        "type": "RemoveCasterBuff",
+                                                                                        "name": "league_vex_g_win"
+                                                                                      },
+                                                                                      {
+                                                                                        "type": "ApAttack",
+                                                                                        "damage": 66,
+                                                                                        "attack_ratio": 25,
+                                                                                        "hp_ratio": 0,
+                                                                                        "can_crit": false
+                                                                                      },
+                                                                                      {
+                                                                                        "type": "ViewEffect",
+                                                                                        "name": "league_vex_g_pop"
+                                                                                      },
+                                                                                      {
+                                                                                        "type": "TargetSfx",
+                                                                                        "name": "league_vex_g_pop"
+                                                                                      }
+                                                                                    ]
+                                                                                  },
+                                                                                  "effect_none": {
+                                                                                    "type": "Combine",
+                                                                                    "effects": []
+                                                                                  }
+                                                                                }
+                                                                              ]
                                                                             }
-                                                                          }
-                                                                        ]
+                                                                          ]
+                                                                        },
+                                                                        "effect_none": {
+                                                                          "type": "Combine",
+                                                                          "effects": [
+                                                                            {
+                                                                              "type": "Combine",
+                                                                              "effects": [
+                                                                                {
+                                                                                  "type": "Sfx",
+                                                                                  "name": "league_vex_p_fear"
+                                                                                },
+                                                                                {
+                                                                                  "type": "AddCasterBuff",
+                                                                                  "buff_state": {
+                                                                                    "name": "league_vex_p_wait",
+                                                                                    "duration": {
+                                                                                      "Time": {
+                                                                                        "tick": 900
+                                                                                      }
+                                                                                    }
+                                                                                  },
+                                                                                  "only_to_enemy": false
+                                                                                },
+                                                                                {
+                                                                                  "type": "Delayed",
+                                                                                  "tick": 900,
+                                                                                  "effects": [
+                                                                                    {
+                                                                                      "type": "CasterViewEffect",
+                                                                                      "name": "league_vex_p_ready"
+                                                                                    },
+                                                                                    {
+                                                                                      "type": "Sfx",
+                                                                                      "name": "league_vex_p_ready"
+                                                                                    }
+                                                                                  ]
+                                                                                }
+                                                                              ]
+                                                                            },
+                                                                            {
+                                                                              "type": "Combine",
+                                                                              "effects": [
+                                                                                {
+                                                                                  "type": "RangeEffect",
+                                                                                  "shape": {
+                                                                                    "Circle": {
+                                                                                      "radius": 40000
+                                                                                    }
+                                                                                  },
+                                                                                  "target": "EnemyWithoutTower",
+                                                                                  "apply_type": "AroundCaster",
+                                                                                  "effects": [
+                                                                                    {
+                                                                                      "type": "ApAttack",
+                                                                                      "damage": 105,
+                                                                                      "attack_ratio": 30,
+                                                                                      "hp_ratio": 0,
+                                                                                      "can_crit": false
+                                                                                    },
+                                                                                    {
+                                                                                      "type": "ViewEffect",
+                                                                                      "name": "league_vex_w_hit"
+                                                                                    },
+                                                                                    {
+                                                                                      "type": "TargetSfx",
+                                                                                      "name": "league_vex_w_hit"
+                                                                                    },
+                                                                                    {
+                                                                                      "type": "Airborne",
+                                                                                      "duration": 2
+                                                                                    },
+                                                                                    {
+                                                                                      "type": "Fear",
+                                                                                      "tick": 45
+                                                                                    },
+                                                                                    {
+                                                                                      "type": "AddBuff",
+                                                                                      "buff_state": {
+                                                                                        "name": "league_vex_p_fslow",
+                                                                                        "duration": {
+                                                                                          "Time": {
+                                                                                            "tick": 45
+                                                                                          }
+                                                                                        },
+                                                                                        "move_speed_mult": -80
+                                                                                      }
+                                                                                    }
+                                                                                  ]
+                                                                                },
+                                                                                {
+                                                                                  "type": "RangeEffect",
+                                                                                  "shape": {
+                                                                                    "Circle": {
+                                                                                      "radius": 40000
+                                                                                    }
+                                                                                  },
+                                                                                  "target": "EnemyChampion",
+                                                                                  "apply_type": "AroundCaster",
+                                                                                  "effects": [
+                                                                                    {
+                                                                                      "type": "SwitchByBuff",
+                                                                                      "buff_name": "league_vex_g_win",
+                                                                                      "effect_buff": {
+                                                                                        "type": "Combine",
+                                                                                        "effects": [
+                                                                                          {
+                                                                                            "type": "RemoveCasterBuff",
+                                                                                            "name": "league_vex_g_win"
+                                                                                          },
+                                                                                          {
+                                                                                            "type": "ApAttack",
+                                                                                            "damage": 66,
+                                                                                            "attack_ratio": 25,
+                                                                                            "hp_ratio": 0,
+                                                                                            "can_crit": false
+                                                                                          },
+                                                                                          {
+                                                                                            "type": "ViewEffect",
+                                                                                            "name": "league_vex_g_pop"
+                                                                                          },
+                                                                                          {
+                                                                                            "type": "TargetSfx",
+                                                                                            "name": "league_vex_g_pop"
+                                                                                          }
+                                                                                        ]
+                                                                                      },
+                                                                                      "effect_none": {
+                                                                                        "type": "Combine",
+                                                                                        "effects": []
+                                                                                      }
+                                                                                    }
+                                                                                  ]
+                                                                                }
+                                                                              ]
+                                                                            }
+                                                                          ]
+                                                                        }
                                                                       }
                                                                     ]
                                                                   }
@@ -2539,9 +2573,17 @@
                                                               }
                                                             }
                                                           ]
+                                                        },
+                                                        "effect_none": {
+                                                          "type": "Combine",
+                                                          "effects": []
                                                         }
-                                                      ]
-                                                    }
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_vex_lives"
+                                                      }
+                                                    ]
                                                   }
                                                 ]
                                               }

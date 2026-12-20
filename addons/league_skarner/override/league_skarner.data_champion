@@ -23,7 +23,8 @@
       "r_n": 3,
       "r_sup": 45,
       "r_dmg": 60,
-      "r_ratio": 50
+      "r_ratio": 50,
+      "atk_range": 25000
     }
   },
   "sprite": "asset/league/champions/league_skarner",
@@ -831,41 +832,8 @@
                     {
                       "casting_type": "Targeting",
                       "effect": {
-                        "type": "Combine",
-                        "effects": [
-                          {
-                            "type": "AddCasterBuff",
-                            "buff_state": {
-                              "name": "league_skarner_q_seen",
-                              "duration": {
-                                "Time": {
-                                  "tick": 6
-                                }
-                              }
-                            },
-                            "only_to_enemy": false
-                          },
-                          {
-                            "type": "RandomTarget",
-                            "range": 25000,
-                            "casting_target": "AllyOnlySelf",
-                            "from_projectile": true,
-                            "effects": [
-                              {
-                                "type": "AddCasterBuff",
-                                "buff_state": {
-                                  "name": "league_skarner_q_near",
-                                  "duration": {
-                                    "Time": {
-                                      "tick": 6
-                                    }
-                                  }
-                                },
-                                "only_to_enemy": false
-                              }
-                            ]
-                          }
-                        ]
+                        "type": "Native",
+                        "effect_ref": "league_skarner:probe"
                       }
                     }
                   ]

@@ -378,7 +378,7 @@ impl Fury {
             if u.is_champion() && sim.is_visible(team, u.id()) {
                 foes_vis.push((u.id(), p));
             }
-            if dist(p, at) <= sk(FOE_R) && u.is_targetable() {
+            if dist(p, at) <= sk(FOE_R) && u.is_targetable() && sim.is_visible(team, u.id()) {
                 any_foe_near = true;
             }
         }
@@ -532,7 +532,7 @@ impl Fury {
             if self.prey.get(&id).is_none_or(|&until| until < now) {
                 continue;
             }
-            if dist(fpos(u.pos()), s.me) > p.r_range as f64 || !sim.is_visible(s.team, id) {
+            if dist(fpos(u.pos()), s.me) > p.r_range as f64 || !u.is_targetable() || !sim.is_visible(s.team, id) {
                 continue;
             }
             let (hp, max) = u.hp();

@@ -76,6 +76,10 @@ pub const R_N: usize = 3;
 pub const R_SUP: usize = 45;
 pub const R_DMG: usize = 60;
 pub const R_RATIO: usize = 50;
+/// 普攻距离（不随大地图 1.3x 放大，用于判断举石 Q 目标是否在近战普攻射程内）。
+pub const ATK_RANGE: usize = 25_000;
+/// 同一次攻击的普攻命中与巨石第三击溅射间隔 1 tick，用 3 拍锁防止叠两层战栗。
+pub const QK_LOCK_T: usize = 3;
 /// 被拖着的英雄离他最远多少（身体挨着身体），每拍最多被拽多远（主包的拽：每 3 拍 2 拍 3000，约每拍 2000；这里每拍
 /// 3000，先被拽到他身边，之后跟着他走）。
 pub const R_GAP: f64 = 9_000.0;
@@ -166,6 +170,9 @@ fn n(name: &str) -> String {
 fn stacks_name(me: usize) -> String {
     n(&format!("qk_{me}"))
 }
+fn qk_lock_name(me: usize) -> String {
+    n(&format!("ql_{me}"))
+}
 fn quaking_name(me: usize) -> String {
     n(&format!("qq_{me}"))
 }
@@ -174,6 +181,12 @@ fn wall_go_name(me: usize) -> String {
 }
 fn wall_due_name(me: usize) -> String {
     n(&format!("ed_{me}"))
+}
+fn wall_dir_prefix(me: usize) -> String {
+    n(&format!("ea_{me}_"))
+}
+fn wall_dir_name(me: usize, deg10: usize) -> String {
+    n(&format!("ea_{me}_{deg10}"))
 }
 fn dragged_name(me: usize) -> String {
     n(&format!("rd_{me}"))
@@ -186,6 +199,42 @@ fn carry_name(me: usize) -> String {
     n(&format!("ec_{me}"))
 }
 
+pub fn encode_dir(dir: Pt) -> usize {
+    let deg = dir.1.atan2(dir.0).to_degrees().rem_euclid(360.0);
+    (deg * 10.0).round() as usize % 3600
+}
+
+pub fn decode_dir(deg10: usize) -> Pt {
+    let rad = (deg10 as f64 / 10.0).to_radians();
+    (rad.cos(), rad.sin())
+}
+
+fn isqrt_u128(v: u128) -> u64 {
+    if v == 0 {
+        return 0;
+    }
+    let mut x = (v as f64).sqrt() as u128;
+    if x == 0 {
+        x = 1;
+    }
+    while x.saturating_mul(x) > v {
+        x -= 1;
+    }
+    while (x + 1).saturating_mul(x + 1) <= v {
+        x += 1;
+    }
+    x as u64
+}
+
+/// 压制拖人 1-tick 强制位移（与引擎 ForceMove 一致，确保客户端画面平滑跟随而非原地定格）。
+pub fn drag_push(from: Pt, to: Pt) -> Option<(i64, i64, u64)> {
+    let dx = to.0.round() as i64 - from.0.round() as i64;
+    let dy = to.1.round() as i64 - from.1.round() as i64;
+    let d2 = (dx as i128).unsigned_abs().pow(2) + (dy as i128).unsigned_abs().pow(2);
+    let len = isqrt_u128(d2);
+    (len > 0).then_some((dx, dy, len))
+}
+
 pub fn dist(a: Pt, b: Pt) -> f64 {
     ((a.0 - b.0).powi(2) + (a.1 - b.1).powi(2)).sqrt()
 }
@@ -196,18 +245,26 @@ fn unit(v: Pt) -> Option<Pt> {
 }
 
 /// 地图的墙格：游戏自己的三张图（卡蜜尔附加包的内置地图，波比、杰斯、巴德附加包同样用它；每格 `CELL`，从 (0, 0) 起；5v5 地图
-/// 另加四边），或峡谷的墙格（[`Grid::rift`]：格子有它自己的边长和起点）。
+/// 另加四边），或峡谷的墙格（[`Grid::rift`] / [`Grid::rift_layers`]：格子有它自己的边长和起点）。
+/// `cells` 是英雄中心站不住的格子（峡谷上为 `rift_ground`），`rock` 是真墙（峡谷上为 `rift_walls`）；内置地图两者相同。
 pub struct Grid {
     pub cells: Vec<Vec<bool>>,
     pub bounds: Option<(f64, f64, f64, f64)>,
     /// 一格的边长、格子 (0, 0) 的角（游戏自己的地图：`CELL`、(0, 0)）。
     pub cell: f64,
     pub origin: Pt,
+    pub rock: Option<Vec<Vec<bool>>>,
 }
 
 impl Grid {
     pub fn from_rows(rows: &[&str], bounds: Option<(f64, f64, f64, f64)>) -> Grid {
-        Grid { cells: rows.iter().map(|r| r.chars().map(|c| c == '#').collect()).collect(), bounds, cell: CELL, origin: (0.0, 0.0) }
+        Grid {
+            cells: rows.iter().map(|r| r.chars().map(|c| c == '#').collect()).collect(),
+            bounds,
+            cell: CELL,
+            origin: (0.0, 0.0),
+            rock: None,
+        }
     }
 
     /// 0 = 5v5（四边也是墙），1 = 单线，2 = 死斗。
@@ -223,16 +280,42 @@ impl Grid {
     /// 算墙（整张图一格空地）——以绪塔尔冲击在峡谷上找不到墙，不会像以前拿游戏自己的墙格那样把 960000 以外全当成墙。
     pub fn rift(walls: Option<&Walls>) -> Grid {
         match walls {
-            Some(w) => Grid { cells: w.cells.clone(), bounds: Some((0.0, 0.0, w.extent.0, w.extent.1)), cell: w.cell, origin: w.origin },
+            Some(w) => Grid {
+                cells: w.cells.clone(),
+                bounds: Some((0.0, 0.0, w.extent.0, w.extent.1)),
+                cell: w.cell,
+                origin: w.origin,
+                rock: None,
+            },
             None => {
                 let e = terrain::RIFT_EXTENT;
-                Grid { cells: vec![vec![false]], bounds: Some((0.0, 0.0, e, e)), cell: e, origin: (0.0, 0.0) }
+                Grid { cells: vec![vec![false]], bounds: Some((0.0, 0.0, e, e)), cell: e, origin: (0.0, 0.0), rock: None }
             }
         }
     }
 
-    /// 世界坐标落在墙里吗（地图外、5v5 的四边外、格子外都算墙）。
+    /// 峡谷双层：站不住的格子（`ground`，墙往外长一格）和真墙（`rock`，墙体文件）。撞墙查真墙，落点退到 `ground` 外。
+    pub fn rift_layers(rock: Option<&Walls>, ground: Option<&Walls>) -> Grid {
+        match (rock, ground) {
+            (Some(r), Some(g)) if r.cells.len() == g.cells.len() && r.cell == g.cell && r.origin == g.origin => {
+                Grid { rock: Some(r.cells.clone()), ..Grid::rift(Some(g)) }
+            }
+            (_, Some(g)) => Grid::rift(Some(g)),
+            (r, None) => Grid::rift(r),
+        }
+    }
+
+    /// 世界坐标落在英雄中心站不住的墙格里吗（地图外、5v5 的四边外、格子外都算墙）。
     pub fn is_wall(&self, x: f64, y: f64) -> bool {
+        self.at_layer(&self.cells, x, y)
+    }
+
+    /// 世界坐标落在真墙里吗（冲击撞上的地形；内置地图等同于 [`Grid::is_wall`]）。
+    pub fn is_rock(&self, x: f64, y: f64) -> bool {
+        self.at_layer(self.rock.as_ref().unwrap_or(&self.cells), x, y)
+    }
+
+    fn at_layer(&self, layer: &[Vec<bool>], x: f64, y: f64) -> bool {
         if x < 0.0 || y < 0.0 {
             return true;
         }
@@ -245,7 +328,7 @@ impl Grid {
         if fx < 0.0 || fy < 0.0 {
             return true;
         }
-        self.cells.get(fy as usize).and_then(|r| r.get(fx as usize)).copied().unwrap_or(true)
+        layer.get(fy as usize).and_then(|r| r.get(fx as usize)).copied().unwrap_or(true)
     }
 
     pub fn walls(&self) -> usize {
@@ -265,21 +348,28 @@ pub fn current(grids: &[Grid], champions: &[Pt]) -> Option<usize> {
         .map(|(i, _)| i)
 }
 
-/// 从 `at` 沿 `dir` 拖 `reach`（身体半径 `body`）：`Some(走多远)` 路上撞墙（拖到墙边为止），`None` 一路没墙。
+/// 从 `at` 沿 `dir` 拖 `reach`（身体半径 `body`）：`Some(走多远)` 路上撞真墙（拖到墙边且站得住的地方），`None` 一路没墙。
 pub fn wall_travel(grid: &Grid, at: Pt, dir: Pt, reach: f64, body: f64) -> Option<f64> {
     let mut s = STEP;
     while s <= reach + body + 0.5 {
-        if grid.is_wall(at.0 + dir.0 * s, at.1 + dir.1 * s) {
-            return Some((s - body - WALL_GAP).max(0.0));
+        if grid.is_rock(at.0 + dir.0 * s, at.1 + dir.1 * s) {
+            let mut len = (s - body - WALL_GAP).max(0.0);
+            if grid.rock.is_some() {
+                while len > 0.0 && grid.is_wall(at.0 + dir.0 * len, at.1 + dir.1 * len) {
+                    len = (len - STEP).max(0.0);
+                }
+            }
+            return Some(len);
         }
         s += STEP;
     }
     None
 }
 
-/// 2026-11-13：拖到点了，他在不在墙边：从 `at` 沿 `dir` 往前 `AT_WALL`（加身体）以内有墙格。
+/// 2026-11-13：拖到点了，他在不在墙边：从 `at` 沿 `dir` 往前 `AT_WALL`（峡谷双层至少一格）加身体以内有真墙。
 pub fn at_wall(grid: &Grid, at: Pt, dir: Pt, body: f64) -> bool {
-    wall_travel(grid, at, dir, AT_WALL, body).is_some()
+    let margin = if grid.rock.is_some() { AT_WALL.max(grid.cell) } else { AT_WALL };
+    wall_travel(grid, at, dir, margin, body).is_some()
 }
 
 /// 2026-11-13：离墙这么近（身体之外）才算拖到了墙边。
@@ -372,7 +462,7 @@ fn unit_points(sim: &StableSim<'_>) -> Vec<Pt> {
 
 /// 游戏自己的三张图（建一次）；峡谷的墙格（第一次用时读墙体文件，建一次：近 9 万格，不每 tick 重建）。
 static BUILTIN: LazyLock<[Grid; 3]> = LazyLock::new(Grid::builtin);
-static RIFT: LazyLock<Grid> = LazyLock::new(|| Grid::rift(terrain::rift_ground()));
+static RIFT: LazyLock<Grid> = LazyLock::new(|| Grid::rift_layers(terrain::rift_walls(), terrain::rift_ground()));
 /// 这次启动第一次碰到峡谷时在日志里记一行。
 static RIFT_SEEN: Once = Once::new();
 
@@ -428,12 +518,39 @@ fn alive_champion(sim: &StableSim<'_>, id: usize) -> bool {
 
 // ===================== 原生效果 =====================
 
-/// 战栗叠一层（满层开始战栗）。
+fn remove_wall_dir(sim: &mut StableSim<'_>, target: usize, me: usize) {
+    let pre = wall_dir_prefix(me);
+    let old: Vec<String> = sim
+        .get_entity(target)
+        .map(|e| {
+            (0..e.buff_count())
+                .filter_map(|i| e.buff_at(i))
+                .map(|b| b.name().to_string())
+                .filter(|name| name.starts_with(&pre))
+                .collect()
+        })
+        .unwrap_or_default();
+    for name in old {
+        sim.entity_remove_buff(target, &name);
+    }
+}
+
+fn read_wall_dir(sim: &StableSim<'_>, target: usize, me: usize) -> Option<Pt> {
+    let pre = wall_dir_prefix(me);
+    sim.get_entity(target).and_then(|e| {
+        (0..e.buff_count()).filter_map(|i| e.buff_at(i)).find_map(|b| {
+            b.name().strip_prefix(&pre)?.parse::<usize>().ok().map(decode_dir)
+        })
+    })
+}
+
+/// 战栗叠一层（满层开始战栗）；同一目标 3 拍内防重（普攻与巨石第三击溅射间隔 1 拍只叠 1 层）。
 fn quake(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
     let Some(target) = target_of(&input) else { return };
-    if !alive_champion(sim, target) || has_buff(sim, target, &quaking_name(me)) {
+    if !alive_champion(sim, target) || has_buff(sim, target, &quaking_name(me)) || has_buff(sim, target, &qk_lock_name(me)) {
         return;
     }
+    retimed(sim, target, &qk_lock_name(me), QK_LOCK_T);
     let c = sim.entity_stack_buff(target, &BuffV1::timed(&stacks_name(me), P_T), P_N, true);
     if c == 0 {
         wlog(format!("{} QUAKE: entity_stack_buff refused on #{target}", head(sim, me)));
@@ -443,6 +560,21 @@ fn quake(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
         burst(sim, me, target, "stacks");
     } else if let Some(k) = counted("stack") {
         wlog(format!("{} QUAKE #{target}: {c} stack(s) #{k}", head(sim, me)));
+    }
+}
+
+/// 举石 Q 探针：用不随大地图缩放的近战普攻射程判断目标是否够得着。
+fn probe(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
+    let Some(target) = target_of(&input) else { return };
+    let (Some(him), Some(at)) = (
+        sim.get_entity(me).filter(|e| e.is_alive()).map(|e| ((e.pos().0 as f64, e.pos().1 as f64), e.radius() as f64)),
+        sim.get_entity(target).filter(|e| e.is_alive()).map(|e| ((e.pos().0 as f64, e.pos().1 as f64), e.radius() as f64)),
+    ) else {
+        return;
+    };
+    retimed(sim, me, &n("q_seen"), 6);
+    if dist(him.0, at.0) <= ATK_RANGE as f64 + him.1 + at.1 {
+        retimed(sim, me, &n("q_near"), 6);
     }
 }
 
@@ -499,6 +631,8 @@ fn impact(sim: &mut StableSim<'_>, me: usize, input: InputTargetV1) {
             let ticks = if len >= 1.0 { shove(sim, target, dir, len, speed) } else { 0 };
             retimed(sim, target, &wall_due_name(me), ticks.max(1));
             retimed(sim, target, &wall_go_name(me), ticks + 4);
+            remove_wall_dir(sim, target, me);
+            sim.add_buff(target, &BuffV1::timed(&wall_dir_name(me, encode_dir(dir)), ticks + 4));
             carried(sim, me, target, ticks);
             if let Some(k) = counted("impact") {
                 wlog(format!("{} IMPACT #{target} at {}: a wall {len:.0} away, slams in {ticks} ticks #{k}", head(sim, me), pt(at)));
@@ -607,12 +741,16 @@ impl Sovereign {
             return; // not there yet: the next tick (wall_go lasts a few ticks past the due one)
         }
         sim.entity_remove_buff(foe, &wall_go_name(me));
-        let (Some(at), Some(him)) = (pos(sim, foe), pos(sim, me)) else {
+        let saved_dir = read_wall_dir(sim, foe, me);
+        remove_wall_dir(sim, foe, me);
+        let Some(at) = pos(sim, foe) else {
             Self::slam(sim, me, foe, "the wall");
             return;
         };
         let body = sim.get_entity(foe).map_or(0.0, |e| e.radius() as f64);
-        let dir = unit((at.0 - him.0, at.1 - him.1)).unwrap_or((1.0, 0.0));
+        let dir = saved_dir
+            .or_else(|| pos(sim, me).and_then(|him| unit((at.0 - him.0, at.1 - him.1))))
+            .unwrap_or((1.0, 0.0));
         if grid_now(sim).is_some_and(|g| at_wall(&g, at, dir, body)) {
             Self::slam(sim, me, foe, "the wall");
         } else if let Some(k) = counted("short") {
@@ -657,6 +795,7 @@ impl Sovereign {
         sim.entity_remove_buff(foe, &carry_name(me));
         sim.entity_remove_buff(foe, &wall_due_name(me));
         sim.entity_remove_buff(foe, &wall_go_name(me));
+        remove_wall_dir(sim, foe, me);
         if cc_immune(sim, foe) {
             return;
         }
@@ -709,8 +848,12 @@ impl Sovereign {
         if to.0 < 0.0 || to.1 < 0.0 || grid_now(sim).is_some_and(|g| g.is_wall(to.0, to.1)) {
             return;   // never into a wall: it waits where it is until he comes back to open ground
         }
-        if dist(to, at) >= 1.0 {
-            sim.entity_set_pos(foe, to.0.round() as u64, to.1.round() as u64);
+        if let Some((dx, dy, speed)) = drag_push(at, to) {
+            let mut mv = CcV1::of_kind(CcKindV1::ForceMove, 1);
+            mv.dx = dx;
+            mv.dy = dy;
+            mv.speed = speed;
+            sim.apply_cc(foe, &mv);
             if let Some(k) = counted("drag") {
                 wlog(format!("{} DRAG #{foe}: {} -> {} (behind him at {}) #{k}", head(sim, me), pt(at), pt(to), pt(him)));
             }
@@ -766,6 +909,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
         LOG_PATH.display()
     ));
     module.add_native_effect(format!("{ID}:quake"), Step(quake));
+    module.add_native_effect(format!("{ID}:probe"), Step(probe));
     module.add_native_effect(format!("{ID}:burn"), Step(burn));
     module.add_native_effect(format!("{ID}:impact"), Step(impact));
     module.add_native_effect(format!("{ID}:impale"), Step(impale));
@@ -882,8 +1026,9 @@ mod tests {
 
     #[test]
     fn names_fit_a_buff() {
-        for s in [stacks_name(usize::MAX), quaking_name(usize::MAX), wall_go_name(usize::MAX), wall_due_name(usize::MAX),
-                  dragged_name(usize::MAX), count_name(usize::MAX), carry_name(usize::MAX), n("p_quake"), n("r_held"), n("e_stun")] {
+        for s in [stacks_name(usize::MAX), qk_lock_name(usize::MAX), quaking_name(usize::MAX), wall_go_name(usize::MAX),
+                  wall_due_name(usize::MAX), wall_dir_name(usize::MAX, 3599), dragged_name(usize::MAX), count_name(usize::MAX),
+                  carry_name(usize::MAX), n("p_quake"), n("r_held"), n("e_stun")] {
             assert!(s.len() <= BUFF_NAME_CAP, "{s}");
         }
     }
@@ -891,17 +1036,43 @@ mod tests {
     #[test]
     fn the_copy_uses_the_natives_and_the_numbers() {
         let copy = include_str!("../override/league_skarner.data_champion");
-        for r in ["league_skarner:quake", "league_skarner:impact", "league_skarner:impale",
+        for r in ["league_skarner:quake", "league_skarner:probe", "league_skarner:impact", "league_skarner:impale",
                   "league_skarner:sovereign", "league_skarner:bastion", "league_skarner:upheaval"] {
             assert!(copy.contains(r), "the copy never uses {r}");
         }
         for (k, v) in [("p_n", P_N), ("p_t", P_T), ("p_p", P_P), ("p_pct", P_PCT), ("e_kb_speed", E_KB_SPEED),
                        ("e_kb_t", E_KB_T), ("e_stun", E_STUN), ("e_wall_dmg", E_WALL_DMG), ("e_ratio", E_RATIO),
-                       ("e_wall_hp", E_WALL_HP), ("r_n", R_N), ("r_sup", R_SUP), ("r_dmg", R_DMG), ("r_ratio", R_RATIO)] {
+                       ("e_wall_hp", E_WALL_HP), ("r_n", R_N), ("r_sup", R_SUP), ("r_dmg", R_DMG), ("r_ratio", R_RATIO),
+                       ("atk_range", ATK_RANGE)] {
             assert!(copy.contains(&format!("\"{k}\": {v}")), "{k} is not {v} in the copy's passive params");
         }
         assert!(!copy.contains("\"type\": \"Knockback\""), "the copy still drags in data");
         assert!(!copy.contains("\"type\": \"Grab\""), "the copy still pulls in data");
+    }
+
+    #[test]
+    fn rift_layers_checks_rock_and_backs_off_ground() {
+        let (block, left) = rift_block(1_300_000.0, 1_300_000.0);
+        let rock = rift_walls(&block);
+        let ground = rock.padded();
+        let g = Grid::rift_layers(Some(&rock), Some(&ground));
+        let reach = (E_KB_SPEED * E_KB_T) as f64;
+        // Grazing just outside rock (in padded ground) does not false-trigger a wall slam
+        let to = wall_travel(&g, (left - 30_000.0, 1_300_000.0), (1.0, 0.0), reach, 6_000.0).expect("hits true rock");
+        let stop = (left - 30_000.0 + to, 1_300_000.0);
+        assert!(!g.is_wall(stop.0, stop.1), "stop {stop:?} stays in walkable ground");
+        assert!(at_wall(&g, stop, (1.0, 0.0), 6_000.0), "arrival still recognized as at_wall");
+    }
+
+    #[test]
+    fn carry_dir_and_drag_push_roundtrip() {
+        for (dx, dy) in [(1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0), (0.6, -0.8)] {
+            let back = decode_dir(encode_dir((dx, dy)));
+            assert!((back.0 - dx).abs() < 0.01 && (back.1 - dy).abs() < 0.01, "{back:?}");
+        }
+        let (dx, dy, sp) = drag_push((10_000.0, 20_000.0), (13_000.0, 24_000.0)).unwrap();
+        assert_eq!((dx, dy, sp), (3_000, 4_000, 5_000));
+        assert_eq!(drag_push((10_000.0, 20_000.0), (10_000.0, 20_000.0)), None);
     }
 
     /// 0.2.0：副本里 W 是普攻放的（自己的冷却），E 拖完不再出护盾；举着巨石时 Q 先打探针看够不够得着。

@@ -41,10 +41,11 @@
 //! 日志：`%APPDATA%\TeamSamoyed\TeamfightManager2\data\league_illaoi.log`，每次启动游戏重写，上一次的留在 .prev.log。
 
 use std::borrow::Cow;
+use std::collections::HashMap;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex};
 
 use game_places::terrain::{self, Map};
@@ -490,6 +491,24 @@ struct Tentacle {
     next: usize,
     /// 0.3.0: its body (a unit of the flock).
     unit: Option<usize>,
+    /// 大招长出来的触手：不占被动 t_most 上限、持续 8 秒（英雄联盟规则）。
+    from_ult: bool,
+}
+
+/// 大招长出来的触手持续时长（8 秒 = 480 tick，与 build_illaoi.P["r_on"] 一致）。
+pub const ULT_TENTACLE_LIFE: usize = 480;
+/// 严酷训诫（W）触发触手拍打后的短去重锁（消费掉 w_mark 防止连 W 期间卡 240 拍）。
+pub const W_DEDUP_T: usize = 6;
+/// 每份模拟的唯一编号（隔离并行预模拟 / 回放的全局表）。
+static NEXT_SIM: AtomicU64 = AtomicU64::new(1);
+pub const SIM_TAG: &str = "league_illaoi_sim:";
+const MAP_CAP: usize = 256;
+
+fn sim_no(sim: &StableSim<'_>, id: usize) -> u64 {
+    sim.get_entity(id).map_or(0, |e| {
+        e.find_buff(|b| b.name().strip_prefix(SIM_TAG).and_then(|v| v.parse().ok()))
+            .unwrap_or(0)
+    })
 }
 
 // ===================== 触手的身体（0.3.0） =====================
@@ -545,15 +564,26 @@ pub fn tentacle_spec(stat: &StatV1, max_hp: usize, life: usize) -> summon::Spec 
 /// hands the ticks over through `LIVES`); banished while its rise picture plays.
 struct TentacleFx;
 
-/// The lives the passive asked for, by (sim seed, her, spot): the effect takes its own.
-static LIVES: Mutex<Vec<((u64, usize, u64, u64), usize)>> = Mutex::new(Vec::new());
+/// The lives the passive asked for, keyed by (sim_no, caster, x, y) so parallel presims never collide.
+static LIVES: LazyLock<Mutex<Vec<((u64, usize, u64, u64), usize)>>> = LazyLock::new(|| Mutex::new(Vec::new()));
+/// 阵亡期间托管的触手与灵魂（`StablePassive::on_update` 阵亡期间停跑，由 `league_illaoi:pulse` 接力）。
+static DEAD: LazyLock<Mutex<HashMap<(u64, usize), DeadProphet>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+
+#[derive(Clone)]
+struct DeadProphet {
+    player: usize,
+    team: usize,
+    attack: usize,
+    prophet: Prophet,
+}
 
 impl StableEffectType for TentacleFx {
     fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
         if InputTargetKindV1::from_code(input.kind) != Some(InputTargetKindV1::Pos) {
             return;
         }
-        let key = (sim.seed(), caster, input.x, input.y);
+        let sid = sim_no(sim, caster);
+        let key = (sid, caster, input.x, input.y);
         let life = {
             let mut all = LIVES.lock().unwrap_or_else(|e| e.into_inner());
             let k = all.iter().position(|(k, _)| *k == key);
@@ -583,6 +613,47 @@ impl StableEffectType for TentacleFx {
     }
 }
 
+struct PulseFx;
+impl StableEffectType for PulseFx {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        let sid = if InputTargetKindV1::from_code(input.kind) == Some(InputTargetKindV1::Pos) {
+            input.x
+        } else {
+            sim_no(sim, caster)
+        };
+        let k = (sid, caster);
+        if sim.get_entity(caster).is_some_and(|e| e.is_alive()) {
+            return;
+        }
+        let Some(mut d) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&k) else {
+            return;
+        };
+        let pos = sim.get_entity(caster).map(|e| fpos(e.pos())).unwrap_or((0.0, 0.0));
+        d.prophet.bodies_tick(sim, caster, d.player, d.team, pos);
+        let us = units(sim, d.team);
+        d.prophet.spirits(sim, caster, &us, pos);
+        d.prophet.pictures(sim, caster);
+        d.prophet.fire(sim, caster, &us, d.attack, false);
+        let keep = !d.prophet.tentacles.is_empty() || !d.prophet.spirits.is_empty() || !d.prophet.lashes.is_empty();
+        if keep {
+            let mut dead = DEAD.lock().unwrap_or_else(|e| e.into_inner());
+            if dead.len() > MAP_CAP {
+                let floor = sid.saturating_sub(MAP_CAP as u64);
+                dead.retain(|&(s, _), _| s >= floor);
+            }
+            dead.insert(k, d);
+            drop(dead);
+            let _ = sim.queue_effect(
+                &format!("{ID}:pulse"),
+                AttackTypeV1::Skill,
+                caster,
+                &InputTargetV1::pos(sid, 0),
+                1,
+            );
+        }
+    }
+}
+
 /// Her tentacles' bodies, as her passive keeps them.
 #[derive(Clone)]
 struct Bodies {
@@ -608,24 +679,31 @@ struct Spirit {
     pic: usize,
 }
 
-/// 等着抽某个人的一下（严酷训诫、Q）。
+/// 等着抽某个人的一下（严酷训诫、Q）：记住出手的触手，落地时校验触手仍存活且够得着。
 #[derive(Clone, Debug)]
 struct Lash {
     due: usize,
     target: usize,
     why: &'static str,
+    tentacle_unit: Option<usize>,
+    origin: (f64, f64),
 }
 
 /// 每个俄洛伊一份。
 #[derive(Clone, Default)]
 struct Prophet {
     p: Params,
+    sim: u64,
+    player: usize,
     /// 这局的墙（第一次长触手时定下；峡谷的是共用的那一份）。
     walls: Option<Cow<'static, Walls>>,
     tentacles: Vec<Tentacle>,
     spirits: Vec<Spirit>,
     marked: Vec<(usize, usize)>,
     lashes: Vec<Lash>,
+    /// 本 tick 触手自己打出的伤害目标（防止 `on_attack` 自递归触发 Q）。
+    own_strike_tick: usize,
+    own_strikes: Vec<usize>,
     /// 下一条按冷却长的 tick（0：还没定）、下一下 Q 能抽的 tick、身边长时轮到哪一侧。
     next_grow: usize,
     q_next: usize,
@@ -648,6 +726,7 @@ struct Unit {
     pos: (f64, f64),
     champion: bool,
     enemy: bool,
+    targetable: bool,
 }
 
 fn units(sim: &StableSim<'_>, team: usize) -> Vec<Unit> {
@@ -662,7 +741,13 @@ fn units(sim: &StableSim<'_>, team: usize) -> Vec<Unit> {
             Some(EntityKindV1::Champion | EntityKindV1::Minion | EntityKindV1::Jungle | EntityKindV1::Epic | EntityKindV1::Serpen)
         );
         if ok {
-            out.push(Unit { id: e.id(), pos: fpos(e.pos()), champion: e.kind() == Some(EntityKindV1::Champion), enemy: e.team() != team });
+            out.push(Unit {
+                id: e.id(),
+                pos: fpos(e.pos()),
+                champion: e.kind() == Some(EntityKindV1::Champion),
+                enemy: e.team() != team,
+                targetable: e.is_targetable(),
+            });
         }
     }
     out
@@ -739,19 +824,33 @@ impl Prophet {
         self.walls.as_ref().unwrap()
     }
 
-    /// 在 `near` 附近长一条触手：先找墙边，没有就在 `fallback`；多了就让最老的那条沉下去。
+    /// 在 `near` 附近长一条触手：先找墙边，没有就在 `fallback`；被动/躯壳触手受 `t_most` 上限约束，大招触手可超上限活 8 秒。
     fn grow(&mut self, sim: &mut StableSim<'_>, me: usize, us: &[Unit], near: (f64, f64), fallback: (f64, f64), why: &str) {
+        self.grow_kind(sim, me, us, near, fallback, why, false);
+    }
+
+    fn grow_kind(&mut self, sim: &mut StableSim<'_>, me: usize, us: &[Unit], near: (f64, f64), fallback: (f64, f64), why: &str, from_ult: bool) {
         let reach = self.p.p_reach as f64;
         let edge = self.walls(sim, us).edge_near(near, reach);
         let pos = edge.unwrap_or(fallback);
         let tick = sim.tick();
-        while self.tentacles.len() >= self.p.t_most {
-            let old = self.tentacles.remove(0);
-            sim.play_view_effect(&il("tentacle_sink"), me, &at(old.pos), 0, 0, 0);
-            self.put_away(sim, me, &old, "pushed out by a new one");
+        if from_ult {
+            while self.tentacles.len() >= BODY_CAP {
+                let old = self.tentacles.remove(0);
+                sim.play_view_effect(&il("tentacle_sink"), me, &at(old.pos), 0, 0, 0);
+                self.put_away(sim, me, &old, "at body cap");
+            }
+        } else {
+            while self.tentacles.iter().filter(|t| !t.from_ult).count() >= self.p.t_most {
+                let Some(idx) = self.tentacles.iter().position(|t| !t.from_ult) else { break };
+                let old = self.tentacles.remove(idx);
+                sim.play_view_effect(&il("tentacle_sink"), me, &at(old.pos), 0, 0, 0);
+                self.put_away(sim, me, &old, "pushed out by a new one");
+            }
         }
-        let until = life_end(tick, self.p.t_long);
-        self.tentacles.push(Tentacle { pos, until, sway: tick + RISE_T, next: tick + self.p.t_first, unit: None });
+        let dur = if from_ult { ULT_TENTACLE_LIFE } else { self.p.t_long };
+        let until = life_end(tick, dur);
+        self.tentacles.push(Tentacle { pos, until, sway: tick + RISE_T, next: tick + self.p.t_first, unit: None, from_ult });
         self.ask_body(sim, me, pos, until.saturating_sub(tick) + SINK_T);
         sim.play_view_effect(&il("tentacle_rise"), me, &at(pos), 0, 0, 0);
         sim.play_view_effect(&il("p_spawn"), me, &at(pos), 0, 0, 0);
@@ -766,16 +865,29 @@ impl Prophet {
         }
     }
 
+    fn ensure_sim_tag(&mut self, sim: &mut StableSim<'_>, me: usize) -> u64 {
+        if self.sim == 0 {
+            self.sim = NEXT_SIM.fetch_add(1, Ordering::Relaxed);
+        }
+        if sim_no(sim, me) != self.sim {
+            let tag = format!("{SIM_TAG}{}", self.sim);
+            sim.entity_remove_buff(me, &tag);
+            sim.add_buff(me, &BuffV1::named(&tag));
+        }
+        self.sim
+    }
+
     /// A body for the tentacle growing at `pos`, living `life` ticks (to the end of its sink): `:tentacle` queued.
     fn ask_body(&mut self, sim: &mut StableSim<'_>, me: usize, pos: (f64, f64), life: usize) {
         if KNOBS.off {
             return;
         }
+        let sid = self.ensure_sim_tag(sim, me);
         let input = at(pos);
         {
             let mut all = LIVES.lock().unwrap_or_else(|e| e.into_inner());
-            all.push(((sim.seed(), me, input.x, input.y), life));
-            if all.len() > 64 {
+            all.push(((sid, me, input.x, input.y), life));
+            if all.len() > MAP_CAP {
                 all.remove(0);
             }
         }
@@ -923,15 +1035,20 @@ impl Prophet {
         }
     }
 
-    /// 一下：伤害、画面、抽中英雄回血。
+    /// 一下：伤害、画面、抽中英雄回血。标记自发伤害避免 `on_attack` 自递归触发 Q / 重复回响。
     fn strike(&mut self, sim: &mut StableSim<'_>, me: usize, attack: usize, target: usize, champion: bool, why: &str) {
         let Some(t) = sim.get_entity(target) else { return };
-        if !t.is_alive() {
+        if !t.is_alive() || !t.is_targetable() {
             return;
         }
         let tp = fpos(t.pos());
-        self.echoed(sim, me, target);
         let dmg = strike_damage(self.p.t_dmg, self.p.t_ratio, attack);
+        let tick = sim.tick();
+        if self.own_strike_tick != tick {
+            self.own_strike_tick = tick;
+            self.own_strikes.clear();
+        }
+        self.own_strikes.push(target);
         sim.deal_damage_typed(me, target, dmg, DamageTypeV1::Ad, AttackTypeV1::Skill);
         sim.play_view_effect(&il("lash"), me, &at(tp), 0, 0, 0);
         sim.play_view_effect(&il("p_slam"), me, &at(tp), 0, 0, 0);
@@ -949,14 +1066,23 @@ impl Prophet {
         }
     }
 
-    /// 大招落地：每个 r_r 内的敌方英雄身边长一条。
+    /// 大招落地：每个 r_r 内的可选中敌方英雄和场内灵魂各长一条 8 秒触手（不顶掉被动触手）。
     fn signals(&mut self, sim: &mut StableSim<'_>, me: usize, us: &[Unit], pos: (f64, f64)) {
         if has_buff(sim, me, &il("r_new")) {
             sim.entity_remove_buff(me, &il("r_new"));
             let r = self.p.r_r as f64;
-            let near: Vec<(f64, f64)> = us.iter().filter(|u| u.enemy && u.champion && dist(u.pos, pos) <= r).map(|u| u.pos).collect();
+            let mut near: Vec<(f64, f64)> = us
+                .iter()
+                .filter(|u| u.enemy && u.champion && u.targetable && dist(u.pos, pos) <= r)
+                .map(|u| u.pos)
+                .collect();
+            for s in &self.spirits {
+                if dist(s.spot, pos) <= r {
+                    near.push(s.spot);
+                }
+            }
             for cp in near {
-                self.grow(sim, me, us, cp, cp, "leap of faith");
+                self.grow_kind(sim, me, us, cp, cp, "leap of faith", true);
             }
         }
     }
@@ -1028,21 +1154,34 @@ impl Prophet {
         }
     }
 
-    /// 严酷训诫新打中的人：够得着的触手依次抽他。
+    /// 严酷训诫新打中的人：消费 `w_mark` 并让够得着的触手依次抽他（短锁 6 拍防重，不卡大招期间 1.67s 连 W）。
     fn lessons(&mut self, sim: &mut StableSim<'_>, me: usize, us: &[Unit]) {
         let tick = sim.tick();
         let mark = il("w_mark");
         self.marked.retain(|(_, until)| *until > tick);
-        for u in us.iter().filter(|u| u.enemy) {
+        for u in us.iter().filter(|u| u.enemy && u.targetable) {
             if self.marked.iter().any(|(id, _)| *id == u.id) || !has_buff(sim, u.id, &mark) {
                 continue;
             }
-            self.marked.push((u.id, tick + self.p.w_mark_t));
+            sim.entity_remove_buff(u.id, &mark);
+            self.marked.push((u.id, tick + W_DEDUP_T));
             self.n_marked += 1;
             let reach = self.p.t_r as f64 * 1.5;
-            let n = self.tentacles.iter().filter(|t| dist(t.pos, u.pos) <= reach).count();
-            for k in 0..n {
-                self.lashes.push(Lash { due: tick + 1 + k * self.p.w_gap, target: u.id, why: "lesson" });
+            let in_reach: Vec<(Option<usize>, (f64, f64))> = self
+                .tentacles
+                .iter()
+                .filter(|t| dist(t.pos, u.pos) <= reach)
+                .map(|t| (t.unit, t.pos))
+                .collect();
+            let n = in_reach.len();
+            for (k, (tunit, origin)) in in_reach.into_iter().enumerate() {
+                self.lashes.push(Lash {
+                    due: tick + 1 + k * self.p.w_gap,
+                    target: u.id,
+                    why: "lesson",
+                    tentacle_unit: tunit,
+                    origin,
+                });
             }
             if self.n_marked <= 20 {
                 wlog(format!("{} LESSON: #{} - {n} tentacles lash it", head(sim, me), u.id));
@@ -1056,12 +1195,13 @@ impl Prophet {
         let spirited: Vec<usize> = self.spirits.iter().map(|s| s.target).collect();
         let foes: Vec<Foe> = us
             .iter()
-            .filter(|u| u.enemy)
+            .filter(|u| u.enemy && u.targetable)
             .map(|u| Foe { id: u.id, pos: u.pos, champion: u.champion,
                            marked: spirited.contains(&u.id) || has_buff(sim, u.id, &vessel) })
             .collect();
         let per = if fast { self.p.r_per } else { self.p.t_per };
         let reach = self.p.t_r as f64;
+        let lash_reach = reach * 1.5;
         let mut hits = Vec::new();
         let now_at: Vec<Option<(f64, f64)>> = self.tentacles.iter().map(|t| self.body_at(sim, t)).collect();
         for (t, body) in self.tentacles.iter_mut().zip(now_at) {
@@ -1079,8 +1219,14 @@ impl Prophet {
         let (due, wait): (Vec<Lash>, Vec<Lash>) = std::mem::take(&mut self.lashes).into_iter().partition(|l| l.due <= tick);
         self.lashes = wait;
         for l in due {
-            let champ = us.iter().any(|u| u.id == l.target && u.champion);
-            hits.push((l.target, champ, l.why));
+            let Some(u) = us.iter().find(|u| u.id == l.target && u.targetable) else { continue };
+            let still_live = match l.tentacle_unit {
+                Some(uid) => self.tentacles.iter().any(|t| t.unit == Some(uid) && dist(t.pos, u.pos) <= lash_reach),
+                None => self.tentacles.iter().any(|t| dist(t.pos, l.origin) < 1.0 && dist(t.pos, u.pos) <= lash_reach),
+            };
+            if still_live {
+                hits.push((l.target, u.champion, l.why));
+            }
         }
         for (id, champ, why) in hits {
             self.strike(sim, me, attack, id, champ, why);
@@ -1098,12 +1244,67 @@ impl StablePassive for Prophet {
     }
 
     fn on_spawn(&mut self, sim: &mut StableSim<'_>, player: usize, me: usize) {
+        self.player = player;
         let team = sim.get_entity(me).map_or(0, |e| e.team());
+        let tick = sim.tick();
+        let sid = self.ensure_sim_tag(sim, me);
+        if let Some(d) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&(sid, me)) {
+            self.tentacles = d.prophet.tentacles;
+            self.spirits = d.prophet.spirits;
+            self.b = d.prophet.b;
+            self.n_strike = d.prophet.n_strike;
+            self.n_vessel = d.prophet.n_vessel;
+            self.n_grown = d.prophet.n_grown;
+            self.n_wall = d.prophet.n_wall;
+        }
+        // Clean up stale pre-death lashes, dedup marks, and expired spirits (never fire phantom respawn Vessels).
+        self.lashes.clear();
+        self.marked.clear();
+        self.own_strikes.clear();
+        let spirit_buff = il("e_spirit");
+        self.spirits.retain(|s| {
+            if s.until > tick && sim.get_entity(s.target).is_some_and(|e| e.is_alive()) {
+                true
+            } else {
+                sim.entity_remove_buff(s.target, &spirit_buff);
+                false
+            }
+        });
+        self.tentacles.retain(|t| {
+            t.until > tick && t.unit.is_none_or(|uid| sim.get_entity(uid).is_some_and(|e| e.is_alive()))
+        });
         wlog(format!("{} SPAWN: the add-on's Illaoi (player {player}, team {team}), {:?}", head(sim, me), self.p));
     }
 
-    /// 她打中敌人：Q（并进被动）好了就让够得着的触手抽他一下（下一 tick，不在这一下里面再打）；灵魂分担伤害（带着灵魂的
-    /// 英雄每一下多算 e_echo%）。
+    fn on_dead(&mut self, sim: &mut StableSim<'_>, me: usize) {
+        if self.tentacles.is_empty() && self.spirits.is_empty() && self.lashes.is_empty() {
+            return;
+        }
+        let sid = self.ensure_sim_tag(sim, me);
+        let (team, attack) = sim.get_entity(me).map_or((0, 0), |e| (e.team(), e.stat().attack));
+        let handoff = DeadProphet { player: self.player, team, attack, prophet: self.clone() };
+        self.tentacles.clear();
+        self.spirits.clear();
+        self.lashes.clear();
+        self.marked.clear();
+        let mut dead = DEAD.lock().unwrap_or_else(|e| e.into_inner());
+        if dead.len() > MAP_CAP {
+            let floor = sid.saturating_sub(MAP_CAP as u64);
+            dead.retain(|&(s, _), _| s >= floor);
+        }
+        dead.insert((sid, me), handoff);
+        drop(dead);
+        let _ = sim.queue_effect(
+            &format!("{ID}:pulse"),
+            AttackTypeV1::Skill,
+            me,
+            &InputTargetV1::pos(sid, 0),
+            1,
+        );
+    }
+
+    /// 她打中敌人：Q（并进被动）好了就让够得着的触手抽他一下（不响应触手自发伤害、不打防御塔/水晶）；
+    /// 灵魂分担伤害（带着灵魂的英雄每一下多算 e_echo%）。
     fn on_attack(&mut self, sim: &mut StableSim<'_>, _: usize, me: usize, target: usize, damage: &mut usize) {
         if self.b.flock.get(me).is_some() {
             // a tentacle's body named as the attacker (its own swing reaches nowhere, so this would be the engine's word)
@@ -1114,13 +1315,39 @@ impl StablePassive for Prophet {
             return;
         }
         let tick = sim.tick();
+        if self.own_strike_tick != tick {
+            self.own_strikes.clear();
+        }
+        let from_tentacle = self.own_strikes.iter().position(|&id| id == target).map(|idx| {
+            self.own_strikes.remove(idx);
+        }).is_some();
         let enemy = sim.get_entity(me).map(|e| e.team()) != sim.get_entity(target).map(|e| e.team());
-        if enemy && tick >= self.q_next {
-            if let Some(tp) = sim.get_entity(target).filter(|e| e.is_alive()).map(|e| fpos(e.pos())) {
+        if !from_tentacle && enemy && tick >= self.q_next {
+            if let Some(tp) = sim
+                .get_entity(target)
+                .filter(|e| {
+                    e.is_alive()
+                        && e.is_targetable()
+                        && !e.is_tower()
+                        && e.kind() != Some(EntityKindV1::Nexus)
+                })
+                .map(|e| fpos(e.pos()))
+            {
                 let reach = self.p.t_r as f64 * 1.5;
-                if self.tentacles.iter().any(|t| dist(t.pos, tp) <= reach) {
+                if let Some(t) = self
+                    .tentacles
+                    .iter()
+                    .filter(|t| dist(t.pos, tp) <= reach)
+                    .min_by(|a, b| dist(a.pos, tp).total_cmp(&dist(b.pos, tp)))
+                {
                     self.q_next = tick + self.p.q_cd;
-                    self.lashes.push(Lash { due: tick + 1, target, why: "tentacle smash" });
+                    self.lashes.push(Lash {
+                        due: tick + 1,
+                        target,
+                        why: "tentacle smash",
+                        tentacle_unit: t.unit,
+                        origin: t.pos,
+                    });
                     self.n_q += 1;
                 }
             }
@@ -1194,6 +1421,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     module.add_native_passive(format!("{ID}:prophet"), Prophet::default());
     module.add_native_effect(format!("{ID}:noop"), Noop);
     module.add_native_effect(format!("{ID}:tentacle"), TentacleFx);
+    module.add_native_effect(format!("{ID}:pulse"), PulseFx);
     host.log(LogLevel::Info, "league_illaoi loaded (tentacles on the walls, Test of Spirit's echo and leash).");
 }
 
@@ -1597,6 +1825,78 @@ mod tests {
             assert!(me.tentacles[0].unit.is_none(), "case {case}");
             assert!(w.viewed(&il("tentacle_sway")) > 0, "case {case}: no sway picture");
         }
+    }
+
+    #[test]
+    fn rapid_r_w_casts_all_slam_without_phantom_delayed_lash() {
+        let (mut w, mut me) = world();
+        grow(&mut w, &mut me, (310_000.0, 300_000.0));
+        run(&mut w, &mut me, 3);
+        // W #1 at t=0
+        w.units[GAREN].buffs.push((BuffV1::timed(&il("w_mark"), 240), 240));
+        run(&mut w, &mut me, 3);
+        assert!(!w.has(GAREN, &il("w_mark")), "w_mark should be consumed immediately");
+        let after_w1 = w.dealt(0, DamageTypeV1::Ad).len();
+        assert_eq!(after_w1, 1);
+        // W #2 100 ticks later during R (well inside old 240-tick lock!)
+        run(&mut w, &mut me, 97);
+        w.units[GAREN].buffs.push((BuffV1::timed(&il("w_mark"), 240), 240));
+        run(&mut w, &mut me, 3);
+        let after_w2 = w.dealt(0, DamageTypeV1::Ad).len();
+        assert_eq!(after_w2, 2, "second W during R must slam immediately");
+        // No phantom lash 241 ticks later
+        run(&mut w, &mut me, 260);
+        assert_eq!(w.dealt(0, DamageTypeV1::Ad).len(), 2, "no phantom delayed lash");
+    }
+
+    #[test]
+    fn tentacle_strike_does_not_recurse_q_and_towers_never_trigger_q() {
+        let (mut w, mut me) = world();
+        grow(&mut w, &mut me, (310_000.0, 300_000.0));
+        run(&mut w, &mut me, 3);
+        // Self strike must NOT trigger Q lash
+        w.sim(|sim| me.strike(sim, 0, 100, GAREN, true, "lesson"));
+        let mut dmg = 45;
+        w.sim(|sim| me.on_attack(sim, 0, 0, GAREN, &mut dmg));
+        assert_eq!(me.n_q, 0, "tentacle's own strike must not trigger Q");
+        // Tower attack must NOT trigger Q lash
+        let mut tower = champion("tower", 1, 315_000.0, 300_000.0);
+        tower.kind = EntityKindV1::Tower;
+        let tid = w.units.len();
+        w.units.push(tower);
+        let mut tdmg = 80;
+        w.sim(|sim| me.on_attack(sim, 0, 0, tid, &mut tdmg));
+        assert_eq!(me.n_q, 0, "attacking a tower must not waste Q cd");
+    }
+
+    #[test]
+    fn ult_tentacles_exceed_passive_cap_and_last_8s() {
+        let (mut w, mut me) = world();
+        for k in 0..me.p.t_most {
+            grow(&mut w, &mut me, (310_000.0 + 10_000.0 * k as f64, 300_000.0));
+            run(&mut w, &mut me, 2);
+        }
+        assert_eq!(me.tentacles.len(), me.p.t_most);
+        w.units[0].buffs.push((BuffV1::timed(&il("r_new"), 2), 2));
+        run(&mut w, &mut me, 2);
+        assert_eq!(me.tentacles.len(), me.p.t_most + 1, "R tentacle must not evict passive tentacles");
+        let ult_t = me.tentacles.last().unwrap();
+        assert!(ult_t.from_ult);
+        assert!(ult_t.until < w.tick + ULT_TENTACLE_LIFE + SWAY_T + 10);
+    }
+
+    #[test]
+    fn respawn_drops_expired_spirits_without_phantom_vessel() {
+        let (mut w, mut me) = world();
+        w.units[GAREN].buffs.push((BuffV1::timed(&il("e_spirit"), 300), 300));
+        run(&mut w, &mut me, 2);
+        assert_eq!(me.spirits.len(), 1);
+        // Simulate death + 400 ticks passing without on_update, then respawn
+        w.tick += 400;
+        w.sim(|sim| me.on_spawn(sim, 0, 0));
+        assert!(me.spirits.is_empty());
+        assert_eq!(me.n_vessel, 0, "respawn must not create a phantom Vessel across the map");
+        assert!(!w.has(GAREN, &il("e_vessel")));
     }
 
     #[test]

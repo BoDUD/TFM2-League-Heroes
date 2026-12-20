@@ -36,6 +36,10 @@ pub const KEEP: usize = LOOKBACK + SKILL_WAIT + 5;
 pub const ORDER_FRESH: usize = 90;
 /// 队友这么远以内掉血的敌人才可能是他打的（没有命令目标时）。
 pub const REACH: f64 = 95_000.0;
+/// 友方投射物贴身判定半径；近战直击判定半径；纯护盾下降的近窗回看 tick。
+pub const SHOT_NEAR: f64 = 15_000.0;
+pub const MELEE_REACH: f64 = 35_000.0;
+pub const SHIELD_LOOKBACK: usize = 15;
 /// 没有命令目标时，掉的血（加护盾）至少是他攻击力（技能：攻击力、法强里大的那个）的这么多 %（小兵、塔的零碎伤害不算）。
 pub const MIN_SHARE: usize = 25;
 
@@ -72,15 +76,48 @@ pub struct Swing {
     pub target: Option<usize>,
     /// 没有命令目标时，掉血至少这么多才算。
     pub min: usize,
+    /// 本次出手是否为普攻（`false` = 技能；纯护盾近战兜底只适用于无在途弹道的普攻）。
+    pub attack: bool,
 }
 
-/// 一个敌方单位掉了血：哪一 tick、谁、在哪、掉了多少（生命 + 护盾）。
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// 一个敌方单位掉了血：哪一 tick、谁、在哪、掉了多少（生命 + 护盾）、是否仅护盾减少、
+/// 同帧/上帧贴身该目标的友方英雄施法者名单（不截断）、以及减盾当帧处于近战范围且无在途弹道的友方英雄快照。
+#[derive(Clone, Debug, PartialEq)]
 pub struct Drop {
     pub tick: usize,
     pub id: usize,
     pub at: (f64, f64),
     pub amount: usize,
+    pub shield_only: bool,
+    pub shot_casters: Vec<usize>,
+    pub melee_casters: Vec<usize>,
+    pub melee_snapshotted: bool,
+}
+
+impl Drop {
+    pub fn has_shot_from(&self, caster: usize) -> bool {
+        self.shot_casters.contains(&caster)
+    }
+
+    pub fn push_caster(&mut self, caster: usize) {
+        if !self.shot_casters.contains(&caster) {
+            self.shot_casters.push(caster);
+        }
+    }
+
+    pub fn push_melee(&mut self, caster: usize) {
+        if !self.melee_casters.contains(&caster) {
+            self.melee_casters.push(caster);
+        }
+    }
+
+    pub fn has_melee_from(&self, caster: usize, fallback_dist: f64) -> bool {
+        if self.melee_snapshotted {
+            self.melee_casters.contains(&caster)
+        } else {
+            fallback_dist <= sk(MELEE_REACH)
+        }
+    }
 }
 
 /// 冷却跳起（`slot` 0 普攻、1-3 技能、技能2、大招）时这次出手等什么：`None` = 不算出手（技能对准友方、普攻对准塔 / 水晶）；
@@ -103,19 +140,54 @@ pub fn open(o: &Orders, slot: usize, now: usize, tower: impl Fn(usize) -> bool, 
         };
         (t, SKILL_WAIT, MIN_SHARE * atk.max(ap) / 100)
     };
-    Some(Swing { jump: now, since: now.saturating_sub(LOOKBACK).max(floor), until: now + wait, target, min })
+    Some(Swing {
+        jump: now,
+        since: now.saturating_sub(LOOKBACK).max(floor),
+        until: now + wait,
+        target,
+        min,
+        attack: slot == 0,
+    })
 }
 
 /// 这次出手打中了谁、认的是哪一 tick 的掉血：`drops` 里 `sw.since` 起的掉血，命令目标掉了血就是它；没有命令目标时，`ok` 的、
-/// 离 `from` `REACH` 以内、掉得够多的最近的一个。
-pub fn hit_of(sw: &Swing, drops: &VecDeque<Drop>, from: (f64, f64), ok: impl Fn(usize) -> bool) -> Option<(usize, usize)> {
-    let mut window = drops.iter().filter(|d| d.tick >= sw.since);
-    if let Some(t) = sw.target {
-        return window.find(|d| d.id == t && ok(t)).map(|d| (t, d.tick));
-    }
+/// 离 `from` `REACH` 以内、掉得够多的最近的一个。纯护盾下降（多层护盾自然到期在快照上不可区分）必须由**当前出手者 `ally` 本人**
+/// 的贴身弹道佐证，或在明确普攻且该出手者无在途弹道时近身直击佐证。
+pub fn hit_of(
+    sw: &Swing,
+    ally: usize,
+    drops: &VecDeque<Drop>,
+    from: (f64, f64),
+    in_flight: bool,
+    ok: impl Fn(usize) -> bool,
+) -> Option<(usize, usize)> {
     let dist = |p: (f64, f64)| ((p.0 - from.0).powi(2) + (p.1 - from.1).powi(2)).sqrt();
-    window
-        .filter(|d| d.amount >= sw.min && dist(d.at) <= sk(REACH) && ok(d.id))
+    let melee_ok = sw.attack && !in_flight;
+    if let Some(t) = sw.target {
+        if let Some(d) = drops.iter().find(|d| d.tick >= sw.since && d.id == t && !d.shield_only && ok(t)) {
+            return Some((t, d.tick));
+        }
+        let shield_since = sw.jump.saturating_sub(SHIELD_LOOKBACK).max(sw.since);
+        return drops
+            .iter()
+            .find(|d| {
+                d.tick >= shield_since
+                    && d.id == t
+                    && d.shield_only
+                    && (d.has_shot_from(ally) || (melee_ok && d.has_melee_from(ally, dist(d.at))))
+                    && ok(t)
+            })
+            .map(|d| (t, d.tick));
+    }
+    drops
+        .iter()
+        .filter(|d| {
+            d.tick >= sw.since
+                && d.amount >= sw.min
+                && dist(d.at) <= sk(REACH)
+                && (!d.shield_only || d.has_shot_from(ally))
+                && ok(d.id)
+        })
         .min_by(|a, b| dist(a.at).total_cmp(&dist(b.at)).then(a.id.cmp(&b.id)))
         .map(|d| (d.id, d.tick))
 }
@@ -145,6 +217,11 @@ fn make_room(map: &mut OrderBook, n: u64, alive: impl Fn(usize) -> bool) {
 
 pub fn orders_of(sim_no: u64, champion: usize) -> Orders {
     ORDERS.lock().unwrap_or_else(|e| e.into_inner()).get(&(sim_no, champion)).copied().unwrap_or_default()
+}
+
+#[cfg(test)]
+pub fn set_orders_for_test(sim_no: u64, champion: usize, orders: Orders) {
+    ORDERS.lock().unwrap_or_else(|e| e.into_inner()).insert((sim_no, champion), orders);
 }
 
 /// 她身上挂的编号（0：没有）。
@@ -262,7 +339,61 @@ mod tests {
     use super::*;
 
     fn drop(tick: usize, id: usize, x: f64, amount: usize) -> Drop {
-        Drop { tick, id, at: (x, 0.0), amount }
+        Drop {
+            tick,
+            id,
+            at: (x, 0.0),
+            amount,
+            shield_only: false,
+            shot_casters: Vec::new(),
+            melee_casters: Vec::new(),
+            melee_snapshotted: false,
+        }
+    }
+
+    fn sh_drop(tick: usize, id: usize, x: f64, amount: usize, caster: Option<usize>) -> Drop {
+        let mut d = Drop {
+            tick,
+            id,
+            at: (x, 0.0),
+            amount,
+            shield_only: true,
+            shot_casters: Vec::new(),
+            melee_casters: Vec::new(),
+            melee_snapshotted: false,
+        };
+        if let Some(c) = caster {
+            d.push_caster(c);
+        }
+        d
+    }
+
+    #[test]
+    fn review916_stacked_shield_expiry_does_not_false_proc_sunlight() {
+        let mut d = VecDeque::new();
+        // Stacked shield layer expired naturally at t=1000 (300 + 200 -> 200, no projectile)
+        d.push_back(sh_drop(1_000, 5, 50_000.0, 300, None));
+        // Untargeted cast / self-buff near marked target: must NOT false-pop on shield expiry!
+        let guessed = Swing { jump: 1_005, since: 965, until: 1_065, target: None, min: 20, attack: false };
+        assert_eq!(hit_of(&guessed, 4, &d, (0.0, 0.0), false, |_| true), None);
+        // Distant targeted attack (shot still in flight): must NOT false-pop early on shield expiry!
+        let ranged = Swing { jump: 1_005, since: 965, until: 1_050, target: Some(5), min: 20, attack: true };
+        assert_eq!(hit_of(&ranged, 4, &d, (0.0, 0.0), true, |_| true), None);
+        // Stale shield expiry from 25 ticks ago before a melee swing: must NOT false-pop!
+        let mut stale = VecDeque::new();
+        stale.push_back(sh_drop(975, 5, 10_000.0, 300, None));
+        let melee = Swing { jump: 1_000, since: 960, until: 1_045, target: Some(5), min: 20, attack: true };
+        assert_eq!(hit_of(&melee, 4, &stale, (0.0, 0.0), false, |_| true), None);
+        // Another ally (#2)'s shot passing near #5 must NOT credit ally #4!
+        d.push_back(sh_drop(1_010, 5, 50_000.0, 300, Some(2)));
+        assert_eq!(hit_of(&ranged, 4, &d, (0.0, 0.0), false, |_| true), None);
+        assert_eq!(hit_of(&guessed, 4, &d, (0.0, 0.0), false, |_| true), None);
+        // Follow-up real HP hit or corroborated projectile hit from ally #4 itself DOES pop!
+        d.push_back(sh_drop(1_012, 5, 50_000.0, 110, Some(4)));
+        assert_eq!(hit_of(&ranged, 4, &d, (0.0, 0.0), false, |_| true), Some((5, 1_012)));
+        assert_eq!(hit_of(&guessed, 4, &d, (0.0, 0.0), false, |_| true), Some((5, 1_012)));
+        stale.push_back(drop(1_006, 5, 10_000.0, 90));
+        assert_eq!(hit_of(&melee, 4, &stale, (0.0, 0.0), false, |_| true), Some((5, 1_006)));
     }
 
     #[test]
@@ -287,25 +418,25 @@ mod tests {
 
     #[test]
     fn only_a_drop_in_the_window_counts() {
-        let sw = Swing { jump: 1_000, since: 1_000 - LOOKBACK, until: 1_045, target: Some(5), min: 20 };
+        let sw = Swing { jump: 1_000, since: 1_000 - LOOKBACK, until: 1_045, target: Some(5), min: 20, attack: true };
         let mut d = VecDeque::new();
         d.push_back(drop(900, 5, 0.0, 100)); // long before the action: not this one
-        assert_eq!(hit_of(&sw, &d, (0.0, 0.0), |_| true), None);
+        assert_eq!(hit_of(&sw, 4, &d, (0.0, 0.0), false, |_| true), None);
         d.push_back(drop(1_000 - LOOKBACK, 5, 0.0, 30)); // during the action (the cooldown jumps at its end)
-        assert_eq!(hit_of(&sw, &d, (0.0, 0.0), |_| true), Some((5, 1_000 - LOOKBACK)));
-        assert_eq!(hit_of(&sw, &d, (0.0, 0.0), |_| false), None, "not marked");
+        assert_eq!(hit_of(&sw, 4, &d, (0.0, 0.0), false, |_| true), Some((5, 1_000 - LOOKBACK)));
+        assert_eq!(hit_of(&sw, 4, &d, (0.0, 0.0), false, |_| false), None, "not marked");
         // the same drop already taken by his last hit: not again
         let o = Orders { attack: Some((990, 5)), ..Orders::default() };
         let next = open(&o, 0, 1_010, |_| false, 80, 0, 1_000 - LOOKBACK + 1).expect("watched");
-        assert_eq!(hit_of(&next, &d, (0.0, 0.0), |_| true), None);
+        assert_eq!(hit_of(&next, 4, &d, (0.0, 0.0), false, |_| true), None);
         // guessed: the nearest that dropped enough, within reach
         let g = Swing { target: None, ..sw };
         let mut d = VecDeque::new();
         d.push_back(drop(1_010, 8, 50_000.0, 10)); // too small
         d.push_back(drop(1_010, 9, 120_000.0, 300)); // too far
-        assert_eq!(hit_of(&g, &d, (0.0, 0.0), |_| true), None, "a heal: nothing near dropped");
+        assert_eq!(hit_of(&g, 4, &d, (0.0, 0.0), false, |_| true), None, "a heal: nothing near dropped");
         d.push_back(drop(1_012, 4, 60_000.0, 90));
         d.push_back(drop(1_013, 3, 30_000.0, 90));
-        assert_eq!(hit_of(&g, &d, (0.0, 0.0), |_| true), Some((3, 1_013)));
+        assert_eq!(hit_of(&g, 4, &d, (0.0, 0.0), false, |_| true), Some((3, 1_013)));
     }
 }

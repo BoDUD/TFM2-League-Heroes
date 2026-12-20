@@ -890,6 +890,621 @@
         },
         {
           "type": "SwitchByBuff",
+          "buff_name": "league_zaahen_own",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "AddCasterBuff",
+            "buff_state": {
+              "name": "league_zaahen_own",
+              "duration": "Permanent",
+              "defence_penetration": 20
+            },
+            "only_to_enemy": false
+          }
+        },
+        {
+          "type": "RangeEffect",
+          "shape": {
+            "Circle": {
+              "radius": 1000
+            }
+          },
+          "target": "AllyOnlySelf",
+          "apply_type": "AroundCaster",
+          "effects": [
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "league_zaahen_polling",
+              "effect_buff": {
+                "type": "Combine",
+                "effects": []
+              },
+              "effect_none": {
+                "type": "Combine",
+                "effects": [
+                  {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "league_zaahen_polling"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "buff_state": {
+                          "name": "league_zaahen_polling",
+                          "duration": {
+                            "Time": {
+                              "tick": 5
+                            }
+                          }
+                        },
+                        "only_to_enemy": false
+                      }
+                    ]
+                  },
+                  {
+                    "type": "AddCasted",
+                    "casted_type": "Heal",
+                    "duration": 3600,
+                    "period": 3,
+                    "effects": [
+                      {
+                        "type": "Combine",
+                        "effects": [
+                          {
+                            "type": "Combine",
+                            "effects": [
+                              {
+                                "type": "RemoveCasterBuff",
+                                "name": "league_zaahen_polling"
+                              },
+                              {
+                                "type": "AddCasterBuff",
+                                "buff_state": {
+                                  "name": "league_zaahen_polling",
+                                  "duration": {
+                                    "Time": {
+                                      "tick": 5
+                                    }
+                                  }
+                                },
+                                "only_to_enemy": false
+                              }
+                            ]
+                          },
+                          {
+                            "type": "SwitchByBuff",
+                            "buff_name": "league_zaahen_own",
+                            "effect_buff": {
+                              "type": "Combine",
+                              "effects": [
+                                {
+                                  "type": "Combine",
+                                  "effects": [
+                                    {
+                                      "type": "SwitchByBuff",
+                                      "buff_name": "league_zaahen_dh",
+                                      "effect_buff": {
+                                        "type": "Combine",
+                                        "effects": [
+                                          {
+                                            "type": "RemoveCasterBuff",
+                                            "name": "league_zaahen_dh"
+                                          },
+                                          {
+                                            "type": "SwitchByBuff",
+                                            "buff_name": "league_zaahen_full",
+                                            "effect_buff": {
+                                              "type": "Combine",
+                                              "effects": [
+                                                {
+                                                  "type": "RemoveCasterBuff",
+                                                  "name": "league_zaahen_full"
+                                                },
+                                                {
+                                                  "type": "AddCasterBuff",
+                                                  "buff_state": {
+                                                    "name": "league_zaahen_full",
+                                                    "duration": {
+                                                      "Time": {
+                                                        "tick": 300
+                                                      }
+                                                    },
+                                                    "attack_mult": 48
+                                                  },
+                                                  "only_to_enemy": false
+                                                }
+                                              ]
+                                            },
+                                            "effect_none": {
+                                              "type": "Combine",
+                                              "effects": [
+                                                {
+                                                  "type": "Combine",
+                                                  "effects": [
+                                                    {
+                                                      "type": "RemoveCasterBuff",
+                                                      "name": "league_zaahen_det_live"
+                                                    },
+                                                    {
+                                                      "type": "AddCasterBuff",
+                                                      "buff_state": {
+                                                        "name": "league_zaahen_det_live",
+                                                        "duration": {
+                                                          "Time": {
+                                                            "tick": 300
+                                                          }
+                                                        }
+                                                      },
+                                                      "only_to_enemy": false
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "SwitchByBuff",
+                                                  "buff_name": "league_zaahen_d11",
+                                                  "effect_buff": {
+                                                    "type": "Combine",
+                                                    "effects": [
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d1"
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d2"
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d3"
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d4"
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d5"
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d6"
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d7"
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d8"
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d9"
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d10"
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d11"
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d12"
+                                                      },
+                                                      {
+                                                        "type": "Combine",
+                                                        "effects": [
+                                                          {
+                                                            "type": "RemoveCasterBuff",
+                                                            "name": "league_zaahen_full"
+                                                          },
+                                                          {
+                                                            "type": "AddCasterBuff",
+                                                            "buff_state": {
+                                                              "name": "league_zaahen_full",
+                                                              "duration": {
+                                                                "Time": {
+                                                                  "tick": 300
+                                                                }
+                                                              },
+                                                              "attack_mult": 48
+                                                            },
+                                                            "only_to_enemy": false
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "Combine",
+                                                        "effects": [
+                                                          {
+                                                            "type": "RemoveCasterBuff",
+                                                            "name": "league_zaahen_fill"
+                                                          },
+                                                          {
+                                                            "type": "AddCasterBuff",
+                                                            "buff_state": {
+                                                              "name": "league_zaahen_fill",
+                                                              "duration": {
+                                                                "Time": {
+                                                                  "tick": 2
+                                                                }
+                                                              }
+                                                            },
+                                                            "only_to_enemy": false
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  "effect_none": {
+                                                    "type": "SwitchByBuff",
+                                                    "buff_name": "league_zaahen_d10",
+                                                    "effect_buff": {
+                                                      "type": "AddCasterBuff",
+                                                      "buff_state": {
+                                                        "name": "league_zaahen_d11",
+                                                        "duration": "Permanent",
+                                                        "attack_mult": 2
+                                                      },
+                                                      "only_to_enemy": false
+                                                    },
+                                                    "effect_none": {
+                                                      "type": "SwitchByBuff",
+                                                      "buff_name": "league_zaahen_d9",
+                                                      "effect_buff": {
+                                                        "type": "AddCasterBuff",
+                                                        "buff_state": {
+                                                          "name": "league_zaahen_d10",
+                                                          "duration": "Permanent",
+                                                          "attack_mult": 2
+                                                        },
+                                                        "only_to_enemy": false
+                                                      },
+                                                      "effect_none": {
+                                                        "type": "SwitchByBuff",
+                                                        "buff_name": "league_zaahen_d8",
+                                                        "effect_buff": {
+                                                          "type": "AddCasterBuff",
+                                                          "buff_state": {
+                                                            "name": "league_zaahen_d9",
+                                                            "duration": "Permanent",
+                                                            "attack_mult": 2
+                                                          },
+                                                          "only_to_enemy": false
+                                                        },
+                                                        "effect_none": {
+                                                          "type": "SwitchByBuff",
+                                                          "buff_name": "league_zaahen_d7",
+                                                          "effect_buff": {
+                                                            "type": "AddCasterBuff",
+                                                            "buff_state": {
+                                                              "name": "league_zaahen_d8",
+                                                              "duration": "Permanent",
+                                                              "attack_mult": 2
+                                                            },
+                                                            "only_to_enemy": false
+                                                          },
+                                                          "effect_none": {
+                                                            "type": "SwitchByBuff",
+                                                            "buff_name": "league_zaahen_d6",
+                                                            "effect_buff": {
+                                                              "type": "AddCasterBuff",
+                                                              "buff_state": {
+                                                                "name": "league_zaahen_d7",
+                                                                "duration": "Permanent",
+                                                                "attack_mult": 2
+                                                              },
+                                                              "only_to_enemy": false
+                                                            },
+                                                            "effect_none": {
+                                                              "type": "SwitchByBuff",
+                                                              "buff_name": "league_zaahen_d5",
+                                                              "effect_buff": {
+                                                                "type": "AddCasterBuff",
+                                                                "buff_state": {
+                                                                  "name": "league_zaahen_d6",
+                                                                  "duration": "Permanent",
+                                                                  "attack_mult": 2
+                                                                },
+                                                                "only_to_enemy": false
+                                                              },
+                                                              "effect_none": {
+                                                                "type": "SwitchByBuff",
+                                                                "buff_name": "league_zaahen_d4",
+                                                                "effect_buff": {
+                                                                  "type": "AddCasterBuff",
+                                                                  "buff_state": {
+                                                                    "name": "league_zaahen_d5",
+                                                                    "duration": "Permanent",
+                                                                    "attack_mult": 2
+                                                                  },
+                                                                  "only_to_enemy": false
+                                                                },
+                                                                "effect_none": {
+                                                                  "type": "SwitchByBuff",
+                                                                  "buff_name": "league_zaahen_d3",
+                                                                  "effect_buff": {
+                                                                    "type": "AddCasterBuff",
+                                                                    "buff_state": {
+                                                                      "name": "league_zaahen_d4",
+                                                                      "duration": "Permanent",
+                                                                      "attack_mult": 2
+                                                                    },
+                                                                    "only_to_enemy": false
+                                                                  },
+                                                                  "effect_none": {
+                                                                    "type": "SwitchByBuff",
+                                                                    "buff_name": "league_zaahen_d2",
+                                                                    "effect_buff": {
+                                                                      "type": "AddCasterBuff",
+                                                                      "buff_state": {
+                                                                        "name": "league_zaahen_d3",
+                                                                        "duration": "Permanent",
+                                                                        "attack_mult": 2
+                                                                      },
+                                                                      "only_to_enemy": false
+                                                                    },
+                                                                    "effect_none": {
+                                                                      "type": "SwitchByBuff",
+                                                                      "buff_name": "league_zaahen_d1",
+                                                                      "effect_buff": {
+                                                                        "type": "AddCasterBuff",
+                                                                        "buff_state": {
+                                                                          "name": "league_zaahen_d2",
+                                                                          "duration": "Permanent",
+                                                                          "attack_mult": 2
+                                                                        },
+                                                                        "only_to_enemy": false
+                                                                      },
+                                                                      "effect_none": {
+                                                                        "type": "AddCasterBuff",
+                                                                        "buff_state": {
+                                                                          "name": "league_zaahen_d1",
+                                                                          "duration": "Permanent",
+                                                                          "attack_mult": 2
+                                                                        },
+                                                                        "only_to_enemy": false
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                }
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      },
+                                      "effect_none": {
+                                        "type": "Combine",
+                                        "effects": []
+                                      }
+                                    },
+                                    {
+                                      "type": "SwitchByBuff",
+                                      "buff_name": "league_zaahen_fill",
+                                      "effect_buff": {
+                                        "type": "Combine",
+                                        "effects": [
+                                          {
+                                            "type": "RemoveCasterBuff",
+                                            "name": "league_zaahen_fill"
+                                          },
+                                          {
+                                            "type": "RangeEffect",
+                                            "shape": {
+                                              "Circle": {
+                                                "radius": 1000
+                                              }
+                                            },
+                                            "target": "AllyOnlySelf",
+                                            "apply_type": "AroundCaster",
+                                            "effects": [
+                                              {
+                                                "type": "ViewEffect",
+                                                "name": "league_zaahen_p_full"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "type": "Sfx",
+                                            "name": "league_zaahen_p_full"
+                                          },
+                                          {
+                                            "type": "SwitchByBuff",
+                                            "buff_name": "league_zaahen_vo_cd",
+                                            "effect_buff": {
+                                              "type": "Combine",
+                                              "effects": []
+                                            },
+                                            "effect_none": {
+                                              "type": "Combine",
+                                              "effects": [
+                                                {
+                                                  "type": "AddCasterBuff",
+                                                  "buff_state": {
+                                                    "name": "league_zaahen_vo_cd",
+                                                    "duration": {
+                                                      "Time": {
+                                                        "tick": 600
+                                                      }
+                                                    }
+                                                  },
+                                                  "only_to_enemy": false
+                                                },
+                                                {
+                                                  "type": "Sfx",
+                                                  "name": "league_zaahen_vo_p"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "type": "SwitchByBuff",
+                                            "buff_name": "league_zaahen_rv_cd",
+                                            "effect_buff": {
+                                              "type": "Combine",
+                                              "effects": []
+                                            },
+                                            "effect_none": {
+                                              "type": "Combine",
+                                              "effects": [
+                                                {
+                                                  "type": "Combine",
+                                                  "effects": [
+                                                    {
+                                                      "type": "RemoveCasterBuff",
+                                                      "name": "league_zaahen_rv_cd"
+                                                    },
+                                                    {
+                                                      "type": "AddCasterBuff",
+                                                      "buff_state": {
+                                                        "name": "league_zaahen_rv_cd",
+                                                        "duration": {
+                                                          "Time": {
+                                                            "tick": 10800
+                                                          }
+                                                        }
+                                                      },
+                                                      "only_to_enemy": false
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "RangeEffect",
+                                                  "shape": {
+                                                    "Circle": {
+                                                      "radius": 1000
+                                                    }
+                                                  },
+                                                  "target": "AllyOnlySelf",
+                                                  "apply_type": "AroundCaster",
+                                                  "effects": [
+                                                    {
+                                                      "type": "Shield",
+                                                      "amount": 120,
+                                                      "attack_ratio": 100,
+                                                      "ap_ratio": 0,
+                                                      "tick": 180
+                                                    },
+                                                    {
+                                                      "type": "ViewEffect",
+                                                      "name": "league_zaahen_p_shield"
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      },
+                                      "effect_none": {
+                                        "type": "Combine",
+                                        "effects": []
+                                      }
+                                    },
+                                    {
+                                      "type": "SwitchByBuff",
+                                      "buff_name": "league_zaahen_det_live",
+                                      "effect_buff": {
+                                        "type": "Combine",
+                                        "effects": []
+                                      },
+                                      "effect_none": {
+                                        "type": "SwitchByBuff",
+                                        "buff_name": "league_zaahen_d1",
+                                        "effect_buff": {
+                                          "type": "Combine",
+                                          "effects": [
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d1"
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d2"
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d3"
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d4"
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d5"
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d6"
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d7"
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d8"
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d9"
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d10"
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d11"
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d12"
+                                            }
+                                          ]
+                                        },
+                                        "effect_none": {
+                                          "type": "Combine",
+                                          "effects": []
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            "effect_none": {
+                              "type": "Combine",
+                              "effects": []
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "SwitchByBuff",
           "buff_name": "league_zaahen_q2",
           "effect_buff": {
             "type": "SwitchByBuff",
@@ -1251,22 +1866,22 @@
                                       {
                                         "casting_type": "Targeting",
                                         "effect": {
+                                          "type": "Heal",
+                                          "amount": 30,
+                                          "attack_ratio": 20,
+                                          "ap_ratio": 0,
+                                          "heal_type": "Caster"
+                                        }
+                                      },
+                                      {
+                                        "casting_type": "Targeting",
+                                        "effect": {
                                           "type": "Attack",
                                           "damage": 38,
                                           "attack_ratio": 105,
                                           "hp_ratio": 0,
                                           "target_hp_ratio": 0,
                                           "attack_effect_type": "Target"
-                                        }
-                                      },
-                                      {
-                                        "casting_type": "Targeting",
-                                        "effect": {
-                                          "type": "Heal",
-                                          "amount": 30,
-                                          "attack_ratio": 20,
-                                          "ap_ratio": 0,
-                                          "heal_type": "Caster"
                                         }
                                       },
                                       {
@@ -1529,6 +2144,621 @@
             {
               "type": "RemoveCasterBuff",
               "name": "league_zaahen_x"
+            }
+          ]
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "league_zaahen_own",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "AddCasterBuff",
+            "buff_state": {
+              "name": "league_zaahen_own",
+              "duration": "Permanent",
+              "defence_penetration": 20
+            },
+            "only_to_enemy": false
+          }
+        },
+        {
+          "type": "RangeEffect",
+          "shape": {
+            "Circle": {
+              "radius": 1000
+            }
+          },
+          "target": "AllyOnlySelf",
+          "apply_type": "AroundCaster",
+          "effects": [
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "league_zaahen_polling",
+              "effect_buff": {
+                "type": "Combine",
+                "effects": []
+              },
+              "effect_none": {
+                "type": "Combine",
+                "effects": [
+                  {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "league_zaahen_polling"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "buff_state": {
+                          "name": "league_zaahen_polling",
+                          "duration": {
+                            "Time": {
+                              "tick": 5
+                            }
+                          }
+                        },
+                        "only_to_enemy": false
+                      }
+                    ]
+                  },
+                  {
+                    "type": "AddCasted",
+                    "casted_type": "Heal",
+                    "duration": 3600,
+                    "period": 3,
+                    "effects": [
+                      {
+                        "type": "Combine",
+                        "effects": [
+                          {
+                            "type": "Combine",
+                            "effects": [
+                              {
+                                "type": "RemoveCasterBuff",
+                                "name": "league_zaahen_polling"
+                              },
+                              {
+                                "type": "AddCasterBuff",
+                                "buff_state": {
+                                  "name": "league_zaahen_polling",
+                                  "duration": {
+                                    "Time": {
+                                      "tick": 5
+                                    }
+                                  }
+                                },
+                                "only_to_enemy": false
+                              }
+                            ]
+                          },
+                          {
+                            "type": "SwitchByBuff",
+                            "buff_name": "league_zaahen_own",
+                            "effect_buff": {
+                              "type": "Combine",
+                              "effects": [
+                                {
+                                  "type": "Combine",
+                                  "effects": [
+                                    {
+                                      "type": "SwitchByBuff",
+                                      "buff_name": "league_zaahen_dh",
+                                      "effect_buff": {
+                                        "type": "Combine",
+                                        "effects": [
+                                          {
+                                            "type": "RemoveCasterBuff",
+                                            "name": "league_zaahen_dh"
+                                          },
+                                          {
+                                            "type": "SwitchByBuff",
+                                            "buff_name": "league_zaahen_full",
+                                            "effect_buff": {
+                                              "type": "Combine",
+                                              "effects": [
+                                                {
+                                                  "type": "RemoveCasterBuff",
+                                                  "name": "league_zaahen_full"
+                                                },
+                                                {
+                                                  "type": "AddCasterBuff",
+                                                  "buff_state": {
+                                                    "name": "league_zaahen_full",
+                                                    "duration": {
+                                                      "Time": {
+                                                        "tick": 300
+                                                      }
+                                                    },
+                                                    "attack_mult": 48
+                                                  },
+                                                  "only_to_enemy": false
+                                                }
+                                              ]
+                                            },
+                                            "effect_none": {
+                                              "type": "Combine",
+                                              "effects": [
+                                                {
+                                                  "type": "Combine",
+                                                  "effects": [
+                                                    {
+                                                      "type": "RemoveCasterBuff",
+                                                      "name": "league_zaahen_det_live"
+                                                    },
+                                                    {
+                                                      "type": "AddCasterBuff",
+                                                      "buff_state": {
+                                                        "name": "league_zaahen_det_live",
+                                                        "duration": {
+                                                          "Time": {
+                                                            "tick": 300
+                                                          }
+                                                        }
+                                                      },
+                                                      "only_to_enemy": false
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "SwitchByBuff",
+                                                  "buff_name": "league_zaahen_d11",
+                                                  "effect_buff": {
+                                                    "type": "Combine",
+                                                    "effects": [
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d1"
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d2"
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d3"
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d4"
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d5"
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d6"
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d7"
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d8"
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d9"
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d10"
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d11"
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_zaahen_d12"
+                                                      },
+                                                      {
+                                                        "type": "Combine",
+                                                        "effects": [
+                                                          {
+                                                            "type": "RemoveCasterBuff",
+                                                            "name": "league_zaahen_full"
+                                                          },
+                                                          {
+                                                            "type": "AddCasterBuff",
+                                                            "buff_state": {
+                                                              "name": "league_zaahen_full",
+                                                              "duration": {
+                                                                "Time": {
+                                                                  "tick": 300
+                                                                }
+                                                              },
+                                                              "attack_mult": 48
+                                                            },
+                                                            "only_to_enemy": false
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "Combine",
+                                                        "effects": [
+                                                          {
+                                                            "type": "RemoveCasterBuff",
+                                                            "name": "league_zaahen_fill"
+                                                          },
+                                                          {
+                                                            "type": "AddCasterBuff",
+                                                            "buff_state": {
+                                                              "name": "league_zaahen_fill",
+                                                              "duration": {
+                                                                "Time": {
+                                                                  "tick": 2
+                                                                }
+                                                              }
+                                                            },
+                                                            "only_to_enemy": false
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  "effect_none": {
+                                                    "type": "SwitchByBuff",
+                                                    "buff_name": "league_zaahen_d10",
+                                                    "effect_buff": {
+                                                      "type": "AddCasterBuff",
+                                                      "buff_state": {
+                                                        "name": "league_zaahen_d11",
+                                                        "duration": "Permanent",
+                                                        "attack_mult": 2
+                                                      },
+                                                      "only_to_enemy": false
+                                                    },
+                                                    "effect_none": {
+                                                      "type": "SwitchByBuff",
+                                                      "buff_name": "league_zaahen_d9",
+                                                      "effect_buff": {
+                                                        "type": "AddCasterBuff",
+                                                        "buff_state": {
+                                                          "name": "league_zaahen_d10",
+                                                          "duration": "Permanent",
+                                                          "attack_mult": 2
+                                                        },
+                                                        "only_to_enemy": false
+                                                      },
+                                                      "effect_none": {
+                                                        "type": "SwitchByBuff",
+                                                        "buff_name": "league_zaahen_d8",
+                                                        "effect_buff": {
+                                                          "type": "AddCasterBuff",
+                                                          "buff_state": {
+                                                            "name": "league_zaahen_d9",
+                                                            "duration": "Permanent",
+                                                            "attack_mult": 2
+                                                          },
+                                                          "only_to_enemy": false
+                                                        },
+                                                        "effect_none": {
+                                                          "type": "SwitchByBuff",
+                                                          "buff_name": "league_zaahen_d7",
+                                                          "effect_buff": {
+                                                            "type": "AddCasterBuff",
+                                                            "buff_state": {
+                                                              "name": "league_zaahen_d8",
+                                                              "duration": "Permanent",
+                                                              "attack_mult": 2
+                                                            },
+                                                            "only_to_enemy": false
+                                                          },
+                                                          "effect_none": {
+                                                            "type": "SwitchByBuff",
+                                                            "buff_name": "league_zaahen_d6",
+                                                            "effect_buff": {
+                                                              "type": "AddCasterBuff",
+                                                              "buff_state": {
+                                                                "name": "league_zaahen_d7",
+                                                                "duration": "Permanent",
+                                                                "attack_mult": 2
+                                                              },
+                                                              "only_to_enemy": false
+                                                            },
+                                                            "effect_none": {
+                                                              "type": "SwitchByBuff",
+                                                              "buff_name": "league_zaahen_d5",
+                                                              "effect_buff": {
+                                                                "type": "AddCasterBuff",
+                                                                "buff_state": {
+                                                                  "name": "league_zaahen_d6",
+                                                                  "duration": "Permanent",
+                                                                  "attack_mult": 2
+                                                                },
+                                                                "only_to_enemy": false
+                                                              },
+                                                              "effect_none": {
+                                                                "type": "SwitchByBuff",
+                                                                "buff_name": "league_zaahen_d4",
+                                                                "effect_buff": {
+                                                                  "type": "AddCasterBuff",
+                                                                  "buff_state": {
+                                                                    "name": "league_zaahen_d5",
+                                                                    "duration": "Permanent",
+                                                                    "attack_mult": 2
+                                                                  },
+                                                                  "only_to_enemy": false
+                                                                },
+                                                                "effect_none": {
+                                                                  "type": "SwitchByBuff",
+                                                                  "buff_name": "league_zaahen_d3",
+                                                                  "effect_buff": {
+                                                                    "type": "AddCasterBuff",
+                                                                    "buff_state": {
+                                                                      "name": "league_zaahen_d4",
+                                                                      "duration": "Permanent",
+                                                                      "attack_mult": 2
+                                                                    },
+                                                                    "only_to_enemy": false
+                                                                  },
+                                                                  "effect_none": {
+                                                                    "type": "SwitchByBuff",
+                                                                    "buff_name": "league_zaahen_d2",
+                                                                    "effect_buff": {
+                                                                      "type": "AddCasterBuff",
+                                                                      "buff_state": {
+                                                                        "name": "league_zaahen_d3",
+                                                                        "duration": "Permanent",
+                                                                        "attack_mult": 2
+                                                                      },
+                                                                      "only_to_enemy": false
+                                                                    },
+                                                                    "effect_none": {
+                                                                      "type": "SwitchByBuff",
+                                                                      "buff_name": "league_zaahen_d1",
+                                                                      "effect_buff": {
+                                                                        "type": "AddCasterBuff",
+                                                                        "buff_state": {
+                                                                          "name": "league_zaahen_d2",
+                                                                          "duration": "Permanent",
+                                                                          "attack_mult": 2
+                                                                        },
+                                                                        "only_to_enemy": false
+                                                                      },
+                                                                      "effect_none": {
+                                                                        "type": "AddCasterBuff",
+                                                                        "buff_state": {
+                                                                          "name": "league_zaahen_d1",
+                                                                          "duration": "Permanent",
+                                                                          "attack_mult": 2
+                                                                        },
+                                                                        "only_to_enemy": false
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                }
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      },
+                                      "effect_none": {
+                                        "type": "Combine",
+                                        "effects": []
+                                      }
+                                    },
+                                    {
+                                      "type": "SwitchByBuff",
+                                      "buff_name": "league_zaahen_fill",
+                                      "effect_buff": {
+                                        "type": "Combine",
+                                        "effects": [
+                                          {
+                                            "type": "RemoveCasterBuff",
+                                            "name": "league_zaahen_fill"
+                                          },
+                                          {
+                                            "type": "RangeEffect",
+                                            "shape": {
+                                              "Circle": {
+                                                "radius": 1000
+                                              }
+                                            },
+                                            "target": "AllyOnlySelf",
+                                            "apply_type": "AroundCaster",
+                                            "effects": [
+                                              {
+                                                "type": "ViewEffect",
+                                                "name": "league_zaahen_p_full"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "type": "Sfx",
+                                            "name": "league_zaahen_p_full"
+                                          },
+                                          {
+                                            "type": "SwitchByBuff",
+                                            "buff_name": "league_zaahen_vo_cd",
+                                            "effect_buff": {
+                                              "type": "Combine",
+                                              "effects": []
+                                            },
+                                            "effect_none": {
+                                              "type": "Combine",
+                                              "effects": [
+                                                {
+                                                  "type": "AddCasterBuff",
+                                                  "buff_state": {
+                                                    "name": "league_zaahen_vo_cd",
+                                                    "duration": {
+                                                      "Time": {
+                                                        "tick": 600
+                                                      }
+                                                    }
+                                                  },
+                                                  "only_to_enemy": false
+                                                },
+                                                {
+                                                  "type": "Sfx",
+                                                  "name": "league_zaahen_vo_p"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "type": "SwitchByBuff",
+                                            "buff_name": "league_zaahen_rv_cd",
+                                            "effect_buff": {
+                                              "type": "Combine",
+                                              "effects": []
+                                            },
+                                            "effect_none": {
+                                              "type": "Combine",
+                                              "effects": [
+                                                {
+                                                  "type": "Combine",
+                                                  "effects": [
+                                                    {
+                                                      "type": "RemoveCasterBuff",
+                                                      "name": "league_zaahen_rv_cd"
+                                                    },
+                                                    {
+                                                      "type": "AddCasterBuff",
+                                                      "buff_state": {
+                                                        "name": "league_zaahen_rv_cd",
+                                                        "duration": {
+                                                          "Time": {
+                                                            "tick": 10800
+                                                          }
+                                                        }
+                                                      },
+                                                      "only_to_enemy": false
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "RangeEffect",
+                                                  "shape": {
+                                                    "Circle": {
+                                                      "radius": 1000
+                                                    }
+                                                  },
+                                                  "target": "AllyOnlySelf",
+                                                  "apply_type": "AroundCaster",
+                                                  "effects": [
+                                                    {
+                                                      "type": "Shield",
+                                                      "amount": 120,
+                                                      "attack_ratio": 100,
+                                                      "ap_ratio": 0,
+                                                      "tick": 180
+                                                    },
+                                                    {
+                                                      "type": "ViewEffect",
+                                                      "name": "league_zaahen_p_shield"
+                                                    }
+                                                  ]
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      },
+                                      "effect_none": {
+                                        "type": "Combine",
+                                        "effects": []
+                                      }
+                                    },
+                                    {
+                                      "type": "SwitchByBuff",
+                                      "buff_name": "league_zaahen_det_live",
+                                      "effect_buff": {
+                                        "type": "Combine",
+                                        "effects": []
+                                      },
+                                      "effect_none": {
+                                        "type": "SwitchByBuff",
+                                        "buff_name": "league_zaahen_d1",
+                                        "effect_buff": {
+                                          "type": "Combine",
+                                          "effects": [
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d1"
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d2"
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d3"
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d4"
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d5"
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d6"
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d7"
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d8"
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d9"
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d10"
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d11"
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_zaahen_d12"
+                                            }
+                                          ]
+                                        },
+                                        "effect_none": {
+                                          "type": "Combine",
+                                          "effects": []
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            "effect_none": {
+                              "type": "Combine",
+                              "effects": []
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
             }
           ]
         },

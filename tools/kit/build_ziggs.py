@@ -349,7 +349,7 @@ def build(p):
                            delayed(p["q_rel"] - 1, alive(bomb))))
 
     # ------------------------------------------------------------------ skill2: E Hexplosive Minefield
-    slow = buff("e_slow", p["e_slow_t"], move_speed_mult=-p["e_slow"])
+    slow = buff("e_slow", p["e_p"], move_speed_mult=-p["e_slow"])
     low = p["e_low"]
     mines = [delayed(p["e_arm"],
                      once("e_first", p["e_r"], p["e_t"] - p["e_arm"],

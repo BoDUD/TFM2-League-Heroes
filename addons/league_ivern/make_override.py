@@ -147,8 +147,11 @@ def daisy(champion, c, p):
     ult = champion["ult"]
 
     def sw(none):
-        return {"type": "SwitchByBuff", "buff_name": c["D_UNIT"], "effect_buff": {"type": "Combine", "effects": []},
-                "effect_none": none}
+        # Guard with kit.alive(...) as well as D_UNIT so Ivern dying (which clears D_UNIT) never spawns a phantom
+        # second riding Daisy while the real Daisy unit is still alive and fighting.
+        return kit.alive({"type": "SwitchByBuff", "buff_name": c["D_UNIT"],
+                          "effect_buff": {"type": "Combine", "effects": []},
+                          "effect_none": none})
     calls = [x for x in walk(ult) if x.get("type") == "TargetProjectile" and x.get("name") == HERO + "_r_call"]
     punches = [x for x in walk(ult) if x.get("type") == "AddCasted" and (x["duration"], x["period"]) == (p["r_t"], p["r_per"])]
     byes = [x for x in walk(ult) if x.get("type") == "AddCasted" and (x["duration"], x["period"]) == (p["r_t"] + 1, p["r_t"])]

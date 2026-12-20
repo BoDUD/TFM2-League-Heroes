@@ -22,6 +22,7 @@ use std::collections::HashMap;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex};
 
 use mod_api_stable::*;
@@ -70,6 +71,18 @@ fn log_path() -> PathBuf {
 }
 
 static LOG_PATH: LazyLock<PathBuf> = LazyLock::new(log_path);
+
+#[cfg(test)]
+pub(crate) fn test_log_file() -> PathBuf {
+    static SET: std::sync::Once = std::sync::Once::new();
+    let path = std::env::temp_dir().join(format!("league_ivern_test_{}.log", std::process::id()));
+    SET.call_once(|| {
+        std::env::set_var("LEAGUE_IVERN_LOG", &path);
+        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_file(path.with_extension("cfg"));
+    });
+    path
+}
 
 pub(crate) fn wlog(msg: impl AsRef<str>) {
     let _guard = LOG_LOCK.lock().unwrap_or_else(|e| e.into_inner());
@@ -197,9 +210,86 @@ fn refresh(sim: &mut StableSim<'_>, id: usize, buff: &BuffV1) {
     sim.add_buff(id, buff);
 }
 
+static NEXT_SIM: AtomicU64 = AtomicU64::new(1);
+const SIM_TAG: &str = "league_ivern_sim:";
+const DEAD_CAP: usize = 256;
+
+#[derive(Clone)]
+struct DeadIvern {
+    team: usize,
+    p: Params,
+    brushes: Vec<Brush>,
+    grove: grove::GrovePassive,
+}
+
+static DEAD: LazyLock<Mutex<HashMap<(u64, usize), DeadIvern>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+
+fn apply_brushes(sim: &mut StableSim<'_>, me: usize, team: usize, p: &Params, brushes: &mut Vec<Brush>) {
+    let tick = sim.tick();
+    grow(brushes, tick, None);
+    if brushes.is_empty() {
+        return;
+    }
+    let mark = BuffV1::timed(IN_BRUSH, 2);
+    let mut lift = BuffV1::timed(&iv("w_buff"), 2);
+    lift.attack_mult = p.w_atk;
+    let inside_ids: Vec<(usize, bool)> = (0..sim.entity_count())
+        .filter_map(|i| sim.entity_at(i))
+        .filter(|u| u.is_champion() && u.is_alive())
+        .filter(|u| {
+            let (x, y) = u.pos();
+            brushes.iter().any(|b| inside(b, p.w_r, x, y))
+        })
+        .map(|u| (u.id(), u.team() == team))
+        .collect();
+    for (id, ally) in inside_ids {
+        refresh(sim, id, &mark);
+        if ally && id != me {
+            refresh(sim, id, &lift);
+        }
+    }
+}
+
+struct PulseFx;
+impl StableEffectType for PulseFx {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        let sid = if InputTargetKindV1::from_code(input.kind) == Some(InputTargetKindV1::Pos) {
+            input.x
+        } else {
+            0
+        };
+        if sid == 0 || sim.get_entity(caster).is_some_and(|e| e.is_alive()) {
+            return;
+        }
+        let Some(mut d) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&(sid, caster)) else {
+            return;
+        };
+        apply_brushes(sim, caster, d.team, &d.p, &mut d.brushes);
+        d.grove.tick_gifts_only(sim, caster);
+        if !d.brushes.is_empty() || d.grove.has_gifts() {
+            let mut map = DEAD.lock().unwrap_or_else(|e| e.into_inner());
+            if map.len() > DEAD_CAP {
+                let floor = sid.saturating_sub(DEAD_CAP as u64);
+                map.retain(|&(s, _), _| s >= floor);
+            }
+            map.insert((sid, caster), d);
+            drop(map);
+            let _ = sim.queue_effect(
+                &format!("{ID}:pulse"),
+                AttackTypeV1::Skill,
+                caster,
+                &InputTargetV1::pos(sid, 0),
+                1,
+            );
+        }
+    }
+}
+
 #[derive(Clone, Default)]
 struct Brushmaker {
     p: Params,
+    sim: u64,
+    me: usize,
     brushes: Vec<Brush>,
     grown: usize,
     /// R: Daisy as a unit (0.2.0, src/daisy.rs).
@@ -218,6 +308,17 @@ impl StablePassive for Brushmaker {
     }
 
     fn on_spawn(&mut self, sim: &mut StableSim<'_>, player: usize, me: usize) {
+        self.me = me;
+        if self.sim == 0 {
+            self.sim = NEXT_SIM.fetch_add(1, Ordering::Relaxed);
+        }
+        let tag = format!("{SIM_TAG}{}", self.sim);
+        sim.entity_remove_buff(me, &tag);
+        sim.add_buff(me, &BuffV1::named(&tag));
+        if let Some(d) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&(self.sim, me)) {
+            self.brushes = d.brushes;
+            self.grove = d.grove;
+        }
         if tally(sim, "spawn").is_some() {
             let team = sim.get_entity(me).map_or(0, |e| e.team());
             wlog(format!("{} SPAWN: the add-on's Ivern (player {player}, team {team}), {:?}", head(sim, me), self.p));
@@ -229,6 +330,37 @@ impl StablePassive for Brushmaker {
     fn on_dead(&mut self, sim: &mut StableSim<'_>, player: usize) {
         self.daisy.dead(sim, player);
         self.grove.dead(sim, player);
+        let tick = sim.tick();
+        grow(&mut self.brushes, tick, None);
+        if self.brushes.is_empty() && !self.grove.has_gifts() {
+            return;
+        }
+        let me = sim.get_player(player).and_then(|p| p.champion()).map_or(self.me, |e| e.id());
+        let team = sim.get_entity(me).map_or(0, |e| e.team());
+        if self.sim == 0 {
+            self.sim = NEXT_SIM.fetch_add(1, Ordering::Relaxed);
+        }
+        let sid = self.sim;
+        let handoff = DeadIvern {
+            team,
+            p: self.p,
+            brushes: std::mem::take(&mut self.brushes),
+            grove: self.grove.clone(),
+        };
+        let mut map = DEAD.lock().unwrap_or_else(|e| e.into_inner());
+        if map.len() > DEAD_CAP {
+            let floor = sid.saturating_sub(DEAD_CAP as u64);
+            map.retain(|&(s, _), _| s >= floor);
+        }
+        map.insert((sid, me), handoff);
+        drop(map);
+        let _ = sim.queue_effect(
+            &format!("{ID}:pulse"),
+            AttackTypeV1::Skill,
+            me,
+            &InputTargetV1::pos(sid, 0),
+            1,
+        );
     }
 
     // While Daisy is a unit, what the engine tells his passive (summon.rs: do a summon's hits come here, and under whose
@@ -253,6 +385,7 @@ impl StablePassive for Brushmaker {
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _: u64, player: usize, me: usize) {
+        self.me = me;
         self.daisy.update(sim, player, me);
         self.grove.update(sim, player, me);
         let tick = sim.tick();
@@ -276,24 +409,7 @@ impl StablePassive for Brushmaker {
             return;
         }
         let Some(team) = sim.get_entity(me).map(|e| e.team()) else { return };
-        let mark = BuffV1::timed(IN_BRUSH, 2);
-        let mut lift = BuffV1::timed(&iv("w_buff"), 2);
-        lift.attack_mult = self.p.w_atk;
-        let inside_ids: Vec<(usize, bool)> = (0..sim.entity_count())
-            .filter_map(|i| sim.entity_at(i))
-            .filter(|u| u.is_champion() && u.is_alive())
-            .filter(|u| {
-                let (x, y) = u.pos();
-                self.brushes.iter().any(|b| inside(b, self.p.w_r, x, y))
-            })
-            .map(|u| (u.id(), u.team() == team))
-            .collect();
-        for (id, ally) in inside_ids {
-            refresh(sim, id, &mark);
-            if ally && id != me {
-                refresh(sim, id, &lift);
-            }
-        }
+        apply_brushes(sim, me, team, &self.p, &mut self.brushes);
     }
 }
 
@@ -314,6 +430,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     ));
     daisy::register(module);
     grove::register(module);
+    module.add_native_effect(format!("{ID}:pulse"), PulseFx);
     #[cfg(windows)]
     view::install_once();
     module.add_native_passive(format!("{ID}:brush"), Brushmaker::default());

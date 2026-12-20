@@ -44,7 +44,7 @@ fn a_plant_grown_on_a_seed_gets_a_body() {
         assert_eq!(passives.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["league_zyra:garden"]);
         let regs = std::slice::from_raw_parts(ex.native_effects_ptr, ex.native_effects_len);
         let fx: Effects = regs.iter().map(|e| (e.name.as_str().to_string(), e)).collect();
-        for name in ["noop", "spitter", "lasher"] {
+        for name in ["noop", "spitter", "lasher", "pulse"] {
             assert!(fx.contains_key(&format!("league_zyra:{name}")), "{name} not registered");
         }
         let proto = &passives[0].passive;

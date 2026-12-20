@@ -783,6 +783,10 @@
                 "type": "Combine",
                 "effects": [
                   {
+                    "type": "Native",
+                    "effect_ref": "league_velkoz:q_cast"
+                  },
+                  {
                     "type": "RemoveCasterBuff",
                     "name": "league_velkoz_q_go"
                   },
@@ -917,6 +921,20 @@
                                     "only_to_enemy": false
                                   }
                                 ]
+                              }
+                            },
+                            {
+                              "casting_type": "Targeting",
+                              "effect": {
+                                "type": "AddBuff",
+                                "buff_state": {
+                                  "name": "league_velkoz_q_prim",
+                                  "duration": {
+                                    "Time": {
+                                      "tick": 6
+                                    }
+                                  }
+                                }
                               }
                             }
                           ],
@@ -1064,6 +1082,20 @@
                                 "only_to_enemy": false
                               }
                             ]
+                          }
+                        },
+                        {
+                          "casting_type": "Targeting",
+                          "effect": {
+                            "type": "AddBuff",
+                            "buff_state": {
+                              "name": "league_velkoz_q_prim",
+                              "duration": {
+                                "Time": {
+                                  "tick": 6
+                                }
+                              }
+                            }
                           }
                         }
                       ],
@@ -1367,923 +1399,1303 @@
     "casting_target": "EnemyChampion",
     "attack_type": "Skill",
     "effect": {
-      "type": "SwitchByBuff",
-      "buff_name": "league_velkoz_p_res",
-      "effect_buff": {
-        "type": "Combine",
-        "effects": [
-          {
-            "type": "AddCasterBuff",
-            "buff_state": {
-              "name": "league_velkoz_x",
-              "duration": {
-                "Time": {
-                  "tick": 1
-                }
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "AddCasterBuff",
+          "buff_state": {
+            "name": "league_velkoz_x",
+            "duration": {
+              "Time": {
+                "tick": 1
               }
-            },
-            "only_to_enemy": false
-          },
-          {
-            "type": "SwitchByBuff",
-            "buff_name": "league_velkoz_x",
-            "effect_buff": {
-              "type": "Combine",
-              "effects": [
-                {
-                  "type": "RemoveCasterBuff",
-                  "name": "league_velkoz_x"
-                }
-              ]
-            },
-            "effect_none": {
-              "type": "ApAttack",
-              "damage": 320,
-              "attack_ratio": 105,
-              "hp_ratio": 0,
-              "can_crit": false
             }
           },
-          {
-            "type": "RemoveCasterBuff",
-            "name": "league_velkoz_x"
-          },
-          {
-            "type": "RemoveCasterBuff",
-            "name": "league_velkoz_r_ch"
-          },
-          {
-            "type": "AddCasterBuff",
-            "buff_state": {
-              "name": "league_velkoz_r_ch",
-              "duration": {
-                "Time": {
-                  "tick": 161
-                }
+          "only_to_enemy": false
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "league_velkoz_x",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": [
+              {
+                "type": "RemoveCasterBuff",
+                "name": "league_velkoz_x"
               }
-            },
-            "only_to_enemy": false
+            ]
           },
-          {
-            "type": "Sfx",
-            "name": "league_velkoz_r"
+          "effect_none": {
+            "type": "ApAttack",
+            "damage": 320,
+            "attack_ratio": 105,
+            "hp_ratio": 0,
+            "can_crit": false
+          }
+        },
+        {
+          "type": "RemoveCasterBuff",
+          "name": "league_velkoz_x"
+        },
+        {
+          "type": "RemoveCasterBuff",
+          "name": "league_velkoz_r_ch"
+        },
+        {
+          "type": "AddCasterBuff",
+          "buff_state": {
+            "name": "league_velkoz_r_ch",
+            "duration": {
+              "Time": {
+                "tick": 161
+              }
+            }
           },
-          {
-            "type": "SwitchByBuff",
-            "buff_name": "league_velkoz_vo_cd",
-            "effect_buff": {
-              "type": "Combine",
-              "effects": []
-            },
-            "effect_none": {
-              "type": "Combine",
+          "only_to_enemy": false
+        },
+        {
+          "type": "RemoveCasterBuff",
+          "name": "league_velkoz_r_alive"
+        },
+        {
+          "type": "AddCasterBuff",
+          "buff_state": {
+            "name": "league_velkoz_r_alive",
+            "duration": {
+              "Time": {
+                "tick": 17
+              }
+            }
+          },
+          "only_to_enemy": false
+        },
+        {
+          "type": "Sfx",
+          "name": "league_velkoz_r"
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "league_velkoz_vo_cd",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "Combine",
+            "effects": [
+              {
+                "type": "AddCasterBuff",
+                "buff_state": {
+                  "name": "league_velkoz_vo_cd",
+                  "duration": {
+                    "Time": {
+                      "tick": 600
+                    }
+                  }
+                },
+                "only_to_enemy": false
+              },
+              {
+                "type": "Sfx",
+                "name": "league_velkoz_vo_r"
+              }
+            ]
+          }
+        },
+        {
+          "type": "CasterAnimation",
+          "name": "ult",
+          "tick": 16
+        },
+        {
+          "type": "Delayed",
+          "tick": 16,
+          "effects": [
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "league_velkoz_r_ch",
+              "effect_buff": {
+                "type": "CasterAnimation",
+                "name": "ult_loop",
+                "tick": 145
+              },
+              "effect_none": {
+                "type": "Combine",
+                "effects": []
+              }
+            }
+          ]
+        },
+        {
+          "type": "RangeEffect",
+          "shape": {
+            "Circle": {
+              "radius": 1000
+            }
+          },
+          "target": "AllyOnlySelf",
+          "apply_type": "AroundCaster",
+          "effects": [
+            {
+              "type": "AddCasted",
+              "casted_type": "Heal",
+              "duration": 161,
+              "period": 5,
+              "effects": [
+                {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "RandomTarget",
+                      "range": 1,
+                      "casting_target": "AllyChampionInCC",
+                      "from_projectile": false,
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "league_velkoz_r_ch"
+                        },
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "league_velkoz_r_alive"
+                        },
+                        {
+                          "type": "RemoveCasterAnimation",
+                          "name": "ult"
+                        },
+                        {
+                          "type": "RemoveCasterAnimation",
+                          "name": "ult_loop"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "SwitchByBuff",
+                      "buff_name": "league_velkoz_r_alive",
+                      "effect_buff": {
+                        "type": "Combine",
+                        "effects": []
+                      },
+                      "effect_none": {
+                        "type": "Combine",
+                        "effects": [
+                          {
+                            "type": "RemoveCasterBuff",
+                            "name": "league_velkoz_r_ch"
+                          },
+                          {
+                            "type": "RemoveCasterBuff",
+                            "name": "league_velkoz_r_alive"
+                          },
+                          {
+                            "type": "RemoveCasterAnimation",
+                            "name": "ult"
+                          },
+                          {
+                            "type": "RemoveCasterAnimation",
+                            "name": "ult_loop"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 10,
+          "effects": [
+            {
+              "type": "RandomTarget",
+              "range": 1,
+              "casting_target": "AllyOnlySelf",
+              "from_projectile": false,
               "effects": [
                 {
                   "type": "AddCasterBuff",
                   "buff_state": {
-                    "name": "league_velkoz_vo_cd",
+                    "name": "league_velkoz_lives",
                     "duration": {
                       "Time": {
-                        "tick": 600
+                        "tick": 1
                       }
                     }
                   },
                   "only_to_enemy": false
-                },
-                {
-                  "type": "Sfx",
-                  "name": "league_velkoz_vo_r"
                 }
               ]
-            }
-          },
-          {
-            "type": "CasterAnimation",
-            "name": "ult",
-            "tick": 16
-          },
-          {
-            "type": "Delayed",
-            "tick": 16,
-            "effects": [
-              {
-                "type": "SwitchByBuff",
-                "buff_name": "league_velkoz_r_ch",
-                "effect_buff": {
-                  "type": "CasterAnimation",
-                  "name": "ult_loop",
-                  "tick": 145
-                },
-                "effect_none": {
-                  "type": "Combine",
-                  "effects": []
-                }
-              }
-            ]
-          },
-          {
-            "type": "RangeEffect",
-            "shape": {
-              "Circle": {
-                "radius": 1000
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "league_velkoz_lives",
+              "effect_buff": {
+                "type": "Combine",
+                "effects": [
+                  {
+                    "type": "SwitchByBuff",
+                    "buff_name": "league_velkoz_r_ch",
+                    "effect_buff": {
+                      "type": "Sfx",
+                      "name": "league_velkoz_r_beam"
+                    },
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": []
+                    }
+                  }
+                ]
+              },
+              "effect_none": {
+                "type": "Combine",
+                "effects": []
               }
             },
-            "target": "AllyOnlySelf",
-            "apply_type": "AroundCaster",
-            "effects": [
-              {
-                "type": "AddCasted",
-                "casted_type": "Heal",
-                "duration": 150,
-                "period": 5,
-                "effects": [
-                  {
-                    "type": "RandomTarget",
-                    "range": 1,
-                    "casting_target": "AllyChampionInCC",
-                    "from_projectile": false,
-                    "effects": [
-                      {
-                        "type": "RemoveCasterBuff",
-                        "name": "league_velkoz_r_ch"
-                      },
-                      {
-                        "type": "RemoveCasterAnimation",
-                        "name": "ult"
-                      },
-                      {
-                        "type": "RemoveCasterAnimation",
-                        "name": "ult_loop"
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "type": "Delayed",
-            "tick": 10,
-            "effects": [
-              {
-                "type": "RandomTarget",
-                "range": 1,
-                "casting_target": "AllyOnlySelf",
-                "from_projectile": false,
-                "effects": [
-                  {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "league_velkoz_lives",
-                      "duration": {
-                        "Time": {
-                          "tick": 1
-                        }
-                      }
-                    },
-                    "only_to_enemy": false
-                  }
-                ]
-              },
-              {
-                "type": "SwitchByBuff",
-                "buff_name": "league_velkoz_lives",
-                "effect_buff": {
-                  "type": "Combine",
-                  "effects": [
-                    {
-                      "type": "SwitchByBuff",
-                      "buff_name": "league_velkoz_r_ch",
-                      "effect_buff": {
-                        "type": "Sfx",
-                        "name": "league_velkoz_r_beam"
-                      },
-                      "effect_none": {
-                        "type": "Combine",
-                        "effects": []
+            {
+              "type": "RemoveCasterBuff",
+              "name": "league_velkoz_lives"
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 10,
+          "effects": [
+            {
+              "type": "RandomTarget",
+              "range": 1,
+              "casting_target": "AllyOnlySelf",
+              "from_projectile": false,
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "buff_state": {
+                    "name": "league_velkoz_lives",
+                    "duration": {
+                      "Time": {
+                        "tick": 1
                       }
                     }
-                  ]
-                },
-                "effect_none": {
-                  "type": "Combine",
-                  "effects": []
+                  },
+                  "only_to_enemy": false
                 }
-              },
-              {
-                "type": "RemoveCasterBuff",
-                "name": "league_velkoz_lives"
-              }
-            ]
-          },
-          {
-            "type": "Delayed",
-            "tick": 10,
-            "effects": [
-              {
-                "type": "RandomTarget",
-                "range": 1,
-                "casting_target": "AllyOnlySelf",
-                "from_projectile": false,
+              ]
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "league_velkoz_lives",
+              "effect_buff": {
+                "type": "Combine",
                 "effects": [
                   {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "league_velkoz_lives",
-                      "duration": {
-                        "Time": {
-                          "tick": 1
-                        }
-                      }
-                    },
-                    "only_to_enemy": false
-                  }
-                ]
-              },
-              {
-                "type": "SwitchByBuff",
-                "buff_name": "league_velkoz_lives",
-                "effect_buff": {
-                  "type": "Combine",
-                  "effects": [
-                    {
-                      "type": "SwitchByBuff",
-                      "buff_name": "league_velkoz_r_ch",
-                      "effect_buff": {
-                        "type": "Combine",
-                        "effects": [
-                          {
-                            "type": "Native",
-                            "effect_ref": "league_velkoz:ray"
+                    "type": "SwitchByBuff",
+                    "buff_name": "league_velkoz_r_ch",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RangeEffect",
+                          "shape": {
+                            "Circle": {
+                              "radius": 1000
+                            }
                           },
-                          {
-                            "type": "TargetProjectile",
-                            "name": "league_velkoz_r_beam",
-                            "speed": 1000,
-                            "y_offset": -5500,
-                            "applied_target": "EnemyChampion",
-                            "applied_effects": []
-                          }
-                        ]
-                      },
-                      "effect_none": {
-                        "type": "Combine",
-                        "effects": []
-                      }
-                    }
-                  ]
-                },
-                "effect_none": {
-                  "type": "Combine",
-                  "effects": []
-                }
-              },
-              {
-                "type": "RemoveCasterBuff",
-                "name": "league_velkoz_lives"
-              }
-            ]
-          },
-          {
-            "type": "Delayed",
-            "tick": 25,
-            "effects": [
-              {
-                "type": "RandomTarget",
-                "range": 1,
-                "casting_target": "AllyOnlySelf",
-                "from_projectile": false,
-                "effects": [
-                  {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "league_velkoz_lives",
-                      "duration": {
-                        "Time": {
-                          "tick": 1
+                          "target": "AllyOnlySelf",
+                          "apply_type": "AroundCaster",
+                          "effects": [
+                            {
+                              "type": "Combine",
+                              "effects": [
+                                {
+                                  "type": "RemoveCasterBuff",
+                                  "name": "league_velkoz_r_alive"
+                                },
+                                {
+                                  "type": "AddCasterBuff",
+                                  "buff_state": {
+                                    "name": "league_velkoz_r_alive",
+                                    "duration": {
+                                      "Time": {
+                                        "tick": 21
+                                      }
+                                    }
+                                  },
+                                  "only_to_enemy": false
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Native",
+                          "effect_ref": "league_velkoz:ray"
+                        },
+                        {
+                          "type": "TargetProjectile",
+                          "name": "league_velkoz_r_beam",
+                          "speed": 1000,
+                          "y_offset": -5500,
+                          "applied_target": "EnemyChampion",
+                          "applied_effects": []
                         }
-                      }
+                      ]
                     },
-                    "only_to_enemy": false
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": []
+                    }
                   }
                 ]
               },
-              {
-                "type": "SwitchByBuff",
-                "buff_name": "league_velkoz_lives",
-                "effect_buff": {
-                  "type": "Combine",
-                  "effects": [
-                    {
-                      "type": "SwitchByBuff",
-                      "buff_name": "league_velkoz_r_ch",
-                      "effect_buff": {
-                        "type": "Combine",
-                        "effects": [
-                          {
-                            "type": "Native",
-                            "effect_ref": "league_velkoz:ray"
-                          },
-                          {
-                            "type": "TargetProjectile",
-                            "name": "league_velkoz_r_beam",
-                            "speed": 1000,
-                            "y_offset": -5500,
-                            "applied_target": "EnemyChampion",
-                            "applied_effects": []
-                          }
-                        ]
-                      },
-                      "effect_none": {
-                        "type": "Combine",
-                        "effects": []
+              "effect_none": {
+                "type": "Combine",
+                "effects": []
+              }
+            },
+            {
+              "type": "RemoveCasterBuff",
+              "name": "league_velkoz_lives"
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 25,
+          "effects": [
+            {
+              "type": "RandomTarget",
+              "range": 1,
+              "casting_target": "AllyOnlySelf",
+              "from_projectile": false,
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "buff_state": {
+                    "name": "league_velkoz_lives",
+                    "duration": {
+                      "Time": {
+                        "tick": 1
                       }
                     }
-                  ]
-                },
-                "effect_none": {
-                  "type": "Combine",
-                  "effects": []
+                  },
+                  "only_to_enemy": false
                 }
-              },
-              {
-                "type": "RemoveCasterBuff",
-                "name": "league_velkoz_lives"
-              }
-            ]
-          },
-          {
-            "type": "Delayed",
-            "tick": 40,
-            "effects": [
-              {
-                "type": "RandomTarget",
-                "range": 1,
-                "casting_target": "AllyOnlySelf",
-                "from_projectile": false,
+              ]
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "league_velkoz_lives",
+              "effect_buff": {
+                "type": "Combine",
                 "effects": [
                   {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "league_velkoz_lives",
-                      "duration": {
-                        "Time": {
-                          "tick": 1
+                    "type": "SwitchByBuff",
+                    "buff_name": "league_velkoz_r_ch",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RangeEffect",
+                          "shape": {
+                            "Circle": {
+                              "radius": 1000
+                            }
+                          },
+                          "target": "AllyOnlySelf",
+                          "apply_type": "AroundCaster",
+                          "effects": [
+                            {
+                              "type": "Combine",
+                              "effects": [
+                                {
+                                  "type": "RemoveCasterBuff",
+                                  "name": "league_velkoz_r_alive"
+                                },
+                                {
+                                  "type": "AddCasterBuff",
+                                  "buff_state": {
+                                    "name": "league_velkoz_r_alive",
+                                    "duration": {
+                                      "Time": {
+                                        "tick": 21
+                                      }
+                                    }
+                                  },
+                                  "only_to_enemy": false
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Native",
+                          "effect_ref": "league_velkoz:ray"
+                        },
+                        {
+                          "type": "TargetProjectile",
+                          "name": "league_velkoz_r_beam",
+                          "speed": 1000,
+                          "y_offset": -5500,
+                          "applied_target": "EnemyChampion",
+                          "applied_effects": []
                         }
-                      }
+                      ]
                     },
-                    "only_to_enemy": false
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": []
+                    }
                   }
                 ]
               },
-              {
-                "type": "SwitchByBuff",
-                "buff_name": "league_velkoz_lives",
-                "effect_buff": {
-                  "type": "Combine",
-                  "effects": [
-                    {
-                      "type": "SwitchByBuff",
-                      "buff_name": "league_velkoz_r_ch",
-                      "effect_buff": {
-                        "type": "Combine",
-                        "effects": [
-                          {
-                            "type": "Native",
-                            "effect_ref": "league_velkoz:ray"
-                          },
-                          {
-                            "type": "TargetProjectile",
-                            "name": "league_velkoz_r_beam",
-                            "speed": 1000,
-                            "y_offset": -5500,
-                            "applied_target": "EnemyChampion",
-                            "applied_effects": []
-                          }
-                        ]
-                      },
-                      "effect_none": {
-                        "type": "Combine",
-                        "effects": []
+              "effect_none": {
+                "type": "Combine",
+                "effects": []
+              }
+            },
+            {
+              "type": "RemoveCasterBuff",
+              "name": "league_velkoz_lives"
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 40,
+          "effects": [
+            {
+              "type": "RandomTarget",
+              "range": 1,
+              "casting_target": "AllyOnlySelf",
+              "from_projectile": false,
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "buff_state": {
+                    "name": "league_velkoz_lives",
+                    "duration": {
+                      "Time": {
+                        "tick": 1
                       }
                     }
-                  ]
-                },
-                "effect_none": {
-                  "type": "Combine",
-                  "effects": []
+                  },
+                  "only_to_enemy": false
                 }
-              },
-              {
-                "type": "RemoveCasterBuff",
-                "name": "league_velkoz_lives"
-              }
-            ]
-          },
-          {
-            "type": "Delayed",
-            "tick": 55,
-            "effects": [
-              {
-                "type": "RandomTarget",
-                "range": 1,
-                "casting_target": "AllyOnlySelf",
-                "from_projectile": false,
+              ]
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "league_velkoz_lives",
+              "effect_buff": {
+                "type": "Combine",
                 "effects": [
                   {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "league_velkoz_lives",
-                      "duration": {
-                        "Time": {
-                          "tick": 1
+                    "type": "SwitchByBuff",
+                    "buff_name": "league_velkoz_r_ch",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RangeEffect",
+                          "shape": {
+                            "Circle": {
+                              "radius": 1000
+                            }
+                          },
+                          "target": "AllyOnlySelf",
+                          "apply_type": "AroundCaster",
+                          "effects": [
+                            {
+                              "type": "Combine",
+                              "effects": [
+                                {
+                                  "type": "RemoveCasterBuff",
+                                  "name": "league_velkoz_r_alive"
+                                },
+                                {
+                                  "type": "AddCasterBuff",
+                                  "buff_state": {
+                                    "name": "league_velkoz_r_alive",
+                                    "duration": {
+                                      "Time": {
+                                        "tick": 21
+                                      }
+                                    }
+                                  },
+                                  "only_to_enemy": false
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Native",
+                          "effect_ref": "league_velkoz:ray"
+                        },
+                        {
+                          "type": "TargetProjectile",
+                          "name": "league_velkoz_r_beam",
+                          "speed": 1000,
+                          "y_offset": -5500,
+                          "applied_target": "EnemyChampion",
+                          "applied_effects": []
                         }
-                      }
+                      ]
                     },
-                    "only_to_enemy": false
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": []
+                    }
                   }
                 ]
               },
-              {
-                "type": "SwitchByBuff",
-                "buff_name": "league_velkoz_lives",
-                "effect_buff": {
-                  "type": "Combine",
-                  "effects": [
-                    {
-                      "type": "SwitchByBuff",
-                      "buff_name": "league_velkoz_r_ch",
-                      "effect_buff": {
-                        "type": "Combine",
-                        "effects": [
-                          {
-                            "type": "Native",
-                            "effect_ref": "league_velkoz:ray"
-                          },
-                          {
-                            "type": "TargetProjectile",
-                            "name": "league_velkoz_r_beam",
-                            "speed": 1000,
-                            "y_offset": -5500,
-                            "applied_target": "EnemyChampion",
-                            "applied_effects": []
-                          }
-                        ]
-                      },
-                      "effect_none": {
-                        "type": "Combine",
-                        "effects": []
+              "effect_none": {
+                "type": "Combine",
+                "effects": []
+              }
+            },
+            {
+              "type": "RemoveCasterBuff",
+              "name": "league_velkoz_lives"
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 55,
+          "effects": [
+            {
+              "type": "RandomTarget",
+              "range": 1,
+              "casting_target": "AllyOnlySelf",
+              "from_projectile": false,
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "buff_state": {
+                    "name": "league_velkoz_lives",
+                    "duration": {
+                      "Time": {
+                        "tick": 1
                       }
                     }
-                  ]
-                },
-                "effect_none": {
-                  "type": "Combine",
-                  "effects": []
+                  },
+                  "only_to_enemy": false
                 }
-              },
-              {
-                "type": "RemoveCasterBuff",
-                "name": "league_velkoz_lives"
-              }
-            ]
-          },
-          {
-            "type": "Delayed",
-            "tick": 70,
-            "effects": [
-              {
-                "type": "RandomTarget",
-                "range": 1,
-                "casting_target": "AllyOnlySelf",
-                "from_projectile": false,
+              ]
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "league_velkoz_lives",
+              "effect_buff": {
+                "type": "Combine",
                 "effects": [
                   {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "league_velkoz_lives",
-                      "duration": {
-                        "Time": {
-                          "tick": 1
+                    "type": "SwitchByBuff",
+                    "buff_name": "league_velkoz_r_ch",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RangeEffect",
+                          "shape": {
+                            "Circle": {
+                              "radius": 1000
+                            }
+                          },
+                          "target": "AllyOnlySelf",
+                          "apply_type": "AroundCaster",
+                          "effects": [
+                            {
+                              "type": "Combine",
+                              "effects": [
+                                {
+                                  "type": "RemoveCasterBuff",
+                                  "name": "league_velkoz_r_alive"
+                                },
+                                {
+                                  "type": "AddCasterBuff",
+                                  "buff_state": {
+                                    "name": "league_velkoz_r_alive",
+                                    "duration": {
+                                      "Time": {
+                                        "tick": 21
+                                      }
+                                    }
+                                  },
+                                  "only_to_enemy": false
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Native",
+                          "effect_ref": "league_velkoz:ray"
+                        },
+                        {
+                          "type": "TargetProjectile",
+                          "name": "league_velkoz_r_beam",
+                          "speed": 1000,
+                          "y_offset": -5500,
+                          "applied_target": "EnemyChampion",
+                          "applied_effects": []
                         }
-                      }
+                      ]
                     },
-                    "only_to_enemy": false
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": []
+                    }
                   }
                 ]
               },
-              {
-                "type": "SwitchByBuff",
-                "buff_name": "league_velkoz_lives",
-                "effect_buff": {
-                  "type": "Combine",
-                  "effects": [
-                    {
-                      "type": "SwitchByBuff",
-                      "buff_name": "league_velkoz_r_ch",
-                      "effect_buff": {
-                        "type": "Combine",
-                        "effects": [
-                          {
-                            "type": "Native",
-                            "effect_ref": "league_velkoz:ray"
-                          },
-                          {
-                            "type": "TargetProjectile",
-                            "name": "league_velkoz_r_beam",
-                            "speed": 1000,
-                            "y_offset": -5500,
-                            "applied_target": "EnemyChampion",
-                            "applied_effects": []
-                          }
-                        ]
-                      },
-                      "effect_none": {
-                        "type": "Combine",
-                        "effects": []
+              "effect_none": {
+                "type": "Combine",
+                "effects": []
+              }
+            },
+            {
+              "type": "RemoveCasterBuff",
+              "name": "league_velkoz_lives"
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 70,
+          "effects": [
+            {
+              "type": "RandomTarget",
+              "range": 1,
+              "casting_target": "AllyOnlySelf",
+              "from_projectile": false,
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "buff_state": {
+                    "name": "league_velkoz_lives",
+                    "duration": {
+                      "Time": {
+                        "tick": 1
                       }
                     }
-                  ]
-                },
-                "effect_none": {
-                  "type": "Combine",
-                  "effects": []
+                  },
+                  "only_to_enemy": false
                 }
-              },
-              {
-                "type": "RemoveCasterBuff",
-                "name": "league_velkoz_lives"
-              }
-            ]
-          },
-          {
-            "type": "Delayed",
-            "tick": 85,
-            "effects": [
-              {
-                "type": "RandomTarget",
-                "range": 1,
-                "casting_target": "AllyOnlySelf",
-                "from_projectile": false,
+              ]
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "league_velkoz_lives",
+              "effect_buff": {
+                "type": "Combine",
                 "effects": [
                   {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "league_velkoz_lives",
-                      "duration": {
-                        "Time": {
-                          "tick": 1
+                    "type": "SwitchByBuff",
+                    "buff_name": "league_velkoz_r_ch",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RangeEffect",
+                          "shape": {
+                            "Circle": {
+                              "radius": 1000
+                            }
+                          },
+                          "target": "AllyOnlySelf",
+                          "apply_type": "AroundCaster",
+                          "effects": [
+                            {
+                              "type": "Combine",
+                              "effects": [
+                                {
+                                  "type": "RemoveCasterBuff",
+                                  "name": "league_velkoz_r_alive"
+                                },
+                                {
+                                  "type": "AddCasterBuff",
+                                  "buff_state": {
+                                    "name": "league_velkoz_r_alive",
+                                    "duration": {
+                                      "Time": {
+                                        "tick": 21
+                                      }
+                                    }
+                                  },
+                                  "only_to_enemy": false
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Native",
+                          "effect_ref": "league_velkoz:ray"
+                        },
+                        {
+                          "type": "TargetProjectile",
+                          "name": "league_velkoz_r_beam",
+                          "speed": 1000,
+                          "y_offset": -5500,
+                          "applied_target": "EnemyChampion",
+                          "applied_effects": []
                         }
-                      }
+                      ]
                     },
-                    "only_to_enemy": false
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": []
+                    }
                   }
                 ]
               },
-              {
-                "type": "SwitchByBuff",
-                "buff_name": "league_velkoz_lives",
-                "effect_buff": {
-                  "type": "Combine",
-                  "effects": [
-                    {
-                      "type": "SwitchByBuff",
-                      "buff_name": "league_velkoz_r_ch",
-                      "effect_buff": {
-                        "type": "Combine",
-                        "effects": [
-                          {
-                            "type": "Native",
-                            "effect_ref": "league_velkoz:ray"
-                          },
-                          {
-                            "type": "TargetProjectile",
-                            "name": "league_velkoz_r_beam",
-                            "speed": 1000,
-                            "y_offset": -5500,
-                            "applied_target": "EnemyChampion",
-                            "applied_effects": []
-                          }
-                        ]
-                      },
-                      "effect_none": {
-                        "type": "Combine",
-                        "effects": []
+              "effect_none": {
+                "type": "Combine",
+                "effects": []
+              }
+            },
+            {
+              "type": "RemoveCasterBuff",
+              "name": "league_velkoz_lives"
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 85,
+          "effects": [
+            {
+              "type": "RandomTarget",
+              "range": 1,
+              "casting_target": "AllyOnlySelf",
+              "from_projectile": false,
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "buff_state": {
+                    "name": "league_velkoz_lives",
+                    "duration": {
+                      "Time": {
+                        "tick": 1
                       }
                     }
-                  ]
-                },
-                "effect_none": {
-                  "type": "Combine",
-                  "effects": []
+                  },
+                  "only_to_enemy": false
                 }
-              },
-              {
-                "type": "RemoveCasterBuff",
-                "name": "league_velkoz_lives"
-              }
-            ]
-          },
-          {
-            "type": "Delayed",
-            "tick": 100,
-            "effects": [
-              {
-                "type": "RandomTarget",
-                "range": 1,
-                "casting_target": "AllyOnlySelf",
-                "from_projectile": false,
+              ]
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "league_velkoz_lives",
+              "effect_buff": {
+                "type": "Combine",
                 "effects": [
                   {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "league_velkoz_lives",
-                      "duration": {
-                        "Time": {
-                          "tick": 1
+                    "type": "SwitchByBuff",
+                    "buff_name": "league_velkoz_r_ch",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RangeEffect",
+                          "shape": {
+                            "Circle": {
+                              "radius": 1000
+                            }
+                          },
+                          "target": "AllyOnlySelf",
+                          "apply_type": "AroundCaster",
+                          "effects": [
+                            {
+                              "type": "Combine",
+                              "effects": [
+                                {
+                                  "type": "RemoveCasterBuff",
+                                  "name": "league_velkoz_r_alive"
+                                },
+                                {
+                                  "type": "AddCasterBuff",
+                                  "buff_state": {
+                                    "name": "league_velkoz_r_alive",
+                                    "duration": {
+                                      "Time": {
+                                        "tick": 21
+                                      }
+                                    }
+                                  },
+                                  "only_to_enemy": false
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Native",
+                          "effect_ref": "league_velkoz:ray"
+                        },
+                        {
+                          "type": "TargetProjectile",
+                          "name": "league_velkoz_r_beam",
+                          "speed": 1000,
+                          "y_offset": -5500,
+                          "applied_target": "EnemyChampion",
+                          "applied_effects": []
                         }
-                      }
+                      ]
                     },
-                    "only_to_enemy": false
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": []
+                    }
                   }
                 ]
               },
-              {
-                "type": "SwitchByBuff",
-                "buff_name": "league_velkoz_lives",
-                "effect_buff": {
-                  "type": "Combine",
-                  "effects": [
-                    {
-                      "type": "SwitchByBuff",
-                      "buff_name": "league_velkoz_r_ch",
-                      "effect_buff": {
-                        "type": "Combine",
-                        "effects": [
-                          {
-                            "type": "Native",
-                            "effect_ref": "league_velkoz:ray"
-                          },
-                          {
-                            "type": "TargetProjectile",
-                            "name": "league_velkoz_r_beam",
-                            "speed": 1000,
-                            "y_offset": -5500,
-                            "applied_target": "EnemyChampion",
-                            "applied_effects": []
-                          }
-                        ]
-                      },
-                      "effect_none": {
-                        "type": "Combine",
-                        "effects": []
+              "effect_none": {
+                "type": "Combine",
+                "effects": []
+              }
+            },
+            {
+              "type": "RemoveCasterBuff",
+              "name": "league_velkoz_lives"
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 100,
+          "effects": [
+            {
+              "type": "RandomTarget",
+              "range": 1,
+              "casting_target": "AllyOnlySelf",
+              "from_projectile": false,
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "buff_state": {
+                    "name": "league_velkoz_lives",
+                    "duration": {
+                      "Time": {
+                        "tick": 1
                       }
                     }
-                  ]
-                },
-                "effect_none": {
-                  "type": "Combine",
-                  "effects": []
+                  },
+                  "only_to_enemy": false
                 }
-              },
-              {
-                "type": "RemoveCasterBuff",
-                "name": "league_velkoz_lives"
-              }
-            ]
-          },
-          {
-            "type": "Delayed",
-            "tick": 115,
-            "effects": [
-              {
-                "type": "RandomTarget",
-                "range": 1,
-                "casting_target": "AllyOnlySelf",
-                "from_projectile": false,
+              ]
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "league_velkoz_lives",
+              "effect_buff": {
+                "type": "Combine",
                 "effects": [
                   {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "league_velkoz_lives",
-                      "duration": {
-                        "Time": {
-                          "tick": 1
+                    "type": "SwitchByBuff",
+                    "buff_name": "league_velkoz_r_ch",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RangeEffect",
+                          "shape": {
+                            "Circle": {
+                              "radius": 1000
+                            }
+                          },
+                          "target": "AllyOnlySelf",
+                          "apply_type": "AroundCaster",
+                          "effects": [
+                            {
+                              "type": "Combine",
+                              "effects": [
+                                {
+                                  "type": "RemoveCasterBuff",
+                                  "name": "league_velkoz_r_alive"
+                                },
+                                {
+                                  "type": "AddCasterBuff",
+                                  "buff_state": {
+                                    "name": "league_velkoz_r_alive",
+                                    "duration": {
+                                      "Time": {
+                                        "tick": 21
+                                      }
+                                    }
+                                  },
+                                  "only_to_enemy": false
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Native",
+                          "effect_ref": "league_velkoz:ray"
+                        },
+                        {
+                          "type": "TargetProjectile",
+                          "name": "league_velkoz_r_beam",
+                          "speed": 1000,
+                          "y_offset": -5500,
+                          "applied_target": "EnemyChampion",
+                          "applied_effects": []
                         }
-                      }
+                      ]
                     },
-                    "only_to_enemy": false
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": []
+                    }
                   }
                 ]
               },
-              {
-                "type": "SwitchByBuff",
-                "buff_name": "league_velkoz_lives",
-                "effect_buff": {
-                  "type": "Combine",
-                  "effects": [
-                    {
-                      "type": "SwitchByBuff",
-                      "buff_name": "league_velkoz_r_ch",
-                      "effect_buff": {
-                        "type": "Combine",
-                        "effects": [
-                          {
-                            "type": "Native",
-                            "effect_ref": "league_velkoz:ray"
-                          },
-                          {
-                            "type": "TargetProjectile",
-                            "name": "league_velkoz_r_beam",
-                            "speed": 1000,
-                            "y_offset": -5500,
-                            "applied_target": "EnemyChampion",
-                            "applied_effects": []
-                          }
-                        ]
-                      },
-                      "effect_none": {
-                        "type": "Combine",
-                        "effects": []
+              "effect_none": {
+                "type": "Combine",
+                "effects": []
+              }
+            },
+            {
+              "type": "RemoveCasterBuff",
+              "name": "league_velkoz_lives"
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 115,
+          "effects": [
+            {
+              "type": "RandomTarget",
+              "range": 1,
+              "casting_target": "AllyOnlySelf",
+              "from_projectile": false,
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "buff_state": {
+                    "name": "league_velkoz_lives",
+                    "duration": {
+                      "Time": {
+                        "tick": 1
                       }
                     }
-                  ]
-                },
-                "effect_none": {
-                  "type": "Combine",
-                  "effects": []
+                  },
+                  "only_to_enemy": false
                 }
-              },
-              {
-                "type": "RemoveCasterBuff",
-                "name": "league_velkoz_lives"
-              }
-            ]
-          },
-          {
-            "type": "Delayed",
-            "tick": 130,
-            "effects": [
-              {
-                "type": "RandomTarget",
-                "range": 1,
-                "casting_target": "AllyOnlySelf",
-                "from_projectile": false,
+              ]
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "league_velkoz_lives",
+              "effect_buff": {
+                "type": "Combine",
                 "effects": [
                   {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "league_velkoz_lives",
-                      "duration": {
-                        "Time": {
-                          "tick": 1
+                    "type": "SwitchByBuff",
+                    "buff_name": "league_velkoz_r_ch",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RangeEffect",
+                          "shape": {
+                            "Circle": {
+                              "radius": 1000
+                            }
+                          },
+                          "target": "AllyOnlySelf",
+                          "apply_type": "AroundCaster",
+                          "effects": [
+                            {
+                              "type": "Combine",
+                              "effects": [
+                                {
+                                  "type": "RemoveCasterBuff",
+                                  "name": "league_velkoz_r_alive"
+                                },
+                                {
+                                  "type": "AddCasterBuff",
+                                  "buff_state": {
+                                    "name": "league_velkoz_r_alive",
+                                    "duration": {
+                                      "Time": {
+                                        "tick": 21
+                                      }
+                                    }
+                                  },
+                                  "only_to_enemy": false
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Native",
+                          "effect_ref": "league_velkoz:ray"
+                        },
+                        {
+                          "type": "TargetProjectile",
+                          "name": "league_velkoz_r_beam",
+                          "speed": 1000,
+                          "y_offset": -5500,
+                          "applied_target": "EnemyChampion",
+                          "applied_effects": []
                         }
-                      }
+                      ]
                     },
-                    "only_to_enemy": false
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": []
+                    }
                   }
                 ]
               },
-              {
-                "type": "SwitchByBuff",
-                "buff_name": "league_velkoz_lives",
-                "effect_buff": {
-                  "type": "Combine",
-                  "effects": [
-                    {
-                      "type": "SwitchByBuff",
-                      "buff_name": "league_velkoz_r_ch",
-                      "effect_buff": {
-                        "type": "Combine",
-                        "effects": [
-                          {
-                            "type": "Native",
-                            "effect_ref": "league_velkoz:ray"
-                          },
-                          {
-                            "type": "TargetProjectile",
-                            "name": "league_velkoz_r_beam",
-                            "speed": 1000,
-                            "y_offset": -5500,
-                            "applied_target": "EnemyChampion",
-                            "applied_effects": []
-                          }
-                        ]
-                      },
-                      "effect_none": {
-                        "type": "Combine",
-                        "effects": []
+              "effect_none": {
+                "type": "Combine",
+                "effects": []
+              }
+            },
+            {
+              "type": "RemoveCasterBuff",
+              "name": "league_velkoz_lives"
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 130,
+          "effects": [
+            {
+              "type": "RandomTarget",
+              "range": 1,
+              "casting_target": "AllyOnlySelf",
+              "from_projectile": false,
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "buff_state": {
+                    "name": "league_velkoz_lives",
+                    "duration": {
+                      "Time": {
+                        "tick": 1
                       }
                     }
-                  ]
-                },
-                "effect_none": {
-                  "type": "Combine",
-                  "effects": []
+                  },
+                  "only_to_enemy": false
                 }
-              },
-              {
-                "type": "RemoveCasterBuff",
-                "name": "league_velkoz_lives"
-              }
-            ]
-          },
-          {
-            "type": "Delayed",
-            "tick": 145,
-            "effects": [
-              {
-                "type": "RandomTarget",
-                "range": 1,
-                "casting_target": "AllyOnlySelf",
-                "from_projectile": false,
+              ]
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "league_velkoz_lives",
+              "effect_buff": {
+                "type": "Combine",
                 "effects": [
                   {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "league_velkoz_lives",
-                      "duration": {
-                        "Time": {
-                          "tick": 1
+                    "type": "SwitchByBuff",
+                    "buff_name": "league_velkoz_r_ch",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RangeEffect",
+                          "shape": {
+                            "Circle": {
+                              "radius": 1000
+                            }
+                          },
+                          "target": "AllyOnlySelf",
+                          "apply_type": "AroundCaster",
+                          "effects": [
+                            {
+                              "type": "Combine",
+                              "effects": [
+                                {
+                                  "type": "RemoveCasterBuff",
+                                  "name": "league_velkoz_r_alive"
+                                },
+                                {
+                                  "type": "AddCasterBuff",
+                                  "buff_state": {
+                                    "name": "league_velkoz_r_alive",
+                                    "duration": {
+                                      "Time": {
+                                        "tick": 21
+                                      }
+                                    }
+                                  },
+                                  "only_to_enemy": false
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Native",
+                          "effect_ref": "league_velkoz:ray"
+                        },
+                        {
+                          "type": "TargetProjectile",
+                          "name": "league_velkoz_r_beam",
+                          "speed": 1000,
+                          "y_offset": -5500,
+                          "applied_target": "EnemyChampion",
+                          "applied_effects": []
                         }
-                      }
+                      ]
                     },
-                    "only_to_enemy": false
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": []
+                    }
                   }
                 ]
               },
-              {
-                "type": "SwitchByBuff",
-                "buff_name": "league_velkoz_lives",
-                "effect_buff": {
-                  "type": "Combine",
-                  "effects": [
-                    {
-                      "type": "SwitchByBuff",
-                      "buff_name": "league_velkoz_r_ch",
-                      "effect_buff": {
-                        "type": "Combine",
-                        "effects": [
-                          {
-                            "type": "Native",
-                            "effect_ref": "league_velkoz:ray"
-                          },
-                          {
-                            "type": "TargetProjectile",
-                            "name": "league_velkoz_r_beam",
-                            "speed": 1000,
-                            "y_offset": -5500,
-                            "applied_target": "EnemyChampion",
-                            "applied_effects": []
-                          }
-                        ]
-                      },
-                      "effect_none": {
-                        "type": "Combine",
-                        "effects": []
+              "effect_none": {
+                "type": "Combine",
+                "effects": []
+              }
+            },
+            {
+              "type": "RemoveCasterBuff",
+              "name": "league_velkoz_lives"
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 145,
+          "effects": [
+            {
+              "type": "RandomTarget",
+              "range": 1,
+              "casting_target": "AllyOnlySelf",
+              "from_projectile": false,
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "buff_state": {
+                    "name": "league_velkoz_lives",
+                    "duration": {
+                      "Time": {
+                        "tick": 1
                       }
                     }
-                  ]
-                },
-                "effect_none": {
-                  "type": "Combine",
-                  "effects": []
+                  },
+                  "only_to_enemy": false
                 }
+              ]
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "league_velkoz_lives",
+              "effect_buff": {
+                "type": "Combine",
+                "effects": [
+                  {
+                    "type": "SwitchByBuff",
+                    "buff_name": "league_velkoz_r_ch",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RangeEffect",
+                          "shape": {
+                            "Circle": {
+                              "radius": 1000
+                            }
+                          },
+                          "target": "AllyOnlySelf",
+                          "apply_type": "AroundCaster",
+                          "effects": [
+                            {
+                              "type": "Combine",
+                              "effects": [
+                                {
+                                  "type": "RemoveCasterBuff",
+                                  "name": "league_velkoz_r_alive"
+                                },
+                                {
+                                  "type": "AddCasterBuff",
+                                  "buff_state": {
+                                    "name": "league_velkoz_r_alive",
+                                    "duration": {
+                                      "Time": {
+                                        "tick": 21
+                                      }
+                                    }
+                                  },
+                                  "only_to_enemy": false
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Native",
+                          "effect_ref": "league_velkoz:ray"
+                        },
+                        {
+                          "type": "TargetProjectile",
+                          "name": "league_velkoz_r_beam",
+                          "speed": 1000,
+                          "y_offset": -5500,
+                          "applied_target": "EnemyChampion",
+                          "applied_effects": []
+                        }
+                      ]
+                    },
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": []
+                    }
+                  }
+                ]
               },
-              {
-                "type": "RemoveCasterBuff",
-                "name": "league_velkoz_lives"
+              "effect_none": {
+                "type": "Combine",
+                "effects": []
               }
-            ]
-          },
-          {
-            "type": "Delayed",
-            "tick": 160,
-            "effects": [
-              {
-                "type": "SwitchByBuff",
-                "buff_name": "league_velkoz_r_ch",
-                "effect_buff": {
-                  "type": "Sfx",
-                  "name": "league_velkoz_r_end"
-                },
-                "effect_none": {
-                  "type": "Combine",
-                  "effects": []
-                }
+            },
+            {
+              "type": "RemoveCasterBuff",
+              "name": "league_velkoz_lives"
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 160,
+          "effects": [
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "league_velkoz_r_ch",
+              "effect_buff": {
+                "type": "Sfx",
+                "name": "league_velkoz_r_end"
               },
-              {
-                "type": "RemoveCasterBuff",
-                "name": "league_velkoz_r_ch"
+              "effect_none": {
+                "type": "Combine",
+                "effects": []
               }
-            ]
-          }
-        ]
-      },
-      "effect_none": {
-        "type": "Combine",
-        "effects": []
-      }
+            },
+            {
+              "type": "RemoveCasterBuff",
+              "name": "league_velkoz_r_ch"
+            },
+            {
+              "type": "RemoveCasterBuff",
+              "name": "league_velkoz_r_alive"
+            }
+          ]
+        }
+      ]
     }
   },
   "view_projectiles": [

@@ -1733,65 +1733,97 @@
           "tick": 60,
           "effects": [
             {
+              "type": "RandomTarget",
+              "range": 1,
+              "casting_target": "AllyOnlySelf",
+              "from_projectile": false,
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "buff_state": {
+                    "name": "league_fiddlesticks_lives",
+                    "duration": {
+                      "Time": {
+                        "tick": 1
+                      }
+                    }
+                  },
+                  "only_to_enemy": false
+                }
+              ]
+            },
+            {
               "type": "SwitchByBuff",
-              "buff_name": "league_fiddlesticks_r_ch",
+              "buff_name": "league_fiddlesticks_lives",
               "effect_buff": {
-                "type": "Combine",
-                "effects": [
-                  {
-                    "type": "RemoveCasterBuff",
-                    "name": "league_fiddlesticks_r_ch"
-                  },
-                  {
-                    "type": "CasterViewEffect",
-                    "name": "league_fiddlesticks_r_depart"
-                  },
-                  {
-                    "type": "Teleport"
-                  },
-                  {
-                    "type": "CasterAnimation",
-                    "name": "ult_land",
-                    "tick": 30
-                  },
-                  {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "league_fiddlesticks_storm",
-                      "duration": {
-                        "Time": {
-                          "tick": 302
-                        }
-                      }
+                "type": "SwitchByBuff",
+                "buff_name": "league_fiddlesticks_r_ch",
+                "effect_buff": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "RemoveCasterBuff",
+                      "name": "league_fiddlesticks_r_ch"
                     },
-                    "only_to_enemy": false
-                  },
-                  {
-                    "type": "Sfx",
-                    "name": "league_fiddlesticks_r_storm"
-                  },
-                  {
-                    "type": "RemoveCasterBuff",
-                    "name": "league_fiddlesticks_fight"
-                  },
-                  {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "league_fiddlesticks_fight",
-                      "duration": {
-                        "Time": {
-                          "tick": 180
-                        }
-                      }
+                    {
+                      "type": "CasterViewEffect",
+                      "name": "league_fiddlesticks_r_depart"
                     },
-                    "only_to_enemy": false
-                  }
-                ]
+                    {
+                      "type": "Teleport"
+                    },
+                    {
+                      "type": "CasterAnimation",
+                      "name": "ult_land",
+                      "tick": 30
+                    },
+                    {
+                      "type": "AddCasterBuff",
+                      "buff_state": {
+                        "name": "league_fiddlesticks_storm",
+                        "duration": {
+                          "Time": {
+                            "tick": 302
+                          }
+                        }
+                      },
+                      "only_to_enemy": false
+                    },
+                    {
+                      "type": "Sfx",
+                      "name": "league_fiddlesticks_r_storm"
+                    },
+                    {
+                      "type": "RemoveCasterBuff",
+                      "name": "league_fiddlesticks_fight"
+                    },
+                    {
+                      "type": "AddCasterBuff",
+                      "buff_state": {
+                        "name": "league_fiddlesticks_fight",
+                        "duration": {
+                          "Time": {
+                            "tick": 180
+                          }
+                        }
+                      },
+                      "only_to_enemy": false
+                    }
+                  ]
+                },
+                "effect_none": {
+                  "type": "Combine",
+                  "effects": []
+                }
               },
               "effect_none": {
                 "type": "Combine",
                 "effects": []
               }
+            },
+            {
+              "type": "RemoveCasterBuff",
+              "name": "league_fiddlesticks_lives"
             }
           ]
         },

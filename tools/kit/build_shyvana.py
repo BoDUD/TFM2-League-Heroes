@@ -215,10 +215,11 @@ def pick(rng, target, *effects, fp=False):
             "effects": [e for e in effects if e is not None]}
 
 
-def alive(*effects):
+def alive(*effects, tag="lives"):
     """Run only while she lives (a dead caster's `Delayed` effects run in the game): a 1-tick flag from a search that
-    finds no dead caster, read and taken off at once (league_vex)."""
-    return combine(pick(1, "AllyOnlySelf", flag("lives", 1)), sw("lives", combine(*effects)), *rm("lives"))
+    finds no dead caster, read and taken off at once (league_vex). Distinct per-delayed tags keep check_arm_refund and
+    same-tick overlaps completely independent."""
+    return combine(pick(1, "AllyOnlySelf", flag(tag, 1)), sw(tag, combine(*effects)), *rm(tag))
 
 
 def homing(name, speed, target, effects):
@@ -280,10 +281,9 @@ def build(p):
                         flag("dg", p["dg_t"], hp_mult=p["dg_hp"], defence_mult=p["dg_def"],
                              magic_resistance_mult=p["dg_mr"], range=p["dg_range"]),
                         cview("tf_dragon"), sfx("tf_dragon"))
-    # the dragon ran out: the next action turns her back (`rv` asks the attack to play it) and drops a Q chain left open
-    restore = sw("dg", NONE, sw("was_dg", combine(*rm("was_dg", "q2", "q3"), flag("rv", 1), cview("tf_human"),
-                                                  sfx("tf_human"))))
-    revert = combine(*rm("rv"), anim("revert", p["rv_dur"]))
+    # the dragon ran out: the next action clears was_dg / open Q chains and plays the revert burst without whiffing
+    # the attack itself
+    restore = sw("dg", NONE, sw("was_dg", combine(*rm("was_dg", "q2", "q3"), cview("tf_human"), sfx("tf_human"))))
 
     # ------------------------------------------------------------------ W Inferno Aegis
     def aegis():
@@ -294,7 +294,7 @@ def build(p):
                              None))
         return combine(refresh("w_cd", p["w_cd"]), on_me(shield(p["w_sh"], p["w_sh_r"], p["w_t"])),
                        refresh("w_on", p["w_t"], move_speed_mult=p["w_ms"]), sfx("w"),
-                       delayed(p["w_t"], alive(blast)))
+                       delayed(p["w_t"], alive(blast, tag="w_al")))
     w_part = sw("w_cd", NONE, aegis())
 
     # ------------------------------------------------------------------ Q Emberstrike: the first strike (the skill)
@@ -304,25 +304,26 @@ def build(p):
         return combine(refresh("q_cd", p["q_cd"]), *rm("q3"), refresh("q2", p["q_win"]),
                        form(combine(anim("d_skill", p["q_dur"]), sfx("d_q")), combine(anim("skill", p["q_dur"]), sfx("q"))),
                        voice("vo_q", p),
-                       form(delayed(p["d_q_at"] - 1, cleave, gain), delayed(p["q_at"] - 1, cleave, gain)))
+                       form(delayed(p["d_q_at"] - 1, alive(cleave, gain, tag="dq1_al")),
+                            delayed(p["q_at"] - 1, alive(cleave, gain, tag="q1_al"))))
 
     # ------------------------------------------------------------------ attack (and Q's recasts)
     on_hit = [attack(0, 100, p["p_hp"]), gain, view("a_hit"), tsfx("a_hit")]
-    human_atk = combine(sfx("a"), delayed(p["a_hit"] - 1, homing("a_claw", p["a_speed"], "Enemy", on_hit)))
+    human_atk = combine(sfx("a"), delayed(p["a_hit"] - 1, alive(homing("a_claw", p["a_speed"], "Enemy", on_hit), tag="a_al")))
     dragon_atk = combine(anim("d_attack", p["d_atk_dur"]), sfx("d_a"),
-                         delayed(p["d_rel"] - 1, homing("d_claw", p["a_speed"], "Enemy", on_hit)))
-    # the second strike: a slam round her; the dragon's opens the bite
-    q2_slam = around(p["q2_r"], "EnemyWithoutTower", [attack(p["q2_dmg"], p["q2_ratio"]), view("q2_hit"), tsfx("q2_hit")])
+                         delayed(p["d_rel"] - 1, alive(homing("d_claw", p["a_speed"], "Enemy", on_hit), tag="da_al")))
+    # the second strike: a slam round her (plus direct Tower hit so Q2 never whiffs on turrets); dragon's opens bite
+    q2_slam = combine(around(p["q2_r"], "EnemyWithoutTower", [attack(p["q2_dmg"], p["q2_ratio"]), view("q2_hit"), tsfx("q2_hit")]),
+                      homing("q2_tw", p["a_speed"], "Tower", [attack(p["q2_dmg"], p["q2_ratio"]), view("q2_hit"), tsfx("q2_hit")]))
     q2_atk = combine(*rm("q2"), form(combine(refresh("q3", p["q_win"]), anim("d_skill_b", p["q2_dur"]), sfx("d_q2")),
                                      combine(anim("skill_b", p["q2_dur"]), sfx("q2"))),
-                     form(delayed(p["d_q2_at"] - 1, q2_slam, cview("d_q2_wave"), gain),
-                          delayed(p["q2_at"] - 1, q2_slam, cview("q2_wave"), gain)))
+                     form(delayed(p["d_q2_at"] - 1, alive(q2_slam, cview("d_q2_wave"), gain, tag="dq2_al")),
+                          delayed(p["q2_at"] - 1, alive(q2_slam, cview("q2_wave"), gain, tag="q2_al"))))
     bite = homing("q_bite", 100000, "Enemy", [true(p["q3_dmg"], p["q3_ratio"]), view("q3_hit"), tsfx("q3_hit")])
     q3_atk = combine(*rm("q3"), anim("d_bite", p["q3_dur"]), sfx("q3"), voice("vo_q3", p),
-                     delayed(p["q3_at"] - 1, bite))
+                     delayed(p["q3_at"] - 1, alive(bite, tag="q3_al")))
     attack_a = action("attack", p["atk_dur"], p["atk_cd"], 1, p["atk_range"], "Targeting", "Enemy",
-                      combine(restore, w_part, sw("rv", revert, sw("q2", q2_atk, sw("q3", q3_atk,
-                                                                                    form(dragon_atk, human_atk))))),
+                      combine(restore, w_part, sw("q2", q2_atk, sw("q3", q3_atk, form(dragon_atk, human_atk)))),
                       atype="BaseAttack", cancel=True)
 
     skill = action("idle", 3, p["s_cd"], 1, p["q_range"], "Targeting", "EnemyWithoutTower",
@@ -331,30 +332,30 @@ def build(p):
     # ------------------------------------------------------------------ skill2: E Molten Burst
     burst = [magic(p["e_dmg"], p["e_hp"]), slow("e_slow", p["e_slow"], p["e_slow_t"]), view("e_hit"), tsfx("e_hit")]
     human_e = combine(refresh("e_cd", p["e_cd"]), anim("skill2", p["e_dur"]), sfx("e"), voice("vo_e", p),
-                      delayed(p["e_rel"] - 1, line("e_ball", p["e_speed"], p["e_range"], p["e_w"], "EnemyWithoutTower",
-                                                   False, [], [zone("e_boom", p["e_r"], 2, 1, "EnemyWithoutTower", burst),
-                                                               view("e_blast"), sfx("e_land"), gain])))
+                      delayed(p["e_rel"] - 1, alive(line("e_ball", p["e_speed"], p["e_range"], p["e_w"], "EnemyWithoutTower",
+                                                         False, [], [zone("e_boom", p["e_r"], 2, 1, "EnemyWithoutTower", burst),
+                                                                     view("e_blast"), sfx("e_land"), gain]), tag="e_al")))
     d_burst = [magic(p["de_dmg"], p["de_hp"]), slow("e_slow", p["e_slow"], p["e_slow_t"]), view("de_hit"), tsfx("e_hit")]
     dragon_end = [zone("de_boom", p["de_r"], 2, 1, "EnemyWithoutTower", d_burst), view("de_blast"), sfx("e_land"),
                   field("de_burn", p["de_burn_r"], p["de_burn_t"], 30, "EnemyWithoutTower",
                         [magic(p["de_burn"]), view("de_singe")])]
     dragon_e = combine(refresh("e_cd", p["e_cd"]), anim("d_skill2", p["e_dur"]), sfx("de"), voice("vo_e", p),
-                       delayed(p["de_rel"] - 1, line("de_ball", p["e_speed"], p["de_range"], p["de_w"],
-                                                    "EnemyWithoutTower", True,
-                                                    [magic(p["de_dmg"] // 2), view("de_hit"), tsfx("e_hit")],
-                                                    dragon_end)))
+                       delayed(p["de_rel"] - 1, alive(line("de_ball", p["e_speed"], p["de_range"], p["de_w"],
+                                                           "EnemyWithoutTower", True,
+                                                           [magic(p["de_dmg"] // 2), view("de_hit"), tsfx("e_hit")],
+                                                           dragon_end), tag="de_al")))
     skill2 = action("idle", 3, p["s2_cd"], 1, p["e_range"], "Targeting", "EnemyWithoutTower",
                     combine(restore, sw("e_cd", NONE, form(dragon_e, human_e))), key="skill2")
 
     # ------------------------------------------------------------------ ult: R Dragon's Descent -> W -> Q
     breath = line("r_breath", p["r_speed"], p["r_cast"], p["r_w"], "EnemyWithoutTower", True,
                   [magic(p["r_dmg"], p["r_hp"]), {"type": "Fear", "tick": p["r_fear"]}, view("r_hit"), tsfx("r_hit")])
-    landing = [cview("r_land"), sfx("r_land"), alive(w_part, delayed(p["r_q"], sw("q_cd", NONE, q1())))]
+    landing = [cview("r_land"), sfx("r_land"), alive(w_part, delayed(p["r_q"], alive(sw("q_cd", NONE, q1()), tag="rq_al")), tag="rl_al")]
     descent = combine(anim("ult", p["r_dur"]), sfx("r"), voice("vo_r", p),
                       refresh("r_fly", p["r_imm"], cc_immune=True),
-                      delayed(p["r_at"] - 1, breath,
-                              {"type": "MoveToTarget", "speed": p["r_speed"], "range": p["r_cast"] + 30000,
-                               "end_effects": landing}))
+                      delayed(p["r_at"] - 1, alive(breath,
+                                                   {"type": "MoveToTarget", "speed": p["r_speed"], "range": p["r_cast"] + 30000,
+                                                    "end_effects": landing}, tag="r_al")))
     # short of full Fury the cast does nothing and the ult comes back r_wait ticks later (ult_cooldown_mult for 2 ticks
     # caps the cooldown left; league_gnar's empty cast)
     wait_mult = -(-p["r_cd"] * 100 // p["r_wait"]) - 100

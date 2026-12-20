@@ -1851,7 +1851,7 @@
               "tick": 88,
               "period": 6,
               "first_delay": 2,
-              "applied_target": "AllyChampion",
+              "applied_target": "AllyOnlySelf",
               "applied_effects": [
                 {
                   "casting_type": "Targeting",

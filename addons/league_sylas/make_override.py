@@ -397,10 +397,16 @@ def own_ults():
         c = json.loads(open(lp(path), "rb").read().decode("utf-8-sig"))
         if c["id"] == HERO or key(c["id"]) in BY_CLASS:
             continue
+        plain_views = None
         if c["id"] in STOLEN:
             import importlib
             mod, fn = STOLEN[c["id"]]
-            tree = no_lasting_reach(retag(getattr(importlib.import_module(mod), fn)()))
+            m = importlib.import_module(mod)
+            tree = no_lasting_reach(retag(getattr(m, fn)()))
+            try:
+                plain_views = m.build(dict(m.P), False)
+            except TypeError:
+                plain_views = None
         else:
             tree = no_lasting_reach(retag(c["ult"]["effect"]))
         if foreign_natives(tree):
@@ -409,9 +415,11 @@ def own_ults():
         tree = pay_from_ap(no_lasting_gains(only_ult_passives(tree, c["id"])))
         used = names_in(tree, set())
         for kind in views:
-            for v in c.get(kind, []):
-                if v["name"] in used and v["name"] not in seen:
-                    seen.add(v["name"])
+            pool = list(plain_views.get(kind, [])) if plain_views else []
+            pool += c.get(kind, [])
+            for v in pool:
+                if v["name"] in used and (kind, v["name"]) not in seen:
+                    seen.add((kind, v["name"]))
                     anim = v.get("anim", "")
                     pre = next((x for x in PACK_FX if anim.startswith(x)), None)
                     if pre:
@@ -421,8 +429,8 @@ def own_ults():
                         sys.exit(f"{c['id']}: view {v['name']} draws {anim} - only tft/, ragnarok/ and abysspact/ effects are copied")
                     views[kind].append(v)
         for name, (kind, v) in KEPT_VIEWS.items():
-            if name in used and name not in seen:
-                seen.add(name)
+            if name in used and (kind, name) not in seen:
+                seen.add((kind, name))
                 views[kind].append(dict(v))
         stolen.append((key(c["id"]), tree))
     return stolen, views, sheets

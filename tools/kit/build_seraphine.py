@@ -201,6 +201,10 @@ def pick(rng, target, *effects, fp=False):
             "effects": list(effects)}
 
 
+def alive(*effects):
+    return combine(pick(1, "AllyOnlySelf", flag("lives", 1)), sw("lives", combine(*effects)), *rm("lives"))
+
+
 def homing(name, speed, y, target, effects):
     return {"type": "TargetProjectile", "name": n(name), "speed": speed, "y_offset": y, "applied_target": target,
             "applied_effects": [T(e) for e in effects]}
@@ -263,7 +267,7 @@ def build(p):
                            [magic(round(p["q_dmg"] * q_amp), round(p["q_ratio"] * q_amp)), view("q_amp")]))
 
     q_slot = combine(refresh("q_cd", p["q_cd"]), sfx("q_cast"), voice("vo_q", p), anim("skill", p["q_anim"]),
-                     delayed(p["q_rel"], cast(q_note(), hold=True)))
+                     delayed(p["q_rel"], alive(cast(q_note(), hold=True))))
     # the combo's Q: no pose of its own (she is in E's), the note thrown at once, a note for her, no echo
     q_combo = combine(refresh("q_cd", p["q_cd"]), sfx("q_cast"), notes, q_note())
 
@@ -283,13 +287,13 @@ def build(p):
         hit = [shield(p["w_sh"], p["w_sh_ratio"], p["w_t"]), buff("w_on", p["w_t"], move_speed_mult=p["w_ms"])]
         mend = [view("w_heal"), around(p["w_r"], "AllyChampion", [heal(p["w_heal"], p["w_heal_ratio"])])]
         return combine(cview("w_cast"), sfx("w_cast"), voice("vo_w", p), around(p["w_r"], "AllyChampion", hit),
-                       delayed(p["w_heal_delay"], sfx("w_heal"), around(p["w_r"], "AllyChampion", mend)))
+                       delayed(p["w_heal_delay"], alive(sfx("w_heal"), around(p["w_r"], "AllyChampion", mend))))
 
     # E -> Q: once the wave has passed, a crowd-controlled champion in Q's reach takes the High Note
-    e_q = delayed(p["e_rel"] + p["cq_wait"], sw("q_cd", NONE, pick(p["q_range"], "EnemyChampionInCC", q_combo)))
+    e_q = delayed(p["e_rel"] + p["cq_wait"], alive(sw("q_cd", NONE, pick(p["q_range"], "EnemyChampionInCC", q_combo))))
     e_then_w = combine(refresh("e_cd", p["e_cd"]), anim("skill2", p["e_anim"]), voice("vo_e", p),
-                       delayed(p["e_rel"], cast(combine(wave(), delayed(p["w_rel"] - p["e_rel"], w_song())),
-                                                copy=[refresh("e_2nd", p["e_len"] // p["e_speed"] + 8)])), e_q)
+                       delayed(p["e_rel"], alive(cast(combine(wave(), delayed(p["w_rel"] - p["e_rel"], alive(w_song()))),
+                                                      copy=[refresh("e_2nd", p["e_len"] // p["e_speed"] + 8)]))), e_q)
 
     # ------------------------------------------------------------------ R Encore
     def count():

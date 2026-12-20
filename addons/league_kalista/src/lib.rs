@@ -56,6 +56,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex};
 
+use game_places::skill_scale::sk;
 use game_places::terrain::{map_of_sim, rift_status, stand_ok, Map};
 use mod_api_stable::*;
 
@@ -1009,13 +1010,17 @@ impl Oath {
         if rend_rests(tick, self.rend_until, has_buff(sim, me, E_CD)) {
             return;
         }
-        let Some(ad) = sim.get_entity(me).map(|e| e.stat().attack) else { return };
+        let Some((team, me_pos, ad)) = sim.get_entity(me)
+            .map(|e| (e.team(), (e.pos().0 as f64, e.pos().1 as f64), e.stat().attack))
+        else { return };
         // the first one (by entity id: the same in every run, 0.2.3) the spears kill now
+        const E_RANGE: f64 = 100_000.0;
         let kill = rend_target(&self.spears, |id, n| {
             let e = sim.get_entity(id)?;
-            // 选不中的、挂着不死的（阿克尚复活前停在 1 血）拔了也杀不死（2026-11-01 复查：对 1 血的阿克尚报了 33 次）；别的
+            // 选不中的、不可见的、超出撕裂范围的、挂着不死的（阿克尚复活前停在 1 血）拔了也杀不死；别的
             // 附加包的被动护身（*_p_guard / *_rv_guard）不算，撕裂照样拔、他们死进被动里（0.2.2）
-            if !e.is_alive() || !e.is_targetable()
+            if !e.is_alive() || !e.is_targetable() || !sim.is_visible(team, id)
+                || dist(me_pos, (e.pos().0 as f64, e.pos().1 as f64)) > sk(E_RANGE)
                 || e.any_buff(|b| holds_execute(b.name(), b.undying))
             {
                 return None;
@@ -1433,7 +1438,7 @@ impl FateAi {
             let team = me.team();
             let target = (0..sim.entity_count())
                 .filter_map(|i| sim.entity_at(i))
-                .find(|u| u.team() != team && u.is_alive() && u.is_champion() && has_buff(&sim, u.id(), E_AIM))
+                .find(|u| u.team() != team && u.is_alive() && u.is_targetable() && u.is_champion() && sim.is_visible(team, u.id()) && has_buff(&sim, u.id(), E_AIM))
                 .map(|u| u.id());
             // the data's ladder's E_OK marks nobody: nothing for the hook to press, nothing to wait for (0.2.5)
             self.rip = rip_timer(self.rip, target.is_some(), tick);

@@ -270,6 +270,30 @@ impl StablePassive for Walk {
     }
 }
 
+/// AD-scaled magic damage effect (`league_samira_r:melee_dmg`, `league_samira_r:e_dmg`):
+/// Samira has 0 AP so data-only `ApAttack` had 0 bonus scaling; deals genuine `DamageTypeV1::Ap` scaled by caster AD.
+struct AdMagicFx {
+    base: usize,
+    ratio: usize,
+}
+
+impl StableEffectType for AdMagicFx {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        if input.kind != InputTargetKindV1::Target.code() {
+            return;
+        }
+        let target = input.target_id;
+        let Some(ad) = sim.get_entity(caster).map(|e| e.stat().attack) else { return };
+        if !sim.get_entity(target).is_some_and(|e| e.is_alive()) {
+            return;
+        }
+        let dmg = self.base.saturating_add(ad.saturating_mul(self.ratio) / 100);
+        if dmg > 0 {
+            sim.deal_damage_typed(caster, target, dmg, DamageTypeV1::Ap, AttackTypeV1::Skill);
+        }
+    }
+}
+
 // ===================== 注册 =====================
 
 pub fn register(host: &StableHost, module: &mut StableMod) {
@@ -277,7 +301,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     let _ = std::fs::rename(&*LOG_PATH, LOG_PATH.with_extension("prev.log"));
     let v = host.game_version();
     wlog(format!(
-        "=== {ID} v{VERSION} (Samira walks while her R spins) loaded: game {}.{}.{} abi {} log={} ===",
+        "=== {ID} v{VERSION} (Samira walks while her R spins, AD-scaled magic melee/E) loaded: game {}.{}.{} abi {} log={} ===",
         v.major,
         v.minor,
         v.patch,
@@ -285,7 +309,9 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
         LOG_PATH.display()
     ));
     module.add_native_passive(format!("{ID}:walk"), Walk::default());
-    host.log(LogLevel::Info, "league_samira_r v1 loaded (Samira walks while Inferno Trigger spins).");
+    module.add_native_effect(format!("{ID}:melee_dmg"), AdMagicFx { base: 15, ratio: 20 });
+    module.add_native_effect(format!("{ID}:e_dmg"), AdMagicFx { base: 70, ratio: 40 });
+    host.log(LogLevel::Info, "league_samira_r v1 loaded (Samira walks while Inferno Trigger spins, AD-scaled magic melee/E).");
 }
 
 #[cfg_attr(league_bundle, allow(dead_code))]

@@ -339,9 +339,9 @@ def build(p):
     drawn_dmg = {"type": "Native", "effect_ref": f"{ID}:hex_back"} if p["native"] else ap(p["q2_dmg"], p["q2_ratio"])
     back_hit = [drawn_dmg, view("q_back_hit"), tsfx("q_back_hit")]
     hex_ = line("q_out", p["q_speed"], p["q_len"], p["q_rad"], "EnemyWithoutTower", hex_hit,
-                [delayed(p["q_hold"], sfx("q_back"),
+                [delayed(p["q_hold"], alive(sfx("q_back"),
                          back("q_back", p["q_back_speed"], p["q_rad"], "EnemyWithoutTower", back_hit),
-                         back("q_back_twin", p["q_back_speed"], p["q_rad"], "EnemyChampion", [mark("q2")]))],
+                         back("q_back_twin", p["q_back_speed"], p["q_rad"], "EnemyChampion", [mark("q2")])))],
                 p["a_y"])
     hex_twin = line("q_out_twin", p["q_speed"], p["q_len"], p["q_rad"], "EnemyChampion", [mark("q")], [], p["a_y"])
     skill = action("skill", p["q_dur"], p["q_cd"], 1, p["q_range"], "Direction", "EnemyWithoutTower",
@@ -352,10 +352,10 @@ def build(p):
     # ------------------------------------------------------------------ skill2: The Weirding
     def hex_on():
         """E -> Q: the hex on this champion if Twofold Hex is ready."""
-        drawn = delayed(p["q_hold"], view("q_back_hit"), tsfx("q_back_hit"), drawn_dmg, mark("q2"))
-        return delayed(p["eq_gap"], sw("q_cd", NONE, combine(
+        drawn = delayed(p["q_hold"], alive(view("q_back_hit"), tsfx("q_back_hit"), drawn_dmg, mark("q2")))
+        return delayed(p["eq_gap"], alive(sw("q_cd", NONE, combine(
             refresh("q_cd", p["q_cd"]), sfx("q"),
-            homing("q_ball", "EnemyChampion", [*hex_hit, mark("q"), drawn], p["q_ball_speed"], p["a_y"]))))
+            homing("q_ball", "EnemyChampion", [*hex_hit, mark("q"), drawn], p["q_ball_speed"], p["a_y"])))))
 
     # 英雄联盟是 80% 在 1 秒里减弱；TFM2 的减速会相加，所以拆成 e_slow_n 层、每层 e_slow / e_slow_n %，一层层先后结束
     # （最长的那层带霜雾画面）
@@ -380,8 +380,8 @@ def build(p):
                 line("e_wave", p["e_wave_speed"], p["e_len"], 1000, "EnemyChampion", [], []), *hit]
     weirding = combine(*blast(), delayed(2, own(p["e_back_t"]), hop_back))
     skill2 = action("skill2", p["e_dur"], p["e_cd"], 1, p["e_range"], "Targeting", "EnemyWithoutTower",
-                    combine(decoy(p["e_dmg"], p["e_ratio"], ap), veil(),
-                            sw("e_cd", NONE, combine(refresh("e_cd", p["e_cd"]), voice("vo_e", p),
+                    combine(decoy(p["e_dmg"], p["e_ratio"], ap),
+                            sw("e_cd", NONE, combine(veil(), refresh("e_cd", p["e_cd"]), voice("vo_e", p),
                                                      delayed(p["e_rel"] - 1, alive(weirding))))))
 
     # ------------------------------------------------------------------ ult: Between Worlds

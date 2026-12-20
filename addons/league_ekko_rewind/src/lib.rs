@@ -317,7 +317,7 @@ impl StablePlayerAi for UltAi {
                 let now = sample(&me, tick);
                 let foes: Vec<(usize, (u64, u64), usize, usize)> = (0..sim.entity_count())
                     .filter_map(|i| sim.entity_at(i))
-                    .filter(|e| e.is_champion() && e.is_alive() && e.team() != team && e.is_targetable())
+                    .filter(|e| e.is_champion() && e.is_alive() && e.team() != team && e.is_targetable() && sim.is_visible(team, e.id()))
                     .map(|e| (e.id(), e.pos(), e.hp().0 + e.shield(), e.stat().magic_resistance))
                     .collect();
                 let near: Option<usize> = foes.iter()

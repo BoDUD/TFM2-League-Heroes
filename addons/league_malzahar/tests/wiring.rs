@@ -46,10 +46,10 @@ fn e_spawns_two_voidlings() {
         assert_eq!(passives.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["league_malzahar:void"]);
         let regs = std::slice::from_raw_parts(ex.native_effects_ptr, ex.native_effects_len);
         let fx: Effects = regs.iter().map(|e| (e.name.as_str().to_string(), e)).collect();
-        for name in ["vision", "voidlings"] {
+        for name in ["vision", "vision_pulse", "voidlings"] {
             assert!(fx.contains_key(&format!("league_malzahar:{name}")), "{name} not registered");
         }
-        assert_eq!(fx.len(), 2);
+        assert_eq!(fx.len(), 3);
         let proto = &passives[0].passive;
         let passive = PassiveRegV1 { userdata: ((*proto.vtable).clone.unwrap())(proto.userdata), vtable: proto.vtable };
         let params = r#"{"e_ap":80,"e_dmg":170,"e_jump":40000,"e_p":15,"e_t":240,"p_cd":720,"p_dr":90,"p_linger":15}"#;

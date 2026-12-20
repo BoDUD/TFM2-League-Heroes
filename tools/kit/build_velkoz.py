@@ -283,9 +283,9 @@ def build(p):
         climb = sw("p_2", combine(*rm("p_1", "p_2")),
                    sw("p_1", combine(refresh("p_1", keep), refresh("p_2", keep)), refresh("p_1", keep)))
         lock = f"lk_{src}"
-        return combine(sw("p_2", combine(true_ap(p["p_dmg"], p["p_ratio"]), view("p_full"), tsfx("p_full")),
+        return combine(sw("p_2", combine(true_ap(p["p_dmg"], p["p_ratio"]), view("p_full"), tsfx("p_full"),
+                                         refresh("p_res", keep)),
                           sw("p_1", combine(view("p_s2"), tsfx("p_2")), combine(view("p_s1"), tsfx("p_1")))),
-                       refresh("p_res", keep),
                        on_me(delayed(1, sw(lock, NONE, combine(flag(lock, 3), climb)))))
 
     # ------------------------------------------------------------------ attack: the void bolt + W Void Rift
@@ -328,12 +328,16 @@ def build(p):
     def bolt(name, speed):
         hit = [ap(p["q_dmg"], p["q_ratio"]), slow, view("q_hit"), tsfx("q_hit"), refresh("q_struck", 2),
                pick(1, "EnemyChampion", mark("q"), refresh("q_combo", p["q_cw"]), fp=True)]
+        if native:
+            hit.append(buff("q_prim", 6))
         return line(name, speed, p["q_len"], p["q_rad"], "EnemyWithoutTower", hit,
                     end=[sw("q_struck", combine(*rm("q_struck"), *split))], y=p["q_y"])
 
     quick = pick(p["q_range"] + 10000, "EnemyChampionInCC", flag("q_go", 1), *rm("e_combo"),
                  bolt("q_bolt_f", p["q_fspeed"]))
-    shot = combine(*rm("q_go"), sw("e_combo", quick), sw("q_go", NONE, bolt("q_bolt", p["q_speed"])), *rm("q_go"))
+    cast_mark = [{"type": "Native", "effect_ref": f"{ID}:q_cast"}] if native else []
+    shot = combine(*cast_mark, *rm("q_go"), sw("e_combo", quick), sw("q_go", NONE, bolt("q_bolt", p["q_speed"])),
+                   *rm("q_go"))
     skill = action("skill", p["q_dur"], p["q_cd"], 1, p["q_range"], "Targeting", "EnemyWithoutTower",
                    combine(decoy(p["q_dmg"], p["q_ratio"], ap), sfx("q"), voice("vo_q", p),
                            delayed(p["q_rel"] - 1, alive(shot))))
@@ -351,34 +355,40 @@ def build(p):
 
     # ------------------------------------------------------------------ ult: R Life Form Disintegration Ray
     waves = p["r_t"] // p["r_p"]
-    dmg, ratio = round(p["r_dmg"] / waves), round(p["r_ratio"] / waves)
 
     def wave(k):
         """The k-th wave at the target where he stands now: the damage line (every r_mark-th one also stacks the passive
         on the champions in it) and the beam's picture from his eye (r_beam: a lifted homing projectile, the line's own
         picture would sit on his pivot - league_lucian Q's beam)."""
         beam = homing("r_beam", "EnemyChampion", [], p["r_bspeed"], p["r_by"])
+        keep_ch = on_me(refresh("r_alive", p["r_p"] + 6))
         if native:
-            return combine({"type": "Native", "effect_ref": f"{ID}:ray"}, beam)
+            return combine(keep_ch, {"type": "Native", "effect_ref": f"{ID}:ray"}, beam)
+        dmg_k = (p["r_dmg"] * (k + 1)) // waves - (p["r_dmg"] * k) // waves
+        ratio_k = (p["r_ratio"] * (k + 1)) // waves - (p["r_ratio"] * k) // waves
         champ = [sw("p_res", tsfx("r_true"), tsfx("r_hit"))] + ([mark("r")] if k % p["r_mark"] == 0 else [])
         return combine(
+            keep_ch,
             strip("r_wave", p["r_w"], p["r_len"], 1, 1, "EnemyWithoutTower",
-                  [sw("p_res", true_ap(dmg, ratio), ap(dmg, ratio)), view("r_hit")]),
+                  [sw("p_res", true_ap(dmg_k, ratio_k), ap(dmg_k, ratio_k)), view("r_hit")]),
             strip("r_wave_c", p["r_w"], p["r_len"], 1, 1, "EnemyChampion", champ),
             beam)
-    # crowd control on him ends the channel at the next check (league_malzahar R's breaks, one AddCasted on him)
-    breaks = casted(p["r_t"], p["r_brk"], pick(1, "AllyChampionInCC", *rm("r_ch"),
-                                               {"type": "RemoveCasterAnimation", "name": "ult"},
-                                               {"type": "RemoveCasterAnimation", "name": "ult_loop"}), kind="Heal")
+    # crowd control on him or early target death (r_alive expires when waves stop) ends the channel at the next check
+    stop_ch = combine(*rm("r_ch", "r_alive"),
+                      {"type": "RemoveCasterAnimation", "name": "ult"},
+                      {"type": "RemoveCasterAnimation", "name": "ult_loop"})
+    breaks = casted(p["r_t"] + p["r_rel"], p["r_brk"],
+                    combine(pick(1, "AllyChampionInCC", stop_ch), sw("r_alive", NONE, stop_ch)), kind="Heal")
     t0 = p["r_rel"] - 1
-    ray = combine(refresh("r_ch", p["r_t"] + p["r_rel"]), sfx("r"), voice("vo_r", p), anim("ult", p["r_anim"]),
+    ray = combine(refresh("r_ch", p["r_t"] + p["r_rel"]), refresh("r_alive", p["r_rel"] + 6),
+                  sfx("r"), voice("vo_r", p), anim("ult", p["r_anim"]),
                   delayed(p["r_anim"], sw("r_ch", anim("ult_loop", p["r_t"] + p["r_rel"] - p["r_anim"]))),
                   on_me(breaks),
                   delayed(t0, alive(sw("r_ch", sfx("r_beam")))),
                   *[delayed(t0 + k * p["r_p"], alive(sw("r_ch", wave(k)))) for k in range(waves)],
-                  delayed(t0 + p["r_t"], sw("r_ch", sfx("r_end")), *rm("r_ch")))
+                  delayed(t0 + p["r_t"], sw("r_ch", sfx("r_end")), *rm("r_ch", "r_alive")))
     ult = action("ult", p["r_rel"] + 2, p["r_cd"], 1, p["r_range"], "Targeting", "EnemyChampion",
-                 sw("p_res", combine(decoy(p["r_dmg"], p["r_ratio"], ap), ray)))
+                 combine(decoy(p["r_dmg"], p["r_ratio"], ap), ray))
 
     # ------------------------------------------------------------------ views
     E = lambda name, anim_=FX, z=2, follow=True: {"type": "Animation", "name": n(name), "anim": anim_, "tag": name,

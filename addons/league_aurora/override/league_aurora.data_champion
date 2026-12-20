@@ -559,68 +559,110 @@
                                   "tick": 40,
                                   "effects": [
                                     {
-                                      "type": "Sfx",
-                                      "name": "league_aurora_q_back"
-                                    },
-                                    {
-                                      "type": "BackToCasterLinearProjectile",
-                                      "name": "league_aurora_q_back",
-                                      "speed": 4500,
-                                      "range": 400000,
-                                      "penetrate": true,
-                                      "shape": {
-                                        "Circle": {
-                                          "radius": 8000
-                                        }
-                                      },
-                                      "applied_target": "EnemyWithoutTower",
-                                      "applied_effects": [
+                                      "type": "Combine",
+                                      "effects": [
                                         {
-                                          "casting_type": "Targeting",
-                                          "effect": {
-                                            "type": "Native",
-                                            "effect_ref": "league_aurora:hex_back"
+                                          "type": "RandomTarget",
+                                          "range": 1,
+                                          "casting_target": "AllyOnlySelf",
+                                          "from_projectile": false,
+                                          "effects": [
+                                            {
+                                              "type": "AddCasterBuff",
+                                              "buff_state": {
+                                                "name": "league_aurora_lives",
+                                                "duration": {
+                                                  "Time": {
+                                                    "tick": 1
+                                                  }
+                                                }
+                                              },
+                                              "only_to_enemy": false
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "SwitchByBuff",
+                                          "buff_name": "league_aurora_lives",
+                                          "effect_buff": {
+                                            "type": "Combine",
+                                            "effects": [
+                                              {
+                                                "type": "Sfx",
+                                                "name": "league_aurora_q_back"
+                                              },
+                                              {
+                                                "type": "BackToCasterLinearProjectile",
+                                                "name": "league_aurora_q_back",
+                                                "speed": 4500,
+                                                "range": 400000,
+                                                "penetrate": true,
+                                                "shape": {
+                                                  "Circle": {
+                                                    "radius": 8000
+                                                  }
+                                                },
+                                                "applied_target": "EnemyWithoutTower",
+                                                "applied_effects": [
+                                                  {
+                                                    "casting_type": "Targeting",
+                                                    "effect": {
+                                                      "type": "Native",
+                                                      "effect_ref": "league_aurora:hex_back"
+                                                    }
+                                                  },
+                                                  {
+                                                    "casting_type": "Targeting",
+                                                    "effect": {
+                                                      "type": "ViewEffect",
+                                                      "name": "league_aurora_q_back_hit"
+                                                    }
+                                                  },
+                                                  {
+                                                    "casting_type": "Targeting",
+                                                    "effect": {
+                                                      "type": "TargetSfx",
+                                                      "name": "league_aurora_q_back_hit"
+                                                    }
+                                                  }
+                                                ],
+                                                "end_effects": []
+                                              },
+                                              {
+                                                "type": "BackToCasterLinearProjectile",
+                                                "name": "league_aurora_q_back_twin",
+                                                "speed": 4500,
+                                                "range": 400000,
+                                                "penetrate": true,
+                                                "shape": {
+                                                  "Circle": {
+                                                    "radius": 8000
+                                                  }
+                                                },
+                                                "applied_target": "EnemyChampion",
+                                                "applied_effects": [
+                                                  {
+                                                    "casting_type": "Targeting",
+                                                    "effect": {
+                                                      "type": "Native",
+                                                      "effect_ref": "league_aurora:mark_q2"
+                                                    }
+                                                  }
+                                                ],
+                                                "end_effects": []
+                                              }
+                                            ]
+                                          },
+                                          "effect_none": {
+                                            "type": "Combine",
+                                            "effects": []
                                           }
                                         },
                                         {
-                                          "casting_type": "Targeting",
-                                          "effect": {
-                                            "type": "ViewEffect",
-                                            "name": "league_aurora_q_back_hit"
-                                          }
-                                        },
-                                        {
-                                          "casting_type": "Targeting",
-                                          "effect": {
-                                            "type": "TargetSfx",
-                                            "name": "league_aurora_q_back_hit"
-                                          }
+                                          "type": "RemoveCasterBuff",
+                                          "name": "league_aurora_lives"
                                         }
-                                      ],
-                                      "end_effects": []
-                                    },
-                                    {
-                                      "type": "BackToCasterLinearProjectile",
-                                      "name": "league_aurora_q_back_twin",
-                                      "speed": 4500,
-                                      "range": 400000,
-                                      "penetrate": true,
-                                      "shape": {
-                                        "Circle": {
-                                          "radius": 8000
-                                        }
-                                      },
-                                      "applied_target": "EnemyChampion",
-                                      "applied_effects": [
-                                        {
-                                          "casting_type": "Targeting",
-                                          "effect": {
-                                            "type": "Native",
-                                            "effect_ref": "league_aurora:mark_q2"
-                                          }
-                                        }
-                                      ],
-                                      "end_effects": []
+                                      ]
                                     }
                                   ]
                                 }
@@ -728,119 +770,6 @@
         },
         {
           "type": "SwitchByBuff",
-          "buff_name": "league_aurora_w_cd",
-          "effect_buff": {
-            "type": "Combine",
-            "effects": []
-          },
-          "effect_none": {
-            "type": "SwitchByBuff",
-            "buff_name": "league_aurora_low",
-            "effect_buff": {
-              "type": "RandomTarget",
-              "range": 35000,
-              "casting_target": "EnemyChampion",
-              "from_projectile": false,
-              "effects": [
-                {
-                  "type": "AddCasterBuff",
-                  "buff_state": {
-                    "name": "league_aurora_w_cd",
-                    "duration": {
-                      "Time": {
-                        "tick": 1200
-                      }
-                    }
-                  },
-                  "only_to_enemy": false
-                },
-                {
-                  "type": "CasterAnimation",
-                  "name": "veil",
-                  "tick": 12
-                },
-                {
-                  "type": "Sfx",
-                  "name": "league_aurora_w"
-                },
-                {
-                  "type": "CasterViewEffect",
-                  "name": "league_aurora_w_veil"
-                },
-                {
-                  "type": "Combine",
-                  "effects": [
-                    {
-                      "type": "RemoveCasterBuff",
-                      "name": "league_aurora_own_hop"
-                    },
-                    {
-                      "type": "AddCasterBuff",
-                      "buff_state": {
-                        "name": "league_aurora_own_hop",
-                        "duration": {
-                          "Time": {
-                            "tick": 8
-                          }
-                        }
-                      },
-                      "only_to_enemy": false
-                    }
-                  ]
-                },
-                {
-                  "type": "MoveBack",
-                  "speed": 4000,
-                  "tick": 6
-                },
-                {
-                  "type": "RangeEffect",
-                  "shape": {
-                    "Circle": {
-                      "radius": 1000
-                    }
-                  },
-                  "target": "AllyOnlySelf",
-                  "apply_type": "AroundCaster",
-                  "effects": [
-                    {
-                      "type": "CasterInvisible",
-                      "tick": 75
-                    },
-                    {
-                      "type": "Combine",
-                      "effects": [
-                        {
-                          "type": "RemoveCasterBuff",
-                          "name": "league_aurora_w_haste"
-                        },
-                        {
-                          "type": "AddCasterBuff",
-                          "buff_state": {
-                            "name": "league_aurora_w_haste",
-                            "duration": {
-                              "Time": {
-                                "tick": 240
-                              }
-                            },
-                            "move_speed_mult": 30
-                          },
-                          "only_to_enemy": false
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            },
-            "effect_none": {
-              "type": "Combine",
-              "effects": []
-            }
-          }
-        },
-        {
-          "type": "SwitchByBuff",
           "buff_name": "league_aurora_e_cd",
           "effect_buff": {
             "type": "Combine",
@@ -849,6 +778,119 @@
           "effect_none": {
             "type": "Combine",
             "effects": [
+              {
+                "type": "SwitchByBuff",
+                "buff_name": "league_aurora_w_cd",
+                "effect_buff": {
+                  "type": "Combine",
+                  "effects": []
+                },
+                "effect_none": {
+                  "type": "SwitchByBuff",
+                  "buff_name": "league_aurora_low",
+                  "effect_buff": {
+                    "type": "RandomTarget",
+                    "range": 35000,
+                    "casting_target": "EnemyChampion",
+                    "from_projectile": false,
+                    "effects": [
+                      {
+                        "type": "AddCasterBuff",
+                        "buff_state": {
+                          "name": "league_aurora_w_cd",
+                          "duration": {
+                            "Time": {
+                              "tick": 1200
+                            }
+                          }
+                        },
+                        "only_to_enemy": false
+                      },
+                      {
+                        "type": "CasterAnimation",
+                        "name": "veil",
+                        "tick": 12
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "league_aurora_w"
+                      },
+                      {
+                        "type": "CasterViewEffect",
+                        "name": "league_aurora_w_veil"
+                      },
+                      {
+                        "type": "Combine",
+                        "effects": [
+                          {
+                            "type": "RemoveCasterBuff",
+                            "name": "league_aurora_own_hop"
+                          },
+                          {
+                            "type": "AddCasterBuff",
+                            "buff_state": {
+                              "name": "league_aurora_own_hop",
+                              "duration": {
+                                "Time": {
+                                  "tick": 8
+                                }
+                              }
+                            },
+                            "only_to_enemy": false
+                          }
+                        ]
+                      },
+                      {
+                        "type": "MoveBack",
+                        "speed": 4000,
+                        "tick": 6
+                      },
+                      {
+                        "type": "RangeEffect",
+                        "shape": {
+                          "Circle": {
+                            "radius": 1000
+                          }
+                        },
+                        "target": "AllyOnlySelf",
+                        "apply_type": "AroundCaster",
+                        "effects": [
+                          {
+                            "type": "CasterInvisible",
+                            "tick": 75
+                          },
+                          {
+                            "type": "Combine",
+                            "effects": [
+                              {
+                                "type": "RemoveCasterBuff",
+                                "name": "league_aurora_w_haste"
+                              },
+                              {
+                                "type": "AddCasterBuff",
+                                "buff_state": {
+                                  "name": "league_aurora_w_haste",
+                                  "duration": {
+                                    "Time": {
+                                      "tick": 240
+                                    }
+                                  },
+                                  "move_speed_mult": 30
+                                },
+                                "only_to_enemy": false
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": []
+                  }
+                }
+              },
               {
                 "type": "Combine",
                 "effects": [
@@ -1063,121 +1105,205 @@
                                       "tick": 6,
                                       "effects": [
                                         {
-                                          "type": "SwitchByBuff",
-                                          "buff_name": "league_aurora_q_cd",
-                                          "effect_buff": {
-                                            "type": "Combine",
-                                            "effects": []
-                                          },
-                                          "effect_none": {
-                                            "type": "Combine",
-                                            "effects": [
-                                              {
+                                          "type": "Combine",
+                                          "effects": [
+                                            {
+                                              "type": "RandomTarget",
+                                              "range": 1,
+                                              "casting_target": "AllyOnlySelf",
+                                              "from_projectile": false,
+                                              "effects": [
+                                                {
+                                                  "type": "AddCasterBuff",
+                                                  "buff_state": {
+                                                    "name": "league_aurora_lives",
+                                                    "duration": {
+                                                      "Time": {
+                                                        "tick": 1
+                                                      }
+                                                    }
+                                                  },
+                                                  "only_to_enemy": false
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "SwitchByBuff",
+                                              "buff_name": "league_aurora_lives",
+                                              "effect_buff": {
                                                 "type": "Combine",
                                                 "effects": [
                                                   {
-                                                    "type": "RemoveCasterBuff",
-                                                    "name": "league_aurora_q_cd"
-                                                  },
-                                                  {
-                                                    "type": "AddCasterBuff",
-                                                    "buff_state": {
-                                                      "name": "league_aurora_q_cd",
-                                                      "duration": {
-                                                        "Time": {
-                                                          "tick": 450
-                                                        }
-                                                      }
+                                                    "type": "SwitchByBuff",
+                                                    "buff_name": "league_aurora_q_cd",
+                                                    "effect_buff": {
+                                                      "type": "Combine",
+                                                      "effects": []
                                                     },
-                                                    "only_to_enemy": false
-                                                  }
-                                                ]
-                                              },
-                                              {
-                                                "type": "Sfx",
-                                                "name": "league_aurora_q"
-                                              },
-                                              {
-                                                "type": "TargetProjectile",
-                                                "name": "league_aurora_q_ball",
-                                                "speed": 4500,
-                                                "y_offset": -4000,
-                                                "applied_target": "EnemyChampion",
-                                                "applied_effects": [
-                                                  {
-                                                    "casting_type": "Targeting",
-                                                    "effect": {
-                                                      "type": "ApAttack",
-                                                      "damage": 100,
-                                                      "attack_ratio": 55,
-                                                      "hp_ratio": 0,
-                                                      "can_crit": false
-                                                    }
-                                                  },
-                                                  {
-                                                    "casting_type": "Targeting",
-                                                    "effect": {
-                                                      "type": "ViewEffect",
-                                                      "name": "league_aurora_q_hit"
-                                                    }
-                                                  },
-                                                  {
-                                                    "casting_type": "Targeting",
-                                                    "effect": {
-                                                      "type": "TargetSfx",
-                                                      "name": "league_aurora_q_hit"
-                                                    }
-                                                  },
-                                                  {
-                                                    "casting_type": "Targeting",
-                                                    "effect": {
-                                                      "type": "AddBuff",
-                                                      "buff_state": {
-                                                        "name": "league_aurora_q_curse",
-                                                        "duration": {
-                                                          "Time": {
-                                                            "tick": 70
-                                                          }
-                                                        }
-                                                      }
-                                                    }
-                                                  },
-                                                  {
-                                                    "casting_type": "Targeting",
-                                                    "effect": {
-                                                      "type": "Native",
-                                                      "effect_ref": "league_aurora:mark_q"
-                                                    }
-                                                  },
-                                                  {
-                                                    "casting_type": "Targeting",
-                                                    "effect": {
-                                                      "type": "Delayed",
-                                                      "tick": 40,
+                                                    "effect_none": {
+                                                      "type": "Combine",
                                                       "effects": [
                                                         {
-                                                          "type": "ViewEffect",
-                                                          "name": "league_aurora_q_back_hit"
+                                                          "type": "Combine",
+                                                          "effects": [
+                                                            {
+                                                              "type": "RemoveCasterBuff",
+                                                              "name": "league_aurora_q_cd"
+                                                            },
+                                                            {
+                                                              "type": "AddCasterBuff",
+                                                              "buff_state": {
+                                                                "name": "league_aurora_q_cd",
+                                                                "duration": {
+                                                                  "Time": {
+                                                                    "tick": 450
+                                                                  }
+                                                                }
+                                                              },
+                                                              "only_to_enemy": false
+                                                            }
+                                                          ]
                                                         },
                                                         {
-                                                          "type": "TargetSfx",
-                                                          "name": "league_aurora_q_back_hit"
+                                                          "type": "Sfx",
+                                                          "name": "league_aurora_q"
                                                         },
                                                         {
-                                                          "type": "Native",
-                                                          "effect_ref": "league_aurora:hex_back"
-                                                        },
-                                                        {
-                                                          "type": "Native",
-                                                          "effect_ref": "league_aurora:mark_q2"
+                                                          "type": "TargetProjectile",
+                                                          "name": "league_aurora_q_ball",
+                                                          "speed": 4500,
+                                                          "y_offset": -4000,
+                                                          "applied_target": "EnemyChampion",
+                                                          "applied_effects": [
+                                                            {
+                                                              "casting_type": "Targeting",
+                                                              "effect": {
+                                                                "type": "ApAttack",
+                                                                "damage": 100,
+                                                                "attack_ratio": 55,
+                                                                "hp_ratio": 0,
+                                                                "can_crit": false
+                                                              }
+                                                            },
+                                                            {
+                                                              "casting_type": "Targeting",
+                                                              "effect": {
+                                                                "type": "ViewEffect",
+                                                                "name": "league_aurora_q_hit"
+                                                              }
+                                                            },
+                                                            {
+                                                              "casting_type": "Targeting",
+                                                              "effect": {
+                                                                "type": "TargetSfx",
+                                                                "name": "league_aurora_q_hit"
+                                                              }
+                                                            },
+                                                            {
+                                                              "casting_type": "Targeting",
+                                                              "effect": {
+                                                                "type": "AddBuff",
+                                                                "buff_state": {
+                                                                  "name": "league_aurora_q_curse",
+                                                                  "duration": {
+                                                                    "Time": {
+                                                                      "tick": 70
+                                                                    }
+                                                                  }
+                                                                }
+                                                              }
+                                                            },
+                                                            {
+                                                              "casting_type": "Targeting",
+                                                              "effect": {
+                                                                "type": "Native",
+                                                                "effect_ref": "league_aurora:mark_q"
+                                                              }
+                                                            },
+                                                            {
+                                                              "casting_type": "Targeting",
+                                                              "effect": {
+                                                                "type": "Delayed",
+                                                                "tick": 40,
+                                                                "effects": [
+                                                                  {
+                                                                    "type": "Combine",
+                                                                    "effects": [
+                                                                      {
+                                                                        "type": "RandomTarget",
+                                                                        "range": 1,
+                                                                        "casting_target": "AllyOnlySelf",
+                                                                        "from_projectile": false,
+                                                                        "effects": [
+                                                                          {
+                                                                            "type": "AddCasterBuff",
+                                                                            "buff_state": {
+                                                                              "name": "league_aurora_lives",
+                                                                              "duration": {
+                                                                                "Time": {
+                                                                                  "tick": 1
+                                                                                }
+                                                                              }
+                                                                            },
+                                                                            "only_to_enemy": false
+                                                                          }
+                                                                        ]
+                                                                      },
+                                                                      {
+                                                                        "type": "SwitchByBuff",
+                                                                        "buff_name": "league_aurora_lives",
+                                                                        "effect_buff": {
+                                                                          "type": "Combine",
+                                                                          "effects": [
+                                                                            {
+                                                                              "type": "ViewEffect",
+                                                                              "name": "league_aurora_q_back_hit"
+                                                                            },
+                                                                            {
+                                                                              "type": "TargetSfx",
+                                                                              "name": "league_aurora_q_back_hit"
+                                                                            },
+                                                                            {
+                                                                              "type": "Native",
+                                                                              "effect_ref": "league_aurora:hex_back"
+                                                                            },
+                                                                            {
+                                                                              "type": "Native",
+                                                                              "effect_ref": "league_aurora:mark_q2"
+                                                                            }
+                                                                          ]
+                                                                        },
+                                                                        "effect_none": {
+                                                                          "type": "Combine",
+                                                                          "effects": []
+                                                                        }
+                                                                      },
+                                                                      {
+                                                                        "type": "RemoveCasterBuff",
+                                                                        "name": "league_aurora_lives"
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            }
+                                                          ]
                                                         }
                                                       ]
                                                     }
                                                   }
                                                 ]
+                                              },
+                                              "effect_none": {
+                                                "type": "Combine",
+                                                "effects": []
                                               }
-                                            ]
-                                          }
+                                            },
+                                            {
+                                              "type": "RemoveCasterBuff",
+                                              "name": "league_aurora_lives"
+                                            }
+                                          ]
                                         }
                                       ]
                                     }
@@ -1752,121 +1878,205 @@
                                                     "tick": 6,
                                                     "effects": [
                                                       {
-                                                        "type": "SwitchByBuff",
-                                                        "buff_name": "league_aurora_q_cd",
-                                                        "effect_buff": {
-                                                          "type": "Combine",
-                                                          "effects": []
-                                                        },
-                                                        "effect_none": {
-                                                          "type": "Combine",
-                                                          "effects": [
-                                                            {
+                                                        "type": "Combine",
+                                                        "effects": [
+                                                          {
+                                                            "type": "RandomTarget",
+                                                            "range": 1,
+                                                            "casting_target": "AllyOnlySelf",
+                                                            "from_projectile": false,
+                                                            "effects": [
+                                                              {
+                                                                "type": "AddCasterBuff",
+                                                                "buff_state": {
+                                                                  "name": "league_aurora_lives",
+                                                                  "duration": {
+                                                                    "Time": {
+                                                                      "tick": 1
+                                                                    }
+                                                                  }
+                                                                },
+                                                                "only_to_enemy": false
+                                                              }
+                                                            ]
+                                                          },
+                                                          {
+                                                            "type": "SwitchByBuff",
+                                                            "buff_name": "league_aurora_lives",
+                                                            "effect_buff": {
                                                               "type": "Combine",
                                                               "effects": [
                                                                 {
-                                                                  "type": "RemoveCasterBuff",
-                                                                  "name": "league_aurora_q_cd"
-                                                                },
-                                                                {
-                                                                  "type": "AddCasterBuff",
-                                                                  "buff_state": {
-                                                                    "name": "league_aurora_q_cd",
-                                                                    "duration": {
-                                                                      "Time": {
-                                                                        "tick": 450
-                                                                      }
-                                                                    }
+                                                                  "type": "SwitchByBuff",
+                                                                  "buff_name": "league_aurora_q_cd",
+                                                                  "effect_buff": {
+                                                                    "type": "Combine",
+                                                                    "effects": []
                                                                   },
-                                                                  "only_to_enemy": false
-                                                                }
-                                                              ]
-                                                            },
-                                                            {
-                                                              "type": "Sfx",
-                                                              "name": "league_aurora_q"
-                                                            },
-                                                            {
-                                                              "type": "TargetProjectile",
-                                                              "name": "league_aurora_q_ball",
-                                                              "speed": 4500,
-                                                              "y_offset": -4000,
-                                                              "applied_target": "EnemyChampion",
-                                                              "applied_effects": [
-                                                                {
-                                                                  "casting_type": "Targeting",
-                                                                  "effect": {
-                                                                    "type": "ApAttack",
-                                                                    "damage": 100,
-                                                                    "attack_ratio": 55,
-                                                                    "hp_ratio": 0,
-                                                                    "can_crit": false
-                                                                  }
-                                                                },
-                                                                {
-                                                                  "casting_type": "Targeting",
-                                                                  "effect": {
-                                                                    "type": "ViewEffect",
-                                                                    "name": "league_aurora_q_hit"
-                                                                  }
-                                                                },
-                                                                {
-                                                                  "casting_type": "Targeting",
-                                                                  "effect": {
-                                                                    "type": "TargetSfx",
-                                                                    "name": "league_aurora_q_hit"
-                                                                  }
-                                                                },
-                                                                {
-                                                                  "casting_type": "Targeting",
-                                                                  "effect": {
-                                                                    "type": "AddBuff",
-                                                                    "buff_state": {
-                                                                      "name": "league_aurora_q_curse",
-                                                                      "duration": {
-                                                                        "Time": {
-                                                                          "tick": 70
-                                                                        }
-                                                                      }
-                                                                    }
-                                                                  }
-                                                                },
-                                                                {
-                                                                  "casting_type": "Targeting",
-                                                                  "effect": {
-                                                                    "type": "Native",
-                                                                    "effect_ref": "league_aurora:mark_q"
-                                                                  }
-                                                                },
-                                                                {
-                                                                  "casting_type": "Targeting",
-                                                                  "effect": {
-                                                                    "type": "Delayed",
-                                                                    "tick": 40,
+                                                                  "effect_none": {
+                                                                    "type": "Combine",
                                                                     "effects": [
                                                                       {
-                                                                        "type": "ViewEffect",
-                                                                        "name": "league_aurora_q_back_hit"
+                                                                        "type": "Combine",
+                                                                        "effects": [
+                                                                          {
+                                                                            "type": "RemoveCasterBuff",
+                                                                            "name": "league_aurora_q_cd"
+                                                                          },
+                                                                          {
+                                                                            "type": "AddCasterBuff",
+                                                                            "buff_state": {
+                                                                              "name": "league_aurora_q_cd",
+                                                                              "duration": {
+                                                                                "Time": {
+                                                                                  "tick": 450
+                                                                                }
+                                                                              }
+                                                                            },
+                                                                            "only_to_enemy": false
+                                                                          }
+                                                                        ]
                                                                       },
                                                                       {
-                                                                        "type": "TargetSfx",
-                                                                        "name": "league_aurora_q_back_hit"
+                                                                        "type": "Sfx",
+                                                                        "name": "league_aurora_q"
                                                                       },
                                                                       {
-                                                                        "type": "Native",
-                                                                        "effect_ref": "league_aurora:hex_back"
-                                                                      },
-                                                                      {
-                                                                        "type": "Native",
-                                                                        "effect_ref": "league_aurora:mark_q2"
+                                                                        "type": "TargetProjectile",
+                                                                        "name": "league_aurora_q_ball",
+                                                                        "speed": 4500,
+                                                                        "y_offset": -4000,
+                                                                        "applied_target": "EnemyChampion",
+                                                                        "applied_effects": [
+                                                                          {
+                                                                            "casting_type": "Targeting",
+                                                                            "effect": {
+                                                                              "type": "ApAttack",
+                                                                              "damage": 100,
+                                                                              "attack_ratio": 55,
+                                                                              "hp_ratio": 0,
+                                                                              "can_crit": false
+                                                                            }
+                                                                          },
+                                                                          {
+                                                                            "casting_type": "Targeting",
+                                                                            "effect": {
+                                                                              "type": "ViewEffect",
+                                                                              "name": "league_aurora_q_hit"
+                                                                            }
+                                                                          },
+                                                                          {
+                                                                            "casting_type": "Targeting",
+                                                                            "effect": {
+                                                                              "type": "TargetSfx",
+                                                                              "name": "league_aurora_q_hit"
+                                                                            }
+                                                                          },
+                                                                          {
+                                                                            "casting_type": "Targeting",
+                                                                            "effect": {
+                                                                              "type": "AddBuff",
+                                                                              "buff_state": {
+                                                                                "name": "league_aurora_q_curse",
+                                                                                "duration": {
+                                                                                  "Time": {
+                                                                                    "tick": 70
+                                                                                  }
+                                                                                }
+                                                                              }
+                                                                            }
+                                                                          },
+                                                                          {
+                                                                            "casting_type": "Targeting",
+                                                                            "effect": {
+                                                                              "type": "Native",
+                                                                              "effect_ref": "league_aurora:mark_q"
+                                                                            }
+                                                                          },
+                                                                          {
+                                                                            "casting_type": "Targeting",
+                                                                            "effect": {
+                                                                              "type": "Delayed",
+                                                                              "tick": 40,
+                                                                              "effects": [
+                                                                                {
+                                                                                  "type": "Combine",
+                                                                                  "effects": [
+                                                                                    {
+                                                                                      "type": "RandomTarget",
+                                                                                      "range": 1,
+                                                                                      "casting_target": "AllyOnlySelf",
+                                                                                      "from_projectile": false,
+                                                                                      "effects": [
+                                                                                        {
+                                                                                          "type": "AddCasterBuff",
+                                                                                          "buff_state": {
+                                                                                            "name": "league_aurora_lives",
+                                                                                            "duration": {
+                                                                                              "Time": {
+                                                                                                "tick": 1
+                                                                                              }
+                                                                                            }
+                                                                                          },
+                                                                                          "only_to_enemy": false
+                                                                                        }
+                                                                                      ]
+                                                                                    },
+                                                                                    {
+                                                                                      "type": "SwitchByBuff",
+                                                                                      "buff_name": "league_aurora_lives",
+                                                                                      "effect_buff": {
+                                                                                        "type": "Combine",
+                                                                                        "effects": [
+                                                                                          {
+                                                                                            "type": "ViewEffect",
+                                                                                            "name": "league_aurora_q_back_hit"
+                                                                                          },
+                                                                                          {
+                                                                                            "type": "TargetSfx",
+                                                                                            "name": "league_aurora_q_back_hit"
+                                                                                          },
+                                                                                          {
+                                                                                            "type": "Native",
+                                                                                            "effect_ref": "league_aurora:hex_back"
+                                                                                          },
+                                                                                          {
+                                                                                            "type": "Native",
+                                                                                            "effect_ref": "league_aurora:mark_q2"
+                                                                                          }
+                                                                                        ]
+                                                                                      },
+                                                                                      "effect_none": {
+                                                                                        "type": "Combine",
+                                                                                        "effects": []
+                                                                                      }
+                                                                                    },
+                                                                                    {
+                                                                                      "type": "RemoveCasterBuff",
+                                                                                      "name": "league_aurora_lives"
+                                                                                    }
+                                                                                  ]
+                                                                                }
+                                                                              ]
+                                                                            }
+                                                                          }
+                                                                        ]
                                                                       }
                                                                     ]
                                                                   }
                                                                 }
                                                               ]
+                                                            },
+                                                            "effect_none": {
+                                                              "type": "Combine",
+                                                              "effects": []
                                                             }
-                                                          ]
-                                                        }
+                                                          },
+                                                          {
+                                                            "type": "RemoveCasterBuff",
+                                                            "name": "league_aurora_lives"
+                                                          }
+                                                        ]
                                                       }
                                                     ]
                                                   }

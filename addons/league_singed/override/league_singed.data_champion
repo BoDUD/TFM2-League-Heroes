@@ -268,7 +268,7 @@
                                                           "name": "league_singed_q_gw",
                                                           "duration": {
                                                             "Time": {
-                                                              "tick": 36
+                                                              "tick": 30
                                                             }
                                                           },
                                                           "heal_reduce": 40
@@ -967,7 +967,7 @@
                                                                             "name": "league_singed_w_slow",
                                                                             "duration": {
                                                                               "Time": {
-                                                                                "tick": 12
+                                                                                "tick": 6
                                                                               }
                                                                             },
                                                                             "move_speed_mult": -50
@@ -1731,7 +1731,7 @@
                                           "name": "league_singed_w_slow",
                                           "duration": {
                                             "Time": {
-                                              "tick": 12
+                                              "tick": 6
                                             }
                                           },
                                           "move_speed_mult": -50
@@ -2083,7 +2083,7 @@
                                                           "name": "league_singed_q_gw",
                                                           "duration": {
                                                             "Time": {
-                                                              "tick": 36
+                                                              "tick": 30
                                                             }
                                                           },
                                                           "heal_reduce": 40
@@ -2782,7 +2782,7 @@
                                                                             "name": "league_singed_w_slow",
                                                                             "duration": {
                                                                               "Time": {
-                                                                                "tick": 12
+                                                                                "tick": 6
                                                                               }
                                                                             },
                                                                             "move_speed_mult": -50

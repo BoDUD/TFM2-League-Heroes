@@ -61,7 +61,7 @@ NATIVE = {
         "skill": "【附加包】" + n("暗袭") + "向前扫半圈" + phys("q_dmg", "q_ratio") + "，刀尖扫到的再加最大生命{q_pct}%；扫中后可接" +
                  n("裂斩") + "：直线劈下" + phys("q2_dmg", "q2_ratio") + "，第一个敌人再加最大生命{q2_pct}%。",
         "ult": "【附加包】闪到她和目标这条线上最远的敌方英雄身边，" + cc("压制") + t("{r_sup}秒") + "后砸进地里：" +
-               phys("r_dmg", "r_ratio") + " + 最大生命{r_pct}%，" + cc("眩晕") + t("{r_stun}秒") + "。",
+               phys("r_dmg", "r_ratio") + " + 最大生命{r_pct}%，" + cc("眩晕") + t("{r_stun}秒") + "；此后护甲穿透+{r_pen}%。",
     },
     "zh-hant": {
         "attack": "【附加包】雙刀。" + n("龍犬詭步") + "：每放一個技能就朝目標衝一步，下一刀更快更重。" + n("鐵令") +
@@ -69,7 +69,7 @@ NATIVE = {
         "skill": "【附加包】" + n("暗襲") + "向前掃半圈" + phys("q_dmg", "q_ratio") + "，刀尖掃到的再加最大生命{q_pct}%；掃中後可接" +
                  n("裂斬") + "：直線劈下" + phys("q2_dmg", "q2_ratio") + "，第一個敵人再加最大生命{q2_pct}%。",
         "ult": "【附加包】閃到她和目標這條線上最遠的敵方英雄身邊，" + cc("壓制") + t("{r_sup}秒") + "後砸進地裡：" +
-               phys("r_dmg", "r_ratio") + " + 最大生命{r_pct}%，" + cc("暈眩") + t("{r_stun}秒") + "。",
+               phys("r_dmg", "r_ratio") + " + 最大生命{r_pct}%，" + cc("暈眩") + t("{r_stun}秒") + "；此後護甲穿透+{r_pen}%。",
     },
     "en": {
         "attack": "[Add-on] Twin blades. " + n("Drakehound's Step") + ": every ability ends in a dash at her target and a "
@@ -81,7 +81,7 @@ NATIVE = {
                  phys("q2_dmg", "q2_ratio") + ", the first enemy taking {q2_pct}% max health more.",
         "ult": "[Add-on] Blinks to the farthest enemy champion on the line through her target and " + cc("suppresses") +
                " it for " + t("{r_sup}s") + ", then slams it down for " + phys("r_dmg", "r_ratio") + " + {r_pct}% max health, " +
-               cc("stunning") + " for " + t("{r_stun}s") + ".",
+               cc("stunning") + " for " + t("{r_stun}s") + "; keeps {r_pen}% armour pen after.",
     },
     "ko": {
         "attack": "[확장] 쌍검. " + n("용사냥개의 발걸음") + ": 스킬마다 대상에게 짧게 돌진하고 다음 공격이 더 빠르고 강해짐. " + n("배척") +
@@ -90,7 +90,7 @@ NATIVE = {
         "skill": "[확장] " + n("교활한 휩쓸기") + ": 반원으로 " + phys("q_dmg", "q_ratio") + ", 칼끝에 닿으면 최대 체력 {q_pct}% 추가; "
                  "적중 시 " + n("파멸의 일격") + ": 직선으로 " + phys("q2_dmg", "q2_ratio") + ", 첫 번째 적은 최대 체력 {q2_pct}% 추가.",
         "ult": "[확장] 대상 방향 직선 위 가장 먼 적 챔피언 옆으로 순간이동해 " + t("{r_sup}초") + " " + cc("제압") + " 후 내려찍어 " +
-               phys("r_dmg", "r_ratio") + " + 최대 체력 {r_pct}%, " + t("{r_stun}초") + " " + cc("기절") + ".",
+               phys("r_dmg", "r_ratio") + " + 최대 체력 {r_pct}%, " + t("{r_stun}초") + " " + cc("기절") + "; 이후 방어구 관통 +{r_pen}%.",
     },
     "ja": {
         "attack": "【拡張】双剣。" + n("ドレイクハウンドの猛攻") + "：スキルごとに対象へ短く突進し、次の攻撃が速く重くなる。" + n("断交") +
@@ -99,7 +99,7 @@ NATIVE = {
         "skill": "【拡張】" + n("カニングスイープ") + "：半円に" + phys("q_dmg", "q_ratio") + "、刃先は最大体力{q_pct}%追加；命中すると" +
                  n("サンダリングスラム") + "：直線に" + phys("q2_dmg", "q2_ratio") + "、最初の敵は最大体力{q2_pct}%追加。",
         "ult": "【拡張】対象への直線上で最も遠い敵チャンピオンの側へ瞬間移動し" + t("{r_sup}秒") + cc("制圧") + "、叩きつけて" +
-               phys("r_dmg", "r_ratio") + " + 最大体力{r_pct}%、" + t("{r_stun}秒") + cc("スタン") + "。",
+               phys("r_dmg", "r_ratio") + " + 最大体力{r_pct}%、" + t("{r_stun}秒") + cc("スタン") + "；以後物理防御貫通+{r_pen}%。",
     },
 }
 

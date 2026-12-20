@@ -178,6 +178,26 @@ fn field_of(sim: &StableSim<'_>, player: usize, me: usize) -> Vec<Shroom> {
     FIELDS.lock().unwrap_or_else(|e| e.into_inner()).get(&(sim_no(sim, me), player)).cloned().unwrap_or_default()
 }
 
+/// 蘑菇落点（`Plant`）找不到实体所属玩家时的映射：`(sim_no, caster_id) -> player_id`（避免提莫死后落地的蘑菇无人认领）。
+static CASTER_PLAYER: LazyLock<Mutex<HashMap<(u64, usize), usize>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+static NEXT_DEAD: AtomicU64 = AtomicU64::new(1);
+static DEAD: LazyLock<Mutex<HashMap<u64, Shrooms>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+const MAX_DEAD: usize = 64;
+
+fn player_of_caster(sim: &StableSim<'_>, s_no: u64, caster: usize) -> usize {
+    if let Some(&pl) = CASTER_PLAYER.lock().unwrap_or_else(|e| e.into_inner()).get(&(s_no, caster)) {
+        return pl;
+    }
+    for i in 0..sim.player_count() {
+        if let Some(pl) = sim.player_at(i) {
+            if pl.champion().is_some_and(|c| c.id() == caster) {
+                return pl.id();
+            }
+        }
+    }
+    caster
+}
+
 struct Plant;
 
 impl StableEffectType for Plant {
@@ -187,12 +207,38 @@ impl StableEffectType for Plant {
             _ => Some((input.x as f64, input.y as f64)),
         };
         let Some((x, y)) = at else { return };
-        let k = (sim_no(sim, caster), caster);
+        let s_no = sim_no(sim, caster);
+        let pl = player_of_caster(sim, s_no, caster);
+        let k = (s_no, pl);
         let mut p = PLANTED.lock().unwrap_or_else(|e| e.into_inner());
         if p.len() > MAX_PLANTED {
             p.drain(..MAX_PLANTED / 2); // nobody took them: simulations that have ended
         }
         p.push((k, x, y));
+    }
+}
+
+struct PulseFx;
+impl StableEffectType for PulseFx {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        let id = input.x;
+        let Some(mut sh) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&id) else { return };
+        let player = sh.player;
+        let team = sh.team;
+        let power = sh.power;
+        sh.step_shrooms(sim, player, caster, team, power);
+        let still_planted = PLANTED.lock().unwrap_or_else(|e| e.into_inner()).iter().any(|q| q.0 == (sh.sim, player));
+        if !sh.field.is_empty() || !sh.poisoned.is_empty() || still_planted {
+            let mut map = DEAD.lock().unwrap_or_else(|e| e.into_inner());
+            if map.len() >= MAX_DEAD {
+                if let Some(&old) = map.keys().min() {
+                    map.remove(&old);
+                }
+            }
+            map.insert(id, sh);
+            drop(map);
+            sim.queue_effect(&format!("{ID}:pulse"), AttackTypeV1::Skill, caster, &InputTargetV1::pos(id, 0), 1);
+        }
     }
 }
 
@@ -245,30 +291,17 @@ struct Shrooms {
     booms: usize,
     /// 这份模拟的编号（`SIM_TAG`），他第一次出生时抽。
     sim: u64,
+    player: usize,
+    me: usize,
+    team: usize,
+    power: usize,
+    dead_id: Option<u64>,
 }
 
-impl StablePassive for Shrooms {
-    fn clone_box(&self) -> Box<dyn StablePassive> {
-        Box::new(self.clone())
-    }
-
-    fn on_spawn(&mut self, sim: &mut StableSim<'_>, player: usize, me: usize) {
-        if self.sim == 0 {
-            self.sim = NEXT_SIM.fetch_add(1, Ordering::Relaxed);
-        }
-        let tag = format!("{SIM_TAG}{}", self.sim);
-        sim.entity_remove_buff(me, &tag);
-        sim.add_buff(me, &BuffV1::named(&tag));
-        // every spawn of every presim's Teemo: the launch's count (0.2.2; 751 lines on 11-01)
-        if tally(sim, "spawn").is_some() {
-            wlog(format!("{} SPAWN: the add-on's Teemo (player {player}), {} shrooms in the ground", head(sim, me),
-                         self.field.len()));
-        }
-    }
-
-    fn on_update(&mut self, sim: &mut StableSim<'_>, _: u64, player: usize, me: usize) {
+impl Shrooms {
+    fn step_shrooms(&mut self, sim: &mut StableSim<'_>, player: usize, me: usize, team: usize, power: usize) {
         let tick = sim.tick();
-        let k = (self.sim, me);
+        let k = (self.sim, player);
         let new: Vec<Pt> = {
             let mut p = PLANTED.lock().unwrap_or_else(|e| e.into_inner());
             let mine: Vec<Pt> = p.iter().filter(|q| q.0 == k).map(|q| (q.1, q.2)).collect();
@@ -289,7 +322,6 @@ impl StablePassive for Shrooms {
         for s in self.field.iter().filter(|s| s.armed(tick) && (tick - s.planted - ARM) % PIC_EVERY == 0) {
             sim.play_view_effect(PIC, me, &pos_input(s.at), 0, 0, 0);
         }
-        let Some((team, power)) = sim.get_entity(me).map(|e| (e.team(), e.stat().magic_power)) else { return };
         let foes: Vec<(usize, Pt)> = (0..sim.entity_count()).filter_map(|i| sim.entity_at(i))
             .filter(|u| u.team() != team && u.is_alive() && u.is_targetable() && !u.is_tower())
             .map(|u| (u.id(), (u.pos().0 as f64, u.pos().1 as f64)))
@@ -302,6 +334,7 @@ impl StablePassive for Shrooms {
             let hit: Vec<usize> = foes.iter().filter(|f| dist(f.1, s.at) <= sk(CLOUD)).map(|f| f.0).collect();
             for id in &hit {
                 self.poisoned.insert(*id, (tick + POISON_PERIOD, POISON_TICKS));
+                sim.entity_remove_buff(*id, SLOW.0);
                 let mut slow = BuffV1::timed(SLOW.0, SLOW.1);
                 slow.move_speed_mult = SLOW.2;
                 sim.add_buff(*id, &slow);
@@ -317,7 +350,12 @@ impl StablePassive for Shrooms {
         let damage = POISON + power * POISON_AP / 100;
         let due: Vec<usize> = self.poisoned.iter().filter(|(_, v)| tick >= v.0).map(|(k, _)| *k).collect();
         for id in due {
-            let (_, left) = self.poisoned[&id];
+            let (due_at, left) = self.poisoned[&id];
+            // 防止无队列宿主下长时间死亡后滞留旧毒在复活瞬间跨图打人
+            if tick > due_at + POISON_PERIOD * 4 {
+                self.poisoned.remove(&id);
+                continue;
+            }
             if sim.get_entity(id).is_some_and(|e| e.is_alive()) {
                 sim.deal_damage_typed(me, id, damage, DamageTypeV1::Ap, AttackTypeV1::Skill);
             }
@@ -327,6 +365,90 @@ impl StablePassive for Shrooms {
                 self.poisoned.insert(id, (tick + POISON_PERIOD, left - 1));
             }
         }
+    }
+}
+
+impl StablePassive for Shrooms {
+    fn clone_box(&self) -> Box<dyn StablePassive> {
+        Box::new(self.clone())
+    }
+
+    fn on_spawn(&mut self, sim: &mut StableSim<'_>, player: usize, me: usize) {
+        self.player = player;
+        self.me = me;
+        if self.sim == 0 {
+            self.sim = NEXT_SIM.fetch_add(1, Ordering::Relaxed);
+        }
+        if let Some(id) = self.dead_id.take() {
+            if let Some(d) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&id) {
+                self.field = d.field;
+                self.poisoned = d.poisoned;
+                self.planted = d.planted;
+                self.booms = d.booms;
+            }
+        }
+        // 清理过期滞留毒伤（防御无 queue_effect 路径）
+        let now = sim.tick();
+        self.poisoned.retain(|_, v| now <= v.0 + POISON_PERIOD * 2);
+        {
+            let mut cp = CASTER_PLAYER.lock().unwrap_or_else(|e| e.into_inner());
+            if cp.len() >= MAX_FIELDS {
+                cp.retain(|k, _| k.0 == self.sim);
+            }
+            cp.insert((self.sim, me), player);
+        }
+        if let Some(e) = sim.get_entity(me) {
+            self.team = e.team();
+            self.power = e.stat().magic_power;
+        }
+        let tag = format!("{SIM_TAG}{}", self.sim);
+        sim.entity_remove_buff(me, &tag);
+        sim.add_buff(me, &BuffV1::named(&tag));
+        // every spawn of every presim's Teemo: the launch's count (0.2.2; 751 lines on 11-01)
+        if tally(sim, "spawn").is_some() {
+            wlog(format!("{} SPAWN: the add-on's Teemo (player {player}), {} shrooms in the ground", head(sim, me),
+                         self.field.len()));
+        }
+    }
+
+    fn on_update(&mut self, sim: &mut StableSim<'_>, _: u64, player: usize, me: usize) {
+        self.player = player;
+        self.me = me;
+        let Some((team, power)) = sim.get_entity(me).map(|e| (e.team(), e.stat().magic_power)) else { return };
+        self.team = team;
+        self.power = power;
+        self.step_shrooms(sim, player, me, team, power);
+    }
+
+    fn on_dead(&mut self, sim: &mut StableSim<'_>, _: usize) {
+        let still_planted = PLANTED.lock().unwrap_or_else(|e| e.into_inner()).iter().any(|q| q.0 == (self.sim, self.player));
+        if self.field.is_empty() && self.poisoned.is_empty() && !still_planted {
+            return;
+        }
+        let id = NEXT_DEAD.fetch_add(1, Ordering::Relaxed);
+        let handed = Shrooms {
+            field: std::mem::take(&mut self.field),
+            poisoned: std::mem::take(&mut self.poisoned),
+            planted: self.planted,
+            booms: self.booms,
+            sim: self.sim,
+            player: self.player,
+            me: self.me,
+            team: self.team,
+            power: self.power,
+            dead_id: None,
+        };
+        {
+            let mut map = DEAD.lock().unwrap_or_else(|e| e.into_inner());
+            if map.len() >= MAX_DEAD {
+                if let Some(&old) = map.keys().min() {
+                    map.remove(&old);
+                }
+            }
+            map.insert(id, handed);
+        }
+        self.dead_id = Some(id);
+        sim.queue_effect(&format!("{ID}:pulse"), AttackTypeV1::Skill, self.me, &InputTargetV1::pos(id, 0), 1);
     }
 }
 
@@ -345,6 +467,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
         LOG_PATH.display()
     ));
     module.add_native_effect(format!("{ID}:plant"), Plant);
+    module.add_native_effect(format!("{ID}:pulse"), PulseFx);
     module.add_native_passive(format!("{ID}:shrooms"), Shrooms::default());
     // 0.2.0: out of fights he sows his spare shrooms in the bushes near him (src/sow.rs)
     module.add_player_input_ai(sow::Sow::default());

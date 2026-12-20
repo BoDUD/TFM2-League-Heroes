@@ -3429,7 +3429,7 @@
                                                     "name": "league_aurelionsol_e_slow",
                                                     "duration": {
                                                       "Time": {
-                                                        "tick": 20
+                                                        "tick": 15
                                                       }
                                                     },
                                                     "move_speed_mult": -25
@@ -3490,7 +3490,7 @@
                                                       "name": "league_aurelionsol_e_slow",
                                                       "duration": {
                                                         "Time": {
-                                                          "tick": 20
+                                                          "tick": 15
                                                         }
                                                       },
                                                       "move_speed_mult": -25
@@ -3551,7 +3551,7 @@
                                                         "name": "league_aurelionsol_e_slow",
                                                         "duration": {
                                                           "Time": {
-                                                            "tick": 20
+                                                            "tick": 15
                                                           }
                                                         },
                                                         "move_speed_mult": -25
@@ -3612,7 +3612,7 @@
                                                           "name": "league_aurelionsol_e_slow",
                                                           "duration": {
                                                             "Time": {
-                                                              "tick": 20
+                                                              "tick": 15
                                                             }
                                                           },
                                                           "move_speed_mult": -25
@@ -3673,7 +3673,7 @@
                                                             "name": "league_aurelionsol_e_slow",
                                                             "duration": {
                                                               "Time": {
-                                                                "tick": 20
+                                                                "tick": 15
                                                               }
                                                             },
                                                             "move_speed_mult": -25
@@ -3734,7 +3734,7 @@
                                                               "name": "league_aurelionsol_e_slow",
                                                               "duration": {
                                                                 "Time": {
-                                                                  "tick": 20
+                                                                  "tick": 15
                                                                 }
                                                               },
                                                               "move_speed_mult": -25
@@ -3792,7 +3792,7 @@
                                                               "name": "league_aurelionsol_e_slow",
                                                               "duration": {
                                                                 "Time": {
-                                                                  "tick": 20
+                                                                  "tick": 15
                                                                 }
                                                               },
                                                               "move_speed_mult": -25
@@ -9836,7 +9836,7 @@
                                                           "name": "league_aurelionsol_e_slow",
                                                           "duration": {
                                                             "Time": {
-                                                              "tick": 20
+                                                              "tick": 15
                                                             }
                                                           },
                                                           "move_speed_mult": -25
@@ -9897,7 +9897,7 @@
                                                             "name": "league_aurelionsol_e_slow",
                                                             "duration": {
                                                               "Time": {
-                                                                "tick": 20
+                                                                "tick": 15
                                                               }
                                                             },
                                                             "move_speed_mult": -25
@@ -9958,7 +9958,7 @@
                                                               "name": "league_aurelionsol_e_slow",
                                                               "duration": {
                                                                 "Time": {
-                                                                  "tick": 20
+                                                                  "tick": 15
                                                                 }
                                                               },
                                                               "move_speed_mult": -25
@@ -10019,7 +10019,7 @@
                                                                 "name": "league_aurelionsol_e_slow",
                                                                 "duration": {
                                                                   "Time": {
-                                                                    "tick": 20
+                                                                    "tick": 15
                                                                   }
                                                                 },
                                                                 "move_speed_mult": -25
@@ -10080,7 +10080,7 @@
                                                                   "name": "league_aurelionsol_e_slow",
                                                                   "duration": {
                                                                     "Time": {
-                                                                      "tick": 20
+                                                                      "tick": 15
                                                                     }
                                                                   },
                                                                   "move_speed_mult": -25
@@ -10141,7 +10141,7 @@
                                                                     "name": "league_aurelionsol_e_slow",
                                                                     "duration": {
                                                                       "Time": {
-                                                                        "tick": 20
+                                                                        "tick": 15
                                                                       }
                                                                     },
                                                                     "move_speed_mult": -25
@@ -10199,7 +10199,7 @@
                                                                     "name": "league_aurelionsol_e_slow",
                                                                     "duration": {
                                                                       "Time": {
-                                                                        "tick": 20
+                                                                        "tick": 15
                                                                       }
                                                                     },
                                                                     "move_speed_mult": -25

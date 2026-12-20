@@ -508,6 +508,9 @@ impl StablePlayerAi for UltAi {
                 }
                 let at = (e.pos().0 as f64, e.pos().1 as f64);
                 if e.team() != team {
+                    if !sim.is_visible(team, e.id()) {
+                        continue;
+                    }
                     enemies.push(at);
                     let d = dist(my_at, at);
                     if e.is_targetable() && d <= sk(R_CAST_RANGE) && nearest.is_none_or(|(_, n, _)| d < n) {
@@ -648,7 +651,7 @@ impl StablePlayerAi for CircleAi {
             // 她普攻射程里最近的敌方英雄（留在圈里时改打它）
             let in_reach = (0..sim.champion_count())
                 .filter_map(|i| sim.get_entity(sim.champion_id_at(i)))
-                .filter(|e| e.team() != team && e.is_alive() && e.is_targetable())
+                .filter(|e| e.team() != team && e.is_alive() && e.is_targetable() && sim.is_visible(team, e.id()))
                 .map(|e| (e.id(), dist(my_at, (e.pos().0 as f64, e.pos().1 as f64))))
                 .filter(|(_, d)| *d <= sk(ATTACK_RANGE))
                 .min_by(|a, b| a.1.total_cmp(&b.1))

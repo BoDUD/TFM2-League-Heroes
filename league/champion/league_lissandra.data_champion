@@ -232,12 +232,8 @@
                                         ]
                                       },
                                       {
-                                        "type": "ViewEffect",
-                                        "name": "league_lissandra_r_field"
-                                      },
-                                      {
                                         "type": "RangePeriodProjectile",
-                                        "name": "league_lissandra_r_zone",
+                                        "name": "league_lissandra_r_field",
                                         "shape": {
                                           "Circle": {
                                             "radius": 30000
@@ -256,7 +252,7 @@
                                                 "name": "league_lissandra_r_slow",
                                                 "duration": {
                                                   "Time": {
-                                                    "tick": 20
+                                                    "tick": 15
                                                   }
                                                 },
                                                 "move_speed_mult": -40
@@ -291,9 +287,8 @@
                                     "tick": 30
                                   },
                                   {
-                                    "type": "CasterAnimation",
-                                    "name": "ult_fx1",
-                                    "tick": 30
+                                    "type": "CasterViewEffect",
+                                    "name": "league_lissandra_r_cast"
                                   },
                                   {
                                     "type": "Sfx",
@@ -408,12 +403,8 @@
                                         ]
                                       },
                                       {
-                                        "type": "ViewEffect",
-                                        "name": "league_lissandra_r_field"
-                                      },
-                                      {
                                         "type": "RangePeriodProjectile",
-                                        "name": "league_lissandra_r_zone",
+                                        "name": "league_lissandra_r_field",
                                         "shape": {
                                           "Circle": {
                                             "radius": 30000
@@ -432,7 +423,7 @@
                                                 "name": "league_lissandra_r_slow",
                                                 "duration": {
                                                   "Time": {
-                                                    "tick": 20
+                                                    "tick": 15
                                                   }
                                                 },
                                                 "move_speed_mult": -40
@@ -959,12 +950,8 @@
                                         ]
                                       },
                                       {
-                                        "type": "ViewEffect",
-                                        "name": "league_lissandra_r_field"
-                                      },
-                                      {
                                         "type": "RangePeriodProjectile",
-                                        "name": "league_lissandra_r_zone",
+                                        "name": "league_lissandra_r_field",
                                         "shape": {
                                           "Circle": {
                                             "radius": 30000
@@ -983,7 +970,7 @@
                                                 "name": "league_lissandra_r_slow",
                                                 "duration": {
                                                   "Time": {
-                                                    "tick": 20
+                                                    "tick": 15
                                                   }
                                                 },
                                                 "move_speed_mult": -40
@@ -1018,9 +1005,8 @@
                                     "tick": 30
                                   },
                                   {
-                                    "type": "CasterAnimation",
-                                    "name": "ult_fx1",
-                                    "tick": 30
+                                    "type": "CasterViewEffect",
+                                    "name": "league_lissandra_r_cast"
                                   },
                                   {
                                     "type": "Sfx",
@@ -1135,12 +1121,8 @@
                                         ]
                                       },
                                       {
-                                        "type": "ViewEffect",
-                                        "name": "league_lissandra_r_field"
-                                      },
-                                      {
                                         "type": "RangePeriodProjectile",
-                                        "name": "league_lissandra_r_zone",
+                                        "name": "league_lissandra_r_field",
                                         "shape": {
                                           "Circle": {
                                             "radius": 30000
@@ -1159,7 +1141,7 @@
                                                 "name": "league_lissandra_r_slow",
                                                 "duration": {
                                                   "Time": {
-                                                    "tick": 20
+                                                    "tick": 15
                                                   }
                                                 },
                                                 "move_speed_mult": -40
@@ -1290,6 +1272,10 @@
         },
         {
           "type": "Sfx",
+          "name": "league_lissandra_q_cast"
+        },
+        {
+          "type": "CasterViewEffect",
           "name": "league_lissandra_q_cast"
         },
         {
@@ -1904,12 +1890,8 @@
                                         ]
                                       },
                                       {
-                                        "type": "ViewEffect",
-                                        "name": "league_lissandra_r_field"
-                                      },
-                                      {
                                         "type": "RangePeriodProjectile",
-                                        "name": "league_lissandra_r_zone",
+                                        "name": "league_lissandra_r_field",
                                         "shape": {
                                           "Circle": {
                                             "radius": 30000
@@ -1928,7 +1910,7 @@
                                                 "name": "league_lissandra_r_slow",
                                                 "duration": {
                                                   "Time": {
-                                                    "tick": 20
+                                                    "tick": 15
                                                   }
                                                 },
                                                 "move_speed_mult": -40
@@ -1963,9 +1945,8 @@
                                     "tick": 30
                                   },
                                   {
-                                    "type": "CasterAnimation",
-                                    "name": "ult_fx1",
-                                    "tick": 30
+                                    "type": "CasterViewEffect",
+                                    "name": "league_lissandra_r_cast"
                                   },
                                   {
                                     "type": "Sfx",
@@ -2080,12 +2061,8 @@
                                         ]
                                       },
                                       {
-                                        "type": "ViewEffect",
-                                        "name": "league_lissandra_r_field"
-                                      },
-                                      {
                                         "type": "RangePeriodProjectile",
-                                        "name": "league_lissandra_r_zone",
+                                        "name": "league_lissandra_r_field",
                                         "shape": {
                                           "Circle": {
                                             "radius": 30000
@@ -2104,7 +2081,7 @@
                                                 "name": "league_lissandra_r_slow",
                                                 "duration": {
                                                   "Time": {
-                                                    "tick": 20
+                                                    "tick": 15
                                                   }
                                                 },
                                                 "move_speed_mult": -40
@@ -2544,9 +2521,8 @@
                               "tick": 43
                             },
                             {
-                              "type": "CasterAnimation",
-                              "name": "skill2_e_fx1",
-                              "tick": 43
+                              "type": "CasterViewEffect",
+                              "name": "league_lissandra_e_cast"
                             },
                             {
                               "type": "Sfx",
@@ -2919,9 +2895,8 @@
                                             "tick": 18
                                           },
                                           {
-                                            "type": "CasterAnimation",
-                                            "name": "skill2_e_fx2",
-                                            "tick": 18
+                                            "type": "CasterViewEffect",
+                                            "name": "league_lissandra_e_cast"
                                           },
                                           {
                                             "type": "Sfx",
@@ -3007,9 +2982,8 @@
                                     "tick": 18
                                   },
                                   {
-                                    "type": "CasterAnimation",
-                                    "name": "skill2_e_fx2",
-                                    "tick": 18
+                                    "type": "CasterViewEffect",
+                                    "name": "league_lissandra_e_cast"
                                   },
                                   {
                                     "type": "Sfx",
@@ -3177,6 +3151,14 @@
       "tag": "e_claw",
       "repeat": true,
       "z": 1
+    },
+    {
+      "type": "Animated",
+      "name": "league_lissandra_r_field",
+      "anim": "asset/league/effects/league_lissandra_big",
+      "tag": "r_field",
+      "repeat": true,
+      "z": -1
     }
   ],
   "view_effects": [
@@ -3186,6 +3168,14 @@
       "anim": "asset/league/effects/league_lissandra_fx",
       "tag": "a_hit",
       "z": 2,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "league_lissandra_q_cast",
+      "anim": "asset/league/effects/league_lissandra_fx",
+      "tag": "q_cast",
+      "z": 1,
       "is_follow": true
     },
     {
@@ -3222,6 +3212,14 @@
     },
     {
       "type": "Animation",
+      "name": "league_lissandra_e_cast",
+      "anim": "asset/league/effects/league_lissandra_fx",
+      "tag": "e_cast",
+      "z": 1,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
       "name": "league_lissandra_e_hit",
       "anim": "asset/league/effects/league_lissandra_fx",
       "tag": "e_hit",
@@ -3233,6 +3231,14 @@
       "name": "league_lissandra_e_port",
       "anim": "asset/league/effects/league_lissandra_big",
       "tag": "e_port",
+      "z": 1,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "league_lissandra_r_cast",
+      "anim": "asset/league/effects/league_lissandra_big",
+      "tag": "r_cast",
       "z": 1,
       "is_follow": false
     },
@@ -3267,13 +3273,6 @@
       "tag": "p_burst",
       "z": 1,
       "is_follow": false
-    },
-    {
-      "type": "Animation",
-      "name": "league_lissandra_r_field",
-      "anim": "asset/league/effects/league_lissandra_big",
-      "tag": "r_field",
-      "z": -1
     }
   ],
   "view_buffs": [

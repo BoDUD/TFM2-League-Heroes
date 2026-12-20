@@ -3016,288 +3016,320 @@
               "tick": 22,
               "effects": [
                 {
-                  "type": "Combine",
+                  "type": "RandomTarget",
+                  "range": 1,
+                  "casting_target": "AllyOnlySelf",
+                  "from_projectile": false,
                   "effects": [
                     {
-                      "type": "RemoveCasterBuff",
-                      "name": "league_evelynn_sp_c0"
-                    },
-                    {
-                      "type": "Combine",
-                      "effects": [
-                        {
-                          "type": "AddCasterBuff",
-                          "buff_state": {
-                            "name": "league_evelynn_ai_hide",
-                            "duration": {
-                              "Time": {
-                                "tick": 1
+                      "type": "AddCasterBuff",
+                      "buff_state": {
+                        "name": "league_evelynn_lives",
+                        "duration": {
+                          "Time": {
+                            "tick": 1
+                          }
+                        }
+                      },
+                      "only_to_enemy": false
+                    }
+                  ]
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "league_evelynn_lives",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "league_evelynn_sp_c0"
+                      },
+                      {
+                        "type": "Combine",
+                        "effects": [
+                          {
+                            "type": "AddCasterBuff",
+                            "buff_state": {
+                              "name": "league_evelynn_ai_hide",
+                              "duration": {
+                                "Time": {
+                                  "tick": 1
+                                }
                               }
-                            }
+                            },
+                            "only_to_enemy": false
                           },
-                          "only_to_enemy": false
-                        },
-                        {
-                          "type": "SwitchByBuff",
-                          "buff_name": "league_evelynn_ai_hide",
-                          "effect_buff": {
-                            "type": "Combine",
-                            "effects": [
-                              {
-                                "type": "RandomTarget",
-                                "range": 50000,
-                                "casting_target": "EnemyChampion",
-                                "from_projectile": false,
-                                "effects": [
-                                  {
-                                    "type": "AddCasterBuff",
-                                    "buff_state": {
-                                      "name": "league_evelynn_sp_c0",
-                                      "duration": {
-                                        "Time": {
-                                          "tick": 1
-                                        }
-                                      }
-                                    },
-                                    "only_to_enemy": false
-                                  },
-                                  {
-                                    "type": "CasterViewEffect",
-                                    "name": "league_evelynn_sp_cast"
-                                  },
-                                  {
-                                    "type": "Sfx",
-                                    "name": "league_evelynn_sp_cast"
-                                  },
-                                  {
-                                    "type": "LinearProjectile",
-                                    "name": "league_evelynn_q_spike",
-                                    "penetrate": true,
-                                    "applied_target": "EnemyWithoutTower",
-                                    "applied_effects": [
-                                      {
-                                        "casting_type": "Targeting",
-                                        "effect": {
-                                          "type": "ApAttack",
-                                          "damage": 30,
-                                          "attack_ratio": 25,
-                                          "hp_ratio": 0,
-                                          "can_crit": false
+                          {
+                            "type": "SwitchByBuff",
+                            "buff_name": "league_evelynn_ai_hide",
+                            "effect_buff": {
+                              "type": "Combine",
+                              "effects": [
+                                {
+                                  "type": "RandomTarget",
+                                  "range": 50000,
+                                  "casting_target": "EnemyChampion",
+                                  "from_projectile": false,
+                                  "effects": [
+                                    {
+                                      "type": "AddCasterBuff",
+                                      "buff_state": {
+                                        "name": "league_evelynn_sp_c0",
+                                        "duration": {
+                                          "Time": {
+                                            "tick": 1
+                                          }
                                         }
                                       },
-                                      {
-                                        "casting_type": "Targeting",
-                                        "effect": {
-                                          "type": "ViewEffect",
-                                          "name": "league_evelynn_sp_hit"
-                                        }
-                                      },
-                                      {
-                                        "casting_type": "Targeting",
-                                        "effect": {
-                                          "type": "TargetSfx",
-                                          "name": "league_evelynn_sp_hit"
-                                        }
-                                      }
-                                    ],
-                                    "end_effects": [],
-                                    "speed": 6000,
-                                    "range": 55000,
-                                    "shape": {
-                                      "Circle": {
-                                        "radius": 7000
-                                      }
+                                      "only_to_enemy": false
                                     },
-                                    "y_offset": 0
-                                  },
-                                  {
-                                    "type": "Combine",
-                                    "effects": [
-                                      {
-                                        "type": "SwitchByBuff",
-                                        "buff_name": "league_evelynn_h_win",
-                                        "effect_buff": {
-                                          "type": "Combine",
-                                          "effects": []
+                                    {
+                                      "type": "CasterViewEffect",
+                                      "name": "league_evelynn_sp_cast"
+                                    },
+                                    {
+                                      "type": "Sfx",
+                                      "name": "league_evelynn_sp_cast"
+                                    },
+                                    {
+                                      "type": "LinearProjectile",
+                                      "name": "league_evelynn_q_spike",
+                                      "penetrate": true,
+                                      "applied_target": "EnemyWithoutTower",
+                                      "applied_effects": [
+                                        {
+                                          "casting_type": "Targeting",
+                                          "effect": {
+                                            "type": "ApAttack",
+                                            "damage": 30,
+                                            "attack_ratio": 25,
+                                            "hp_ratio": 0,
+                                            "can_crit": false
+                                          }
                                         },
-                                        "effect_none": {
+                                        {
+                                          "casting_type": "Targeting",
+                                          "effect": {
+                                            "type": "ViewEffect",
+                                            "name": "league_evelynn_sp_hit"
+                                          }
+                                        },
+                                        {
+                                          "casting_type": "Targeting",
+                                          "effect": {
+                                            "type": "TargetSfx",
+                                            "name": "league_evelynn_sp_hit"
+                                          }
+                                        }
+                                      ],
+                                      "end_effects": [],
+                                      "speed": 6000,
+                                      "range": 55000,
+                                      "shape": {
+                                        "Circle": {
+                                          "radius": 7000
+                                        }
+                                      },
+                                      "y_offset": 0
+                                    },
+                                    {
+                                      "type": "Combine",
+                                      "effects": [
+                                        {
+                                          "type": "SwitchByBuff",
+                                          "buff_name": "league_evelynn_h_win",
+                                          "effect_buff": {
+                                            "type": "Combine",
+                                            "effects": []
+                                          },
+                                          "effect_none": {
+                                            "type": "Combine",
+                                            "effects": [
+                                              {
+                                                "type": "RemoveCasterBuff",
+                                                "name": "league_evelynn_h1"
+                                              },
+                                              {
+                                                "type": "RemoveCasterBuff",
+                                                "name": "league_evelynn_h2"
+                                              },
+                                              {
+                                                "type": "RemoveCasterBuff",
+                                                "name": "league_evelynn_h3"
+                                              },
+                                              {
+                                                "type": "RemoveCasterBuff",
+                                                "name": "league_evelynn_h4"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        {
                                           "type": "Combine",
                                           "effects": [
                                             {
                                               "type": "RemoveCasterBuff",
-                                              "name": "league_evelynn_h1"
+                                              "name": "league_evelynn_h_win"
                                             },
                                             {
-                                              "type": "RemoveCasterBuff",
-                                              "name": "league_evelynn_h2"
-                                            },
-                                            {
-                                              "type": "RemoveCasterBuff",
-                                              "name": "league_evelynn_h3"
-                                            },
-                                            {
-                                              "type": "RemoveCasterBuff",
-                                              "name": "league_evelynn_h4"
+                                              "type": "AddCasterBuff",
+                                              "buff_state": {
+                                                "name": "league_evelynn_h_win",
+                                                "duration": {
+                                                  "Time": {
+                                                    "tick": 240
+                                                  }
+                                                }
+                                              },
+                                              "only_to_enemy": false
                                             }
                                           ]
-                                        }
-                                      },
-                                      {
-                                        "type": "Combine",
-                                        "effects": [
-                                          {
-                                            "type": "RemoveCasterBuff",
-                                            "name": "league_evelynn_h_win"
-                                          },
-                                          {
-                                            "type": "AddCasterBuff",
-                                            "buff_state": {
-                                              "name": "league_evelynn_h_win",
-                                              "duration": {
-                                                "Time": {
-                                                  "tick": 240
-                                                }
-                                              }
-                                            },
-                                            "only_to_enemy": false
-                                          }
-                                        ]
-                                      },
-                                      {
-                                        "type": "SwitchByBuff",
-                                        "buff_name": "league_evelynn_h4",
-                                        "effect_buff": {
-                                          "type": "Combine",
-                                          "effects": []
                                         },
-                                        "effect_none": {
+                                        {
                                           "type": "SwitchByBuff",
-                                          "buff_name": "league_evelynn_h3",
+                                          "buff_name": "league_evelynn_h4",
                                           "effect_buff": {
-                                            "type": "AddCasterBuff",
-                                            "buff_state": {
-                                              "name": "league_evelynn_h4",
-                                              "duration": "Permanent"
-                                            },
-                                            "only_to_enemy": false
+                                            "type": "Combine",
+                                            "effects": []
                                           },
                                           "effect_none": {
                                             "type": "SwitchByBuff",
-                                            "buff_name": "league_evelynn_h2",
+                                            "buff_name": "league_evelynn_h3",
                                             "effect_buff": {
                                               "type": "AddCasterBuff",
                                               "buff_state": {
-                                                "name": "league_evelynn_h3",
+                                                "name": "league_evelynn_h4",
                                                 "duration": "Permanent"
                                               },
                                               "only_to_enemy": false
                                             },
                                             "effect_none": {
                                               "type": "SwitchByBuff",
-                                              "buff_name": "league_evelynn_h1",
+                                              "buff_name": "league_evelynn_h2",
                                               "effect_buff": {
                                                 "type": "AddCasterBuff",
                                                 "buff_state": {
-                                                  "name": "league_evelynn_h2",
+                                                  "name": "league_evelynn_h3",
                                                   "duration": "Permanent"
                                                 },
                                                 "only_to_enemy": false
                                               },
                                               "effect_none": {
-                                                "type": "AddCasterBuff",
-                                                "buff_state": {
-                                                  "name": "league_evelynn_h1",
-                                                  "duration": "Permanent"
+                                                "type": "SwitchByBuff",
+                                                "buff_name": "league_evelynn_h1",
+                                                "effect_buff": {
+                                                  "type": "AddCasterBuff",
+                                                  "buff_state": {
+                                                    "name": "league_evelynn_h2",
+                                                    "duration": "Permanent"
+                                                  },
+                                                  "only_to_enemy": false
                                                 },
-                                                "only_to_enemy": false
+                                                "effect_none": {
+                                                  "type": "AddCasterBuff",
+                                                  "buff_state": {
+                                                    "name": "league_evelynn_h1",
+                                                    "duration": "Permanent"
+                                                  },
+                                                  "only_to_enemy": false
+                                                }
                                               }
                                             }
                                           }
                                         }
-                                      }
-                                    ]
-                                  }
-                                ]
-                              }
-                            ]
-                          },
-                          "effect_none": {
-                            "type": "Combine",
-                            "effects": []
-                          }
-                        },
-                        {
-                          "type": "RemoveCasterBuff",
-                          "name": "league_evelynn_ai_hide"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "SwitchByBuff",
-                      "buff_name": "league_evelynn_sp_c0",
-                      "effect_buff": {
-                        "type": "Combine",
-                        "effects": []
-                      },
-                      "effect_none": {
-                        "type": "RandomTarget",
-                        "range": 50000,
-                        "casting_target": "EnemyWithoutTower",
-                        "from_projectile": false,
-                        "effects": [
-                          {
-                            "type": "CasterViewEffect",
-                            "name": "league_evelynn_sp_cast"
-                          },
-                          {
-                            "type": "Sfx",
-                            "name": "league_evelynn_sp_cast"
-                          },
-                          {
-                            "type": "LinearProjectile",
-                            "name": "league_evelynn_q_spike",
-                            "penetrate": true,
-                            "applied_target": "EnemyWithoutTower",
-                            "applied_effects": [
-                              {
-                                "casting_type": "Targeting",
-                                "effect": {
-                                  "type": "ApAttack",
-                                  "damage": 30,
-                                  "attack_ratio": 25,
-                                  "hp_ratio": 0,
-                                  "can_crit": false
+                                      ]
+                                    }
+                                  ]
                                 }
-                              },
-                              {
-                                "casting_type": "Targeting",
-                                "effect": {
-                                  "type": "ViewEffect",
-                                  "name": "league_evelynn_sp_hit"
-                                }
-                              },
-                              {
-                                "casting_type": "Targeting",
-                                "effect": {
-                                  "type": "TargetSfx",
-                                  "name": "league_evelynn_sp_hit"
-                                }
-                              }
-                            ],
-                            "end_effects": [],
-                            "speed": 6000,
-                            "range": 55000,
-                            "shape": {
-                              "Circle": {
-                                "radius": 7000
-                              }
+                              ]
                             },
-                            "y_offset": 0
+                            "effect_none": {
+                              "type": "Combine",
+                              "effects": []
+                            }
+                          },
+                          {
+                            "type": "RemoveCasterBuff",
+                            "name": "league_evelynn_ai_hide"
                           }
                         ]
+                      },
+                      {
+                        "type": "SwitchByBuff",
+                        "buff_name": "league_evelynn_sp_c0",
+                        "effect_buff": {
+                          "type": "Combine",
+                          "effects": []
+                        },
+                        "effect_none": {
+                          "type": "RandomTarget",
+                          "range": 50000,
+                          "casting_target": "EnemyWithoutTower",
+                          "from_projectile": false,
+                          "effects": [
+                            {
+                              "type": "CasterViewEffect",
+                              "name": "league_evelynn_sp_cast"
+                            },
+                            {
+                              "type": "Sfx",
+                              "name": "league_evelynn_sp_cast"
+                            },
+                            {
+                              "type": "LinearProjectile",
+                              "name": "league_evelynn_q_spike",
+                              "penetrate": true,
+                              "applied_target": "EnemyWithoutTower",
+                              "applied_effects": [
+                                {
+                                  "casting_type": "Targeting",
+                                  "effect": {
+                                    "type": "ApAttack",
+                                    "damage": 30,
+                                    "attack_ratio": 25,
+                                    "hp_ratio": 0,
+                                    "can_crit": false
+                                  }
+                                },
+                                {
+                                  "casting_type": "Targeting",
+                                  "effect": {
+                                    "type": "ViewEffect",
+                                    "name": "league_evelynn_sp_hit"
+                                  }
+                                },
+                                {
+                                  "casting_type": "Targeting",
+                                  "effect": {
+                                    "type": "TargetSfx",
+                                    "name": "league_evelynn_sp_hit"
+                                  }
+                                }
+                              ],
+                              "end_effects": [],
+                              "speed": 6000,
+                              "range": 55000,
+                              "shape": {
+                                "Circle": {
+                                  "radius": 7000
+                                }
+                              },
+                              "y_offset": 0
+                            }
+                          ]
+                        }
                       }
-                    }
-                  ]
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": []
+                  }
+                },
+                {
+                  "type": "RemoveCasterBuff",
+                  "name": "league_evelynn_lives"
                 }
               ]
             },
@@ -3306,288 +3338,320 @@
               "tick": 40,
               "effects": [
                 {
-                  "type": "Combine",
+                  "type": "RandomTarget",
+                  "range": 1,
+                  "casting_target": "AllyOnlySelf",
+                  "from_projectile": false,
                   "effects": [
                     {
-                      "type": "RemoveCasterBuff",
-                      "name": "league_evelynn_sp_c1"
-                    },
-                    {
-                      "type": "Combine",
-                      "effects": [
-                        {
-                          "type": "AddCasterBuff",
-                          "buff_state": {
-                            "name": "league_evelynn_ai_hide",
-                            "duration": {
-                              "Time": {
-                                "tick": 1
+                      "type": "AddCasterBuff",
+                      "buff_state": {
+                        "name": "league_evelynn_lives",
+                        "duration": {
+                          "Time": {
+                            "tick": 1
+                          }
+                        }
+                      },
+                      "only_to_enemy": false
+                    }
+                  ]
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "league_evelynn_lives",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "league_evelynn_sp_c1"
+                      },
+                      {
+                        "type": "Combine",
+                        "effects": [
+                          {
+                            "type": "AddCasterBuff",
+                            "buff_state": {
+                              "name": "league_evelynn_ai_hide",
+                              "duration": {
+                                "Time": {
+                                  "tick": 1
+                                }
                               }
-                            }
+                            },
+                            "only_to_enemy": false
                           },
-                          "only_to_enemy": false
-                        },
-                        {
-                          "type": "SwitchByBuff",
-                          "buff_name": "league_evelynn_ai_hide",
-                          "effect_buff": {
-                            "type": "Combine",
-                            "effects": [
-                              {
-                                "type": "RandomTarget",
-                                "range": 50000,
-                                "casting_target": "EnemyChampion",
-                                "from_projectile": false,
-                                "effects": [
-                                  {
-                                    "type": "AddCasterBuff",
-                                    "buff_state": {
-                                      "name": "league_evelynn_sp_c1",
-                                      "duration": {
-                                        "Time": {
-                                          "tick": 1
-                                        }
-                                      }
-                                    },
-                                    "only_to_enemy": false
-                                  },
-                                  {
-                                    "type": "CasterViewEffect",
-                                    "name": "league_evelynn_sp_cast"
-                                  },
-                                  {
-                                    "type": "Sfx",
-                                    "name": "league_evelynn_sp_cast"
-                                  },
-                                  {
-                                    "type": "LinearProjectile",
-                                    "name": "league_evelynn_q_spike",
-                                    "penetrate": true,
-                                    "applied_target": "EnemyWithoutTower",
-                                    "applied_effects": [
-                                      {
-                                        "casting_type": "Targeting",
-                                        "effect": {
-                                          "type": "ApAttack",
-                                          "damage": 30,
-                                          "attack_ratio": 25,
-                                          "hp_ratio": 0,
-                                          "can_crit": false
+                          {
+                            "type": "SwitchByBuff",
+                            "buff_name": "league_evelynn_ai_hide",
+                            "effect_buff": {
+                              "type": "Combine",
+                              "effects": [
+                                {
+                                  "type": "RandomTarget",
+                                  "range": 50000,
+                                  "casting_target": "EnemyChampion",
+                                  "from_projectile": false,
+                                  "effects": [
+                                    {
+                                      "type": "AddCasterBuff",
+                                      "buff_state": {
+                                        "name": "league_evelynn_sp_c1",
+                                        "duration": {
+                                          "Time": {
+                                            "tick": 1
+                                          }
                                         }
                                       },
-                                      {
-                                        "casting_type": "Targeting",
-                                        "effect": {
-                                          "type": "ViewEffect",
-                                          "name": "league_evelynn_sp_hit"
-                                        }
-                                      },
-                                      {
-                                        "casting_type": "Targeting",
-                                        "effect": {
-                                          "type": "TargetSfx",
-                                          "name": "league_evelynn_sp_hit"
-                                        }
-                                      }
-                                    ],
-                                    "end_effects": [],
-                                    "speed": 6000,
-                                    "range": 55000,
-                                    "shape": {
-                                      "Circle": {
-                                        "radius": 7000
-                                      }
+                                      "only_to_enemy": false
                                     },
-                                    "y_offset": 0
-                                  },
-                                  {
-                                    "type": "Combine",
-                                    "effects": [
-                                      {
-                                        "type": "SwitchByBuff",
-                                        "buff_name": "league_evelynn_h_win",
-                                        "effect_buff": {
-                                          "type": "Combine",
-                                          "effects": []
+                                    {
+                                      "type": "CasterViewEffect",
+                                      "name": "league_evelynn_sp_cast"
+                                    },
+                                    {
+                                      "type": "Sfx",
+                                      "name": "league_evelynn_sp_cast"
+                                    },
+                                    {
+                                      "type": "LinearProjectile",
+                                      "name": "league_evelynn_q_spike",
+                                      "penetrate": true,
+                                      "applied_target": "EnemyWithoutTower",
+                                      "applied_effects": [
+                                        {
+                                          "casting_type": "Targeting",
+                                          "effect": {
+                                            "type": "ApAttack",
+                                            "damage": 30,
+                                            "attack_ratio": 25,
+                                            "hp_ratio": 0,
+                                            "can_crit": false
+                                          }
                                         },
-                                        "effect_none": {
+                                        {
+                                          "casting_type": "Targeting",
+                                          "effect": {
+                                            "type": "ViewEffect",
+                                            "name": "league_evelynn_sp_hit"
+                                          }
+                                        },
+                                        {
+                                          "casting_type": "Targeting",
+                                          "effect": {
+                                            "type": "TargetSfx",
+                                            "name": "league_evelynn_sp_hit"
+                                          }
+                                        }
+                                      ],
+                                      "end_effects": [],
+                                      "speed": 6000,
+                                      "range": 55000,
+                                      "shape": {
+                                        "Circle": {
+                                          "radius": 7000
+                                        }
+                                      },
+                                      "y_offset": 0
+                                    },
+                                    {
+                                      "type": "Combine",
+                                      "effects": [
+                                        {
+                                          "type": "SwitchByBuff",
+                                          "buff_name": "league_evelynn_h_win",
+                                          "effect_buff": {
+                                            "type": "Combine",
+                                            "effects": []
+                                          },
+                                          "effect_none": {
+                                            "type": "Combine",
+                                            "effects": [
+                                              {
+                                                "type": "RemoveCasterBuff",
+                                                "name": "league_evelynn_h1"
+                                              },
+                                              {
+                                                "type": "RemoveCasterBuff",
+                                                "name": "league_evelynn_h2"
+                                              },
+                                              {
+                                                "type": "RemoveCasterBuff",
+                                                "name": "league_evelynn_h3"
+                                              },
+                                              {
+                                                "type": "RemoveCasterBuff",
+                                                "name": "league_evelynn_h4"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        {
                                           "type": "Combine",
                                           "effects": [
                                             {
                                               "type": "RemoveCasterBuff",
-                                              "name": "league_evelynn_h1"
+                                              "name": "league_evelynn_h_win"
                                             },
                                             {
-                                              "type": "RemoveCasterBuff",
-                                              "name": "league_evelynn_h2"
-                                            },
-                                            {
-                                              "type": "RemoveCasterBuff",
-                                              "name": "league_evelynn_h3"
-                                            },
-                                            {
-                                              "type": "RemoveCasterBuff",
-                                              "name": "league_evelynn_h4"
+                                              "type": "AddCasterBuff",
+                                              "buff_state": {
+                                                "name": "league_evelynn_h_win",
+                                                "duration": {
+                                                  "Time": {
+                                                    "tick": 240
+                                                  }
+                                                }
+                                              },
+                                              "only_to_enemy": false
                                             }
                                           ]
-                                        }
-                                      },
-                                      {
-                                        "type": "Combine",
-                                        "effects": [
-                                          {
-                                            "type": "RemoveCasterBuff",
-                                            "name": "league_evelynn_h_win"
-                                          },
-                                          {
-                                            "type": "AddCasterBuff",
-                                            "buff_state": {
-                                              "name": "league_evelynn_h_win",
-                                              "duration": {
-                                                "Time": {
-                                                  "tick": 240
-                                                }
-                                              }
-                                            },
-                                            "only_to_enemy": false
-                                          }
-                                        ]
-                                      },
-                                      {
-                                        "type": "SwitchByBuff",
-                                        "buff_name": "league_evelynn_h4",
-                                        "effect_buff": {
-                                          "type": "Combine",
-                                          "effects": []
                                         },
-                                        "effect_none": {
+                                        {
                                           "type": "SwitchByBuff",
-                                          "buff_name": "league_evelynn_h3",
+                                          "buff_name": "league_evelynn_h4",
                                           "effect_buff": {
-                                            "type": "AddCasterBuff",
-                                            "buff_state": {
-                                              "name": "league_evelynn_h4",
-                                              "duration": "Permanent"
-                                            },
-                                            "only_to_enemy": false
+                                            "type": "Combine",
+                                            "effects": []
                                           },
                                           "effect_none": {
                                             "type": "SwitchByBuff",
-                                            "buff_name": "league_evelynn_h2",
+                                            "buff_name": "league_evelynn_h3",
                                             "effect_buff": {
                                               "type": "AddCasterBuff",
                                               "buff_state": {
-                                                "name": "league_evelynn_h3",
+                                                "name": "league_evelynn_h4",
                                                 "duration": "Permanent"
                                               },
                                               "only_to_enemy": false
                                             },
                                             "effect_none": {
                                               "type": "SwitchByBuff",
-                                              "buff_name": "league_evelynn_h1",
+                                              "buff_name": "league_evelynn_h2",
                                               "effect_buff": {
                                                 "type": "AddCasterBuff",
                                                 "buff_state": {
-                                                  "name": "league_evelynn_h2",
+                                                  "name": "league_evelynn_h3",
                                                   "duration": "Permanent"
                                                 },
                                                 "only_to_enemy": false
                                               },
                                               "effect_none": {
-                                                "type": "AddCasterBuff",
-                                                "buff_state": {
-                                                  "name": "league_evelynn_h1",
-                                                  "duration": "Permanent"
+                                                "type": "SwitchByBuff",
+                                                "buff_name": "league_evelynn_h1",
+                                                "effect_buff": {
+                                                  "type": "AddCasterBuff",
+                                                  "buff_state": {
+                                                    "name": "league_evelynn_h2",
+                                                    "duration": "Permanent"
+                                                  },
+                                                  "only_to_enemy": false
                                                 },
-                                                "only_to_enemy": false
+                                                "effect_none": {
+                                                  "type": "AddCasterBuff",
+                                                  "buff_state": {
+                                                    "name": "league_evelynn_h1",
+                                                    "duration": "Permanent"
+                                                  },
+                                                  "only_to_enemy": false
+                                                }
                                               }
                                             }
                                           }
                                         }
-                                      }
-                                    ]
-                                  }
-                                ]
-                              }
-                            ]
-                          },
-                          "effect_none": {
-                            "type": "Combine",
-                            "effects": []
-                          }
-                        },
-                        {
-                          "type": "RemoveCasterBuff",
-                          "name": "league_evelynn_ai_hide"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "SwitchByBuff",
-                      "buff_name": "league_evelynn_sp_c1",
-                      "effect_buff": {
-                        "type": "Combine",
-                        "effects": []
-                      },
-                      "effect_none": {
-                        "type": "RandomTarget",
-                        "range": 50000,
-                        "casting_target": "EnemyWithoutTower",
-                        "from_projectile": false,
-                        "effects": [
-                          {
-                            "type": "CasterViewEffect",
-                            "name": "league_evelynn_sp_cast"
-                          },
-                          {
-                            "type": "Sfx",
-                            "name": "league_evelynn_sp_cast"
-                          },
-                          {
-                            "type": "LinearProjectile",
-                            "name": "league_evelynn_q_spike",
-                            "penetrate": true,
-                            "applied_target": "EnemyWithoutTower",
-                            "applied_effects": [
-                              {
-                                "casting_type": "Targeting",
-                                "effect": {
-                                  "type": "ApAttack",
-                                  "damage": 30,
-                                  "attack_ratio": 25,
-                                  "hp_ratio": 0,
-                                  "can_crit": false
+                                      ]
+                                    }
+                                  ]
                                 }
-                              },
-                              {
-                                "casting_type": "Targeting",
-                                "effect": {
-                                  "type": "ViewEffect",
-                                  "name": "league_evelynn_sp_hit"
-                                }
-                              },
-                              {
-                                "casting_type": "Targeting",
-                                "effect": {
-                                  "type": "TargetSfx",
-                                  "name": "league_evelynn_sp_hit"
-                                }
-                              }
-                            ],
-                            "end_effects": [],
-                            "speed": 6000,
-                            "range": 55000,
-                            "shape": {
-                              "Circle": {
-                                "radius": 7000
-                              }
+                              ]
                             },
-                            "y_offset": 0
+                            "effect_none": {
+                              "type": "Combine",
+                              "effects": []
+                            }
+                          },
+                          {
+                            "type": "RemoveCasterBuff",
+                            "name": "league_evelynn_ai_hide"
                           }
                         ]
+                      },
+                      {
+                        "type": "SwitchByBuff",
+                        "buff_name": "league_evelynn_sp_c1",
+                        "effect_buff": {
+                          "type": "Combine",
+                          "effects": []
+                        },
+                        "effect_none": {
+                          "type": "RandomTarget",
+                          "range": 50000,
+                          "casting_target": "EnemyWithoutTower",
+                          "from_projectile": false,
+                          "effects": [
+                            {
+                              "type": "CasterViewEffect",
+                              "name": "league_evelynn_sp_cast"
+                            },
+                            {
+                              "type": "Sfx",
+                              "name": "league_evelynn_sp_cast"
+                            },
+                            {
+                              "type": "LinearProjectile",
+                              "name": "league_evelynn_q_spike",
+                              "penetrate": true,
+                              "applied_target": "EnemyWithoutTower",
+                              "applied_effects": [
+                                {
+                                  "casting_type": "Targeting",
+                                  "effect": {
+                                    "type": "ApAttack",
+                                    "damage": 30,
+                                    "attack_ratio": 25,
+                                    "hp_ratio": 0,
+                                    "can_crit": false
+                                  }
+                                },
+                                {
+                                  "casting_type": "Targeting",
+                                  "effect": {
+                                    "type": "ViewEffect",
+                                    "name": "league_evelynn_sp_hit"
+                                  }
+                                },
+                                {
+                                  "casting_type": "Targeting",
+                                  "effect": {
+                                    "type": "TargetSfx",
+                                    "name": "league_evelynn_sp_hit"
+                                  }
+                                }
+                              ],
+                              "end_effects": [],
+                              "speed": 6000,
+                              "range": 55000,
+                              "shape": {
+                                "Circle": {
+                                  "radius": 7000
+                                }
+                              },
+                              "y_offset": 0
+                            }
+                          ]
+                        }
                       }
-                    }
-                  ]
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": []
+                  }
+                },
+                {
+                  "type": "RemoveCasterBuff",
+                  "name": "league_evelynn_lives"
                 }
               ]
             },
@@ -3596,288 +3660,320 @@
               "tick": 58,
               "effects": [
                 {
-                  "type": "Combine",
+                  "type": "RandomTarget",
+                  "range": 1,
+                  "casting_target": "AllyOnlySelf",
+                  "from_projectile": false,
                   "effects": [
                     {
-                      "type": "RemoveCasterBuff",
-                      "name": "league_evelynn_sp_c2"
-                    },
-                    {
-                      "type": "Combine",
-                      "effects": [
-                        {
-                          "type": "AddCasterBuff",
-                          "buff_state": {
-                            "name": "league_evelynn_ai_hide",
-                            "duration": {
-                              "Time": {
-                                "tick": 1
+                      "type": "AddCasterBuff",
+                      "buff_state": {
+                        "name": "league_evelynn_lives",
+                        "duration": {
+                          "Time": {
+                            "tick": 1
+                          }
+                        }
+                      },
+                      "only_to_enemy": false
+                    }
+                  ]
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "league_evelynn_lives",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "league_evelynn_sp_c2"
+                      },
+                      {
+                        "type": "Combine",
+                        "effects": [
+                          {
+                            "type": "AddCasterBuff",
+                            "buff_state": {
+                              "name": "league_evelynn_ai_hide",
+                              "duration": {
+                                "Time": {
+                                  "tick": 1
+                                }
                               }
-                            }
+                            },
+                            "only_to_enemy": false
                           },
-                          "only_to_enemy": false
-                        },
-                        {
-                          "type": "SwitchByBuff",
-                          "buff_name": "league_evelynn_ai_hide",
-                          "effect_buff": {
-                            "type": "Combine",
-                            "effects": [
-                              {
-                                "type": "RandomTarget",
-                                "range": 50000,
-                                "casting_target": "EnemyChampion",
-                                "from_projectile": false,
-                                "effects": [
-                                  {
-                                    "type": "AddCasterBuff",
-                                    "buff_state": {
-                                      "name": "league_evelynn_sp_c2",
-                                      "duration": {
-                                        "Time": {
-                                          "tick": 1
-                                        }
-                                      }
-                                    },
-                                    "only_to_enemy": false
-                                  },
-                                  {
-                                    "type": "CasterViewEffect",
-                                    "name": "league_evelynn_sp_cast"
-                                  },
-                                  {
-                                    "type": "Sfx",
-                                    "name": "league_evelynn_sp_cast"
-                                  },
-                                  {
-                                    "type": "LinearProjectile",
-                                    "name": "league_evelynn_q_spike",
-                                    "penetrate": true,
-                                    "applied_target": "EnemyWithoutTower",
-                                    "applied_effects": [
-                                      {
-                                        "casting_type": "Targeting",
-                                        "effect": {
-                                          "type": "ApAttack",
-                                          "damage": 30,
-                                          "attack_ratio": 25,
-                                          "hp_ratio": 0,
-                                          "can_crit": false
+                          {
+                            "type": "SwitchByBuff",
+                            "buff_name": "league_evelynn_ai_hide",
+                            "effect_buff": {
+                              "type": "Combine",
+                              "effects": [
+                                {
+                                  "type": "RandomTarget",
+                                  "range": 50000,
+                                  "casting_target": "EnemyChampion",
+                                  "from_projectile": false,
+                                  "effects": [
+                                    {
+                                      "type": "AddCasterBuff",
+                                      "buff_state": {
+                                        "name": "league_evelynn_sp_c2",
+                                        "duration": {
+                                          "Time": {
+                                            "tick": 1
+                                          }
                                         }
                                       },
-                                      {
-                                        "casting_type": "Targeting",
-                                        "effect": {
-                                          "type": "ViewEffect",
-                                          "name": "league_evelynn_sp_hit"
-                                        }
-                                      },
-                                      {
-                                        "casting_type": "Targeting",
-                                        "effect": {
-                                          "type": "TargetSfx",
-                                          "name": "league_evelynn_sp_hit"
-                                        }
-                                      }
-                                    ],
-                                    "end_effects": [],
-                                    "speed": 6000,
-                                    "range": 55000,
-                                    "shape": {
-                                      "Circle": {
-                                        "radius": 7000
-                                      }
+                                      "only_to_enemy": false
                                     },
-                                    "y_offset": 0
-                                  },
-                                  {
-                                    "type": "Combine",
-                                    "effects": [
-                                      {
-                                        "type": "SwitchByBuff",
-                                        "buff_name": "league_evelynn_h_win",
-                                        "effect_buff": {
-                                          "type": "Combine",
-                                          "effects": []
+                                    {
+                                      "type": "CasterViewEffect",
+                                      "name": "league_evelynn_sp_cast"
+                                    },
+                                    {
+                                      "type": "Sfx",
+                                      "name": "league_evelynn_sp_cast"
+                                    },
+                                    {
+                                      "type": "LinearProjectile",
+                                      "name": "league_evelynn_q_spike",
+                                      "penetrate": true,
+                                      "applied_target": "EnemyWithoutTower",
+                                      "applied_effects": [
+                                        {
+                                          "casting_type": "Targeting",
+                                          "effect": {
+                                            "type": "ApAttack",
+                                            "damage": 30,
+                                            "attack_ratio": 25,
+                                            "hp_ratio": 0,
+                                            "can_crit": false
+                                          }
                                         },
-                                        "effect_none": {
+                                        {
+                                          "casting_type": "Targeting",
+                                          "effect": {
+                                            "type": "ViewEffect",
+                                            "name": "league_evelynn_sp_hit"
+                                          }
+                                        },
+                                        {
+                                          "casting_type": "Targeting",
+                                          "effect": {
+                                            "type": "TargetSfx",
+                                            "name": "league_evelynn_sp_hit"
+                                          }
+                                        }
+                                      ],
+                                      "end_effects": [],
+                                      "speed": 6000,
+                                      "range": 55000,
+                                      "shape": {
+                                        "Circle": {
+                                          "radius": 7000
+                                        }
+                                      },
+                                      "y_offset": 0
+                                    },
+                                    {
+                                      "type": "Combine",
+                                      "effects": [
+                                        {
+                                          "type": "SwitchByBuff",
+                                          "buff_name": "league_evelynn_h_win",
+                                          "effect_buff": {
+                                            "type": "Combine",
+                                            "effects": []
+                                          },
+                                          "effect_none": {
+                                            "type": "Combine",
+                                            "effects": [
+                                              {
+                                                "type": "RemoveCasterBuff",
+                                                "name": "league_evelynn_h1"
+                                              },
+                                              {
+                                                "type": "RemoveCasterBuff",
+                                                "name": "league_evelynn_h2"
+                                              },
+                                              {
+                                                "type": "RemoveCasterBuff",
+                                                "name": "league_evelynn_h3"
+                                              },
+                                              {
+                                                "type": "RemoveCasterBuff",
+                                                "name": "league_evelynn_h4"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        {
                                           "type": "Combine",
                                           "effects": [
                                             {
                                               "type": "RemoveCasterBuff",
-                                              "name": "league_evelynn_h1"
+                                              "name": "league_evelynn_h_win"
                                             },
                                             {
-                                              "type": "RemoveCasterBuff",
-                                              "name": "league_evelynn_h2"
-                                            },
-                                            {
-                                              "type": "RemoveCasterBuff",
-                                              "name": "league_evelynn_h3"
-                                            },
-                                            {
-                                              "type": "RemoveCasterBuff",
-                                              "name": "league_evelynn_h4"
+                                              "type": "AddCasterBuff",
+                                              "buff_state": {
+                                                "name": "league_evelynn_h_win",
+                                                "duration": {
+                                                  "Time": {
+                                                    "tick": 240
+                                                  }
+                                                }
+                                              },
+                                              "only_to_enemy": false
                                             }
                                           ]
-                                        }
-                                      },
-                                      {
-                                        "type": "Combine",
-                                        "effects": [
-                                          {
-                                            "type": "RemoveCasterBuff",
-                                            "name": "league_evelynn_h_win"
-                                          },
-                                          {
-                                            "type": "AddCasterBuff",
-                                            "buff_state": {
-                                              "name": "league_evelynn_h_win",
-                                              "duration": {
-                                                "Time": {
-                                                  "tick": 240
-                                                }
-                                              }
-                                            },
-                                            "only_to_enemy": false
-                                          }
-                                        ]
-                                      },
-                                      {
-                                        "type": "SwitchByBuff",
-                                        "buff_name": "league_evelynn_h4",
-                                        "effect_buff": {
-                                          "type": "Combine",
-                                          "effects": []
                                         },
-                                        "effect_none": {
+                                        {
                                           "type": "SwitchByBuff",
-                                          "buff_name": "league_evelynn_h3",
+                                          "buff_name": "league_evelynn_h4",
                                           "effect_buff": {
-                                            "type": "AddCasterBuff",
-                                            "buff_state": {
-                                              "name": "league_evelynn_h4",
-                                              "duration": "Permanent"
-                                            },
-                                            "only_to_enemy": false
+                                            "type": "Combine",
+                                            "effects": []
                                           },
                                           "effect_none": {
                                             "type": "SwitchByBuff",
-                                            "buff_name": "league_evelynn_h2",
+                                            "buff_name": "league_evelynn_h3",
                                             "effect_buff": {
                                               "type": "AddCasterBuff",
                                               "buff_state": {
-                                                "name": "league_evelynn_h3",
+                                                "name": "league_evelynn_h4",
                                                 "duration": "Permanent"
                                               },
                                               "only_to_enemy": false
                                             },
                                             "effect_none": {
                                               "type": "SwitchByBuff",
-                                              "buff_name": "league_evelynn_h1",
+                                              "buff_name": "league_evelynn_h2",
                                               "effect_buff": {
                                                 "type": "AddCasterBuff",
                                                 "buff_state": {
-                                                  "name": "league_evelynn_h2",
+                                                  "name": "league_evelynn_h3",
                                                   "duration": "Permanent"
                                                 },
                                                 "only_to_enemy": false
                                               },
                                               "effect_none": {
-                                                "type": "AddCasterBuff",
-                                                "buff_state": {
-                                                  "name": "league_evelynn_h1",
-                                                  "duration": "Permanent"
+                                                "type": "SwitchByBuff",
+                                                "buff_name": "league_evelynn_h1",
+                                                "effect_buff": {
+                                                  "type": "AddCasterBuff",
+                                                  "buff_state": {
+                                                    "name": "league_evelynn_h2",
+                                                    "duration": "Permanent"
+                                                  },
+                                                  "only_to_enemy": false
                                                 },
-                                                "only_to_enemy": false
+                                                "effect_none": {
+                                                  "type": "AddCasterBuff",
+                                                  "buff_state": {
+                                                    "name": "league_evelynn_h1",
+                                                    "duration": "Permanent"
+                                                  },
+                                                  "only_to_enemy": false
+                                                }
                                               }
                                             }
                                           }
                                         }
-                                      }
-                                    ]
-                                  }
-                                ]
-                              }
-                            ]
-                          },
-                          "effect_none": {
-                            "type": "Combine",
-                            "effects": []
-                          }
-                        },
-                        {
-                          "type": "RemoveCasterBuff",
-                          "name": "league_evelynn_ai_hide"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "SwitchByBuff",
-                      "buff_name": "league_evelynn_sp_c2",
-                      "effect_buff": {
-                        "type": "Combine",
-                        "effects": []
-                      },
-                      "effect_none": {
-                        "type": "RandomTarget",
-                        "range": 50000,
-                        "casting_target": "EnemyWithoutTower",
-                        "from_projectile": false,
-                        "effects": [
-                          {
-                            "type": "CasterViewEffect",
-                            "name": "league_evelynn_sp_cast"
-                          },
-                          {
-                            "type": "Sfx",
-                            "name": "league_evelynn_sp_cast"
-                          },
-                          {
-                            "type": "LinearProjectile",
-                            "name": "league_evelynn_q_spike",
-                            "penetrate": true,
-                            "applied_target": "EnemyWithoutTower",
-                            "applied_effects": [
-                              {
-                                "casting_type": "Targeting",
-                                "effect": {
-                                  "type": "ApAttack",
-                                  "damage": 30,
-                                  "attack_ratio": 25,
-                                  "hp_ratio": 0,
-                                  "can_crit": false
+                                      ]
+                                    }
+                                  ]
                                 }
-                              },
-                              {
-                                "casting_type": "Targeting",
-                                "effect": {
-                                  "type": "ViewEffect",
-                                  "name": "league_evelynn_sp_hit"
-                                }
-                              },
-                              {
-                                "casting_type": "Targeting",
-                                "effect": {
-                                  "type": "TargetSfx",
-                                  "name": "league_evelynn_sp_hit"
-                                }
-                              }
-                            ],
-                            "end_effects": [],
-                            "speed": 6000,
-                            "range": 55000,
-                            "shape": {
-                              "Circle": {
-                                "radius": 7000
-                              }
+                              ]
                             },
-                            "y_offset": 0
+                            "effect_none": {
+                              "type": "Combine",
+                              "effects": []
+                            }
+                          },
+                          {
+                            "type": "RemoveCasterBuff",
+                            "name": "league_evelynn_ai_hide"
                           }
                         ]
+                      },
+                      {
+                        "type": "SwitchByBuff",
+                        "buff_name": "league_evelynn_sp_c2",
+                        "effect_buff": {
+                          "type": "Combine",
+                          "effects": []
+                        },
+                        "effect_none": {
+                          "type": "RandomTarget",
+                          "range": 50000,
+                          "casting_target": "EnemyWithoutTower",
+                          "from_projectile": false,
+                          "effects": [
+                            {
+                              "type": "CasterViewEffect",
+                              "name": "league_evelynn_sp_cast"
+                            },
+                            {
+                              "type": "Sfx",
+                              "name": "league_evelynn_sp_cast"
+                            },
+                            {
+                              "type": "LinearProjectile",
+                              "name": "league_evelynn_q_spike",
+                              "penetrate": true,
+                              "applied_target": "EnemyWithoutTower",
+                              "applied_effects": [
+                                {
+                                  "casting_type": "Targeting",
+                                  "effect": {
+                                    "type": "ApAttack",
+                                    "damage": 30,
+                                    "attack_ratio": 25,
+                                    "hp_ratio": 0,
+                                    "can_crit": false
+                                  }
+                                },
+                                {
+                                  "casting_type": "Targeting",
+                                  "effect": {
+                                    "type": "ViewEffect",
+                                    "name": "league_evelynn_sp_hit"
+                                  }
+                                },
+                                {
+                                  "casting_type": "Targeting",
+                                  "effect": {
+                                    "type": "TargetSfx",
+                                    "name": "league_evelynn_sp_hit"
+                                  }
+                                }
+                              ],
+                              "end_effects": [],
+                              "speed": 6000,
+                              "range": 55000,
+                              "shape": {
+                                "Circle": {
+                                  "radius": 7000
+                                }
+                              },
+                              "y_offset": 0
+                            }
+                          ]
+                        }
                       }
-                    }
-                  ]
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": []
+                  }
+                },
+                {
+                  "type": "RemoveCasterBuff",
+                  "name": "league_evelynn_lives"
                 }
               ]
             }

@@ -66,6 +66,10 @@ MARKER_VALUE = round(K * 100)      # 百分比的整数：被动参数只能是�
 MERGE_DIR = "merge"                # 英雄大地图版在 mod 里的文件夹；后缀见文件头：不能是 .data_champion
 SOURCE_EXT = ".json"
 SHARED_MIN = 300                   # 普攻里和技能一模一样的整段，至少这么长（紧凑 JSON 字符数）才算「同一段技能机制」
+# 某些英雄（如普朗克）的技能守望块只挂在普攻里（未复制到 ult/skill 槽，避免重复放大文件体积），按外层 SwitchByBuff 标志识别并一起乘 1.3
+ATTACK_SKILL_WATCH = {
+    "league_gangplank": {"league_gangplank_init"},
+}
 
 # 每种效果节点里要乘的数（其余一律不动：伤害、时间、tick、y_offset 这些）
 SCALE_KEYS = {
@@ -309,11 +313,15 @@ def shared_attack_paths(hero):
     for slot in SLOTS:
         if isinstance(hero.get(slot), dict):
             collect(hero[slot].get("effect"))
+    watch_buffs = ATTACK_SKILL_WATCH.get(hero.get("id"), ())
     out = []
 
     def walk(n, path):
         if isinstance(n, dict):
-            if _canon(n) in skill:
+            matched = _canon(n) in skill or (
+                n.get("type") == "SwitchByBuff" and n.get("buff_name") in watch_buffs
+            )
+            if matched:
                 probe = copy.deepcopy(n)
                 c = collections.Counter()
                 _scale_node(probe, c)
@@ -327,7 +335,7 @@ def shared_attack_paths(hero):
                 walk(v, path + (i,))
 
     a = hero.get("attack")
-    if skill and isinstance(a, dict):
+    if (skill or watch_buffs) and isinstance(a, dict):
         walk(a.get("effect"), ("attack", "effect"))
     return out
 
@@ -707,6 +715,19 @@ def selftest(_a=None):
         assert b3["skill"]["effect"]["effects"][0] == b3["attack"]["effect"]["effects"][0]
         assert not check_big(hero3, b3), check_big(hero3, b3)
         assert MARKER not in json.dumps(b3), "没有被动的英雄不加标记"
+        # 普朗克挂在 attack 里的 init 守望块（E 桶 / R 炮幕）也跟着乘 1.3，普攻自己的弹道不动
+        gp_watch = {"type": "SwitchByBuff", "buff_name": "league_gangplank_init",
+                    "effect_buff": {"type": "Combine", "effects": []},
+                    "effect_none": {"type": "RangeProjectile", "shape": {"Circle": {"radius": 30000}}}}
+        hero_gp = {"id": "league_gangplank",
+                   "attack": {"range": 26000, "effect": {"type": "Combine", "effects": [
+                       gp_watch, {"type": "TargetProjectile", "speed": 6000}]}},
+                   "ult": {"range": 400000, "effect": {"type": "Combine", "effects": []}}}
+        b_gp, _ = to_big(hero_gp)
+        assert b_gp["attack"]["range"] == 26000
+        assert b_gp["attack"]["effect"]["effects"][0]["effect_none"]["shape"]["Circle"]["radius"] == 39000
+        assert b_gp["attack"]["effect"]["effects"][1]["speed"] == 6000, "普朗克普攻自身不动"
+        assert not check_big(hero_gp, b_gp), check_big(hero_gp, b_gp)
         # override_info 里的条目：合集盖过的英雄只合并进合集那份，别的合并进包里那份；都是 merge，不是换路径
         src = f"asset/{ID}/{MERGE_DIR}/league/league_test"
         assert hero_entries("asset/league/champion/league_test", None, src) == \

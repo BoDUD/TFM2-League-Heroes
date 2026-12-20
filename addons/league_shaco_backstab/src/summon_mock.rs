@@ -432,6 +432,11 @@ unsafe extern "C" fn set_invisible(s: *mut c_void, h: EntityHandleV1, ticks: usi
     world.invisibles.push((tick, id, ticks));
     true
 }
+unsafe extern "C" fn is_visible(s: *const c_void, team: usize, id: usize) -> bool {
+    w(s).units
+        .get(id)
+        .is_some_and(|e| e.valid && e.banished == 0 && (e.team == team || e.invisible == 0))
+}
 unsafe extern "C" fn distance_sq(s: *const c_void, a: usize, b: usize) -> u64 {
     let world = w(s);
     match (world.units.get(a).filter(|e| e.valid), world.units.get(b).filter(|e| e.valid)) {
@@ -542,6 +547,7 @@ fn vtable(world: &World) -> SimVtableV1 {
     vt.entity_set_pos = Some(set_pos);
     vt.entity_banish = Some(banish);
     vt.entity_set_invisible = Some(set_invisible);
+    vt.is_visible = Some(is_visible);
     vt.distance_sq = Some(distance_sq);
     vt.champion_count = Some(champion_count);
     vt.champion_id_at = Some(champion_id_at);

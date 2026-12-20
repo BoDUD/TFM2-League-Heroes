@@ -39,7 +39,14 @@ pub const W_SH: usize = 70;
 pub const W_SH_R: usize = 40;
 pub const W_SH_T: usize = 240;
 pub const W_T: usize = 300;
-/// 隔几 tick 看一次生命。
+/// AD 加成的魔法伤害（觉醒 Q 闪电、R 冰风暴每跳、R 释放风暴），同步主包参数表 P。
+pub const Q2_DMG: usize = 25;
+pub const Q2_RATIO: usize = 35;
+pub const R_DMG: usize = 18;
+pub const R_RATIO: usize = 22;
+pub const R2_DMG: usize = 60;
+pub const R2_RATIO: usize = 60;
+/// 隔几 tick 看一次生命（另有 on_damaged 实时兜底，爆发不会跳过）。
 pub const EVERY: usize = 6;
 
 // ===================== 日志 =====================
@@ -122,11 +129,30 @@ pub struct Params {
     pub w_sh_r: usize,
     pub w_sh_t: usize,
     pub w_t: usize,
+    pub q2_dmg: usize,
+    pub q2_ratio: usize,
+    pub r_dmg: usize,
+    pub r_ratio: usize,
+    pub r2_dmg: usize,
+    pub r2_ratio: usize,
 }
 
 impl Default for Params {
     fn default() -> Self {
-        Params { w_hp: W_HP, w_icd: W_ICD, w_sh: W_SH, w_sh_r: W_SH_R, w_sh_t: W_SH_T, w_t: W_T }
+        Params {
+            w_hp: W_HP,
+            w_icd: W_ICD,
+            w_sh: W_SH,
+            w_sh_r: W_SH_R,
+            w_sh_t: W_SH_T,
+            w_t: W_T,
+            q2_dmg: Q2_DMG,
+            q2_ratio: Q2_RATIO,
+            r_dmg: R_DMG,
+            r_ratio: R_RATIO,
+            r2_dmg: R2_DMG,
+            r2_ratio: R2_RATIO,
+        }
     }
 }
 
@@ -144,10 +170,46 @@ pub fn parse_params(json: &str) -> Params {
             "w_sh_r" => p.w_sh_r = v,
             "w_sh_t" => p.w_sh_t = v,
             "w_t" => p.w_t = v,
+            "q2_dmg" => p.q2_dmg = v,
+            "q2_ratio" => p.q2_ratio = v,
+            "r_dmg" => p.r_dmg = v,
+            "r_ratio" => p.r_ratio = v,
+            "r2_dmg" => p.r2_dmg = v,
+            "r2_ratio" => p.r2_ratio = v,
             _ => {}
         }
     }
     p
+}
+
+/// 按攻击力（AD）结算魔法伤害：base + ratio% AD。
+pub fn ad_magic_damage(base: usize, ratio: usize, attack: usize) -> usize {
+    base + ratio * attack / 100
+}
+
+#[derive(Clone, Copy)]
+struct AdMagic {
+    base: usize,
+    ratio: usize,
+}
+
+impl StableEffectType for AdMagic {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        if InputTargetKindV1::from_code(input.kind) != Some(InputTargetKindV1::Target) {
+            return;
+        }
+        let target = input.target_id;
+        let Some(me) = sim.get_entity(caster) else { return };
+        if !sim.get_entity(target).is_some_and(|e| e.is_alive()) {
+            return;
+        }
+        let dmg = ad_magic_damage(self.base, self.ratio, me.stat().attack);
+        sim.deal_damage_typed(caster, target, dmg, DamageTypeV1::Ap, AttackTypeV1::Skill);
+    }
+
+    fn expected_damage(&self, caster_stat: &StatV1) -> (usize, usize) {
+        (0, ad_magic_damage(self.base, self.ratio, caster_stat.attack))
+    }
 }
 
 // ===================== 计算（单元测试用） =====================
@@ -170,13 +232,17 @@ struct Mantle {
 }
 
 impl Mantle {
-    fn tick(&mut self, sim: &mut StableSim<'_>, me: usize) {
+    fn tick(&mut self, sim: &mut StableSim<'_>, me: usize, incoming: usize) {
         let Some(e) = sim.get_entity(me) else { return };
+        if !e.is_alive() {
+            return;
+        }
         let (hp, max) = e.hp();
         if hp == 0 || max == 0 {
             return;
         }
-        let share = hp as f64 / max as f64;
+        let after_hp = hp.saturating_sub(incoming.saturating_sub(e.shield()));
+        let share = after_hp as f64 / max as f64;
         let attack = e.stat().attack;
         if !wants_mantle(share, has_buff(sim, me, &n("w_icd")), &self.p) {
             return;
@@ -191,6 +257,9 @@ impl Mantle {
         sim.entity_stack_buff(me, &BuffV1::timed(&n("w_icd"), self.p.w_icd), 1, true);
         sim.entity_stack_buff(me, &BuffV1::timed(&n("w_sh"), self.p.w_sh_t), 1, true);
         sim.entity_stack_buff(me, &BuffV1::timed(&n("w2"), self.p.w_t), 1, true);
+        let on_me = InputTargetV1::target(me);
+        sim.play_view_effect(&n("w_on"), me, &on_me, 0, 0, 0);
+        sim.play_sfx(&n("w"), me, &on_me);
         if let Some(k) = counted("mantle") {
             wlog(format!("{} MANTLE #{k}: Iron Mantle at {:.0}% health - shield {amount} for {} ticks", head(sim, me),
                          share * 100.0, self.p.w_sh_t));
@@ -214,9 +283,13 @@ impl StablePassive for Mantle {
         }
     }
 
+    fn on_damaged(&mut self, sim: &mut StableSim<'_>, _: usize, me: usize, _: usize, damage: usize) {
+        self.tick(sim, me, damage);
+    }
+
     fn on_update(&mut self, sim: &mut StableSim<'_>, _: u64, _: usize, me: usize) {
         if sim.tick() % EVERY == 0 {
-            self.tick(sim, me);
+            self.tick(sim, me, 0);
         }
     }
 }
@@ -237,6 +310,9 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     ));
     view::install_once();
     module.add_native_passive(format!("{ID}:mantle"), Mantle::default());
+    module.add_native_effect(format!("{ID}:q_bolt_dmg"), AdMagic { base: Q2_DMG, ratio: Q2_RATIO });
+    module.add_native_effect(format!("{ID}:r_pulse_dmg"), AdMagic { base: R_DMG, ratio: R_RATIO });
+    module.add_native_effect(format!("{ID}:r_rel_dmg"), AdMagic { base: R2_DMG, ratio: R2_RATIO });
     host.log(LogLevel::Info, "league_udyr loaded (Iron Mantle by health, whole-body stances).");
 }
 
@@ -274,7 +350,10 @@ mod tests {
     #[test]
     fn params_read_back() {
         let p = parse_params("{\"w_hp\": 40, \"w_icd\": 600, \"w_sh\": 80, \"w_sh_r\": 50, \"w_sh_t\": 200, \"w_t\": 280}");
-        assert_eq!(p, Params { w_hp: 40, w_icd: 600, w_sh: 80, w_sh_r: 50, w_sh_t: 200, w_t: 280 });
+        assert_eq!(p, Params { w_hp: 40, w_icd: 600, w_sh: 80, w_sh_r: 50, w_sh_t: 200, w_t: 280, ..Params::default() });
+        assert_eq!(ad_magic_damage(Q2_DMG, Q2_RATIO, 200), 25 + 70);
+        assert_eq!(ad_magic_damage(R_DMG, R_RATIO, 200), 18 + 44);
+        assert_eq!(ad_magic_damage(R2_DMG, R2_RATIO, 200), 60 + 120);
     }
 
     #[test]

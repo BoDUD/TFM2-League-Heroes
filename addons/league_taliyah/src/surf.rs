@@ -20,6 +20,7 @@
 
 use std::sync::{Arc, LazyLock};
 
+use game_places::skill_scale::sk;
 use game_places::terrain::{self as places, Map, Walls};
 use mod_api_stable::*;
 
@@ -40,6 +41,7 @@ pub const LEVEL_MS: [i32; 4] = [10, 15, 25, 40];
 pub const BUFF: &str = "league_taliyah_surf";
 pub const SPEED: &str = "league_taliyah_surf_ms";
 pub const FIGHT: &str = "league_taliyah_fight";
+pub const W_CD: &str = "league_taliyah_w_cd";
 /// 游戏自己的 5v5 图四边画出来的墙面（league_camille_wall 量的；league_zeri 的 `MOBA_BOUNDS`）。
 pub const MOBA_BOUNDS: (f64, f64, f64, f64) = (22_500.0, 26_000.0, 937_500.0, 932_000.0);
 /// 游戏自己的墙格边长。
@@ -177,8 +179,9 @@ pub struct Rock {
     ramp: Ramp,
     /// 挂着的移速 %（0：没挂）。
     shown: i32,
-    /// 技能、技能 2、大招上一 tick 的剩余冷却；放了技能后到这一 tick 为止没有加速。
-    last_cd: Option<(usize, usize, usize)>,
+    /// 技能、大招上一 tick 的剩余冷却，以及 W 真实冷却标记（忽略 skill2 假 60t 空槽跳变）；放了技能后到这一 tick 为止没有加速。
+    last_cd: Option<(usize, usize)>,
+    was_w_cd: bool,
     block_until: usize,
     /// 这一局的墙（看过一次；`None`：没有地形可读——峡谷没有墙体文件）。
     ground: Option<Option<Arc<Ground>>>,
@@ -189,6 +192,7 @@ impl Rock {
         self.ramp = Ramp { away_for: LINGER, ..Ramp::default() };
         self.shown = 0;
         self.last_cd = None;
+        self.was_w_cd = false;
         self.block_until = 0;
     }
 
@@ -216,26 +220,33 @@ impl Rock {
 
     /// 每 tick（她活着）：贴着地形、没在交战就渐强，挂上 / 换掉 / 摘掉主包的 `league_taliyah_surf`。
     pub fn tick(&mut self, sim: &mut StableSim<'_>, me: usize, now: usize, walls: &[Wall]) {
-        let Some((at, level, fight, view, cd)) = sim.get_entity(me).filter(|e| e.is_alive()).map(|e| {
-            let (mut fight, mut view) = (false, false);
+        let Some((at, level, fight, view, w_cd, cd)) = sim.get_entity(me).filter(|e| e.is_alive()).map(|e| {
+            let (mut fight, mut view, mut w_cd) = (false, false, false);
             for b in (0..e.buff_count()).filter_map(|i| e.buff_at(i)) {
-                fight |= b.name() == FIGHT;
-                view |= b.name() == BUFF;
+                let name = b.name();
+                fight |= name == FIGHT;
+                view |= name == BUFF;
+                w_cd |= name == W_CD;
             }
             let rem = |s: SkillSlotV1| e.cooldown(s).map_or(0, |c| c.remaining);
-            (e.pos(), e.level(), fight, view, (rem(SkillSlotV1::Skill), rem(SkillSlotV1::Skill2), rem(SkillSlotV1::Ult)))
+            (e.pos(), e.level(), fight, view, w_cd, (rem(SkillSlotV1::Skill), rem(SkillSlotV1::Ult)))
         }) else {
             return;
         };
+        let cast_w = w_cd && !self.was_w_cd;
+        self.was_w_cd = w_cd;
         if let Some(was) = self.last_cd {
-            if cd.0 > was.0 + 5 || cd.1 > was.1 + 5 || cd.2 > was.2 + 5 {
+            if cd.0 > was.0 + 5 || cd.1 > was.1 + 5 || cast_w {
                 self.block_until = now + CAST_BLOCK;
             }
+        } else if cast_w {
+            self.block_until = now + CAST_BLOCK;
         }
         self.last_cd = Some(cd);
         let p = (at.0 as f64, at.1 as f64);
-        let by_wall = self.ground(sim, me).is_some_and(|g| g.near(p, NEAR));
-        let by_own = walls.iter().any(|w| inside(w, at, NEAR as u64));
+        let near_r = sk(NEAR);
+        let by_wall = self.ground(sim, me).is_some_and(|g| g.near(p, near_r));
+        let by_own = walls.iter().any(|w| inside(w, at, near_r as u64));
         let combat = fight || now < self.block_until;
         let before = self.ramp.power;
         self.ramp = step(self.ramp, by_wall || by_own, combat);

@@ -165,6 +165,7 @@ fn allies(sim: &StableSim<'_>, me: usize, reach: f64) -> Vec<Ally> {
     let (team, at) = (e.team(), pos(&e));
     let units: Vec<(usize, usize, Pt, (usize, usize), bool)> = (0..sim.entity_count()).filter_map(|i| sim.entity_at(i))
         .filter(|u| u.is_champion() && u.is_alive())
+        .filter(|u| u.team() == team || (u.is_targetable() && sim.is_visible(team, u.id())))
         .map(|u| (u.id(), u.team(), pos(&u), u.hp(), u.is_targetable()))
         .collect();
     units.iter()
@@ -220,6 +221,7 @@ impl StableEffectType for Support {
                 sim.add_buff(caster, &BuffV1::timed("league_janna_e_lock", 3));
                 let s = 150 + ap * 75 / 100;
                 sim.entity_add_shield(a.id, s, 240);
+                sim.entity_remove_buff(a.id, "league_janna_e_storm");
                 let mut storm = with_shield("league_janna_e_storm");
                 storm.attack_mult = 15;
                 sim.add_buff(a.id, &storm);
@@ -266,7 +268,9 @@ impl StableEffectType for Support {
                     return;
                 }
                 sim.entity_add_shield(id, 110 + ap * 50 / 100, 150);
+                sim.entity_remove_buff(id, "league_lulu_e_on");
                 sim.add_buff(id, &with_shield("league_lulu_e_on"));
+                sim.entity_remove_buff(id, "league_lulu_w_haste");
                 let mut haste = BuffV1::timed("league_lulu_w_haste", 210);
                 haste.move_speed_mult = 25;
                 haste.attack_speed_mult = 25;

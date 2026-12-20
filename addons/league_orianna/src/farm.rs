@@ -219,13 +219,13 @@ impl StablePlayerAi for Farm {
                 }
                 let mine = u.team() == team;
                 if u.is_champion() {
-                    if !mine {
+                    if !mine && u.is_targetable() && sim.is_visible(team, u.id()) {
                         champs.push(at(&u));
                     }
                 } else if is_minion(&u) {
                     if mine {
                         tanks.push(at(&u));
-                    } else if u.is_targetable() {
+                    } else if u.is_targetable() && sim.is_visible(team, u.id()) {
                         let s = u.stat();
                         minions.push(Minion { id: u.id(), at: at(&u), hp: u.hp().0, armour: s.defence, mr: s.magic_resistance });
                     }

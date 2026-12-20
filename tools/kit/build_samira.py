@@ -84,6 +84,7 @@ P = {
     # steal, cd 5 s)
     "r_cd": 300, "r_arm": 330, "r_range": 50000, "r_rad": 55000, "r_t": 120, "r_period": 12, "r_dmg": 10, "r_ratio": 40,
     "r_vamp": 40, "r_bullet": 12000,
+    "native": 0,
 }
 GRADES = "EDCBAS"
 
@@ -275,7 +276,14 @@ def build(p):
         k_set, k_read = kill_check(src)
         return [k_set, hit(kind), k_read]
 
-    melee = ap(p["pm_dmg"], p["pm_ratio"])
+    def ad_magic(dmg, ratio, ref):
+        """AD-scaled magic damage: add-on deals genuine Ap damage scaled by AD via native effect;
+        main pack falls back to AD-scaled Attack so scaling is never dead (Samira has 0 AP)."""
+        if p.get("native"):
+            return {"type": "Native", "effect_ref": f"league_samira_r:{ref}"}
+        return attack(dmg, ratio)
+
+    melee = ad_magic(p["pm_dmg"], p["pm_ratio"], "melee_dmg")
 
     # ------------------------------------------------------------------ attack: probe, then juggle / sword / gun
     probe = [homing("a_probe", 100000, 0, "Enemy",
@@ -329,7 +337,7 @@ def build(p):
     # the way lands on her arrival round her (e_rad) - the target and whoever stands by it.
     rush = {"type": "RushMoveToBack", "speed": p["e_speed"], "applied_effects": []}
     slash_e = combine(around(p["e_rad"], "EnemyChampion", [hit("e")]),
-                      around(p["e_rad"], "EnemyWithoutTower", [ap(p["e_dmg"], p["e_ratio"]), view("e_hit"), tsfx("e_hit")]))
+                      around(p["e_rad"], "EnemyWithoutTower", [ad_magic(p["e_dmg"], p["e_ratio"], "e_dmg"), view("e_hit"), tsfx("e_hit")]))
 
     def spin_hit():
         return combine(sfx("w_slash"),

@@ -131,7 +131,6 @@ impl StableEffectType for Mark {
         sim.deal_damage(me, t, 0, dmg, AttackTypeV1::Skill);
         sim.play_view_effect(SPIRIT_VIEW, me, &InputTargetV1::target(t), 0, 0, 0);
         sim.play_sfx(SPIRIT_VIEW, me, &InputTargetV1::target(t));
-        sim.entity_remove_buff(me, NEW_SPIRIT);
         sim.add_buff(me, &BuffV1::timed(NEW_SPIRIT, 2));
         if let Some(n) = counted("spirit", on_screen(sim)) {
             wlog(format!("{} SPIRIT third stack on #{t} ({}): {dmg} magic (max hp {max}, ap {ap}), a spirit drawn #{n}",

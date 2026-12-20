@@ -1,0 +1,10 @@
+{
+  "asset/league/champion/league_hwei": {
+    "remapping": "asset/league_hwei/override/league_hwei",
+    "type": "override"
+  },
+  "asset/base/text/champion": {
+    "remapping": "asset/league_hwei/text/champion",
+    "type": "merge"
+  }
+}

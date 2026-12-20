@@ -292,6 +292,9 @@ def build(p):
         return {"type": "RandomTarget", "range": rng, "casting_target": target, "from_projectile": False,
                 "effects": list(effects)}
 
+    def alive(*effects):
+        return combine(rand("AllyOnlySelf", 1, [flag("lives", 1)]), sw("lives", combine(*effects)), *rm("lives"))
+
     w_hit = combine(ap(p["w_dmg"], p["w_ap"], hp), tsfx("w_hit"),
                     flux_up(combine({"type": "Bind", "duration": p["w_root"]}, view("w_root")),
                             combine(buff("w_slow", p["w_slow_t"], move_speed_mult=-p["w_slow"]), view("w_cage"))))
@@ -304,21 +307,21 @@ def build(p):
     de2, dq2 = p["c_e2"] - p["c_e"], p["c_q2"] - p["c_e"]
     skill2 = action("skill2", p["c_dur"], p["c_cd"], p["c_e"], p["c_range"], "Targeting", "EnemyWithoutTower", combine(
         voice("vo_e", p), sfx("e_cast"), spell_flux("c"),
-        delayed(dw, w_hit, flag("c_w_ok", 3)),
-        delayed(dq, bolt("q_bolt"), flag("c_q_ok", 3)),
+        delayed(dw, alive(w_hit, flag("c_w_ok", 3))),
+        delayed(dq, alive(bolt("q_bolt"), flag("c_q_ok", 3))),
         # the second E and Q only at the cast's target (a fallback for each put the tree at 515 nodes, copied every
         # tick): a target dead by then took the first three
-        *([delayed(de2, spell_flux("d")), delayed(dq2, bolt("q_bolt"))] if p["c_two"] else []),
+        *([delayed(de2, alive(spell_flux("d"))), delayed(dq2, alive(bolt("q_bolt")))] if p["c_two"] else []),
         self_only(
             refresh("rune1", dq + 2),
-            delayed(dw, sfx("w_cast"), *rm("rune1"), refresh("rune2", dq - dw + 2)),
-            delayed(dw + 1, w_fb),
-            delayed(dq, sfx("q_cast"), *rm("rune2"), cview("rune_out"),
-                    refresh("q_haste", p["rune_t"], move_speed_mult=p["rune_ms"])),
-            delayed(dq + 1, q_fb("c_q_ok")),
-            *([delayed(de2, sfx("e_cast"), refresh("rune1", dq2 - de2 + 2)),
-               delayed(dq2, sfx("q_cast"), *rm("rune1"), cview("rune_out"),
-                       refresh("q_haste", p["rune_t"], move_speed_mult=p["rune_ms"]))] if p["c_two"] else []),
+            delayed(dw, alive(sfx("w_cast"), *rm("rune1"), refresh("rune2", dq - dw + 2))),
+            delayed(dw + 1, alive(w_fb)),
+            delayed(dq, alive(sfx("q_cast"), *rm("rune2"), cview("rune_out"),
+                              refresh("q_haste", p["rune_t"], move_speed_mult=p["rune_ms"]))),
+            delayed(dq + 1, alive(q_fb("c_q_ok"))),
+            *([delayed(de2, alive(sfx("e_cast"), refresh("rune1", dq2 - de2 + 2))),
+               delayed(dq2, alive(sfx("q_cast"), *rm("rune1"), cview("rune_out"),
+                                  refresh("q_haste", p["rune_t"], move_speed_mult=p["rune_ms"])))] if p["c_two"] else []),
             )))
 
     # ------------------------------------------------------------------ ult: R Realm Warp

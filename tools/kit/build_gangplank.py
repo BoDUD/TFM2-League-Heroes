@@ -367,7 +367,7 @@ def build(p):
         morale = [sw("up_rm", zone("r_rm_z", p["r_r"], [buff("r_rm", period, move_speed_mult=p["r_rm_ms"])],
                                    target="AllyChampion"))] if native else []
         return combine(view("r_wave"), sfx("r_wave"), zone("r_z", p["r_r"], [
-            attack(p["r_dmg"], p["r_ratio"]), buff("r_slow", p["r_slow_t"], move_speed_mult=-p["r_slow"]),
+            attack(p["r_dmg"], p["r_ratio"]), buff("r_slow", period, move_speed_mult=-p["r_slow"]),
             view("r_hit")]), *morale)
 
     waves = [delayed(k * p["r_p"], wave(p["r_p"])) for k in range(p["r_waves"])]

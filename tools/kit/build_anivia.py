@@ -309,7 +309,7 @@ def build(p):
 
     # ------------------------------------------------------------------ ult: R Glacial Storm (dropped by the watch)
     def ring(k, r, t, first, dmg, slow, formed):
-        hit = [ap(dmg, p["r_ratio"] * (p["r_full"] if formed else 1)), buff("r_slow", p["r_p"] + 10,
+        hit = [ap(dmg, p["r_ratio"] * (p["r_full"] if formed else 1)), buff("r_slow", p["r_p"],
                                                                            move_speed_mult=-slow), tsfx("r_hit")]
         f = [field(f"r_s{k}", circle(r), t, p["r_p"], hit, first=first)]
         if formed:      # a champion struck by the formed storm: Iced for r_ice ticks (her flag, approximate)

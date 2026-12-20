@@ -589,262 +589,299 @@
           "tick": 29,
           "effects": [
             {
-              "type": "CasterAnimation",
-              "name": "skill_dash",
-              "tick": 16
-            },
-            {
-              "type": "Sfx",
-              "name": "league_vi_q_go"
-            },
-            {
-              "type": "RushTime",
-              "speed": 4000,
-              "tick": 12,
-              "range": 12000,
-              "casting_target": "EnemyChampion",
-              "penetrate": false,
-              "applied_effects": [
+              "type": "RandomTarget",
+              "range": 1,
+              "casting_target": "AllyOnlySelf",
+              "from_projectile": false,
+              "effects": [
                 {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "Knockback",
-                    "speed": 2000,
-                    "tick": 10
-                  }
-                },
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "ViewEffect",
-                    "name": "league_vi_q_stop"
-                  }
-                },
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "TargetSfx",
-                    "name": "league_vi_q_stop"
-                  }
-                },
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "SwitchByBuff",
-                    "buff_name": "league_vi_d_2",
-                    "effect_buff": {
-                      "type": "Combine",
-                      "effects": []
-                    },
-                    "effect_none": {
-                      "type": "SwitchByBuff",
-                      "buff_name": "league_vi_d_1",
-                      "effect_buff": {
-                        "type": "Combine",
-                        "effects": [
-                          {
-                            "type": "RemoveCasterBuff",
-                            "name": "league_vi_d_1"
-                          },
-                          {
-                            "type": "AddCasterBuff",
-                            "buff_state": {
-                              "name": "league_vi_d_2",
-                              "duration": {
-                                "Time": {
-                                  "tick": 210
-                                }
-                              }
-                            },
-                            "only_to_enemy": false
-                          }
-                        ]
-                      },
-                      "effect_none": {
-                        "type": "AddCasterBuff",
-                        "buff_state": {
-                          "name": "league_vi_d_1",
-                          "duration": {
-                            "Time": {
-                              "tick": 210
-                            }
-                          }
-                        },
-                        "only_to_enemy": false
+                  "type": "AddCasterBuff",
+                  "buff_state": {
+                    "name": "league_vi_lives",
+                    "duration": {
+                      "Time": {
+                        "tick": 1
                       }
                     }
-                  }
-                },
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "league_vi_q_on",
-                      "duration": {
-                        "Time": {
-                          "tick": 90
-                        }
-                      }
-                    },
-                    "only_to_enemy": false
-                  }
+                  },
+                  "only_to_enemy": false
                 }
               ]
             },
             {
-              "type": "ApplyInProjectile",
-              "name": "league_vi_q_zone",
-              "follow_caster": true,
-              "tick": 14,
-              "shape": {
-                "Circle": {
-                  "radius": 4000
-                }
-              },
-              "applied_target": "EnemyWithoutTower",
-              "applied_effects": [
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "Attack",
-                    "damage": 60,
-                    "attack_ratio": 100,
-                    "hp_ratio": 0,
-                    "target_hp_ratio": 0,
-                    "attack_effect_type": "Target"
-                  }
-                },
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "ViewEffect",
-                    "name": "league_vi_q_hit"
-                  }
-                },
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "TargetSfx",
-                    "name": "league_vi_q_hit"
-                  }
-                },
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "SwitchByBuff",
-                    "buff_name": "league_vi_bs_1",
-                    "effect_buff": {
-                      "type": "Combine",
-                      "effects": []
-                    },
-                    "effect_none": {
-                      "type": "SwitchByBuff",
-                      "buff_name": "league_vi_bs_2",
-                      "effect_buff": {
-                        "type": "Combine",
-                        "effects": []
+              "type": "SwitchByBuff",
+              "buff_name": "league_vi_lives",
+              "effect_buff": {
+                "type": "Combine",
+                "effects": [
+                  {
+                    "type": "CasterAnimation",
+                    "name": "skill_dash",
+                    "tick": 16
+                  },
+                  {
+                    "type": "Sfx",
+                    "name": "league_vi_q_go"
+                  },
+                  {
+                    "type": "RushTime",
+                    "speed": 4000,
+                    "tick": 12,
+                    "range": 12000,
+                    "casting_target": "EnemyChampion",
+                    "penetrate": false,
+                    "applied_effects": [
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "Knockback",
+                          "speed": 2000,
+                          "tick": 10
+                        }
                       },
-                      "effect_none": {
-                        "type": "SwitchByBuff",
-                        "buff_name": "league_vi_bs_3",
-                        "effect_buff": {
-                          "type": "Combine",
-                          "effects": []
-                        },
-                        "effect_none": {
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "ViewEffect",
+                          "name": "league_vi_q_stop"
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "TargetSfx",
+                          "name": "league_vi_q_stop"
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
                           "type": "SwitchByBuff",
-                          "buff_name": "league_vi_bs_4",
+                          "buff_name": "league_vi_d_2",
                           "effect_buff": {
                             "type": "Combine",
                             "effects": []
                           },
                           "effect_none": {
-                            "type": "Combine",
-                            "effects": [
-                              {
-                                "type": "RangeEffect",
-                                "shape": {
-                                  "Circle": {
-                                    "radius": 1000
-                                  }
+                            "type": "SwitchByBuff",
+                            "buff_name": "league_vi_d_1",
+                            "effect_buff": {
+                              "type": "Combine",
+                              "effects": [
+                                {
+                                  "type": "RemoveCasterBuff",
+                                  "name": "league_vi_d_1"
                                 },
-                                "target": "AllyOnlySelf",
-                                "apply_type": "AroundCaster",
-                                "effects": [
-                                  {
-                                    "type": "Shield",
-                                    "amount": 100,
-                                    "attack_ratio": 60,
-                                    "ap_ratio": 0,
-                                    "tick": 180
-                                  }
-                                ]
-                              },
-                              {
-                                "type": "AddCasterBuff",
-                                "buff_state": {
-                                  "name": "league_vi_bs_1",
-                                  "duration": {
-                                    "Time": {
-                                      "tick": 180
+                                {
+                                  "type": "AddCasterBuff",
+                                  "buff_state": {
+                                    "name": "league_vi_d_2",
+                                    "duration": {
+                                      "Time": {
+                                        "tick": 210
+                                      }
                                     }
+                                  },
+                                  "only_to_enemy": false
+                                }
+                              ]
+                            },
+                            "effect_none": {
+                              "type": "AddCasterBuff",
+                              "buff_state": {
+                                "name": "league_vi_d_1",
+                                "duration": {
+                                  "Time": {
+                                    "tick": 210
                                   }
-                                },
-                                "only_to_enemy": false
+                                }
                               },
-                              {
-                                "type": "AddCasterBuff",
-                                "buff_state": {
-                                  "name": "league_vi_bs_2",
-                                  "duration": {
-                                    "Time": {
-                                      "tick": 360
-                                    }
-                                  }
-                                },
-                                "only_to_enemy": false
-                              },
-                              {
-                                "type": "AddCasterBuff",
-                                "buff_state": {
-                                  "name": "league_vi_bs_3",
-                                  "duration": {
-                                    "Time": {
-                                      "tick": 540
-                                    }
-                                  }
-                                },
-                                "only_to_enemy": false
-                              },
-                              {
-                                "type": "AddCasterBuff",
-                                "buff_state": {
-                                  "name": "league_vi_bs_4",
-                                  "duration": {
-                                    "Time": {
-                                      "tick": 720
-                                    }
-                                  }
-                                },
-                                "only_to_enemy": false
-                              },
-                              {
-                                "type": "CasterViewEffect",
-                                "name": "league_vi_bs_on"
-                              },
-                              {
-                                "type": "Sfx",
-                                "name": "league_vi_bs_on"
+                              "only_to_enemy": false
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "AddCasterBuff",
+                          "buff_state": {
+                            "name": "league_vi_q_on",
+                            "duration": {
+                              "Time": {
+                                "tick": 90
                               }
-                            ]
+                            }
+                          },
+                          "only_to_enemy": false
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "ApplyInProjectile",
+                    "name": "league_vi_q_zone",
+                    "follow_caster": true,
+                    "tick": 14,
+                    "shape": {
+                      "Circle": {
+                        "radius": 4000
+                      }
+                    },
+                    "applied_target": "EnemyWithoutTower",
+                    "applied_effects": [
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "Attack",
+                          "damage": 60,
+                          "attack_ratio": 100,
+                          "hp_ratio": 0,
+                          "target_hp_ratio": 0,
+                          "attack_effect_type": "Target"
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "ViewEffect",
+                          "name": "league_vi_q_hit"
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "TargetSfx",
+                          "name": "league_vi_q_hit"
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "SwitchByBuff",
+                          "buff_name": "league_vi_bs_1",
+                          "effect_buff": {
+                            "type": "Combine",
+                            "effects": []
+                          },
+                          "effect_none": {
+                            "type": "SwitchByBuff",
+                            "buff_name": "league_vi_bs_2",
+                            "effect_buff": {
+                              "type": "Combine",
+                              "effects": []
+                            },
+                            "effect_none": {
+                              "type": "SwitchByBuff",
+                              "buff_name": "league_vi_bs_3",
+                              "effect_buff": {
+                                "type": "Combine",
+                                "effects": []
+                              },
+                              "effect_none": {
+                                "type": "SwitchByBuff",
+                                "buff_name": "league_vi_bs_4",
+                                "effect_buff": {
+                                  "type": "Combine",
+                                  "effects": []
+                                },
+                                "effect_none": {
+                                  "type": "Combine",
+                                  "effects": [
+                                    {
+                                      "type": "RangeEffect",
+                                      "shape": {
+                                        "Circle": {
+                                          "radius": 1000
+                                        }
+                                      },
+                                      "target": "AllyOnlySelf",
+                                      "apply_type": "AroundCaster",
+                                      "effects": [
+                                        {
+                                          "type": "Shield",
+                                          "amount": 100,
+                                          "attack_ratio": 60,
+                                          "ap_ratio": 0,
+                                          "tick": 180
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "AddCasterBuff",
+                                      "buff_state": {
+                                        "name": "league_vi_bs_1",
+                                        "duration": {
+                                          "Time": {
+                                            "tick": 180
+                                          }
+                                        }
+                                      },
+                                      "only_to_enemy": false
+                                    },
+                                    {
+                                      "type": "AddCasterBuff",
+                                      "buff_state": {
+                                        "name": "league_vi_bs_2",
+                                        "duration": {
+                                          "Time": {
+                                            "tick": 360
+                                          }
+                                        }
+                                      },
+                                      "only_to_enemy": false
+                                    },
+                                    {
+                                      "type": "AddCasterBuff",
+                                      "buff_state": {
+                                        "name": "league_vi_bs_3",
+                                        "duration": {
+                                          "Time": {
+                                            "tick": 540
+                                          }
+                                        }
+                                      },
+                                      "only_to_enemy": false
+                                    },
+                                    {
+                                      "type": "AddCasterBuff",
+                                      "buff_state": {
+                                        "name": "league_vi_bs_4",
+                                        "duration": {
+                                          "Time": {
+                                            "tick": 720
+                                          }
+                                        }
+                                      },
+                                      "only_to_enemy": false
+                                    },
+                                    {
+                                      "type": "CasterViewEffect",
+                                      "name": "league_vi_bs_on"
+                                    },
+                                    {
+                                      "type": "Sfx",
+                                      "name": "league_vi_bs_on"
+                                    }
+                                  ]
+                                }
+                              }
+                            }
                           }
                         }
                       }
-                    }
+                    ]
                   }
-                }
-              ]
+                ]
+              },
+              "effect_none": {
+                "type": "Combine",
+                "effects": []
+              }
+            },
+            {
+              "type": "RemoveCasterBuff",
+              "name": "league_vi_lives"
             }
           ]
         }

@@ -343,14 +343,16 @@ def build(p):
     # R -> Q -> Q2: q_cd off and the controller sweeps the champion (`q_go`); Repudiation ready (Ambessa's own: `own`)
     crash = combine(attack(p["r_dmg"], p["r_ratio"], target_hp=p["r_pct"]), {"type": "Stun", "duration": p["r_stun"]},
                     view("r_crash"), tsfx("r_crash"),
-                    sw("own", on_me(*rm("q_cd", "w_cd"), refresh("q_go", ctl_p + 30))))
+                    sw("own", on_me(*rm("q_cd", "w_cd"), refresh("q_go", ctl_p + 30),
+                                    refresh("pw", p["pw_t"], attack_speed_mult=p["pw_as"]))))
     pin = combine({"type": "Teleport"}, {"type": "Stun", "duration": p["r_sup"]}, view("r_pin"), tsfx("r_pin"),
                   delayed(p["r_slam"], alive(homing("r_slam", "EnemyChampion", [crash]))))
     # the add-on: the farthest champion on the line, the blink, the pin, the slam and the combos (`r_aim` on the
     # cast's champion, `r_go` on her)
     go = combine(buff("r_aim", 4), on_me(refresh("r_go", 4))) if native else pin
-    r_cast = combine(on_me(refresh("r_pen", None, defence_penetration=p["r_pen"])), busy(p["r_dur"]),
-                     anim("ult", p["r_dur"]), sfx("r"), voice("vo_r", p),
+    r_cast = combine(on_me(refresh("r_pen", None, defence_penetration=p["r_pen"]),
+                           refresh("r_cc", p["r_dur"], cc_immune=True)),
+                     busy(p["r_dur"]), anim("ult", p["r_dur"]), sfx("r"), voice("vo_r", p),
                      delayed(p["r_go"] - 1, alive(cview("r_blink"), go)))
 
     # ------------------------------------------------------------------ attack (+ the empowered one)
@@ -365,13 +367,15 @@ def build(p):
     attack_a = action("attack", p["atk_dur"], p["atk_cd"], 1, p["atk_range"], "Targeting", "Enemy",
                       combine(decoy(0, 100), sw("own", NONE, flag("own", None)), hang, hit_now),
                       atype="BaseAttack", cancel=True)
-    ult = action("idle", 3, p["r_cd"], 1, p["r_range"], "Targeting", "EnemyChampion",
+    ult = action("idle", p["r_dur"], p["r_cd"], 1, p["r_range"], "Targeting", "EnemyChampion",
                  combine(decoy(p["r_dmg"], p["r_ratio"]), hang, r_cast), key="ult")
     skill = action("idle", 3, 60, 1, p["q_range"], "Targeting", "EnemyWithoutTower",
-                   combine(decoy(p["q_dmg"], p["q_ratio"]),
-                           sw("q2_go", sw("q2_wait", NONE, q2_cast()), sw("q_cd", NONE, q1_cast()))), key="skill")
+                   combine(decoy(p["q_dmg"], p["q_ratio"]), sw("own", NONE, flag("own", None)), hang,
+                           sw("busy", NONE,
+                              sw("q2_go", sw("q2_wait", NONE, q2_cast()), sw("q_cd", NONE, q1_cast())))), key="skill")
     skill2 = action("idle", 3, 60, 1, p["e_range"], "Targeting", "EnemyWithoutTower",
-                    combine(decoy(p["e_dmg"], p["e_ratio"]), sw("e_cd", NONE, e_cast())), key="skill2")
+                    combine(decoy(p["e_dmg"], p["e_ratio"]), sw("own", NONE, flag("own", None)), hang,
+                            sw("busy", NONE, sw("e_cd", NONE, e_cast()))), key="skill2")
 
     # ------------------------------------------------------------------ views (tools/art/import_ambessa_fx.py)
     E = lambda name, anim_=FX, z=2, follow=True: {"type": "Animation", "name": n(name), "anim": anim_, "tag": name,

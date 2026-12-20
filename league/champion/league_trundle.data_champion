@@ -1019,6 +1019,691 @@
         },
         {
           "type": "SwitchByBuff",
+          "buff_name": "league_trundle_own",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "AddCasterBuff",
+            "buff_state": {
+              "name": "league_trundle_own",
+              "duration": "Permanent"
+            },
+            "only_to_enemy": false
+          }
+        },
+        {
+          "type": "RangeEffect",
+          "shape": {
+            "Circle": {
+              "radius": 1000
+            }
+          },
+          "target": "AllyOnlySelf",
+          "apply_type": "AroundCaster",
+          "effects": [
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "league_trundle_polling",
+              "effect_buff": {
+                "type": "Combine",
+                "effects": []
+              },
+              "effect_none": {
+                "type": "Combine",
+                "effects": [
+                  {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "league_trundle_polling"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "buff_state": {
+                          "name": "league_trundle_polling",
+                          "duration": {
+                            "Time": {
+                              "tick": 5
+                            }
+                          }
+                        },
+                        "only_to_enemy": false
+                      }
+                    ]
+                  },
+                  {
+                    "type": "AddCasted",
+                    "casted_type": "Heal",
+                    "duration": 3600,
+                    "period": 3,
+                    "effects": [
+                      {
+                        "type": "Combine",
+                        "effects": [
+                          {
+                            "type": "Combine",
+                            "effects": [
+                              {
+                                "type": "RemoveCasterBuff",
+                                "name": "league_trundle_polling"
+                              },
+                              {
+                                "type": "AddCasterBuff",
+                                "buff_state": {
+                                  "name": "league_trundle_polling",
+                                  "duration": {
+                                    "Time": {
+                                      "tick": 5
+                                    }
+                                  }
+                                },
+                                "only_to_enemy": false
+                              }
+                            ]
+                          },
+                          {
+                            "type": "SwitchByBuff",
+                            "buff_name": "league_trundle_own",
+                            "effect_buff": {
+                              "type": "Combine",
+                              "effects": [
+                                {
+                                  "type": "SwitchByBuff",
+                                  "buff_name": "league_trundle_tri",
+                                  "effect_buff": {
+                                    "type": "Combine",
+                                    "effects": [
+                                      {
+                                        "type": "RemoveCasterBuff",
+                                        "name": "league_trundle_tri"
+                                      },
+                                      {
+                                        "type": "ViewEffect",
+                                        "name": "league_trundle_p_heal"
+                                      },
+                                      {
+                                        "type": "Sfx",
+                                        "name": "league_trundle_p_heal"
+                                      },
+                                      {
+                                        "type": "SwitchByBuff",
+                                        "buff_name": "league_trundle_w_on",
+                                        "effect_buff": {
+                                          "type": "Heal",
+                                          "amount": 24,
+                                          "attack_ratio": 16,
+                                          "ap_ratio": 0,
+                                          "heal_type": "Caster"
+                                        },
+                                        "effect_none": {
+                                          "type": "Heal",
+                                          "amount": 12,
+                                          "attack_ratio": 8,
+                                          "ap_ratio": 0,
+                                          "heal_type": "Caster"
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  "effect_none": {
+                                    "type": "Combine",
+                                    "effects": []
+                                  }
+                                },
+                                {
+                                  "type": "SwitchByBuff",
+                                  "buff_name": "league_trundle_w_go",
+                                  "effect_buff": {
+                                    "type": "SwitchByBuff",
+                                    "buff_name": "league_trundle_busy",
+                                    "effect_buff": {
+                                      "type": "Combine",
+                                      "effects": []
+                                    },
+                                    "effect_none": {
+                                      "type": "SwitchByBuff",
+                                      "buff_name": "league_trundle_w_cd",
+                                      "effect_buff": {
+                                        "type": "Combine",
+                                        "effects": [
+                                          {
+                                            "type": "RemoveCasterBuff",
+                                            "name": "league_trundle_w_go"
+                                          }
+                                        ]
+                                      },
+                                      "effect_none": {
+                                        "type": "Combine",
+                                        "effects": [
+                                          {
+                                            "type": "RemoveCasterBuff",
+                                            "name": "league_trundle_w_go"
+                                          },
+                                          {
+                                            "type": "Combine",
+                                            "effects": [
+                                              {
+                                                "type": "RemoveCasterBuff",
+                                                "name": "league_trundle_w_cd"
+                                              },
+                                              {
+                                                "type": "AddCasterBuff",
+                                                "buff_state": {
+                                                  "name": "league_trundle_w_cd",
+                                                  "duration": {
+                                                    "Time": {
+                                                      "tick": 720
+                                                    }
+                                                  }
+                                                },
+                                                "only_to_enemy": false
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "type": "Combine",
+                                            "effects": [
+                                              {
+                                                "type": "RemoveCasterBuff",
+                                                "name": "league_trundle_w_on"
+                                              },
+                                              {
+                                                "type": "AddCasterBuff",
+                                                "buff_state": {
+                                                  "name": "league_trundle_w_on",
+                                                  "duration": {
+                                                    "Time": {
+                                                      "tick": 480
+                                                    }
+                                                  },
+                                                  "attack_speed_mult": 50,
+                                                  "move_speed_mult": 15,
+                                                  "hp_regen": 6
+                                                },
+                                                "only_to_enemy": false
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "type": "CasterAnimation",
+                                            "name": "w",
+                                            "tick": 14
+                                          },
+                                          {
+                                            "type": "Sfx",
+                                            "name": "league_trundle_w"
+                                          },
+                                          {
+                                            "type": "SwitchByBuff",
+                                            "buff_name": "league_trundle_vo_cd",
+                                            "effect_buff": {
+                                              "type": "Combine",
+                                              "effects": []
+                                            },
+                                            "effect_none": {
+                                              "type": "Combine",
+                                              "effects": [
+                                                {
+                                                  "type": "AddCasterBuff",
+                                                  "buff_state": {
+                                                    "name": "league_trundle_vo_cd",
+                                                    "duration": {
+                                                      "Time": {
+                                                        "tick": 600
+                                                      }
+                                                    }
+                                                  },
+                                                  "only_to_enemy": false
+                                                },
+                                                {
+                                                  "type": "Sfx",
+                                                  "name": "league_trundle_vo_w"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "type": "RangeEffect",
+                                            "shape": {
+                                              "Circle": {
+                                                "radius": 1000
+                                              }
+                                            },
+                                            "target": "AllyOnlySelf",
+                                            "apply_type": "AroundCaster",
+                                            "effects": [
+                                              {
+                                                "type": "ViewEffect",
+                                                "name": "league_trundle_w_hop"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "effect_none": {
+                                    "type": "Combine",
+                                    "effects": []
+                                  }
+                                },
+                                {
+                                  "type": "SwitchByBuff",
+                                  "buff_name": "league_trundle_q_go",
+                                  "effect_buff": {
+                                    "type": "SwitchByBuff",
+                                    "buff_name": "league_trundle_busy",
+                                    "effect_buff": {
+                                      "type": "Combine",
+                                      "effects": []
+                                    },
+                                    "effect_none": {
+                                      "type": "SwitchByBuff",
+                                      "buff_name": "league_trundle_q_cd",
+                                      "effect_buff": {
+                                        "type": "Combine",
+                                        "effects": []
+                                      },
+                                      "effect_none": {
+                                        "type": "RandomTarget",
+                                        "range": 25000,
+                                        "casting_target": "EnemyChampion",
+                                        "from_projectile": false,
+                                        "effects": [
+                                          {
+                                            "type": "Combine",
+                                            "effects": [
+                                              {
+                                                "type": "Combine",
+                                                "effects": [
+                                                  {
+                                                    "type": "RemoveCasterBuff",
+                                                    "name": "league_trundle_q_cd"
+                                                  },
+                                                  {
+                                                    "type": "AddCasterBuff",
+                                                    "buff_state": {
+                                                      "name": "league_trundle_q_cd",
+                                                      "duration": {
+                                                        "Time": {
+                                                          "tick": 300
+                                                        }
+                                                      }
+                                                    },
+                                                    "only_to_enemy": false
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "type": "Combine",
+                                                "effects": [
+                                                  {
+                                                    "type": "RemoveCasterBuff",
+                                                    "name": "league_trundle_busy"
+                                                  },
+                                                  {
+                                                    "type": "AddCasterBuff",
+                                                    "buff_state": {
+                                                      "name": "league_trundle_busy",
+                                                      "duration": {
+                                                        "Time": {
+                                                          "tick": 28
+                                                        }
+                                                      }
+                                                    },
+                                                    "only_to_enemy": false
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "type": "RemoveCasterBuff",
+                                                "name": "league_trundle_q_go"
+                                              },
+                                              {
+                                                "type": "CasterAnimation",
+                                                "name": "skill",
+                                                "tick": 28
+                                              },
+                                              {
+                                                "type": "Sfx",
+                                                "name": "league_trundle_q"
+                                              },
+                                              {
+                                                "type": "SwitchByBuff",
+                                                "buff_name": "league_trundle_vo_cd",
+                                                "effect_buff": {
+                                                  "type": "Combine",
+                                                  "effects": []
+                                                },
+                                                "effect_none": {
+                                                  "type": "Combine",
+                                                  "effects": [
+                                                    {
+                                                      "type": "AddCasterBuff",
+                                                      "buff_state": {
+                                                        "name": "league_trundle_vo_cd",
+                                                        "duration": {
+                                                          "Time": {
+                                                            "tick": 600
+                                                          }
+                                                        }
+                                                      },
+                                                      "only_to_enemy": false
+                                                    },
+                                                    {
+                                                      "type": "Sfx",
+                                                      "name": "league_trundle_vo_q"
+                                                    }
+                                                  ]
+                                                }
+                                              },
+                                              {
+                                                "type": "Delayed",
+                                                "tick": 11,
+                                                "effects": [
+                                                  {
+                                                    "type": "Combine",
+                                                    "effects": [
+                                                      {
+                                                        "type": "RandomTarget",
+                                                        "range": 1,
+                                                        "casting_target": "AllyOnlySelf",
+                                                        "from_projectile": false,
+                                                        "effects": [
+                                                          {
+                                                            "type": "AddCasterBuff",
+                                                            "buff_state": {
+                                                              "name": "league_trundle_lives",
+                                                              "duration": {
+                                                                "Time": {
+                                                                  "tick": 1
+                                                                }
+                                                              }
+                                                            },
+                                                            "only_to_enemy": false
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "SwitchByBuff",
+                                                        "buff_name": "league_trundle_lives",
+                                                        "effect_buff": {
+                                                          "type": "Combine",
+                                                          "effects": [
+                                                            {
+                                                              "type": "Combine",
+                                                              "effects": [
+                                                                {
+                                                                  "type": "Sfx",
+                                                                  "name": "league_trundle_q_hit"
+                                                                },
+                                                                {
+                                                                  "type": "Combine",
+                                                                  "effects": [
+                                                                    {
+                                                                      "type": "RemoveCasterBuff",
+                                                                      "name": "league_trundle_q_ad"
+                                                                    },
+                                                                    {
+                                                                      "type": "AddCasterBuff",
+                                                                      "buff_state": {
+                                                                        "name": "league_trundle_q_ad",
+                                                                        "duration": {
+                                                                          "Time": {
+                                                                            "tick": 240
+                                                                          }
+                                                                        },
+                                                                        "attack_mult": 20
+                                                                      },
+                                                                      "only_to_enemy": false
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                {
+                                                                  "type": "TargetProjectile",
+                                                                  "name": "league_trundle_q_bite",
+                                                                  "speed": 40000,
+                                                                  "y_offset": 0,
+                                                                  "applied_target": "EnemyWithoutTower",
+                                                                  "applied_effects": [
+                                                                    {
+                                                                      "casting_type": "Targeting",
+                                                                      "effect": {
+                                                                        "type": "Attack",
+                                                                        "damage": 40,
+                                                                        "attack_ratio": 130,
+                                                                        "hp_ratio": 0,
+                                                                        "target_hp_ratio": 0,
+                                                                        "attack_effect_type": "Target"
+                                                                      }
+                                                                    },
+                                                                    {
+                                                                      "casting_type": "Targeting",
+                                                                      "effect": {
+                                                                        "type": "AddBuff",
+                                                                        "buff_state": {
+                                                                          "name": "league_trundle_q_slow",
+                                                                          "duration": {
+                                                                            "Time": {
+                                                                              "tick": 20
+                                                                            }
+                                                                          },
+                                                                          "move_speed_mult": -60
+                                                                        }
+                                                                      }
+                                                                    },
+                                                                    {
+                                                                      "casting_type": "Targeting",
+                                                                      "effect": {
+                                                                        "type": "AddBuff",
+                                                                        "buff_state": {
+                                                                          "name": "league_trundle_q_sap",
+                                                                          "duration": {
+                                                                            "Time": {
+                                                                              "tick": 240
+                                                                            }
+                                                                          },
+                                                                          "attack_mult": -15
+                                                                        }
+                                                                      }
+                                                                    },
+                                                                    {
+                                                                      "casting_type": "Targeting",
+                                                                      "effect": {
+                                                                        "type": "ViewEffect",
+                                                                        "name": "league_trundle_q_hit"
+                                                                      }
+                                                                    },
+                                                                    {
+                                                                      "casting_type": "Targeting",
+                                                                      "effect": {
+                                                                        "type": "TargetSfx",
+                                                                        "name": "league_trundle_q_hit"
+                                                                      }
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                {
+                                                                  "type": "TargetProjectile",
+                                                                  "name": "league_trundle_q_tw",
+                                                                  "speed": 40000,
+                                                                  "y_offset": 0,
+                                                                  "applied_target": "EnemyChampion",
+                                                                  "applied_effects": [
+                                                                    {
+                                                                      "casting_type": "Targeting",
+                                                                      "effect": {
+                                                                        "type": "SwitchByBuff",
+                                                                        "buff_name": "league_trundle_w_cd",
+                                                                        "effect_buff": {
+                                                                          "type": "Combine",
+                                                                          "effects": []
+                                                                        },
+                                                                        "effect_none": {
+                                                                          "type": "Combine",
+                                                                          "effects": [
+                                                                            {
+                                                                              "type": "RemoveCasterBuff",
+                                                                              "name": "league_trundle_w_go"
+                                                                            },
+                                                                            {
+                                                                              "type": "AddCasterBuff",
+                                                                              "buff_state": {
+                                                                                "name": "league_trundle_w_go",
+                                                                                "duration": {
+                                                                                  "Time": {
+                                                                                    "tick": 58
+                                                                                  }
+                                                                                }
+                                                                              },
+                                                                              "only_to_enemy": false
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      }
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                {
+                                                                  "type": "TargetProjectile",
+                                                                  "name": "league_trundle_q_kl",
+                                                                  "speed": 40000,
+                                                                  "y_offset": 0,
+                                                                  "applied_target": "EnemyWithoutTower",
+                                                                  "applied_effects": [
+                                                                    {
+                                                                      "casting_type": "Targeting",
+                                                                      "effect": {
+                                                                        "type": "AddCasterBuff",
+                                                                        "buff_state": {
+                                                                          "name": "league_trundle_kl",
+                                                                          "duration": {
+                                                                            "Time": {
+                                                                              "tick": 6
+                                                                            }
+                                                                          }
+                                                                        },
+                                                                        "only_to_enemy": false
+                                                                      }
+                                                                    },
+                                                                    {
+                                                                      "casting_type": "Targeting",
+                                                                      "effect": {
+                                                                        "type": "AddCasted",
+                                                                        "casted_type": "Heal",
+                                                                        "duration": 3,
+                                                                        "period": 1,
+                                                                        "effects": [
+                                                                          {
+                                                                            "type": "RemoveCasterBuff",
+                                                                            "name": "league_trundle_kl"
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    },
+                                                                    {
+                                                                      "casting_type": "Targeting",
+                                                                      "effect": {
+                                                                        "type": "WithSelf",
+                                                                        "effects": [
+                                                                          {
+                                                                            "type": "Delayed",
+                                                                            "tick": 4,
+                                                                            "effects": [
+                                                                              {
+                                                                                "type": "SwitchByBuff",
+                                                                                "buff_name": "league_trundle_kl",
+                                                                                "effect_buff": {
+                                                                                  "type": "Combine",
+                                                                                  "effects": [
+                                                                                    {
+                                                                                      "type": "RemoveCasterBuff",
+                                                                                      "name": "league_trundle_kl"
+                                                                                    },
+                                                                                    {
+                                                                                      "type": "Combine",
+                                                                                      "effects": [
+                                                                                        {
+                                                                                          "type": "RemoveCasterBuff",
+                                                                                          "name": "league_trundle_tri"
+                                                                                        },
+                                                                                        {
+                                                                                          "type": "AddCasterBuff",
+                                                                                          "buff_state": {
+                                                                                            "name": "league_trundle_tri",
+                                                                                            "duration": {
+                                                                                              "Time": {
+                                                                                                "tick": 4
+                                                                                              }
+                                                                                            }
+                                                                                          },
+                                                                                          "only_to_enemy": false
+                                                                                        }
+                                                                                      ]
+                                                                                    }
+                                                                                  ]
+                                                                                },
+                                                                                "effect_none": {
+                                                                                  "type": "Combine",
+                                                                                  "effects": []
+                                                                                }
+                                                                              }
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        "effect_none": {
+                                                          "type": "Combine",
+                                                          "effects": []
+                                                        }
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_trundle_lives"
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "effect_none": {
+                                    "type": "Combine",
+                                    "effects": []
+                                  }
+                                }
+                              ]
+                            },
+                            "effect_none": {
+                              "type": "Combine",
+                              "effects": []
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "type": "SwitchByBuff",
           "buff_name": "league_trundle_q_cd",
           "effect_buff": {
             "type": "Combine",
@@ -1445,6 +2130,691 @@
             {
               "type": "RemoveCasterBuff",
               "name": "league_trundle_x"
+            }
+          ]
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "league_trundle_own",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "AddCasterBuff",
+            "buff_state": {
+              "name": "league_trundle_own",
+              "duration": "Permanent"
+            },
+            "only_to_enemy": false
+          }
+        },
+        {
+          "type": "RangeEffect",
+          "shape": {
+            "Circle": {
+              "radius": 1000
+            }
+          },
+          "target": "AllyOnlySelf",
+          "apply_type": "AroundCaster",
+          "effects": [
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "league_trundle_polling",
+              "effect_buff": {
+                "type": "Combine",
+                "effects": []
+              },
+              "effect_none": {
+                "type": "Combine",
+                "effects": [
+                  {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "league_trundle_polling"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "buff_state": {
+                          "name": "league_trundle_polling",
+                          "duration": {
+                            "Time": {
+                              "tick": 5
+                            }
+                          }
+                        },
+                        "only_to_enemy": false
+                      }
+                    ]
+                  },
+                  {
+                    "type": "AddCasted",
+                    "casted_type": "Heal",
+                    "duration": 3600,
+                    "period": 3,
+                    "effects": [
+                      {
+                        "type": "Combine",
+                        "effects": [
+                          {
+                            "type": "Combine",
+                            "effects": [
+                              {
+                                "type": "RemoveCasterBuff",
+                                "name": "league_trundle_polling"
+                              },
+                              {
+                                "type": "AddCasterBuff",
+                                "buff_state": {
+                                  "name": "league_trundle_polling",
+                                  "duration": {
+                                    "Time": {
+                                      "tick": 5
+                                    }
+                                  }
+                                },
+                                "only_to_enemy": false
+                              }
+                            ]
+                          },
+                          {
+                            "type": "SwitchByBuff",
+                            "buff_name": "league_trundle_own",
+                            "effect_buff": {
+                              "type": "Combine",
+                              "effects": [
+                                {
+                                  "type": "SwitchByBuff",
+                                  "buff_name": "league_trundle_tri",
+                                  "effect_buff": {
+                                    "type": "Combine",
+                                    "effects": [
+                                      {
+                                        "type": "RemoveCasterBuff",
+                                        "name": "league_trundle_tri"
+                                      },
+                                      {
+                                        "type": "ViewEffect",
+                                        "name": "league_trundle_p_heal"
+                                      },
+                                      {
+                                        "type": "Sfx",
+                                        "name": "league_trundle_p_heal"
+                                      },
+                                      {
+                                        "type": "SwitchByBuff",
+                                        "buff_name": "league_trundle_w_on",
+                                        "effect_buff": {
+                                          "type": "Heal",
+                                          "amount": 24,
+                                          "attack_ratio": 16,
+                                          "ap_ratio": 0,
+                                          "heal_type": "Caster"
+                                        },
+                                        "effect_none": {
+                                          "type": "Heal",
+                                          "amount": 12,
+                                          "attack_ratio": 8,
+                                          "ap_ratio": 0,
+                                          "heal_type": "Caster"
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  "effect_none": {
+                                    "type": "Combine",
+                                    "effects": []
+                                  }
+                                },
+                                {
+                                  "type": "SwitchByBuff",
+                                  "buff_name": "league_trundle_w_go",
+                                  "effect_buff": {
+                                    "type": "SwitchByBuff",
+                                    "buff_name": "league_trundle_busy",
+                                    "effect_buff": {
+                                      "type": "Combine",
+                                      "effects": []
+                                    },
+                                    "effect_none": {
+                                      "type": "SwitchByBuff",
+                                      "buff_name": "league_trundle_w_cd",
+                                      "effect_buff": {
+                                        "type": "Combine",
+                                        "effects": [
+                                          {
+                                            "type": "RemoveCasterBuff",
+                                            "name": "league_trundle_w_go"
+                                          }
+                                        ]
+                                      },
+                                      "effect_none": {
+                                        "type": "Combine",
+                                        "effects": [
+                                          {
+                                            "type": "RemoveCasterBuff",
+                                            "name": "league_trundle_w_go"
+                                          },
+                                          {
+                                            "type": "Combine",
+                                            "effects": [
+                                              {
+                                                "type": "RemoveCasterBuff",
+                                                "name": "league_trundle_w_cd"
+                                              },
+                                              {
+                                                "type": "AddCasterBuff",
+                                                "buff_state": {
+                                                  "name": "league_trundle_w_cd",
+                                                  "duration": {
+                                                    "Time": {
+                                                      "tick": 720
+                                                    }
+                                                  }
+                                                },
+                                                "only_to_enemy": false
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "type": "Combine",
+                                            "effects": [
+                                              {
+                                                "type": "RemoveCasterBuff",
+                                                "name": "league_trundle_w_on"
+                                              },
+                                              {
+                                                "type": "AddCasterBuff",
+                                                "buff_state": {
+                                                  "name": "league_trundle_w_on",
+                                                  "duration": {
+                                                    "Time": {
+                                                      "tick": 480
+                                                    }
+                                                  },
+                                                  "attack_speed_mult": 50,
+                                                  "move_speed_mult": 15,
+                                                  "hp_regen": 6
+                                                },
+                                                "only_to_enemy": false
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "type": "CasterAnimation",
+                                            "name": "w",
+                                            "tick": 14
+                                          },
+                                          {
+                                            "type": "Sfx",
+                                            "name": "league_trundle_w"
+                                          },
+                                          {
+                                            "type": "SwitchByBuff",
+                                            "buff_name": "league_trundle_vo_cd",
+                                            "effect_buff": {
+                                              "type": "Combine",
+                                              "effects": []
+                                            },
+                                            "effect_none": {
+                                              "type": "Combine",
+                                              "effects": [
+                                                {
+                                                  "type": "AddCasterBuff",
+                                                  "buff_state": {
+                                                    "name": "league_trundle_vo_cd",
+                                                    "duration": {
+                                                      "Time": {
+                                                        "tick": 600
+                                                      }
+                                                    }
+                                                  },
+                                                  "only_to_enemy": false
+                                                },
+                                                {
+                                                  "type": "Sfx",
+                                                  "name": "league_trundle_vo_w"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "type": "RangeEffect",
+                                            "shape": {
+                                              "Circle": {
+                                                "radius": 1000
+                                              }
+                                            },
+                                            "target": "AllyOnlySelf",
+                                            "apply_type": "AroundCaster",
+                                            "effects": [
+                                              {
+                                                "type": "ViewEffect",
+                                                "name": "league_trundle_w_hop"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "effect_none": {
+                                    "type": "Combine",
+                                    "effects": []
+                                  }
+                                },
+                                {
+                                  "type": "SwitchByBuff",
+                                  "buff_name": "league_trundle_q_go",
+                                  "effect_buff": {
+                                    "type": "SwitchByBuff",
+                                    "buff_name": "league_trundle_busy",
+                                    "effect_buff": {
+                                      "type": "Combine",
+                                      "effects": []
+                                    },
+                                    "effect_none": {
+                                      "type": "SwitchByBuff",
+                                      "buff_name": "league_trundle_q_cd",
+                                      "effect_buff": {
+                                        "type": "Combine",
+                                        "effects": []
+                                      },
+                                      "effect_none": {
+                                        "type": "RandomTarget",
+                                        "range": 25000,
+                                        "casting_target": "EnemyChampion",
+                                        "from_projectile": false,
+                                        "effects": [
+                                          {
+                                            "type": "Combine",
+                                            "effects": [
+                                              {
+                                                "type": "Combine",
+                                                "effects": [
+                                                  {
+                                                    "type": "RemoveCasterBuff",
+                                                    "name": "league_trundle_q_cd"
+                                                  },
+                                                  {
+                                                    "type": "AddCasterBuff",
+                                                    "buff_state": {
+                                                      "name": "league_trundle_q_cd",
+                                                      "duration": {
+                                                        "Time": {
+                                                          "tick": 300
+                                                        }
+                                                      }
+                                                    },
+                                                    "only_to_enemy": false
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "type": "Combine",
+                                                "effects": [
+                                                  {
+                                                    "type": "RemoveCasterBuff",
+                                                    "name": "league_trundle_busy"
+                                                  },
+                                                  {
+                                                    "type": "AddCasterBuff",
+                                                    "buff_state": {
+                                                      "name": "league_trundle_busy",
+                                                      "duration": {
+                                                        "Time": {
+                                                          "tick": 28
+                                                        }
+                                                      }
+                                                    },
+                                                    "only_to_enemy": false
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "type": "RemoveCasterBuff",
+                                                "name": "league_trundle_q_go"
+                                              },
+                                              {
+                                                "type": "CasterAnimation",
+                                                "name": "skill",
+                                                "tick": 28
+                                              },
+                                              {
+                                                "type": "Sfx",
+                                                "name": "league_trundle_q"
+                                              },
+                                              {
+                                                "type": "SwitchByBuff",
+                                                "buff_name": "league_trundle_vo_cd",
+                                                "effect_buff": {
+                                                  "type": "Combine",
+                                                  "effects": []
+                                                },
+                                                "effect_none": {
+                                                  "type": "Combine",
+                                                  "effects": [
+                                                    {
+                                                      "type": "AddCasterBuff",
+                                                      "buff_state": {
+                                                        "name": "league_trundle_vo_cd",
+                                                        "duration": {
+                                                          "Time": {
+                                                            "tick": 600
+                                                          }
+                                                        }
+                                                      },
+                                                      "only_to_enemy": false
+                                                    },
+                                                    {
+                                                      "type": "Sfx",
+                                                      "name": "league_trundle_vo_q"
+                                                    }
+                                                  ]
+                                                }
+                                              },
+                                              {
+                                                "type": "Delayed",
+                                                "tick": 11,
+                                                "effects": [
+                                                  {
+                                                    "type": "Combine",
+                                                    "effects": [
+                                                      {
+                                                        "type": "RandomTarget",
+                                                        "range": 1,
+                                                        "casting_target": "AllyOnlySelf",
+                                                        "from_projectile": false,
+                                                        "effects": [
+                                                          {
+                                                            "type": "AddCasterBuff",
+                                                            "buff_state": {
+                                                              "name": "league_trundle_lives",
+                                                              "duration": {
+                                                                "Time": {
+                                                                  "tick": 1
+                                                                }
+                                                              }
+                                                            },
+                                                            "only_to_enemy": false
+                                                          }
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "SwitchByBuff",
+                                                        "buff_name": "league_trundle_lives",
+                                                        "effect_buff": {
+                                                          "type": "Combine",
+                                                          "effects": [
+                                                            {
+                                                              "type": "Combine",
+                                                              "effects": [
+                                                                {
+                                                                  "type": "Sfx",
+                                                                  "name": "league_trundle_q_hit"
+                                                                },
+                                                                {
+                                                                  "type": "Combine",
+                                                                  "effects": [
+                                                                    {
+                                                                      "type": "RemoveCasterBuff",
+                                                                      "name": "league_trundle_q_ad"
+                                                                    },
+                                                                    {
+                                                                      "type": "AddCasterBuff",
+                                                                      "buff_state": {
+                                                                        "name": "league_trundle_q_ad",
+                                                                        "duration": {
+                                                                          "Time": {
+                                                                            "tick": 240
+                                                                          }
+                                                                        },
+                                                                        "attack_mult": 20
+                                                                      },
+                                                                      "only_to_enemy": false
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                {
+                                                                  "type": "TargetProjectile",
+                                                                  "name": "league_trundle_q_bite",
+                                                                  "speed": 40000,
+                                                                  "y_offset": 0,
+                                                                  "applied_target": "EnemyWithoutTower",
+                                                                  "applied_effects": [
+                                                                    {
+                                                                      "casting_type": "Targeting",
+                                                                      "effect": {
+                                                                        "type": "Attack",
+                                                                        "damage": 40,
+                                                                        "attack_ratio": 130,
+                                                                        "hp_ratio": 0,
+                                                                        "target_hp_ratio": 0,
+                                                                        "attack_effect_type": "Target"
+                                                                      }
+                                                                    },
+                                                                    {
+                                                                      "casting_type": "Targeting",
+                                                                      "effect": {
+                                                                        "type": "AddBuff",
+                                                                        "buff_state": {
+                                                                          "name": "league_trundle_q_slow",
+                                                                          "duration": {
+                                                                            "Time": {
+                                                                              "tick": 20
+                                                                            }
+                                                                          },
+                                                                          "move_speed_mult": -60
+                                                                        }
+                                                                      }
+                                                                    },
+                                                                    {
+                                                                      "casting_type": "Targeting",
+                                                                      "effect": {
+                                                                        "type": "AddBuff",
+                                                                        "buff_state": {
+                                                                          "name": "league_trundle_q_sap",
+                                                                          "duration": {
+                                                                            "Time": {
+                                                                              "tick": 240
+                                                                            }
+                                                                          },
+                                                                          "attack_mult": -15
+                                                                        }
+                                                                      }
+                                                                    },
+                                                                    {
+                                                                      "casting_type": "Targeting",
+                                                                      "effect": {
+                                                                        "type": "ViewEffect",
+                                                                        "name": "league_trundle_q_hit"
+                                                                      }
+                                                                    },
+                                                                    {
+                                                                      "casting_type": "Targeting",
+                                                                      "effect": {
+                                                                        "type": "TargetSfx",
+                                                                        "name": "league_trundle_q_hit"
+                                                                      }
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                {
+                                                                  "type": "TargetProjectile",
+                                                                  "name": "league_trundle_q_tw",
+                                                                  "speed": 40000,
+                                                                  "y_offset": 0,
+                                                                  "applied_target": "EnemyChampion",
+                                                                  "applied_effects": [
+                                                                    {
+                                                                      "casting_type": "Targeting",
+                                                                      "effect": {
+                                                                        "type": "SwitchByBuff",
+                                                                        "buff_name": "league_trundle_w_cd",
+                                                                        "effect_buff": {
+                                                                          "type": "Combine",
+                                                                          "effects": []
+                                                                        },
+                                                                        "effect_none": {
+                                                                          "type": "Combine",
+                                                                          "effects": [
+                                                                            {
+                                                                              "type": "RemoveCasterBuff",
+                                                                              "name": "league_trundle_w_go"
+                                                                            },
+                                                                            {
+                                                                              "type": "AddCasterBuff",
+                                                                              "buff_state": {
+                                                                                "name": "league_trundle_w_go",
+                                                                                "duration": {
+                                                                                  "Time": {
+                                                                                    "tick": 58
+                                                                                  }
+                                                                                }
+                                                                              },
+                                                                              "only_to_enemy": false
+                                                                            }
+                                                                          ]
+                                                                        }
+                                                                      }
+                                                                    }
+                                                                  ]
+                                                                },
+                                                                {
+                                                                  "type": "TargetProjectile",
+                                                                  "name": "league_trundle_q_kl",
+                                                                  "speed": 40000,
+                                                                  "y_offset": 0,
+                                                                  "applied_target": "EnemyWithoutTower",
+                                                                  "applied_effects": [
+                                                                    {
+                                                                      "casting_type": "Targeting",
+                                                                      "effect": {
+                                                                        "type": "AddCasterBuff",
+                                                                        "buff_state": {
+                                                                          "name": "league_trundle_kl",
+                                                                          "duration": {
+                                                                            "Time": {
+                                                                              "tick": 6
+                                                                            }
+                                                                          }
+                                                                        },
+                                                                        "only_to_enemy": false
+                                                                      }
+                                                                    },
+                                                                    {
+                                                                      "casting_type": "Targeting",
+                                                                      "effect": {
+                                                                        "type": "AddCasted",
+                                                                        "casted_type": "Heal",
+                                                                        "duration": 3,
+                                                                        "period": 1,
+                                                                        "effects": [
+                                                                          {
+                                                                            "type": "RemoveCasterBuff",
+                                                                            "name": "league_trundle_kl"
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    },
+                                                                    {
+                                                                      "casting_type": "Targeting",
+                                                                      "effect": {
+                                                                        "type": "WithSelf",
+                                                                        "effects": [
+                                                                          {
+                                                                            "type": "Delayed",
+                                                                            "tick": 4,
+                                                                            "effects": [
+                                                                              {
+                                                                                "type": "SwitchByBuff",
+                                                                                "buff_name": "league_trundle_kl",
+                                                                                "effect_buff": {
+                                                                                  "type": "Combine",
+                                                                                  "effects": [
+                                                                                    {
+                                                                                      "type": "RemoveCasterBuff",
+                                                                                      "name": "league_trundle_kl"
+                                                                                    },
+                                                                                    {
+                                                                                      "type": "Combine",
+                                                                                      "effects": [
+                                                                                        {
+                                                                                          "type": "RemoveCasterBuff",
+                                                                                          "name": "league_trundle_tri"
+                                                                                        },
+                                                                                        {
+                                                                                          "type": "AddCasterBuff",
+                                                                                          "buff_state": {
+                                                                                            "name": "league_trundle_tri",
+                                                                                            "duration": {
+                                                                                              "Time": {
+                                                                                                "tick": 4
+                                                                                              }
+                                                                                            }
+                                                                                          },
+                                                                                          "only_to_enemy": false
+                                                                                        }
+                                                                                      ]
+                                                                                    }
+                                                                                  ]
+                                                                                },
+                                                                                "effect_none": {
+                                                                                  "type": "Combine",
+                                                                                  "effects": []
+                                                                                }
+                                                                              }
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    }
+                                                                  ]
+                                                                }
+                                                              ]
+                                                            }
+                                                          ]
+                                                        },
+                                                        "effect_none": {
+                                                          "type": "Combine",
+                                                          "effects": []
+                                                        }
+                                                      },
+                                                      {
+                                                        "type": "RemoveCasterBuff",
+                                                        "name": "league_trundle_lives"
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "effect_none": {
+                                    "type": "Combine",
+                                    "effects": []
+                                  }
+                                }
+                              ]
+                            },
+                            "effect_none": {
+                              "type": "Combine",
+                              "effects": []
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
             }
           ]
         },

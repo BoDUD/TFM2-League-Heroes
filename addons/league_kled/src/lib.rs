@@ -147,11 +147,33 @@ pub fn skaarl_health(p: &Params, attack: usize, first: bool) -> i64 {
     }
 }
 
-/// The shackle breaks when the champion caught is farther than q_break.
-pub fn snaps(p: &Params, a: (u64, u64), b: (u64, u64)) -> bool {
+/// The shackle breaks when the champion caught is farther than q_break (edge-to-edge when radii are given).
+pub fn snaps_with_radii(p: &Params, a: (u64, u64), a_r: u64, b: (u64, u64), b_r: u64) -> bool {
     let dx = a.0 as f64 - b.0 as f64;
     let dy = a.1 as f64 - b.1 as f64;
-    (dx * dx + dy * dy).sqrt() > p.q_break as f64
+    let edge = ((dx * dx + dy * dy).sqrt() - (a_r + b_r) as f64).max(0.0);
+    edge > p.q_break as f64
+}
+
+/// The shackle breaks when the champion caught is farther than q_break.
+pub fn snaps(p: &Params, a: (u64, u64), b: (u64, u64)) -> bool {
+    snaps_with_radii(p, a, 0, b, 0)
+}
+
+/// Split an incoming `damage` hit between extra (non-Skaarl) shields and Skaarl's health `pool`.
+/// Returns `(new_pool, dismount, overkill_excess)`.
+pub fn absorb_hit(pool: i64, cur_shield: usize, damage: usize) -> (i64, bool, usize) {
+    let pool_u = pool.max(0) as usize;
+    let extra = cur_shield.saturating_sub(pool_u);
+    let to_skaarl = damage.saturating_sub(extra);
+    if to_skaarl == 0 {
+        return (pool, false, 0);
+    }
+    if to_skaarl >= pool_u {
+        (0, true, to_skaarl - pool_u)
+    } else {
+        ((pool_u - to_skaarl) as i64, false, 0)
+    }
 }
 
 fn has(e: &StableEntity<'_, '_>, name: &str) -> bool {
@@ -191,11 +213,11 @@ impl Skaarl {
         if !has(&e, HOLD) {
             return;
         }
-        let (team, at) = (e.team(), e.pos());
+        let (team, at, me_r) = (e.team(), e.pos(), e.radius() as u64);
         let ids: Vec<usize> = (0..sim.champion_count()).map(|i| sim.champion_id_at(i)).collect();
         for id in ids {
             let Some(c) = sim.get_entity(id) else { continue };
-            if c.team() == team || !c.is_alive() || !has(&c, SHACKLE) || !snaps(&self.p, at, c.pos()) {
+            if c.team() == team || !c.is_alive() || !has(&c, SHACKLE) || !snaps_with_radii(&self.p, at, me_r, c.pos(), c.radius() as u64) {
                 continue;
             }
             sim.entity_remove_buff(id, SHACKLE);
@@ -230,16 +252,21 @@ impl StablePassive for Skaarl {
         if damage == 0 || !self.riding {
             return;
         }
-        // Skaarl takes it (the copy's shield absorbs it; his own health counts here)
-        self.pool -= damage as i64;
-        if self.pool > 0 {
+        let cur_shield = sim.get_entity(me).map_or(0, |e| e.shield());
+        let (new_pool, dismount, excess) = absorb_hit(self.pool, cur_shield, damage);
+        self.pool = new_pool;
+        if !dismount {
             return;
+        }
+        // LoL: excess damage from the dismounting blow never spills onto Kled's own HP bar
+        if excess > 0 {
+            sim.entity_add_shield(me, excess, 1);
         }
         sim.entity_remove_buff(me, SK);
         self.riding = false;
         self.flees += 1;
         if self.flees <= 40 || self.flees % 100 == 0 {
-            wlog(format!("{} FLEE Skaarl's health gone ({damage} from {}): Kled on foot ({} in all)", head(sim, me),
+            wlog(format!("{} FLEE Skaarl's health gone ({damage} from {}, excess {excess} blocked): Kled on foot ({} in all)", head(sim, me),
                          name_of(sim, attacker), self.flees));
         }
     }
@@ -318,6 +345,19 @@ mod tests {
         assert!(!snaps(&p, (0, 0), (36000, 48000))); // 60000 away: still held
         assert!(snaps(&p, (0, 0), (36000, 48001)));
         assert!(snaps(&p, (100000, 0), (0, 0)));
+        // max-range Q cast (center 65000, radii 5000+5000 -> edge 55000 <= 60000) holds on tick 1
+        assert!(!snaps_with_radii(&p, (0, 0), 5000, (65000, 0), 5000));
+        assert!(snaps_with_radii(&p, (0, 0), 5000, (70001, 0), 5000));
+    }
+
+    #[test]
+    fn extra_shields_protect_skaarl_and_dismount_blocks_overkill() {
+        // R/ally shield of 300 on top of Skaarl's 640 absorbs a 200 hit without draining Skaarl
+        assert_eq!(absorb_hit(640, 940, 200), (640, false, 0));
+        // 400 hit breaks the remaining 300 extra shield and takes 100 from Skaarl
+        assert_eq!(absorb_hit(640, 940, 400), (540, false, 0));
+        // 1200 burst against 100-HP Skaarl dismounts cleanly with 1100 excess blocked
+        assert_eq!(absorb_hit(100, 100, 1200), (0, true, 1100));
     }
 
     #[test]

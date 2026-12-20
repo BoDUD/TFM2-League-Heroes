@@ -40,7 +40,7 @@
 
 pub mod rules;
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
@@ -274,6 +274,8 @@ fn make_room(map: &mut OrderBook, n: u64, alive: impl Fn(usize) -> bool) {
 }
 /// 技能命令下了以后这么多 tick 内冷却跳了，才算这道命令放出来的。
 const SKILL_ORDER_FRESH: usize = 30;
+/// 冷却跳起前最多回看这么多 tick 的施法者弹道，用于识别在动作末尾才跳冷却且弹道已提前被挡的远程普攻。
+const PRE_SHOT_LOOKBACK: usize = 15;
 
 fn orders_of(sim_no: u64, ally: usize) -> Orders {
     ORDERS.lock().unwrap_or_else(|e| e.into_inner()).get(&(sim_no, ally)).copied().unwrap_or_default()
@@ -389,12 +391,16 @@ struct Fired {
     sim_no: u64,
     /// 每个友方玩家上一 tick 的冷却。
     cds: HashMap<usize, (usize, usize, usize, usize)>,
-    /// 每个友方英雄（实体）正在等结果的那次出手。
+    /// 每个友方英雄（实体）正在等结果的那次出手；是否已观测到远程弹道（锁存，弹道消失后不再追认近战）；
+    /// 最近观测到其投射物的 tick；新出手允许回溯弹道的最早 tick。
     swings: HashMap<usize, Swing>,
+    ranged_swings: HashSet<usize>,
+    last_shot_tick: HashMap<usize, usize>,
+    shot_floor: HashMap<usize, usize>,
     /// 每个友方英雄上一 tick 身上的记号数。
     marks: HashMap<usize, usize>,
-    /// 每个敌方单位（防御塔除外）上一 tick 的生命 + 护盾。
-    foes: HashMap<usize, usize>,
+    /// 每个敌方单位（防御塔除外）上一 tick 的 `(hp, max_hp, shield)`（拆分存储避免护盾到期误触灼烧）。
+    foes: HashMap<usize, (usize, usize, usize)>,
     /// 每个友方英雄上一 tick 的投射物在哪。
     shots: HashMap<usize, Vec<(f64, f64)>>,
     burns: Vec<Burn>,
@@ -403,6 +409,10 @@ struct Fired {
 }
 
 impl Fired {
+    fn advance_shot_floor(&mut self, ally: usize, floor: usize) {
+        self.shot_floor.entry(ally).and_modify(|f| *f = (*f).max(floor)).or_insert(floor);
+    }
+
     /// 这一下打中了 `target`：开始灼烧，`ally` 身上的记号用掉。
     fn ignite(&mut self, sim: &mut StableSim<'_>, me: usize, ally: usize, target: usize, how: &str) {
         let now = sim.tick();
@@ -413,6 +423,8 @@ impl Fired {
         sim.entity_remove_buff(ally, FIRED);
         self.marks.insert(ally, 0);
         self.swings.remove(&ally);
+        self.ranged_swings.remove(&ally);
+        self.advance_shot_floor(ally, now + 1);
         if !alive {
             if let Some(k) = counted("burn_dead") {
                 wlog(format!("{} BURN #{k}: {} {how} hit {} - it died of the blow, mark spent", head(sim, me), who(sim, ally),
@@ -497,6 +509,14 @@ impl Fired {
             from: (f64, f64),
             min: usize,
             shots: Vec<(f64, f64)>,
+            in_flight: bool,
+        }
+        let mut cur_shots: BTreeMap<usize, Vec<(f64, f64)>> = BTreeMap::new();
+        for k in 0..sim.projectile_count() {
+            let Some(p) = sim.projectile_at(k) else { continue };
+            if !p.is_end && p.caster_id != me {
+                cur_shots.entry(p.caster_id).or_default().push((p.x as f64, p.y as f64));
+            }
         }
         let mut seen = Vec::new();
         let mut watched: Vec<Watched> = Vec::new();
@@ -517,9 +537,17 @@ impl Fired {
             seen.push(cid);
             if !c.is_alive() {
                 self.swings.remove(&cid);
+                self.ranged_swings.remove(&cid);
                 self.marks.remove(&cid);
                 self.shots.remove(&cid);
+                self.last_shot_tick.remove(&cid);
+                self.shot_floor.remove(&cid);
                 continue;
+            }
+            let shots_now = cur_shots.remove(&cid).unwrap_or_default();
+            let shots_now_nonempty = !shots_now.is_empty();
+            if shots_now_nonempty {
+                self.last_shot_tick.insert(cid, now);
             }
             let n = marks(&c, FIRED);
             let had = self.marks.insert(cid, n).unwrap_or(0);
@@ -535,17 +563,18 @@ impl Fired {
                         wlog(format!("{} FIRED UNUSED #{k}: {}'s mark ran out", head(sim, me), who(sim, cid)));
                     }
                 }
+                if let (Some(was), Some(cd)) = (was_cd, cd) {
+                    if used(was.0, cd.0) || used(was.1, cd.1) || used(was.2, cd.2) || used(was.3, cd.3) {
+                        self.advance_shot_floor(cid, now + 1);
+                    }
+                }
                 self.swings.remove(&cid);
+                self.ranged_swings.remove(&cid);
                 self.shots.remove(&cid);
                 continue;
             }
             any_mark = true;
             // where its projectiles are (this tick and the last: a shot that landed is gone now)
-            let shots_now: Vec<(f64, f64)> = (0..sim.projectile_count())
-                .filter_map(|k| sim.projectile_at(k))
-                .filter(|p| p.caster_id == cid && !p.is_end)
-                .map(|p| (p.x as f64, p.y as f64))
-                .collect();
             let mut shots = self.shots.insert(cid, shots_now.clone()).unwrap_or_default();
             shots.extend(shots_now);
             // an action started: the slot's cooldown jumped up (one watched at a time: the earlier lands first)
@@ -554,49 +583,85 @@ impl Fired {
                     let jumped = [used(was.0, cd.0), used(was.1, cd.1), used(was.2, cd.2), used(was.3, cd.3)];
                     if let Some(slot) = jumped.iter().position(|j| *j) {
                         if let Some(sw) = self.open(sim, &c, slot, now) {
+                            let o = orders_of(self.sim_no, cid);
+                            let order_since = o.attack.filter(|(t, _)| *t >= o.moved).map_or(0, |(t, _)| t);
+                            let floor = self.shot_floor.get(&cid).copied().unwrap_or(0);
+                            let shot_since = now.saturating_sub(PRE_SHOT_LOOKBACK).max(floor).max(order_since);
+                            let pre_shot = sw.attack && self.last_shot_tick.get(&cid).is_some_and(|&t| t >= shot_since);
                             self.swings.insert(cid, sw);
+                            if shots_now_nonempty || pre_shot {
+                                self.ranged_swings.insert(cid);
+                            } else {
+                                self.ranged_swings.remove(&cid);
+                            }
+                        } else {
+                            self.advance_shot_floor(cid, now + 1);
                         }
                     }
                 }
+            } else if shots_now_nonempty {
+                self.ranged_swings.insert(cid);
             }
             let Some(sw) = self.swings.get(&cid).copied() else { continue };
             if now > sw.until {
                 self.swings.remove(&cid);
+                self.ranged_swings.remove(&cid);
+                self.advance_shot_floor(cid, now + 1);
                 continue;
             }
             if now <= sw.start {
                 continue;
             }
+            let in_flight = !shots.is_empty() || self.ranged_swings.contains(&cid);
             let s = c.stat();
-            watched.push(Watched { cid, sw, from: at(&c), min: min_amount(sw.attack, s.attack, s.magic_power), shots });
+            watched.push(Watched { cid, sw, from: at(&c), min: min_amount(sw.attack, s.attack, s.magic_power), shots, in_flight });
         }
         // allies that left the game (or changed entity at a respawn): forget them
         self.marks.retain(|k, _| seen.contains(k));
         self.swings.retain(|k, _| seen.contains(k));
+        self.ranged_swings.retain(|k| seen.contains(k));
         self.shots.retain(|k, _| seen.contains(k));
+        self.last_shot_tick.retain(|k, _| seen.contains(k));
+        self.shot_floor.retain(|k, _| seen.contains(k));
         // 2. nobody carries a mark: nothing to watch (the enemy scan starts again on the tick one does)
         if !any_mark {
             self.foes.clear();
             return;
         }
-        // 3. every enemy unit's health + shield, the ones that dropped since the last tick (the ones that died too),
-        //    less what his own burn took
+        // 3. every enemy unit's `(hp, max_hp, shield)`, distinguishing real HP drops from shield-only drops
         let mut foes = HashMap::new();
-        let mut dropped: Vec<(usize, (f64, f64), usize)> = Vec::new();
+        let mut dropped: Vec<(usize, (f64, f64), usize, bool)> = Vec::new();
         for i in 0..sim.entity_count() {
             let Some(e) = sim.entity_at(i) else { continue };
             if !foe_unit(&e, team) {
                 continue;
             }
             let id = e.id();
-            let left = e.is_alive().then(|| e.hp().0 + e.shield());
-            if let Some(&was) = self.foes.get(&id) {
-                let amount = lost(was, left, burned.get(&id).copied().unwrap_or(0));
+            let cur = e.is_alive().then(|| {
+                let (hp, max) = e.hp();
+                (hp, max, e.shield())
+            });
+            if let Some(&(whp, wmax, wsh)) = self.foes.get(&id) {
+                let (raw_drop, shield_only) = match cur {
+                    None => (whp.saturating_add(wsh), false),
+                    Some((nhp, nmax, nsh)) => {
+                        let hp_drop = if nhp < whp && !(nmax < wmax && nhp == nmax) { whp - nhp } else { 0 };
+                        let sh_drop = wsh.saturating_sub(nsh);
+                        if hp_drop > 0 {
+                            (hp_drop.saturating_add(sh_drop), false)
+                        } else if sh_drop > 0 {
+                            (sh_drop, true)
+                        } else {
+                            (0, false)
+                        }
+                    }
+                };
+                let amount = lost(raw_drop, Some(0), burned.get(&id).copied().unwrap_or(0));
                 if amount > 0 {
-                    dropped.push((id, at(&e), amount));
+                    dropped.push((id, at(&e), amount, shield_only));
                 }
             }
-            if let Some(v) = left {
+            if let Some(v) = cur {
                 foes.insert(id, v);
             }
         }
@@ -606,14 +671,16 @@ impl Fired {
         for w in watched {
             let drops: Vec<Drop> = dropped
                 .iter()
-                .map(|(id, p, amount)| Drop {
+                .map(|(id, p, amount, shield_only)| Drop {
                     id: *id,
                     dist: dist(w.from, *p),
                     amount: *amount,
                     by_shot: w.shots.iter().any(|s| dist(*s, *p) <= sk(SHOT_NEAR)),
+                    shield_only: *shield_only,
                 })
                 .collect();
-            if let Some(t) = hit_of(w.sw.target, &drops, w.min) {
+            let allow_melee_shield = w.sw.attack && !w.in_flight;
+            if let Some(t) = hit_of_action(w.sw.target, &drops, w.min, allow_melee_shield) {
                 let slot = if w.sw.attack { "attack" } else { "spell" };
                 let how = if w.sw.target.is_some() { format!("{slot} (ordered at it)") } else { format!("{slot} (guessed)") };
                 fire.push((w.cid, t, how));
@@ -621,6 +688,8 @@ impl Fired {
                 // the ordered target is gone: stop waiting for it
                 if !sim.get_entity(t).is_some_and(|e| e.is_alive()) {
                     self.swings.remove(&w.cid);
+                    self.ranged_swings.remove(&w.cid);
+                    self.advance_shot_floor(w.cid, now + 1);
                 }
             }
         }
@@ -854,6 +923,9 @@ impl StablePlayerAi for UltAi {
                 }
                 let p = at(&e);
                 if e.team() != team {
+                    if !sim.is_visible(team, e.id()) {
+                        continue;
+                    }
                     enemies.push(p);
                     let d = dist(my_at, p);
                     if e.is_targetable() && d <= sk(R_CAST_RANGE) && nearest.is_none_or(|(_, n, _)| d < n) {
@@ -1026,6 +1098,279 @@ mod tests {
         for (key, v) in [("burn_lo", d.burn_lo), ("burn_hi", d.burn_hi), ("burn_t", d.burn_t), ("burn_p", d.burn_p),
                          ("mon_cap", d.mon_cap)] {
             assert!(src.contains(&format!("\"{key}\": {v}")), "{key} is not {v} in make_override.PASSIVE");
+        }
+    }
+
+    #[test]
+    fn review916b_close_ranged_spell_in_flight_does_not_false_ignite_on_shield_expiry() {
+        use std::ffi::c_void;
+        use std::mem::{size_of, zeroed};
+
+        struct Mock {
+            tick: usize,
+            // (team, x, y, hp, max, shield, buffs)
+            units: Vec<(usize, u64, u64, usize, usize, usize, Vec<BuffV1>)>,
+            players: Vec<(usize, usize, (usize, usize, usize, usize))>,
+            projectiles: Vec<ProjectileInfoV1>,
+        }
+        impl Mock {
+            fn run<R>(&mut self, f: impl FnOnce(&mut StableSim<'_>) -> R) -> R {
+                unsafe fn r<'a>(s: *const c_void) -> &'a Mock { &*(s as *const Mock) }
+                unsafe fn m<'a>(s: *mut c_void) -> &'a mut Mock { &mut *(s as *mut Mock) }
+                unsafe extern "C" fn tick(s: *const c_void) -> usize { r(s).tick }
+                unsafe extern "C" fn e_cnt(s: *const c_void) -> usize { r(s).units.len() }
+                unsafe extern "C" fn e_at(s: *const c_void, i: usize) -> EntityHandleV1 {
+                    if i < r(s).units.len() { EntityHandleV1::from_id(i) } else { EntityHandleV1::NULL }
+                }
+                unsafe extern "C" fn e_valid(s: *const c_void, h: EntityHandleV1) -> bool {
+                    h.id().is_some_and(|i| i < r(s).units.len())
+                }
+                unsafe extern "C" fn e_alive(s: *const c_void, h: EntityHandleV1) -> bool {
+                    h.id().and_then(|i| r(s).units.get(i)).is_some_and(|u| u.3 > 0)
+                }
+                unsafe extern "C" fn e_champ(_: *const c_void, _: EntityHandleV1) -> bool { true }
+                unsafe extern "C" fn e_team(s: *const c_void, h: EntityHandleV1) -> usize {
+                    h.id().and_then(|i| r(s).units.get(i)).map_or(0, |u| u.0)
+                }
+                unsafe extern "C" fn e_hp(s: *const c_void, h: EntityHandleV1, cur: *mut usize, max: *mut usize) -> bool {
+                    let Some(u) = h.id().and_then(|i| r(s).units.get(i)) else { return false };
+                    (*cur, *max) = (u.3, u.4);
+                    true
+                }
+                unsafe extern "C" fn e_sh(s: *const c_void, h: EntityHandleV1) -> usize {
+                    h.id().and_then(|i| r(s).units.get(i)).map_or(0, |u| u.5)
+                }
+                unsafe extern "C" fn e_pos(s: *const c_void, h: EntityHandleV1, x: *mut u64, y: *mut u64) -> bool {
+                    let Some(u) = h.id().and_then(|i| r(s).units.get(i)) else { return false };
+                    (*x, *y) = (u.1, u.2);
+                    true
+                }
+                unsafe extern "C" fn e_stat(_: *const c_void, _: EntityHandleV1, out: *mut StatV1) -> bool {
+                    *out = StatV1 { attack: 100, magic_power: 100, hp: 1000, ..Default::default() };
+                    true
+                }
+                unsafe extern "C" fn e_bcnt(s: *const c_void, h: EntityHandleV1) -> usize {
+                    h.id().and_then(|i| r(s).units.get(i)).map_or(0, |u| u.6.len())
+                }
+                unsafe extern "C" fn e_bat(s: *const c_void, h: EntityHandleV1, idx: usize, out: *mut BuffV1) -> bool {
+                    let Some(b) = h.id().and_then(|i| r(s).units.get(i)).and_then(|u| u.6.get(idx)) else { return false };
+                    *out = *b;
+                    true
+                }
+                unsafe extern "C" fn add_b(s: *mut c_void, id: usize, b: *const BuffV1) {
+                    if let Some(u) = m(s).units.get_mut(id) { u.6.push(*b); }
+                }
+                unsafe extern "C" fn rm_b(s: *mut c_void, h: EntityHandleV1, ptr: *const u8, len: usize) -> usize {
+                    let name = std::str::from_utf8(std::slice::from_raw_parts(ptr, len)).unwrap_or("");
+                    let Some(u) = h.id().and_then(|i| m(s).units.get_mut(i)) else { return 0 };
+                    let n = u.6.len();
+                    u.6.retain(|b| b.name() != name);
+                    n - u.6.len()
+                }
+                unsafe extern "C" fn p_cnt(s: *const c_void) -> usize { r(s).players.len() }
+                unsafe extern "C" fn p_at(s: *const c_void, i: usize) -> PlayerHandleV1 {
+                    if i < r(s).players.len() { PlayerHandleV1::from_id(i) } else { PlayerHandleV1::NULL }
+                }
+                unsafe extern "C" fn p_valid(s: *const c_void, h: PlayerHandleV1) -> bool {
+                    h.id().is_some_and(|i| i < r(s).players.len())
+                }
+                unsafe extern "C" fn p_champ(s: *const c_void, h: PlayerHandleV1) -> EntityHandleV1 {
+                    h.id().and_then(|i| r(s).players.get(i))
+                        .map_or(EntityHandleV1::NULL, |p| EntityHandleV1::from_id(p.1))
+                }
+                unsafe extern "C" fn p_cds(
+                    s: *const c_void,
+                    h: PlayerHandleV1,
+                    a: *mut usize,
+                    s1: *mut usize,
+                    s2: *mut usize,
+                    u: *mut usize,
+                ) -> bool {
+                    let Some(p) = h.id().and_then(|i| r(s).players.get(i)) else { return false };
+                    (*a, *s1, *s2, *u) = p.2;
+                    true
+                }
+                unsafe extern "C" fn pr_cnt(s: *const c_void) -> usize { r(s).projectiles.len() }
+                unsafe extern "C" fn pr_at(s: *const c_void, i: usize) -> ProjectileHandleV1 {
+                    if i < r(s).projectiles.len() { ProjectileHandleV1::from_id(i) } else { ProjectileHandleV1::NULL }
+                }
+                unsafe extern "C" fn pr_valid(s: *const c_void, h: ProjectileHandleV1) -> bool {
+                    h.id().is_some_and(|i| i < r(s).projectiles.len())
+                }
+                unsafe extern "C" fn pr_info(s: *const c_void, h: ProjectileHandleV1, out: *mut ProjectileInfoV1) -> bool {
+                    let Some(p) = h.id().and_then(|i| r(s).projectiles.get(i)) else { return false };
+                    *out = *p;
+                    true
+                }
+                unsafe {
+                    let mut vt: SimVtableV1 = zeroed();
+                    vt.size = size_of::<SimVtableV1>();
+                    vt.tick = Some(tick);
+                    vt.entity_count = Some(e_cnt);
+                    vt.entity_at = Some(e_at);
+                    vt.entity_is_valid = Some(e_valid);
+                    vt.entity_is_alive = Some(e_alive);
+                    vt.entity_is_champion = Some(e_champ);
+                    vt.entity_team = Some(e_team);
+                    vt.entity_hp = Some(e_hp);
+                    vt.entity_shield = Some(e_sh);
+                    vt.entity_pos = Some(e_pos);
+                    vt.entity_stat = Some(e_stat);
+                    vt.entity_buff_count = Some(e_bcnt);
+                    vt.entity_buff_at = Some(e_bat);
+                    vt.add_buff = Some(add_b);
+                    vt.entity_remove_buff = Some(rm_b);
+                    vt.player_count = Some(p_cnt);
+                    vt.player_at = Some(p_at);
+                    vt.player_is_valid = Some(p_valid);
+                    vt.player_champion = Some(p_champ);
+                    vt.player_cooldowns = Some(p_cds);
+                    vt.projectile_count = Some(pr_cnt);
+                    vt.projectile_at = Some(pr_at);
+                    vt.projectile_is_valid = Some(pr_valid);
+                    vt.projectile_info = Some(pr_info);
+                    let mut raw: SimCtxV1 = zeroed();
+                    raw.size = size_of::<SimCtxV1>();
+                    raw.state = self as *mut Mock as *mut c_void;
+                    raw.sim = &vt;
+                    let mut sim = StableSim::from_raw(&mut raw).expect("sim");
+                    f(&mut sim)
+                }
+            }
+        }
+
+        // Entity #0: Milio (team 0); Entity #1: Enemy (team 1, x=130k, hp=800, shield=500);
+        // Entity #4: Fired-up ally (team 0, x=100k -> dist 30k <= MELEE_REACH) casting a ranged spell whose projectile is at x=105k (dist 25k > 15k)!
+        let mut m = Mock {
+            tick: 100,
+            units: vec![
+                (0, 80_000, 100_000, 1000, 1000, 0, vec![]),
+                (1, 130_000, 100_000, 800, 1000, 500, vec![]),
+                (0, 50_000, 100_000, 1000, 1000, 0, vec![]),
+                (0, 50_000, 100_000, 1000, 1000, 0, vec![]),
+                (0, 100_000, 100_000, 1000, 1000, 0, vec![BuffV1::timed(FIRED, 120)]),
+            ],
+            players: vec![(0, 0, (0, 0, 0, 0)), (0, 4, (0, 0, 0, 0))],
+            projectiles: vec![ProjectileInfoV1 { caster_id: 4, x: 105_000, y: 100_000, is_end: false, ..Default::default() }],
+        };
+        let mut fired = Fired::default();
+        fired.swings.insert(4, Swing { start: 99, until: 160, target: Some(1), attack: false });
+        // Tick 100: seed baseline foe vitals (hp=800, shield=500)
+        m.run(|sim| fired.on_update(sim, 1, 0, 0));
+        assert!(fired.burns.is_empty());
+        // Tick 101: Enemy #1's 300 shield layer naturally expires (500 -> 200), spell projectile still 25k away!
+        m.tick = 101;
+        m.units[1].5 = 200;
+        m.run(|sim| fired.on_update(sim, 1, 0, 0));
+        assert!(fired.burns.is_empty(), "in-flight ranged spell at 30k must NOT ignite on shield expiry");
+        assert_eq!(m.units[4].6.iter().filter(|b| b.name() == FIRED).count(), 1, "Fired Up mark must remain unspent");
+
+        // Tick 102: Now ally #4's projectile arrives within 15k (x=120k, dist=10k) and hits remaining shield (200 -> 100) -> ignites!
+        m.tick = 102;
+        m.projectiles[0].x = 120_000;
+        m.units[1].5 = 100;
+        m.run(|sim| fired.on_update(sim, 1, 0, 0));
+        assert_eq!(fired.burns.len(), 1, "projectile arrival into shield must schedule 1 burn");
+        assert_eq!(fired.burns[0].parts.len(), 6, "burn must contain 6 scheduled parts");
+
+        // Round-4 P2-1: projectile appears at t=102, blocked/vanishes at t=103, AA CD jumps at t=103 or t=104,
+        // shield naturally expires at t=105 -> must NOT ignite!
+        for cd_jump_tick in [103usize, 104usize] {
+            let sim_no = NEXT_SIM.fetch_add(1, Ordering::Relaxed);
+            ORDERS.lock().unwrap_or_else(|e| e.into_inner()).insert(
+                (sim_no, 4),
+                Orders { attack: Some((100, 1)), moved: 0, skill: [None; 3] },
+            );
+            let mut m = Mock {
+                tick: 100,
+                units: vec![
+                    (0, 80_000, 100_000, 1000, 1000, 0, vec![]),
+                    (1, 130_000, 100_000, 800, 1000, 500, vec![]),
+                    (0, 50_000, 100_000, 1000, 1000, 0, vec![]),
+                    (0, 50_000, 100_000, 1000, 1000, 0, vec![]),
+                    (0, 100_000, 100_000, 1000, 1000, 0, vec![BuffV1::timed(FIRED, 120)]),
+                ],
+                players: vec![(0, 0, (0, 0, 0, 0)), (0, 4, (0, 0, 0, 0))],
+                projectiles: vec![],
+            };
+            let mut fired = Fired { sim_no, ..Default::default() };
+            m.run(|sim| fired.on_update(sim, 1, 0, 0)); // t=100
+            m.tick = 101;
+            m.run(|sim| fired.on_update(sim, 1, 0, 0));
+            m.tick = 102;
+            m.projectiles.push(ProjectileInfoV1 { caster_id: 4, x: 104_000, y: 100_000, is_end: false, ..Default::default() });
+            m.run(|sim| fired.on_update(sim, 1, 0, 0));
+            m.tick = 103;
+            m.projectiles.clear();
+            if cd_jump_tick == 103 {
+                m.players[1].2 .0 = 60;
+            }
+            m.run(|sim| fired.on_update(sim, 1, 0, 0));
+            m.tick = 104;
+            if cd_jump_tick == 104 {
+                m.players[1].2 .0 = 60;
+            }
+            m.run(|sim| fired.on_update(sim, 1, 0, 0));
+            m.tick = 105;
+            m.units[1].5 = 200; // shield expires 500 -> 200
+            m.run(|sim| fired.on_update(sim, 1, 0, 0));
+            assert!(
+                fired.burns.is_empty(),
+                "cd_jump_tick={cd_jump_tick}: projectile blocked before CD jump must NOT ignite on t=105 shield expiry"
+            );
+        }
+
+        // Control: previous ranged skill projectile must NOT block a subsequent real melee AA into shield!
+        {
+            let sim_no = NEXT_SIM.fetch_add(1, Ordering::Relaxed);
+            ORDERS.lock().unwrap_or_else(|e| e.into_inner()).insert(
+                (sim_no, 4),
+                Orders { attack: None, moved: 0, skill: [Some((90, Aim::Foe(1))), None, None] },
+            );
+            let mut m = Mock {
+                tick: 90,
+                units: vec![
+                    (0, 80_000, 100_000, 1000, 1000, 0, vec![]),
+                    (1, 130_000, 100_000, 800, 1000, 500, vec![]),
+                    (0, 50_000, 100_000, 1000, 1000, 0, vec![]),
+                    (0, 50_000, 100_000, 1000, 1000, 0, vec![]),
+                    (0, 105_000, 100_000, 1000, 1000, 0, vec![BuffV1::timed(FIRED, 120)]),
+                ],
+                players: vec![(0, 0, (0, 0, 0, 0)), (0, 4, (0, 0, 0, 0))],
+                projectiles: vec![],
+            };
+            let mut fired = Fired { sim_no, ..Default::default() };
+            m.run(|sim| fired.on_update(sim, 1, 0, 0)); // t=90
+            m.tick = 91;
+            m.players[1].2 .1 = 60; // skill Q CD jumps
+            m.projectiles.push(ProjectileInfoV1 { caster_id: 4, x: 120_000, y: 100_000, is_end: false, ..Default::default() });
+            m.run(|sim| fired.on_update(sim, 1, 0, 0));
+            m.tick = 92;
+            m.units[1].3 = 750; // Q hits #1 -> ignites & consumes mark
+            m.run(|sim| fired.on_update(sim, 1, 0, 0));
+            assert_eq!(fired.burns.len(), 1);
+            // Re-mark ally #4, clear projectile, issue fresh melee AA at t=95..97
+            m.tick = 93;
+            m.projectiles.clear();
+            m.units[4].6.push(BuffV1::timed(FIRED, 120));
+            m.run(|sim| fired.on_update(sim, 1, 0, 0));
+            ORDERS.lock().unwrap_or_else(|e| e.into_inner()).insert(
+                (sim_no, 4),
+                Orders { attack: Some((95, 1)), moved: 0, skill: [Some((90, Aim::Foe(1))), None, None] },
+            );
+            m.tick = 95;
+            m.run(|sim| fired.on_update(sim, 1, 0, 0));
+            m.tick = 96;
+            m.players[1].2 .0 = 60; // melee AA CD jumps
+            m.run(|sim| fired.on_update(sim, 1, 0, 0));
+            m.tick = 97;
+            m.units[1].5 = 400; // melee AA hits shield
+            m.run(|sim| fired.on_update(sim, 1, 0, 0));
+            assert_eq!(fired.burns.len(), 1);
+            assert!(
+                m.units[4].6.iter().all(|b| b.name() != FIRED),
+                "real melee AA after settled ranged skill must consume Fired Up mark and schedule burn"
+            );
         }
     }
 }

@@ -2084,7 +2084,7 @@
                                               "name": "league_aphelios_g_slow",
                                               "duration": {
                                                 "Time": {
-                                                  "tick": 60
+                                                  "tick": 26
                                                 }
                                               },
                                               "move_speed_mult": -20
@@ -2551,7 +2551,7 @@
                                                     "name": "league_aphelios_g_slow",
                                                     "duration": {
                                                       "Time": {
-                                                        "tick": 60
+                                                        "tick": 26
                                                       }
                                                     },
                                                     "move_speed_mult": -20
@@ -2879,7 +2879,7 @@
                                                   "name": "league_aphelios_g_slow",
                                                   "duration": {
                                                     "Time": {
-                                                      "tick": 60
+                                                      "tick": 26
                                                     }
                                                   },
                                                   "move_speed_mult": -20
@@ -3284,7 +3284,7 @@
                                                                       "name": "league_aphelios_g_slow",
                                                                       "duration": {
                                                                         "Time": {
-                                                                          "tick": 60
+                                                                          "tick": 26
                                                                         }
                                                                       },
                                                                       "move_speed_mult": -20

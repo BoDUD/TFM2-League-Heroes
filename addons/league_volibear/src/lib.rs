@@ -317,7 +317,7 @@ impl StablePlayerAi for Leap {
             let at = (me.pos().0 as f64, me.pos().1 as f64);
             let champs: Vec<(usize, Pt)> = (0..sim.entity_count())
                 .filter_map(|i| sim.entity_at(i))
-                .filter(|e| e.team() != team && e.is_alive() && e.is_targetable() && e.is_champion())
+                .filter(|e| e.team() != team && e.is_alive() && e.is_targetable() && e.is_champion() && sim.is_visible(team, e.id()))
                 .map(|e| (e.id(), (e.pos().0 as f64, e.pos().1 as f64)))
                 .collect();
             let was = ai.and_then(|a| champs.iter().find(|c| c.0 == a)).map_or(0, |&(_, p)| in_slam(p, &champs, sk(R_R) as f64));

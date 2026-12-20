@@ -373,7 +373,7 @@
                                             "name": "league_karthus_w"
                                           },
                                           {
-                                            "type": "RangePeriodProjectile",
+                                            "type": "ApplyInProjectile",
                                             "name": "league_karthus_w_wall",
                                             "shape": {
                                               "Rect": {
@@ -382,8 +382,7 @@
                                               }
                                             },
                                             "tick": 300,
-                                            "period": 3,
-                                            "first_delay": 1,
+                                            "follow_caster": false,
                                             "applied_target": "EnemyWithoutTower",
                                             "applied_effects": [
                                               {
@@ -416,8 +415,7 @@
                                                   }
                                                 }
                                               }
-                                            ],
-                                            "end_effects": []
+                                            ]
                                           }
                                         ]
                                       }

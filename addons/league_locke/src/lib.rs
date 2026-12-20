@@ -636,7 +636,7 @@ impl StablePlayerAi for Pickup {
             let (hp, max) = me.hp();
             let foes: Vec<(f64, f64)> = (0..sim.champion_count())
                 .filter_map(|i| sim.get_entity(sim.champion_id_at(i)))
-                .filter(|e| e.team() != team && e.is_alive() && e.is_targetable())
+                .filter(|e| e.team() != team && e.is_alive() && e.is_targetable() && sim.is_visible(team, e.id()))
                 .map(|e| (e.pos().0 as f64, e.pos().1 as f64))
                 .collect();
             let to = pickup::go_pick(at, hp as f64 / max.max(1) as f64, &spots, &foes, base, &reach())?;

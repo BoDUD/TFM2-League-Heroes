@@ -305,7 +305,7 @@ def build(p, native=False):
                   {"type": "BlockAttack", "tick": p["r_dis"]}, view("r_hit")])
     burst_c = cone("r_mark", p["r_cone"], p["r_cos"], 3, 2, "EnemyChampion", [mark()])
     wall = zone("r_wall", p["r_wall"], p["r_wall_t"], p["r_wper"], "EnemyWithoutTower",
-                [buff("r_wslow", p["r_wper"] + 6, move_speed_mult=-p["r_wslow"])])
+                [buff("r_wslow", p["r_wper"], move_speed_mult=-p["r_wslow"])])
     volley = line("r_blades", p["r_speed"], p["r_range"], p["r_r"], 0, "EnemyChampion", False,
                   [tsfx("r_hit")], end=[burst, burst_c, wall, view("r_wall_v"), sfx("r_wall")])
 

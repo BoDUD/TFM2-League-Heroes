@@ -280,7 +280,7 @@ def build(p):
     step = p["r_len"] // p["r_n"]
     crack = [line(f"r_seg{i}", 400000, step * i, 1, "EnemyWithoutTower", True, [],
                   end=[view("r_crack"), field("r_field", p["r_zr"], p["r_zone"], 10, "EnemyWithoutTower",
-                                              [buff("r_slow", 12, move_speed_mult=-p["r_slow"])])])
+                                              [buff("r_slow", 10, move_speed_mult=-p["r_slow"])])])
              for i in range(1, p["r_n"] + 1)]
     slam = combine(sfx("r_hit"), cview("r_slam"),
                    line("r_wave", p["r_speed"], p["r_len"], p["r_w"], "EnemyWithoutTower", True, struck),

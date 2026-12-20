@@ -68,8 +68,8 @@ TEXT = {
         "attack": "挥笔甩出一团墨。" + n("落款") + "：技能命中英雄后" + t("{sig_t}秒") + "内再命中则引爆，造成" + mag("sig_dmg", "sig_ratio") +
                   "魔法伤害。" + n("主题：靖") + "：画灾时加速{w_ms}%，画悚时为自己和附近队友加" + sh("护盾") + mag("w_sh", "w_sh_r") + "。",
         "skill": "依局势作画：被控制的英雄头上落" + n("攒聚雷") + mag("q_w_dmg", "q_w_ratio") + "，再加" + mag("q_w_cc", "q_w_cc_r") + "；否则向英雄掷" +
-                 n("没骨火") + mag("q_q_dmg", "q_q_ratio") + "加{q_q_hp}%最大生命；没有英雄时画" + n("连皴山") + "，熔岩灼烧并减速{q_e_slow}%。"
-                 "均为魔法伤害。",
+                 n("没骨火") + mag("q_q_dmg", "q_q_ratio") + "加{q_q_hp}%最大生命真实伤害；没有英雄时画" + n("连皴山") + "，熔岩灼烧并减速{q_e_slow}%。"
+                 "其余均为魔法伤害。",
         "skill2": "依局势作画：贴身的英雄被" + n("阴沉变意") + cc("恐惧") + t("{e_fear}秒") + "；否则轮流画" + n("滞涩幽瞳") + "（睁眼后" + cc("禁锢") +
                   t("{e_root}秒") + "）与" + n("双钩血喉") + "（咬住并减速{e_slow}%）。均造成" + mag("e_dmg", "e_ratio") + "魔法伤害。",
         "ult": "向英雄甩出颜料，命中后在其脚下展开画卷" + t("{r_t}秒") + "，持续造成魔法伤害并减速{r_slow}%，最后爆炸造成" + mag("r_dmg", "r_ratio") +
@@ -81,8 +81,8 @@ TEXT = {
         "attack": "揮筆甩出一團墨。" + n("筆仙真跡") + "：技能命中英雄後" + t("{sig_t}秒") + "內再命中則引爆，造成" + mag("sig_dmg", "sig_ratio") +
                   "魔法傷害。" + n("靜謐筆法") + "：施展厄禍時加速{w_ms}%，施展苦惱時為自己和附近隊友加" + sh("護盾") + mag("w_sh", "w_sh_r") + "。",
         "skill": "依局勢作畫：受控的英雄頭上落下" + n("震顫轟雷") + mag("q_w_dmg", "q_w_ratio") + "，再加" + mag("q_w_cc", "q_w_cc_r") + "；否則向英雄擲出" +
-                 n("壞滅熾燄") + mag("q_q_dmg", "q_q_ratio") + "加{q_q_hp}%最大生命；沒有英雄時畫" + n("熔岩裂隙") + "，灼燒並緩速{q_e_slow}%。"
-                 "皆為魔法傷害。",
+                 n("壞滅熾燄") + mag("q_q_dmg", "q_q_ratio") + "加{q_q_hp}%最大生命真實傷害；沒有英雄時畫" + n("熔岩裂隙") + "，灼燒並緩速{q_e_slow}%。"
+                 "其餘皆為魔法傷害。",
         "skill2": "依局勢作畫：貼身的英雄被" + n("死神面影") + cc("恐懼") + t("{e_fear}秒") + "；否則輪流畫" + n("深淵凝視") + "（睜眼後" + cc("定身") +
                   t("{e_root}秒") + "）與" + n("碎骨大顎") + "（咬住並緩速{e_slow}%）。皆造成" + mag("e_dmg", "e_ratio") + "魔法傷害。",
         "ult": "向英雄甩出顏料，命中後在其腳下展開氣場" + t("{r_t}秒") + "，持續造成魔法傷害並緩速{r_slow}%，最後爆炸造成" + mag("r_dmg", "r_ratio") +
@@ -97,8 +97,8 @@ TEXT = {
                   "for " + mag("w_sh", "w_sh_r") + ".",
         "skill": "Paints by the situation: " + n("Severing Bolt") + " on a crowd-controlled champion, " + mag("q_w_dmg", "q_w_ratio") +
                  " plus " + mag("q_w_cc", "q_w_cc_r") + "; else " + n("Devastating Fire") + " at a champion, " + mag("q_q_dmg", "q_q_ratio") +
-                 " plus {q_q_hp}% of its max health; with no champion near, " + n("Molten Fissure") + ", lava that burns and slows "
-                 "{q_e_slow}%. All magic damage.",
+                 " plus {q_q_hp}% max health true damage; with no champion near, " + n("Molten Fissure") + ", lava that burns and slows "
+                 "{q_e_slow}%. All other damage is magic.",
         "skill2": "Paints by the situation: " + n("Grim Visage") + " makes a champion on top of him " + cc("flee") + " for " +
                   t("{e_fear}s") + "; else in turn " + n("Gaze of the Abyss") + " (an eye that " + cc("roots") + " for " +
                   t("{e_root}s") + ") and " + n("Crushing Maw") + " (jaws that hold and slow {e_slow}%). Each deals " +
@@ -114,7 +114,7 @@ TEXT = {
                   "주변 아군에게 " + sh("보호막") + " " + mag("w_sh", "w_sh_r") + ".",
         "skill": "상황에 맞게 그린다: 군중 제어된 챔피언에게 " + n("절단의 번개") + " " + mag("q_w_dmg", "q_w_ratio") + ", 추가 " +
                  mag("q_w_cc", "q_w_cc_r") + "; 아니면 챔피언에게 " + n("파멸의 화염") + " " + mag("q_q_dmg", "q_q_ratio") +
-                 " + 최대 체력의 {q_q_hp}%; 챔피언이 없으면 " + n("녹아내린 균열") + ", 용암이 불태우고 {q_e_slow}% 둔화. 모두 마법 피해.",
+                 " + 최대 체력의 {q_q_hp}% 고정 피해; 챔피언이 없으면 " + n("녹아내린 균열") + ", 용암이 불태우고 {q_e_slow}% 둔화. 나머지는 마법 피해.",
         "skill2": "상황에 맞게 그린다: 붙은 챔피언은 " + n("암울한 형상") + "에 " + t("{e_fear}초") + " " + cc("공포") + "; 아니면 번갈아 " +
                   n("심연의 응시") + "(" + t("{e_root}초") + " " + cc("속박") + ")와 " + n("파괴의 아귀") + "(물고 {e_slow}% 둔화). 모두 " +
                   mag("e_dmg", "e_ratio") + " 마법 피해.",
@@ -128,8 +128,8 @@ TEXT = {
                   mag("sig_dmg", "sig_ratio") + "の魔法ダメージ。" + n("題材: 静謐") + "：厄災で移動速度+{w_ms}%、苦悩で自身と周囲の味方に" +
                   sh("シールド") + mag("w_sh", "w_sh_r") + "。",
         "skill": "状況で描き分ける：行動妨害中の英雄に" + n("断ち切る稲妻") + mag("q_w_dmg", "q_w_ratio") + "＋" + mag("q_w_cc", "q_w_cc_r") +
-                 "、なければ英雄へ" + n("荒廃の炎") + mag("q_q_dmg", "q_q_ratio") + "＋最大体力の{q_q_hp}%、英雄がいなければ" + n("沸き立つ大地") +
-                 "で燃やし{q_e_slow}%スロウ。すべて魔法ダメージ。",
+                 "、なければ英雄へ" + n("荒廃の炎") + mag("q_q_dmg", "q_q_ratio") + "＋最大体力の{q_q_hp}%の確定ダメージ、英雄がいなければ" + n("沸き立つ大地") +
+                 "で燃やし{q_e_slow}%スロウ。他は魔法ダメージ。",
         "skill2": "状況で描き分ける：密着した英雄を" + n("恐怖の形相") + "で" + t("{e_fear}秒") + cc("恐怖") + "、それ以外は" + n("深淵の眼差し") +
                   "（" + t("{e_root}秒") + cc("スネア") + "）と" + n("粉砕の牙") + "（噛みつき{e_slow}%スロウ）を交互に。各" +
                   mag("e_dmg", "e_ratio") + "の魔法ダメージ。",

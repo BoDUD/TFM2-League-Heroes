@@ -362,20 +362,46 @@
                                     "type": "Combine",
                                     "effects": [
                                       {
-                                        "type": "RemoveCasterBuff",
-                                        "name": "league_illaoi_w_cd"
+                                        "type": "Combine",
+                                        "effects": [
+                                          {
+                                            "type": "RemoveCasterBuff",
+                                            "name": "league_illaoi_w_cd"
+                                          },
+                                          {
+                                            "type": "AddCasterBuff",
+                                            "buff_state": {
+                                              "name": "league_illaoi_w_cd",
+                                              "duration": {
+                                                "Time": {
+                                                  "tick": 100
+                                                }
+                                              }
+                                            },
+                                            "only_to_enemy": false
+                                          }
+                                        ]
                                       },
                                       {
-                                        "type": "AddCasterBuff",
-                                        "buff_state": {
-                                          "name": "league_illaoi_w_cd",
-                                          "duration": {
-                                            "Time": {
-                                              "tick": 100
-                                            }
+                                        "type": "Combine",
+                                        "effects": [
+                                          {
+                                            "type": "RemoveCasterBuff",
+                                            "name": "league_illaoi_w_far"
+                                          },
+                                          {
+                                            "type": "AddCasterBuff",
+                                            "buff_state": {
+                                              "name": "league_illaoi_w_far",
+                                              "duration": {
+                                                "Time": {
+                                                  "tick": 70
+                                                }
+                                              }
+                                            },
+                                            "only_to_enemy": false
                                           }
-                                        },
-                                        "only_to_enemy": false
+                                        ]
                                       }
                                     ]
                                   },
@@ -383,20 +409,46 @@
                                     "type": "Combine",
                                     "effects": [
                                       {
-                                        "type": "RemoveCasterBuff",
-                                        "name": "league_illaoi_w_cd"
+                                        "type": "Combine",
+                                        "effects": [
+                                          {
+                                            "type": "RemoveCasterBuff",
+                                            "name": "league_illaoi_w_cd"
+                                          },
+                                          {
+                                            "type": "AddCasterBuff",
+                                            "buff_state": {
+                                              "name": "league_illaoi_w_cd",
+                                              "duration": {
+                                                "Time": {
+                                                  "tick": 300
+                                                }
+                                              }
+                                            },
+                                            "only_to_enemy": false
+                                          }
+                                        ]
                                       },
                                       {
-                                        "type": "AddCasterBuff",
-                                        "buff_state": {
-                                          "name": "league_illaoi_w_cd",
-                                          "duration": {
-                                            "Time": {
-                                              "tick": 300
-                                            }
+                                        "type": "Combine",
+                                        "effects": [
+                                          {
+                                            "type": "RemoveCasterBuff",
+                                            "name": "league_illaoi_w_far"
+                                          },
+                                          {
+                                            "type": "AddCasterBuff",
+                                            "buff_state": {
+                                              "name": "league_illaoi_w_far",
+                                              "duration": {
+                                                "Time": {
+                                                  "tick": 270
+                                                }
+                                              }
+                                            },
+                                            "only_to_enemy": false
                                           }
-                                        },
-                                        "only_to_enemy": false
+                                        ]
                                       }
                                     ]
                                   }
@@ -773,25 +825,34 @@
                                       },
                                       {
                                         "type": "SwitchByBuff",
-                                        "buff_name": "league_illaoi_w_cd",
+                                        "buff_name": "league_illaoi_w_far",
                                         "effect_buff": {
                                           "type": "Combine",
                                           "effects": [
                                             {
                                               "type": "RemoveCasterBuff",
-                                              "name": "league_illaoi_w_cd"
+                                              "name": "league_illaoi_w_far"
                                             },
                                             {
-                                              "type": "AddCasterBuff",
-                                              "buff_state": {
-                                                "name": "league_illaoi_w_cd",
-                                                "duration": {
-                                                  "Time": {
-                                                    "tick": 30
-                                                  }
+                                              "type": "Combine",
+                                              "effects": [
+                                                {
+                                                  "type": "RemoveCasterBuff",
+                                                  "name": "league_illaoi_w_cd"
+                                                },
+                                                {
+                                                  "type": "AddCasterBuff",
+                                                  "buff_state": {
+                                                    "name": "league_illaoi_w_cd",
+                                                    "duration": {
+                                                      "Time": {
+                                                        "tick": 30
+                                                      }
+                                                    }
+                                                  },
+                                                  "only_to_enemy": false
                                                 }
-                                              },
-                                              "only_to_enemy": false
+                                              ]
                                             }
                                           ]
                                         },
@@ -1064,25 +1125,34 @@
                           },
                           {
                             "type": "SwitchByBuff",
-                            "buff_name": "league_illaoi_w_cd",
+                            "buff_name": "league_illaoi_w_far",
                             "effect_buff": {
                               "type": "Combine",
                               "effects": [
                                 {
                                   "type": "RemoveCasterBuff",
-                                  "name": "league_illaoi_w_cd"
+                                  "name": "league_illaoi_w_far"
                                 },
                                 {
-                                  "type": "AddCasterBuff",
-                                  "buff_state": {
-                                    "name": "league_illaoi_w_cd",
-                                    "duration": {
-                                      "Time": {
-                                        "tick": 30
-                                      }
+                                  "type": "Combine",
+                                  "effects": [
+                                    {
+                                      "type": "RemoveCasterBuff",
+                                      "name": "league_illaoi_w_cd"
+                                    },
+                                    {
+                                      "type": "AddCasterBuff",
+                                      "buff_state": {
+                                        "name": "league_illaoi_w_cd",
+                                        "duration": {
+                                          "Time": {
+                                            "tick": 30
+                                          }
+                                        }
+                                      },
+                                      "only_to_enemy": false
                                     }
-                                  },
-                                  "only_to_enemy": false
+                                  ]
                                 }
                               ]
                             },

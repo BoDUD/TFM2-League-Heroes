@@ -29,6 +29,7 @@ use std::collections::HashMap;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex};
 
 use game_places::skill_scale::sk;
@@ -373,6 +374,137 @@ fn show(sim: &mut StableSim<'_>, me: usize, show: (&str, &[&str])) -> bool {
 }
 
 #[derive(Clone, Default)]
+struct DeadWalls {
+    p: Params,
+    me: usize,
+    walls: Vec<Wall>,
+    last_pos: HashMap<usize, (u64, u64)>,
+    held: Vec<(Wall, HashMap<usize, (usize, bool)>)>,
+}
+
+const DEAD_CAP: usize = 64;
+static NEXT_DEAD: AtomicU64 = AtomicU64::new(1);
+static DEAD: LazyLock<Mutex<HashMap<u64, DeadWalls>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+
+fn note_wall(held: &mut Vec<(Wall, HashMap<usize, (usize, bool)>)>, w: Wall, id: usize, champion: bool) -> bool {
+    let i = match held.iter().position(|(v, _)| *v == w) {
+        Some(i) => i,
+        None => {
+            held.push((w, HashMap::new()));
+            held.len() - 1
+        }
+    };
+    let (ticks, _) = held[i].1.entry(id).or_insert((0, champion));
+    *ticks += 1;
+    *ticks == 1
+}
+
+fn settle_wall(sim: &StableSim<'_>, me: usize, held: &mut Vec<(Wall, HashMap<usize, (usize, bool)>)>, w: Wall) {
+    let Some(i) = held.iter().position(|(v, _)| *v == w) else { return };
+    let (_, units) = held.swap_remove(i);
+    let ticks: usize = units.values().map(|&(t, _)| t).sum();
+    let longest = units.values().map(|&(t, _)| t).max().unwrap_or(0);
+    let champions = units.values().filter(|&&(_, c)| c).count();
+    if let Some(k) = tally(sim, "held") {
+        wlog(format!("{} HELD by the wall at ({}, {}): {} units ({champions} champions), {ticks} ticks in all, the longest {longest} #{k}",
+                     head(sim, me), w.x, w.y, units.len()));
+    }
+}
+
+fn block_walls(
+    sim: &mut StableSim<'_>,
+    me: usize,
+    p: &Params,
+    now: usize,
+    walls: &mut Vec<Wall>,
+    last_pos: &mut HashMap<usize, (u64, u64)>,
+    held: &mut Vec<(Wall, HashMap<usize, (usize, bool)>)>,
+) {
+    let w_t = p.w_t;
+    let fallen: Vec<Wall> = walls.iter().filter(|w| now >= w.from + w_t).copied().collect();
+    walls.retain(|w| now < w.from + w_t);
+    for w in fallen {
+        settle_wall(sim, me, held, w);
+    }
+    if walls.is_empty() {
+        last_pos.clear();
+        return;
+    }
+    let mut moves = Vec::new();
+    let mut seen = HashMap::new();
+    for i in 0..sim.entity_count() {
+        let Some(e) = sim.entity_at(i) else { continue };
+        if !e.is_alive() {
+            continue;
+        }
+        let champion = match e.kind() {
+            Some(EntityKindV1::Champion) => true,
+            Some(EntityKindV1::Minion | EntityKindV1::Jungle | EntityKindV1::Summon) => false,
+            _ => continue,
+        };
+        let id = e.id();
+        let now_pos = e.pos();
+        let r = match e.radius() as u64 { 0 => BODY, r => r };
+        let last = last_pos.get(&id).copied();
+        if let Some(buff) = ghost_of((0..e.buff_count()).filter_map(|i| e.buff_at(i))) {
+            let was_out = last.is_none_or(|l| walls.iter().all(|w| !inside(w, p, l.0, l.1, r)));
+            let into = walls.iter().copied().find(|w| inside(w, p, now_pos.0, now_pos.1, r));
+            if let Some(w) = into.filter(|_| was_out) {
+                if let Some(k) = tally(sim, "through") {
+                    wlog(format!("{} THROUGH #{k}: {} ignores terrain ({buff}) - walks through the wall at ({}, {})",
+                                 head(sim, me), who(sim, id), w.x, w.y));
+                }
+            }
+            seen.insert(id, now_pos);
+            continue;
+        }
+        let at = match hold(walls, p, last, now_pos, r) {
+            Some(q) => {
+                let wall = walls.iter().copied().find(|w| inside(w, p, now_pos.0, now_pos.1, r));
+                let was_out = last.is_some_and(|l| walls.iter().all(|w| !inside(w, p, l.0, l.1, r)));
+                moves.push((id, q, was_out, wall, champion));
+                q
+            }
+            None => now_pos,
+        };
+        seen.insert(id, at);
+    }
+    for (id, (x, y), was_out, wall, champion) in moves {
+        sim.entity_set_pos(id, x, y);
+        if !wall.is_some_and(|w| note_wall(held, w, id, champion)) {
+            continue;
+        }
+        if let Some(k) = tally(sim, if was_out { "hold" } else { "push" }) {
+            wlog(format!("{} {} #{k}: {} kept out of the wall at ({x}, {y})", head(sim, me),
+                         if was_out { "HOLD" } else { "PUSH" }, who(sim, id)));
+        }
+    }
+    *last_pos = seen;
+}
+
+struct PulseFx;
+
+impl StableEffectType for PulseFx {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        let id = input.x;
+        let Some(mut d) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&id) else { return };
+        let now = sim.tick();
+        block_walls(sim, d.me, &d.p, now, &mut d.walls, &mut d.last_pos, &mut d.held);
+        if !d.walls.is_empty() {
+            let mut map = DEAD.lock().unwrap_or_else(|e| e.into_inner());
+            if map.len() >= DEAD_CAP {
+                if let Some(&old) = map.keys().min() {
+                    map.remove(&old);
+                }
+            }
+            map.insert(id, d);
+            drop(map);
+            let _ = sim.queue_effect(&format!("{ID}:pulse"), AttackTypeV1::Skill, caster, &InputTargetV1::pos(id, 0), 1);
+        }
+    }
+}
+
+#[derive(Clone, Default)]
 struct Rebirth {
     p: Params,
     me: usize,
@@ -396,6 +528,8 @@ struct Rebirth {
     last_pos: HashMap<usize, (u64, u64)>,
     /// 每面墙挡过谁：单位编号 -> (挡了几 tick, 是不是英雄)；墙倒了记一行 `HELD`。
     held: Vec<(Wall, HashMap<usize, (usize, bool)>)>,
+    /// 阵亡后交给 `PulseFx` 继续维持的冰墙编号。
+    dead_id: Option<u64>,
 }
 
 impl Rebirth {
@@ -523,99 +657,14 @@ impl Rebirth {
         self.prev_proj = mine;
     }
 
-    /// 墙 `w` 又挡了 `id` 一 tick；第一次挡他时 true。
+    #[cfg(test)]
     fn note(&mut self, w: Wall, id: usize, champion: bool) -> bool {
-        let i = match self.held.iter().position(|(v, _)| *v == w) {
-            Some(i) => i,
-            None => {
-                self.held.push((w, HashMap::new()));
-                self.held.len() - 1
-            }
-        };
-        let (ticks, _) = self.held[i].1.entry(id).or_insert((0, champion));
-        *ticks += 1;
-        *ticks == 1
-    }
-
-    /// 墙 `w` 倒了：它挡过谁（`HELD`：几个单位、几个英雄、一共几 tick、挡得最久的那个几 tick）。
-    fn settle(&mut self, sim: &StableSim<'_>, w: Wall) {
-        let Some(i) = self.held.iter().position(|(v, _)| *v == w) else { return };
-        let (_, units) = self.held.swap_remove(i);
-        let ticks: usize = units.values().map(|&(t, _)| t).sum();
-        let longest = units.values().map(|&(t, _)| t).max().unwrap_or(0);
-        let champions = units.values().filter(|&&(_, c)| c).count();
-        if let Some(k) = tally(sim, "held") {
-            wlog(format!("{} HELD by the wall at ({}, {}): {} units ({champions} champions), {ticks} ticks in all, the longest {longest} #{k}",
-                         head(sim, self.me), w.x, w.y, units.len()));
-        }
+        note_wall(&mut self.held, w, id, champion)
     }
 
     /// 墙立着时：每个单位进墙就挡在外面（`hold`）。
     fn block(&mut self, sim: &mut StableSim<'_>, now: usize) {
-        let w_t = self.p.w_t;
-        let fallen: Vec<Wall> = self.walls.iter().filter(|w| now >= w.from + w_t).copied().collect();
-        self.walls.retain(|w| now < w.from + w_t);
-        for w in fallen {
-            self.settle(sim, w);
-        }
-        if self.walls.is_empty() {
-            self.last_pos.clear();
-            return;
-        }
-        let mut moves = Vec::new();
-        let mut seen = HashMap::new();
-        for i in 0..sim.entity_count() {
-            let Some(e) = sim.entity_at(i) else { continue };
-            if !e.is_alive() {
-                continue;
-            }
-            let champion = match e.kind() {
-                Some(EntityKindV1::Champion) => true,
-                Some(EntityKindV1::Minion | EntityKindV1::Jungle | EntityKindV1::Summon) => false,
-                _ => continue,
-            };
-            let id = e.id();
-            let now_pos = e.pos();
-            let r = match e.radius() as u64 { 0 => BODY, r => r };
-            let last = self.last_pos.get(&id).copied();
-            // ignoring terrain (0.1.10, League: champion-made terrain is terrain - Ixtal's Impact, Shadow Step and the like
-            // go through it): not held; one line the tick it walks into a wall
-            if let Some(buff) = ghost_of((0..e.buff_count()).filter_map(|i| e.buff_at(i))) {
-                let was_out = last.is_none_or(|l| self.walls.iter().all(|w| !inside(w, &self.p, l.0, l.1, r)));
-                let into = self.walls.iter().copied().find(|w| inside(w, &self.p, now_pos.0, now_pos.1, r));
-                if let Some(w) = into.filter(|_| was_out) {
-                    if let Some(k) = tally(sim, "through") {
-                        wlog(format!("{} THROUGH #{k}: {} ignores terrain ({buff}) - walks through the wall at ({}, {})",
-                                     head(sim, self.me), who(sim, id), w.x, w.y));
-                    }
-                }
-                seen.insert(id, now_pos);
-                continue;
-            }
-            let at = match hold(&self.walls, &self.p, last, now_pos, r) {
-                Some(q) => {
-                    // the wall it went into, and whether it was out of every wall the tick before (HOLD) or on one (PUSH)
-                    let wall = self.walls.iter().copied().find(|w| inside(w, &self.p, now_pos.0, now_pos.1, r));
-                    let was_out = last.is_some_and(|l| self.walls.iter().all(|w| !inside(w, &self.p, l.0, l.1, r)));
-                    moves.push((id, q, was_out, wall, champion));
-                    q
-                }
-                None => now_pos,
-            };
-            seen.insert(id, at);
-        }
-        for (id, (x, y), was_out, wall, champion) in moves {
-            sim.entity_set_pos(id, x, y);
-            // the first tick a wall holds a unit (a unit walking along one is held every tick); HELD sums it up
-            if !wall.is_some_and(|w| self.note(w, id, champion)) {
-                continue;
-            }
-            if let Some(k) = tally(sim, if was_out { "hold" } else { "push" }) {
-                wlog(format!("{} {} #{k}: {} kept out of the wall at ({x}, {y})", head(sim, self.me),
-                             if was_out { "HOLD" } else { "PUSH" }, who(sim, id)));
-            }
-        }
-        self.last_pos = seen;
+        block_walls(sim, self.me, &self.p, now, &mut self.walls, &mut self.last_pos, &mut self.held);
     }
 }
 
@@ -636,6 +685,14 @@ impl StablePassive for Rebirth {
         self.had_w_cd = false;
         self.prev_proj.clear();
         self.rising = None;
+        self.last_pos.clear();
+        if let Some(id) = self.dead_id.take() {
+            if let Some(d) = DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&id) {
+                self.walls = d.walls;
+                self.last_pos = d.last_pos;
+                self.held = d.held;
+            }
+        }
         let team = sim.get_entity(me).map_or(0, |e| e.team());
         #[cfg(windows)]
         if let Some((m, s)) = screen_of(sim) {
@@ -699,6 +756,29 @@ impl StablePassive for Rebirth {
                 wlog(format!("{} BROKEN #{k}: the egg was broken - she is dead", head(sim, self.me)));
             }
         }
+        if let Some(old) = self.dead_id.take() {
+            DEAD.lock().unwrap_or_else(|e| e.into_inner()).remove(&old);
+        }
+        if !self.walls.is_empty() {
+            let id = NEXT_DEAD.fetch_add(1, Ordering::Relaxed);
+            let d = DeadWalls {
+                p: self.p,
+                me: self.me,
+                walls: std::mem::take(&mut self.walls),
+                last_pos: std::mem::take(&mut self.last_pos),
+                held: std::mem::take(&mut self.held),
+            };
+            let mut map = DEAD.lock().unwrap_or_else(|e| e.into_inner());
+            if map.len() >= DEAD_CAP {
+                if let Some(&old) = map.keys().min() {
+                    map.remove(&old);
+                }
+            }
+            map.insert(id, d);
+            drop(map);
+            self.dead_id = Some(id);
+            let _ = sim.queue_effect(&format!("{ID}:pulse"), AttackTypeV1::Skill, self.me, &InputTargetV1::pos(id, 0), 1);
+        }
     }
 }
 
@@ -716,6 +796,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
         host.abi_level(),
         LOG_PATH.display()
     ));
+    module.add_native_effect(format!("{ID}:pulse"), PulseFx);
     module.add_native_passive(format!("{ID}:rebirth"), Rebirth::default());
     #[cfg(windows)]
     {

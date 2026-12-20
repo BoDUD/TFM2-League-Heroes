@@ -95,7 +95,7 @@ P = {
     "w_cd": 300, "w_r": 24000, "w_dmg": 25, "w_ap": 30, "w_pct": 4,
     # skill: Q Stretching Strikes
     "q_cd": 600, "q_range": 50000, "q_dur": 24, "q_rel": 8, "q_speed": 8000, "q_y": -6000, "q_dmg": 55, "q_ap": 30,
-    "q_hp": 2, "q_slow": 40, "q_slow_t": 60, "q_hold": 24, "q_grab": 2500, "q_drag": 10, "q_sr": 22000, "q_up": 30,
+    "q_hp": 2, "q_slow": 40, "q_slow_t": 60, "q_hold": 24, "q_grab": 4000, "q_drag": 10, "q_sr": 24000, "q_up": 30,
     "q_slam": 18, "q_slam_at": 8,
     # skill2: E Elastic Slingshot
     "e_cd": 900, "e_range": 75000, "e_wind": 36, "e_speed": 4000, "e_r": 26000, "e_dmg": 85, "e_ap": 60, "e_hp": 3,
@@ -268,12 +268,18 @@ def action(name, dur, cd, st, rng, ctype, ctarget, effect, atype="Skill", cancel
 
 
 def build(p):
+    native = bool(p["native"])
+
+    def not_split(*effects):
+        body = combine(*effects)
+        return sw("split_form", NONE, body) if native else body
+
     # ------------------------------------------------------------------ passive: Cell Division's blobs
     def blob_in(s):
         """A blob into slot s: thrown toward the champion the effect is on, absorbed once when he walks over it."""
         got = f"g{s}"
-        absorb = sw(got, NONE, combine(flag(got, p["b_lie"]), heal(p["b_heal"], p["b_heal_ap"]), cview("b_pick"),
-                                       sfx("b_pick")))
+        absorb = not_split(sw(got, NONE, combine(flag(got, p["b_lie"]), heal(p["b_heal"], p["b_heal_ap"]),
+                                                 cview("b_pick"), sfx("b_pick"))))
         lying = [delayed(k, sw(got, NONE, view("b_lie"))) for k in range(0, p["b_lie"], 15)]
         # first_delay 1, not 0: a zone acts first_delay ticks after it appears, and 0 meant a whole period later (classic-SDK trace 2026-11-06)
         lands = [field("b_ground", p["b_catch"], p["b_lie"], 3, [absorb], target="AllyOnlySelf", first=1), *lying]
@@ -304,7 +310,8 @@ def build(p):
             sw("r_first", combine(*rm("r_first"), around(p["r_r"], "EnemyWithoutTower", ap(p["r_dmg"], p["r_ap"]))),
                around(p["r_r"], "EnemyWithoutTower", ap(p["r_dmg"] * p["r_k"] // 100, p["r_ap"] * p["r_k"] // 100))),
             around(p["r_r"], "EnemyWithoutTower",
-                   buff("r_slow", p["r_slow_t"], move_speed_mult=-p["r_slow"]), view("r_hit"), tsfx("r_hit")),
+                   buff("r_slow", min(p["r_slow_t"], p["r_gap"]), move_speed_mult=-p["r_slow"]),
+                   view("r_hit"), tsfx("r_hit")),
             around(p["r_r"], "EnemyChampion", shed),
             # R -> W: the last bounce bursts Unstable Matter and leaves W ready
             sw("r_fin", combine(*rm("r_fin"), burst, *rm("w_cd")))]
@@ -321,9 +328,10 @@ def build(p):
     lunge = sw("r_first", pick(p["r_range"] + 25000, "EnemyChampion", rush))
     count = sw("h3", combine(*rm("h3"), flag("r_fin", 60)),
                sw("h2", combine(*rm("h2"), flag("h3", 60)), sw("h1", combine(*rm("h1"), flag("h2", 60)), flag("h1", 60))))
-    bounce = combine(anim("ult", p["r_air"]), sfx("r_hop"), count,
-                     delayed(p["r_move_at"], alive(leap)), delayed(p["r_rush_at"], alive(lunge)),
-                     delayed(p["r_air"], alive(combine(*land))))
+    bounce = not_split(anim("ult", p["r_air"]), sfx("r_hop"), count,
+                       delayed(p["r_move_at"], alive(not_split(leap))),
+                       delayed(p["r_rush_at"], alive(not_split(lunge))),
+                       delayed(p["r_air"], alive(not_split(*land))))
     t_r = p["r_n"] * p["r_gap"]
     # the first bounce at once, the others r_gap ticks apart (a pulse on him: AddCasted runs first a period in)
     r_cast = combine(*rm("h1", "h2", "h3", "r_fin"), flag("r_first", t_r + 60), refresh("r_cd", p["r_cd"]),
@@ -336,11 +344,11 @@ def build(p):
         hit = [ap(p["q_dmg"], p["q_ap"], p["q_hp"]), buff("q_slow", p["q_slow_t"], move_speed_mult=-p["q_slow"]),
                view("q_hit"), tsfx("q_hit")]
         # the slam: the flung champion lands on him, everyone round him goes up; Q -> R (the controller casts it)
-        slam = combine(anim("skill_slam", p["q_slam"]), delayed(p["q_slam_at"], alive(
+        slam = not_split(anim("skill_slam", p["q_slam"]), delayed(p["q_slam_at"], alive(not_split(
             sfx("q_slam"), cview("q_slam"),
             around(p["q_sr"], "EnemyWithoutTower", ap(p["q_dmg"], p["q_ap"], p["q_hp"]),
                    {"type": "Airborne", "duration": p["q_up"]}, view("q_hit"), tsfx("q_hit")),
-            sw("r_open", sw("r_cd", NONE, refresh("r_go", p["ctl_p"] + 2))))))
+            sw("r_open", sw("r_cd", NONE, refresh("r_go", p["ctl_p"] + 2)))))))
         caught = [buff("q_held", p["q_hold"] + p["q_drag"]), shed,
                   delayed(p["q_hold"], {"type": "Grab", "speed": p["q_grab"], "tick": p["q_drag"]}),
                   delayed(p["q_hold"] + p["q_drag"], alive(slam))]
@@ -371,7 +379,6 @@ def build(p):
     # the one buff carrying both was gone from him a few ticks into the puddle (league_zac.log: the display world held
     # `split_hold`, never `split_on`), so the loop stopped and the display hook had nothing to draw the puddle by - he stood
     # there as Zac. league_swain's form, a plain flag, holds. The loop also runs on the add-on's own `split_form`.
-    native = bool(p["native"])
     life = None                     # combine() leaves it out: the main pack's attack as without the add-on
     if native:
         t_ = p["split_t"]
@@ -395,20 +402,21 @@ def build(p):
 
     # ------------------------------------------------------------------ the slots
     ult = action("idle", 3, 90, 1, p["r_range"], "Targeting", "EnemyChampion",
-                 combine(decoy(p["r_dmg"], p["r_ap"]), hang, sw("r_open", NONE, flag("r_open", None)),
+                 combine(decoy(p["r_dmg"], p["r_ap"]), hang, life, sw("r_open", NONE, flag("r_open", None)),
                          sw("r_cd", NONE, r_cast)), key="ult")
     skill = action("idle", 3, 60, 1, p["q_range"], "Targeting", "EnemyWithoutTower",
-                   combine(decoy(p["q_dmg"], p["q_ap"]), sw("q_cd", NONE, q_cast("EnemyWithoutTower"))), key="skill")
+                   combine(decoy(p["q_dmg"], p["q_ap"]), hang, life, sw("q_cd", NONE, q_cast("EnemyWithoutTower"))),
+                   key="skill")
     landing = [anim("skill2_land", p["e_land"]), sfx("e_land"), cview("e_land"),
                around(p["e_r"], "EnemyWithoutTower", ap(p["e_dmg"], p["e_ap"], p["e_hp"]),
                       {"type": "Airborne", "duration": p["e_up"]}, view("e_hit"), tsfx("e_hit")),
                # E -> Q on a champion it knocked up (the controller casts it), E -> W
                around(p["e_r"], "EnemyChampion", shed, refresh("q_go", p["e_q_at"] + p["ctl_p"] + 2)),
-               delayed(p["e_w_at"], alive(burst))]
+               delayed(p["e_w_at"], alive(not_split(burst)))]
     fling = {"type": "MoveToTarget", "speed": p["e_speed"], "range": p["e_range"] + 60000, "end_effects": landing}
     skill2 = action("skill2", p["e_wind"], p["e_cd"], 1, p["e_range"], "Targeting", "EnemyWithoutTower",
-                    combine(decoy(p["e_dmg"], p["e_ap"]), sfx("e"), voice("vo_e", p),
-                            delayed(p["e_wind"] - 1, alive(anim("skill2_fly_loop", 60), fling))))
+                    combine(decoy(p["e_dmg"], p["e_ap"]), hang, life, sfx("e"), voice("vo_e", p),
+                            delayed(p["e_wind"] - 1, alive(not_split(anim("skill2_fly_loop", 60), fling)))))
 
     # ------------------------------------------------------------------ views (the step-3 effects pack; drafts)
     E = lambda name, anim_=FX, z=2, follow=True: {"type": "Animation", "name": n(name), "anim": anim_, "tag": name,

@@ -140,15 +140,15 @@ fn best_studied<'a>(me: &Me, foes: &'a [Unit], reach: usize) -> Option<&'a Unit>
 }
 
 pub fn call(me: &Me, foes: &[Unit], p: &Params, want: Want) -> Option<Call> {
-    // 4a. two stacks on a champion in reach: the ray bursts them at once and burns true damage after
-    if me.r_ready && me.p_res && !matches!(want, Want::R(_)) {
+    // 4a. two stacks on a champion in reach: R can cast directly, wave 0 bursts 3rd stack + researches him, then true damage
+    if me.r_ready && !matches!(want, Want::R(_)) {
         if let Some(u) = foes.iter().find(|u| u.champion && u.stacks >= 2 && within(me, u, p.r_range)) {
             return Some(Call::PressR(u.id, "r on stacks", "R ON STACKS: a champion with two stacks - the ray bursts him"));
         }
     }
     match want {
         // 4b. the ray at a researched champion rather than a fresh one
-        Want::R(Some(t)) if me.p_res => {
+        Want::R(Some(t)) => {
             let target = foes.iter().find(|u| u.id == t)?;
             if !target.studied {
                 if let Some(u) = best_studied(me, foes, p.r_range) {
@@ -462,14 +462,15 @@ mod tests {
     #[test]
     fn the_ray_waits_for_research() {
         let p = Params::default();
-        let foes = [champ(1, 60_000.0, 2, true)];
-        // no research: the slot is empty - never pressed
-        assert_eq!(call(&me(), &foes, &p, Want::Move), None);
+        // fresh 0-stack target: combo hook does not force R
+        assert_eq!(call(&me(), &[champ(1, 60_000.0, 0, false)], &p, Want::Move), None);
+        // 2-stack target (not yet researched): R can now cast directly so wave 0 procs 3rd stack + research
+        let two_stacks = [champ(1, 60_000.0, 2, false)];
+        assert!(matches!(call(&me(), &two_stacks, &p, Want::Move), Some(Call::PressR(1, ..))));
+        // researched target: immediately prioritized
         let mut studied = me();
         studied.p_res = true;
-        assert!(matches!(call(&studied, &foes, &p, Want::Move), Some(Call::PressR(1, ..))));
-        // the AI's R at a fresh champion goes to the studied one
-        let two = [champ(2, 30_000.0, 0, false), champ(1, 60_000.0, 1, true)];
+        let two = [champ(2, 30_000.0, 0, false), champ(1, 60_000.0, 0, true)];
         assert!(matches!(call(&studied, &two, &p, Want::R(Some(2))), Some(Call::PressR(1, ..))));
         assert_eq!(call(&studied, &two, &p, Want::R(Some(1))), None);
     }

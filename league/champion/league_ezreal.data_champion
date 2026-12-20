@@ -2556,168 +2556,166 @@
           "tick": 56,
           "effects": [
             {
+              "type": "RandomTarget",
+              "range": 1,
+              "casting_target": "AllyOnlySelf",
+              "from_projectile": false,
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "buff_state": {
+                    "name": "league_ezreal_lives",
+                    "duration": {
+                      "Time": {
+                        "tick": 1
+                      }
+                    }
+                  },
+                  "only_to_enemy": false
+                }
+              ]
+            },
+            {
               "type": "SwitchByBuff",
-              "buff_name": "league_ezreal_r_chan",
+              "buff_name": "league_ezreal_lives",
               "effect_buff": {
-                "type": "Combine",
-                "effects": [
-                  {
-                    "type": "Sfx",
-                    "name": "league_ezreal_r_fire"
-                  },
-                  {
-                    "type": "LinearProjectile",
-                    "name": "league_ezreal_r_wave",
-                    "speed": 3500,
-                    "range": 300000,
-                    "shape": {
-                      "Circle": {
-                        "radius": 18000
-                      }
+                "type": "SwitchByBuff",
+                "buff_name": "league_ezreal_r_chan",
+                "effect_buff": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "Sfx",
+                      "name": "league_ezreal_r_fire"
                     },
-                    "penetrate": true,
-                    "applied_target": "EnemyWithoutTower",
-                    "applied_effects": [
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "Attack",
-                          "damage": 125,
-                          "attack_ratio": 65,
-                          "attack_effect_type": "Target"
+                    {
+                      "type": "LinearProjectile",
+                      "name": "league_ezreal_r_wave",
+                      "speed": 3500,
+                      "range": 300000,
+                      "shape": {
+                        "Circle": {
+                          "radius": 18000
                         }
                       },
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "ViewEffect",
-                          "name": "league_ezreal_r_hit"
-                        }
-                      }
-                    ],
-                    "end_effects": []
-                  },
-                  {
-                    "type": "LinearProjectile",
-                    "name": "league_ezreal_r_champ",
-                    "speed": 3500,
-                    "range": 300000,
-                    "shape": {
-                      "Circle": {
-                        "radius": 18000
-                      }
-                    },
-                    "penetrate": true,
-                    "applied_target": "EnemyChampion",
-                    "applied_effects": [
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "Attack",
-                          "damage": 125,
-                          "attack_ratio": 65,
-                          "attack_effect_type": "Target"
-                        }
-                      },
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "SwitchByBuff",
-                          "buff_name": "league_ezreal_w_mark",
-                          "effect_buff": {
-                            "type": "Combine",
-                            "effects": [
-                              {
-                                "type": "RemoveCasterBuff",
-                                "name": "league_ezreal_w_mark"
-                              },
-                              {
-                                "type": "Attack",
-                                "damage": 90,
-                                "attack_ratio": 90,
-                                "attack_effect_type": "Target"
-                              },
-                              {
-                                "type": "ViewEffect",
-                                "name": "league_ezreal_w_boom"
-                              },
-                              {
-                                "type": "TargetSfx",
-                                "name": "league_ezreal_w_boom"
-                              }
-                            ]
-                          },
-                          "effect_none": {
-                            "type": "Combine",
-                            "effects": []
+                      "penetrate": true,
+                      "applied_target": "EnemyWithoutTower",
+                      "applied_effects": [
+                        {
+                          "casting_type": "Targeting",
+                          "effect": {
+                            "type": "Attack",
+                            "damage": 125,
+                            "attack_ratio": 65,
+                            "attack_effect_type": "Target"
+                          }
+                        },
+                        {
+                          "casting_type": "Targeting",
+                          "effect": {
+                            "type": "ViewEffect",
+                            "name": "league_ezreal_r_hit"
                           }
                         }
-                      },
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "TargetSfx",
-                          "name": "league_ezreal_r_hit"
+                      ],
+                      "end_effects": []
+                    },
+                    {
+                      "type": "LinearProjectile",
+                      "name": "league_ezreal_r_champ",
+                      "speed": 3500,
+                      "range": 300000,
+                      "shape": {
+                        "Circle": {
+                          "radius": 18000
                         }
                       },
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "SwitchByBuff",
-                          "buff_name": "league_ezreal_r_lock",
-                          "effect_buff": {
-                            "type": "Combine",
-                            "effects": []
-                          },
-                          "effect_none": {
-                            "type": "Combine",
-                            "effects": [
-                              {
-                                "type": "AddCasterBuff",
-                                "buff_state": {
-                                  "name": "league_ezreal_r_lock",
-                                  "duration": {
-                                    "Time": {
-                                      "tick": 300
-                                    }
-                                  }
+                      "penetrate": true,
+                      "applied_target": "EnemyChampion",
+                      "applied_effects": [
+                        {
+                          "casting_type": "Targeting",
+                          "effect": {
+                            "type": "Attack",
+                            "damage": 125,
+                            "attack_ratio": 65,
+                            "attack_effect_type": "Target"
+                          }
+                        },
+                        {
+                          "casting_type": "Targeting",
+                          "effect": {
+                            "type": "SwitchByBuff",
+                            "buff_name": "league_ezreal_w_mark",
+                            "effect_buff": {
+                              "type": "Combine",
+                              "effects": [
+                                {
+                                  "type": "RemoveCasterBuff",
+                                  "name": "league_ezreal_w_mark"
                                 },
-                                "only_to_enemy": false
-                              },
-                              {
-                                "type": "SwitchByBuff",
-                                "buff_name": "league_ezreal_rsf_5",
-                                "effect_buff": {
-                                  "type": "Combine",
-                                  "effects": [
-                                    {
-                                      "type": "RemoveCasterBuff",
-                                      "name": "league_ezreal_rsf_5"
-                                    },
-                                    {
-                                      "type": "AddCasterBuff",
-                                      "buff_state": {
-                                        "name": "league_ezreal_rsf_5",
-                                        "duration": {
-                                          "Time": {
-                                            "tick": 360
-                                          }
-                                        },
-                                        "attack_speed_mult": 60
-                                      },
-                                      "only_to_enemy": false
-                                    }
-                                  ]
+                                {
+                                  "type": "Attack",
+                                  "damage": 90,
+                                  "attack_ratio": 90,
+                                  "attack_effect_type": "Target"
                                 },
-                                "effect_none": {
+                                {
+                                  "type": "ViewEffect",
+                                  "name": "league_ezreal_w_boom"
+                                },
+                                {
+                                  "type": "TargetSfx",
+                                  "name": "league_ezreal_w_boom"
+                                }
+                              ]
+                            },
+                            "effect_none": {
+                              "type": "Combine",
+                              "effects": []
+                            }
+                          }
+                        },
+                        {
+                          "casting_type": "Targeting",
+                          "effect": {
+                            "type": "TargetSfx",
+                            "name": "league_ezreal_r_hit"
+                          }
+                        },
+                        {
+                          "casting_type": "Targeting",
+                          "effect": {
+                            "type": "SwitchByBuff",
+                            "buff_name": "league_ezreal_r_lock",
+                            "effect_buff": {
+                              "type": "Combine",
+                              "effects": []
+                            },
+                            "effect_none": {
+                              "type": "Combine",
+                              "effects": [
+                                {
+                                  "type": "AddCasterBuff",
+                                  "buff_state": {
+                                    "name": "league_ezreal_r_lock",
+                                    "duration": {
+                                      "Time": {
+                                        "tick": 300
+                                      }
+                                    }
+                                  },
+                                  "only_to_enemy": false
+                                },
+                                {
                                   "type": "SwitchByBuff",
-                                  "buff_name": "league_ezreal_rsf_4",
+                                  "buff_name": "league_ezreal_rsf_5",
                                   "effect_buff": {
                                     "type": "Combine",
                                     "effects": [
                                       {
                                         "type": "RemoveCasterBuff",
-                                        "name": "league_ezreal_rsf_4"
+                                        "name": "league_ezreal_rsf_5"
                                       },
                                       {
                                         "type": "AddCasterBuff",
@@ -2736,24 +2734,24 @@
                                   },
                                   "effect_none": {
                                     "type": "SwitchByBuff",
-                                    "buff_name": "league_ezreal_rsf_3",
+                                    "buff_name": "league_ezreal_rsf_4",
                                     "effect_buff": {
                                       "type": "Combine",
                                       "effects": [
                                         {
                                           "type": "RemoveCasterBuff",
-                                          "name": "league_ezreal_rsf_3"
+                                          "name": "league_ezreal_rsf_4"
                                         },
                                         {
                                           "type": "AddCasterBuff",
                                           "buff_state": {
-                                            "name": "league_ezreal_rsf_4",
+                                            "name": "league_ezreal_rsf_5",
                                             "duration": {
                                               "Time": {
                                                 "tick": 360
                                               }
                                             },
-                                            "attack_speed_mult": 48
+                                            "attack_speed_mult": 60
                                           },
                                           "only_to_enemy": false
                                         }
@@ -2761,24 +2759,24 @@
                                     },
                                     "effect_none": {
                                       "type": "SwitchByBuff",
-                                      "buff_name": "league_ezreal_rsf_2",
+                                      "buff_name": "league_ezreal_rsf_3",
                                       "effect_buff": {
                                         "type": "Combine",
                                         "effects": [
                                           {
                                             "type": "RemoveCasterBuff",
-                                            "name": "league_ezreal_rsf_2"
+                                            "name": "league_ezreal_rsf_3"
                                           },
                                           {
                                             "type": "AddCasterBuff",
                                             "buff_state": {
-                                              "name": "league_ezreal_rsf_3",
+                                              "name": "league_ezreal_rsf_4",
                                               "duration": {
                                                 "Time": {
                                                   "tick": 360
                                                 }
                                               },
-                                              "attack_speed_mult": 36
+                                              "attack_speed_mult": 48
                                             },
                                             "only_to_enemy": false
                                           }
@@ -2786,60 +2784,94 @@
                                       },
                                       "effect_none": {
                                         "type": "SwitchByBuff",
-                                        "buff_name": "league_ezreal_rsf_1",
+                                        "buff_name": "league_ezreal_rsf_2",
                                         "effect_buff": {
                                           "type": "Combine",
                                           "effects": [
                                             {
                                               "type": "RemoveCasterBuff",
-                                              "name": "league_ezreal_rsf_1"
+                                              "name": "league_ezreal_rsf_2"
                                             },
                                             {
                                               "type": "AddCasterBuff",
                                               "buff_state": {
-                                                "name": "league_ezreal_rsf_2",
+                                                "name": "league_ezreal_rsf_3",
                                                 "duration": {
                                                   "Time": {
                                                     "tick": 360
                                                   }
                                                 },
-                                                "attack_speed_mult": 24
+                                                "attack_speed_mult": 36
                                               },
                                               "only_to_enemy": false
                                             }
                                           ]
                                         },
                                         "effect_none": {
-                                          "type": "AddCasterBuff",
-                                          "buff_state": {
-                                            "name": "league_ezreal_rsf_1",
-                                            "duration": {
-                                              "Time": {
-                                                "tick": 360
+                                          "type": "SwitchByBuff",
+                                          "buff_name": "league_ezreal_rsf_1",
+                                          "effect_buff": {
+                                            "type": "Combine",
+                                            "effects": [
+                                              {
+                                                "type": "RemoveCasterBuff",
+                                                "name": "league_ezreal_rsf_1"
+                                              },
+                                              {
+                                                "type": "AddCasterBuff",
+                                                "buff_state": {
+                                                  "name": "league_ezreal_rsf_2",
+                                                  "duration": {
+                                                    "Time": {
+                                                      "tick": 360
+                                                    }
+                                                  },
+                                                  "attack_speed_mult": 24
+                                                },
+                                                "only_to_enemy": false
                                               }
-                                            },
-                                            "attack_speed_mult": 12
+                                            ]
                                           },
-                                          "only_to_enemy": false
+                                          "effect_none": {
+                                            "type": "AddCasterBuff",
+                                            "buff_state": {
+                                              "name": "league_ezreal_rsf_1",
+                                              "duration": {
+                                                "Time": {
+                                                  "tick": 360
+                                                }
+                                              },
+                                              "attack_speed_mult": 12
+                                            },
+                                            "only_to_enemy": false
+                                          }
                                         }
                                       }
                                     }
                                   }
                                 }
-                              }
-                            ]
+                              ]
+                            }
                           }
                         }
-                      }
-                    ],
-                    "end_effects": []
-                  }
-                ]
+                      ],
+                      "end_effects": []
+                    }
+                  ]
+                },
+                "effect_none": {
+                  "type": "Combine",
+                  "effects": []
+                }
               },
               "effect_none": {
                 "type": "Combine",
                 "effects": []
               }
+            },
+            {
+              "type": "RemoveCasterBuff",
+              "name": "league_ezreal_lives"
             }
           ]
         }
