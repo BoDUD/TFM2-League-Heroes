@@ -579,9 +579,9 @@ impl Fired {
             self.foes.clear();
             return;
         }
-        // 3. every enemy unit's `(hp, max_hp, shield)`, counting real damage drops (ignoring natural shield/max-HP expiry)
+        // 3. every enemy unit's `(hp, max_hp, shield)`, distinguishing real HP drops from shield-only drops
         let mut foes = HashMap::new();
-        let mut dropped: Vec<(usize, (f64, f64), usize)> = Vec::new();
+        let mut dropped: Vec<(usize, (f64, f64), usize, bool)> = Vec::new();
         for i in 0..sim.entity_count() {
             let Some(e) = sim.entity_at(i) else { continue };
             if !foe_unit(&e, team) {
@@ -593,23 +593,23 @@ impl Fired {
                 (hp, max, e.shield())
             });
             if let Some(&(whp, wmax, wsh)) = self.foes.get(&id) {
-                let raw_drop = match cur {
-                    None => whp.saturating_add(wsh),
+                let (raw_drop, shield_only) = match cur {
+                    None => (whp.saturating_add(wsh), false),
                     Some((nhp, nmax, nsh)) => {
                         let hp_drop = if nhp < whp && !(nmax < wmax && nhp == nmax) { whp - nhp } else { 0 };
                         let sh_drop = wsh.saturating_sub(nsh);
                         if hp_drop > 0 {
-                            hp_drop.saturating_add(sh_drop)
-                        } else if sh_drop > 0 && nsh > 0 {
-                            sh_drop
+                            (hp_drop.saturating_add(sh_drop), false)
+                        } else if sh_drop > 0 {
+                            (sh_drop, true)
                         } else {
-                            0
+                            (0, false)
                         }
                     }
                 };
                 let amount = lost(raw_drop, Some(0), burned.get(&id).copied().unwrap_or(0));
                 if amount > 0 {
-                    dropped.push((id, at(&e), amount));
+                    dropped.push((id, at(&e), amount, shield_only));
                 }
             }
             if let Some(v) = cur {
@@ -622,11 +622,12 @@ impl Fired {
         for w in watched {
             let drops: Vec<Drop> = dropped
                 .iter()
-                .map(|(id, p, amount)| Drop {
+                .map(|(id, p, amount, shield_only)| Drop {
                     id: *id,
                     dist: dist(w.from, *p),
                     amount: *amount,
                     by_shot: w.shots.iter().any(|s| dist(*s, *p) <= sk(SHOT_NEAR)),
+                    shield_only: *shield_only,
                 })
                 .collect();
             if let Some(t) = hit_of(w.sw.target, &drops, w.min) {

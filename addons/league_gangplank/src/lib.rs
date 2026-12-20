@@ -37,6 +37,7 @@ use std::collections::HashMap;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex};
 
 use game_places::skill_scale::sk;
@@ -566,21 +567,32 @@ fn refresh(sim: &mut StableSim<'_>, me: usize, buff: &BuffV1) {
     sim.add_buff(me, buff);
 }
 
-static GP_STATE: Mutex<Vec<((u64, usize), (Params, usize, usize))>> = Mutex::new(Vec::new());
-
-fn keep_gp_state(sim: &StableSim<'_>, me: usize, p: Params, team: usize, ad: usize) {
-    let key = (sim.seed(), me);
-    let mut all = GP_STATE.lock().unwrap_or_else(|e| e.into_inner());
-    all.retain(|(k, _)| *k != key);
-    all.push((key, (p, team, ad)));
-    if all.len() > 64 {
-        all.remove(0);
-    }
+#[derive(Clone, Copy)]
+struct ThirdShot {
+    p: Params,
+    team: usize,
+    ad: usize,
+    at: (u64, u64),
 }
 
-fn gp_state_of(sim: &StableSim<'_>, me: usize) -> Option<(Params, usize, usize)> {
-    let key = (sim.seed(), me);
-    GP_STATE.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|(k, _)| *k == key).map(|(_, v)| *v)
+const MAX_THIRD_SHOTS: usize = 256;
+static NEXT_THIRD: AtomicU64 = AtomicU64::new(1);
+static THIRD_SHOTS: LazyLock<Mutex<HashMap<u64, ThirdShot>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+
+fn stash_third(shot: ThirdShot) -> u64 {
+    let id = NEXT_THIRD.fetch_add(1, Ordering::Relaxed);
+    let mut all = THIRD_SHOTS.lock().unwrap_or_else(|e| e.into_inner());
+    if all.len() >= MAX_THIRD_SHOTS {
+        if let Some(&oldest) = all.keys().min() {
+            all.remove(&oldest);
+        }
+    }
+    all.insert(id, shot);
+    id
+}
+
+fn take_third(id: u64) -> Option<ThirdShot> {
+    THIRD_SHOTS.lock().unwrap_or_else(|e| e.into_inner()).remove(&id)
 }
 
 fn fired_up_with(sim: &mut StableSim<'_>, me: usize, p: &Params) {
@@ -600,11 +612,11 @@ fn detonate_third(sim: &mut StableSim<'_>, me: usize, p: &Params, team: usize, a
         .map(|u| (u.id(), u.is_champion()))
         .collect();
     let alive = sim.get_entity(me).is_some_and(|e| e.is_alive());
-    if alive {
-        let mut pen = BuffV1::timed(&sn("e_pen"), 1);
-        pen.defence_penetration = p.e_pen;
-        refresh(sim, me, &pen);
-    }
+    // 40% 护甲穿透属于桶爆炸本身的伤害结算（与数据桶一致），无论普朗克阵亡与否都必须生效；
+    // 只有刷新火刀与加速（fired_up）是生者增益。
+    let mut pen = BuffV1::timed(&sn("e_pen"), 1);
+    pen.defence_penetration = p.e_pen;
+    refresh(sim, me, &pen);
     let base = p.e_dmg + ad * p.e_ratio / 100;
     for &(id, champ) in &hit {
         let dmg = base + if champ { p.e_champ } else { 0 };
@@ -628,11 +640,8 @@ struct ThirdBoomFx;
 
 impl StableEffectType for ThirdBoomFx {
     fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
-        let at = (input.x, input.y);
-        let Some((p, team, ad)) = gp_state_of(sim, caster)
-            .or_else(|| sim.get_entity(caster).map(|e| (Params::default(), e.team(), e.stat().attack as usize)))
-        else { return };
-        detonate_third(sim, caster, &p, team, ad, at);
+        let Some(shot) = take_third(input.x) else { return };
+        detonate_third(sim, caster, &shot.p, shot.team, shot.ad, shot.at);
     }
 }
 
@@ -647,8 +656,8 @@ struct Scurvy {
     prev: Vec<(u64, u64)>,
     stock: Stock,
     had_q: bool,
-    /// 三连桶的第三个桶：炸开的 tick、位置。
-    third: Vec<(usize, (u64, u64))>,
+    /// 三连桶的第三个桶（仅在 `queue_effect` 拒收时兜底）：炸开的 tick、位置、队伍、攻击力快照。
+    third: Vec<(usize, (u64, u64), usize, usize)>,
     /// 交给数据炸、等着再看一眼的桶（0.2.3）。
     handed: Vec<Handed>,
     /// 银蛇币（0.3.0）。
@@ -993,9 +1002,10 @@ impl Scurvy {
         sim.play_view_effect(&sn("e_land"), me, &input, 0, 0, 0);
         sim.play_view_effect(&sn("e_keg_lit"), me, &input, 0, 0, 0);
         sim.play_sfx(&sn("e_land"), me, &input);
-        keep_gp_state(sim, me, self.p, team, ad);
-        if !sim.queue_effect(&format!("{ID}:third_boom"), AttackTypeV1::Skill, me, &input, THIRD_FUSE) {
-            self.third.push((now + THIRD_FUSE, at));
+        let shot_id = stash_third(ThirdShot { p: self.p, team, ad, at });
+        if !sim.queue_effect(&format!("{ID}:third_boom"), AttackTypeV1::Skill, me, &InputTargetV1::pos(shot_id, 0), THIRD_FUSE) {
+            let _ = take_third(shot_id);
+            self.third.push((now + THIRD_FUSE, at, team, ad));
         }
         let first = self.kegs[s];
         // an enemy beside it: the data's on q_fire, looked at again RECHECK ticks on (0.2.3)
@@ -1012,13 +1022,12 @@ impl Scurvy {
 
     /// 第三个桶到时候炸开（仅当 `queue_effect` 不可用时的兜底）：伤害、无视护甲、减速同数据的桶。
     fn third_boom(&mut self, sim: &mut StableSim<'_>, me: usize, now: usize) {
-        let due: Vec<(u64, u64)> = self.third.iter().filter(|t| t.0 <= now).map(|t| t.1).collect();
+        let due: Vec<((u64, u64), usize, usize)> = self.third.iter().filter(|t| t.0 <= now).map(|t| (t.1, t.2, t.3)).collect();
         self.third.retain(|t| t.0 > now);
         if due.is_empty() {
             return;
         }
-        let Some((team, ad)) = sim.get_entity(me).map(|e| (e.team(), e.stat().attack as usize)) else { return };
-        for at in due {
+        for (at, team, ad) in due {
             detonate_third(sim, me, &self.p, team, ad, at);
         }
     }
@@ -1113,8 +1122,13 @@ fn init(host: &StableHost) -> StableMod {
 declare_stable_mod!(init, requires = 10);
 
 #[cfg(test)]
+#[path = "../../league_shaco_backstab/src/summon_mock.rs"]
+mod mock;
+
+#[cfg(test)]
 mod tests {
     use super::*;
+    use mock::{champion, World};
 
     fn p() -> Params {
         Params::default()
@@ -1304,5 +1318,143 @@ mod tests {
         assert_eq!(keg_point(&[(40, 50), (40, 50)], &[(40, 50), (40, 50)]), None);
         // the other keg's pair stays, the new pair is found beside it
         assert_eq!(keg_point(&[(40, 50), (40, 50)], &[(40, 50), (40, 50), (80, 90), (80, 90)]), Some((80, 90)));
+    }
+
+    fn setup_triple_world(ad: usize) -> (World, Scurvy) {
+        let mut w = World::default();
+        let mut gp = champion("league_gangplank", 0, 140_000.0, 100_000.0);
+        gp.stat.attack = ad;
+        let mut foe = champion("league_sion", 1, 200_000.0, 100_000.0);
+        foe.stat.defence = 100;
+        w.units = vec![gp, foe];
+        let mut sc = Scurvy::default();
+        sc.p = p();
+        sc.kegs = [Some((100_000, 100_000)), Some((150_000, 100_000)), None];
+        sc.stock.n = 2;
+        for name in ["k1_live", "k1_ripe", "k2_live", "k2_ripe", "q_fire"] {
+            w.sim(|sim| sim.add_buff(0, &BuffV1::timed(&sn(name), 10)));
+        }
+        (w, sc)
+    }
+
+    fn drain_third(w: &mut World) {
+        let mut i = 0;
+        while i < w.queue.len() {
+            if w.queue[i].0 <= w.tick {
+                let (_, name, caster, input) = w.queue.remove(i);
+                if name == "league_gangplank:third_boom" {
+                    w.sim(|sim| ThirdBoomFx.apply(sim, 0, caster, input));
+                }
+            } else {
+                i += 1;
+            }
+        }
+    }
+
+    #[test]
+    fn review916_same_seed_parallel_sims_isolate_third_barrel_ad() {
+        let (mut w1, mut sc1) = setup_triple_world(100);
+        let (mut w2, mut sc2) = setup_triple_world(200);
+
+        // Queue third barrel in both parallel simulations with identical seed & entity id 0
+        w1.sim(|sim| {
+            let t = sim.tick();
+            sc1.triple_barrel(sim, 0, t);
+        });
+        w2.sim(|sim| {
+            let t = sim.tick();
+            sc2.triple_barrel(sim, 0, t);
+        });
+        assert_eq!(w1.queue.len(), 1);
+        assert_eq!(w2.queue.len(), 1);
+        let shot1_input = w1.queue[0].3;
+
+        // Advance THIRD_FUSE (6) ticks in both sims and detonate
+        for _ in 0..THIRD_FUSE {
+            w1.step();
+            w2.step();
+        }
+        drain_third(&mut w1);
+        drain_third(&mut w2);
+
+        assert_eq!(w1.damage.len(), 1);
+        assert_eq!(w2.damage.len(), 1);
+        assert_eq!(w1.damage[0].3, 200, "sim 1 (100 AD): 40 + 100 + 60 = 200");
+        assert_eq!(w2.damage[0].3, 300, "sim 2 (200 AD): 40 + 200 + 60 = 300");
+
+        // Single-use consumption: invoking ThirdBoomFx again with the same shot id is a no-op
+        w1.sim(|sim| ThirdBoomFx.apply(sim, 0, 0, shot1_input));
+        assert_eq!(w1.damage.len(), 1, "shot id must be consumed once");
+
+        // Queue rejection cleans up stashed shot and falls back to Scurvy::third
+        let (mut w3, mut sc3) = setup_triple_world(150);
+        w3.queue_ok = false;
+        let before_len = THIRD_SHOTS.lock().unwrap_or_else(|e| e.into_inner()).len();
+        w3.sim(|sim| {
+            let t = sim.tick();
+            sc3.triple_barrel(sim, 0, t);
+        });
+        let after_len = THIRD_SHOTS.lock().unwrap_or_else(|e| e.into_inner()).len();
+        assert_eq!(after_len, before_len, "rejected queue_effect must clean up stashed shot");
+        assert_eq!(sc3.third.len(), 1, "fallback records shot locally");
+        for _ in 0..THIRD_FUSE {
+            w3.step();
+        }
+        w3.sim(|sim| {
+            let t = sim.tick();
+            sc3.third_boom(sim, 0, t);
+        });
+        assert_eq!(w3.damage.len(), 1);
+        assert_eq!(w3.damage[0].3, 250, "fallback preserves 150 AD snapshot: 40 + 150 + 60 = 250");
+    }
+
+    #[test]
+    fn review916_dead_gp_third_barrel_keeps_armor_pen_without_alive_buffs() {
+        let (mut w_live, mut sc_live) = setup_triple_world(100);
+        let (mut w_dead, mut sc_dead) = setup_triple_world(100);
+        w_live.sim(|sim| {
+            let t = sim.tick();
+            sc_live.triple_barrel(sim, 0, t);
+        });
+        w_dead.sim(|sim| {
+            let t = sim.tick();
+            sc_dead.triple_barrel(sim, 0, t);
+        });
+
+        // GP dies in w_dead BEFORE the 3rd barrel detonates
+        w_dead.units[0].hp = 0;
+        w_dead.units[0].died = Some(w_dead.tick);
+
+        for _ in 0..THIRD_FUSE {
+            w_live.step();
+            w_dead.step();
+        }
+        drain_third(&mut w_live);
+        drain_third(&mut w_dead);
+
+        let pen_of = |w: &World| {
+            w.units[0]
+                .buffs
+                .iter()
+                .find(|(b, _)| b.name() == sn("e_pen"))
+                .map(|(b, _)| b.defence_penetration)
+        };
+        assert_eq!(pen_of(&w_live), Some(p().e_pen), "live GP gets 40% armor pen");
+        assert_eq!(pen_of(&w_dead), Some(p().e_pen), "dead GP third barrel must ALSO get 40% armor pen");
+
+        // Alive-only caster buff (p_ms from fired_up) must apply only when alive
+        assert!(w_live.has(0, &sn("p_ms")), "live GP gets fired_up move speed");
+        assert!(!w_dead.has(0, &sn("p_ms")), "dead GP must not get fired_up move speed");
+
+        // Compare mitigated HP loss against armored target (100 armour): 100 / (100 + eff_armour)
+        let eff_damage = |w: &World| {
+            let raw = w.damage[0].3 as f64;
+            let armour = w.units[1].stat.defence as f64;
+            let pen = pen_of(w).unwrap_or(0) as f64;
+            let eff_armour = armour * (100.0 - pen) / 100.0;
+            (raw * 100.0 / (100.0 + eff_armour)).round() as usize
+        };
+        assert_eq!(eff_damage(&w_dead), eff_damage(&w_live), "dead GP barrel must deal identical post-armor damage to live GP");
+        assert_eq!(eff_damage(&w_dead), 125, "200 raw * 100 / (100 + 60) = 125 vs 100 without pen");
     }
 }

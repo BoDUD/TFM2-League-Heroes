@@ -36,6 +36,10 @@ pub const KEEP: usize = LOOKBACK + SKILL_WAIT + 5;
 pub const ORDER_FRESH: usize = 90;
 /// 队友这么远以内掉血的敌人才可能是他打的（没有命令目标时）。
 pub const REACH: f64 = 95_000.0;
+/// 友方投射物贴身判定半径；近战直击判定半径；纯护盾下降的近窗回看 tick。
+pub const SHOT_NEAR: f64 = 15_000.0;
+pub const MELEE_REACH: f64 = 35_000.0;
+pub const SHIELD_LOOKBACK: usize = 15;
 /// 没有命令目标时，掉的血（加护盾）至少是他攻击力（技能：攻击力、法强里大的那个）的这么多 %（小兵、塔的零碎伤害不算）。
 pub const MIN_SHARE: usize = 25;
 
@@ -74,13 +78,15 @@ pub struct Swing {
     pub min: usize,
 }
 
-/// 一个敌方单位掉了血：哪一 tick、谁、在哪、掉了多少（生命 + 护盾）。
+/// 一个敌方单位掉了血：哪一 tick、谁、在哪、掉了多少（生命 + 护盾）、是否仅护盾减少、同帧是否有友方投射物贴身。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Drop {
     pub tick: usize,
     pub id: usize,
     pub at: (f64, f64),
     pub amount: usize,
+    pub shield_only: bool,
+    pub by_shot: bool,
 }
 
 /// 冷却跳起（`slot` 0 普攻、1-3 技能、技能2、大招）时这次出手等什么：`None` = 不算出手（技能对准友方、普攻对准塔 / 水晶）；
@@ -107,15 +113,34 @@ pub fn open(o: &Orders, slot: usize, now: usize, tower: impl Fn(usize) -> bool, 
 }
 
 /// 这次出手打中了谁、认的是哪一 tick 的掉血：`drops` 里 `sw.since` 起的掉血，命令目标掉了血就是它；没有命令目标时，`ok` 的、
-/// 离 `from` `REACH` 以内、掉得够多的最近的一个。
+/// 离 `from` `REACH` 以内、掉得够多的最近的一个。纯护盾下降（多层护盾自然到期在快照上不可区分）必须有投射物贴身或近身直击佐证。
 pub fn hit_of(sw: &Swing, drops: &VecDeque<Drop>, from: (f64, f64), ok: impl Fn(usize) -> bool) -> Option<(usize, usize)> {
-    let mut window = drops.iter().filter(|d| d.tick >= sw.since);
-    if let Some(t) = sw.target {
-        return window.find(|d| d.id == t && ok(t)).map(|d| (t, d.tick));
-    }
     let dist = |p: (f64, f64)| ((p.0 - from.0).powi(2) + (p.1 - from.1).powi(2)).sqrt();
-    window
-        .filter(|d| d.amount >= sw.min && dist(d.at) <= sk(REACH) && ok(d.id))
+    if let Some(t) = sw.target {
+        if let Some(d) = drops.iter().find(|d| d.tick >= sw.since && d.id == t && !d.shield_only && ok(t)) {
+            return Some((t, d.tick));
+        }
+        let shield_since = sw.jump.saturating_sub(SHIELD_LOOKBACK).max(sw.since);
+        return drops
+            .iter()
+            .find(|d| {
+                d.tick >= shield_since
+                    && d.id == t
+                    && d.shield_only
+                    && (d.by_shot || dist(d.at) <= sk(MELEE_REACH))
+                    && ok(t)
+            })
+            .map(|d| (t, d.tick));
+    }
+    drops
+        .iter()
+        .filter(|d| {
+            d.tick >= sw.since
+                && d.amount >= sw.min
+                && dist(d.at) <= sk(REACH)
+                && (!d.shield_only || d.by_shot)
+                && ok(d.id)
+        })
         .min_by(|a, b| dist(a.at).total_cmp(&dist(b.at)).then(a.id.cmp(&b.id)))
         .map(|d| (d.id, d.tick))
 }
@@ -262,7 +287,31 @@ mod tests {
     use super::*;
 
     fn drop(tick: usize, id: usize, x: f64, amount: usize) -> Drop {
-        Drop { tick, id, at: (x, 0.0), amount }
+        Drop { tick, id, at: (x, 0.0), amount, shield_only: false, by_shot: false }
+    }
+
+    #[test]
+    fn review916_stacked_shield_expiry_does_not_false_proc_sunlight() {
+        let mut d = VecDeque::new();
+        // Stacked shield layer expired naturally at t=1000 (300 + 200 -> 200, no projectile)
+        d.push_back(Drop { tick: 1_000, id: 5, at: (50_000.0, 0.0), amount: 300, shield_only: true, by_shot: false });
+        // Untargeted cast / self-buff near marked target: must NOT false-pop on shield expiry!
+        let guessed = Swing { jump: 1_005, since: 965, until: 1_065, target: None, min: 20 };
+        assert_eq!(hit_of(&guessed, &d, (0.0, 0.0), |_| true), None);
+        // Distant targeted attack (shot still in flight): must NOT false-pop early on shield expiry!
+        let ranged = Swing { jump: 1_005, since: 965, until: 1_050, target: Some(5), min: 20 };
+        assert_eq!(hit_of(&ranged, &d, (0.0, 0.0), |_| true), None);
+        // Stale shield expiry from 25 ticks ago before a melee swing: must NOT false-pop!
+        let mut stale = VecDeque::new();
+        stale.push_back(Drop { tick: 975, id: 5, at: (10_000.0, 0.0), amount: 300, shield_only: true, by_shot: false });
+        let melee = Swing { jump: 1_000, since: 960, until: 1_045, target: Some(5), min: 20 };
+        assert_eq!(hit_of(&melee, &stale, (0.0, 0.0), |_| true), None);
+        // Follow-up real HP hit or corroborated projectile hit into shield DOES pop!
+        d.push_back(Drop { tick: 1_012, id: 5, at: (50_000.0, 0.0), amount: 110, shield_only: true, by_shot: true });
+        assert_eq!(hit_of(&ranged, &d, (0.0, 0.0), |_| true), Some((5, 1_012)));
+        assert_eq!(hit_of(&guessed, &d, (0.0, 0.0), |_| true), Some((5, 1_012)));
+        stale.push_back(drop(1_006, 5, 10_000.0, 90));
+        assert_eq!(hit_of(&melee, &stale, (0.0, 0.0), |_| true), Some((5, 1_006)));
     }
 
     #[test]

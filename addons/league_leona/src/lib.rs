@@ -24,6 +24,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex};
 
+use game_places::skill_scale::sk;
 use mod_api_stable::*;
 
 pub mod allies;
@@ -154,14 +155,27 @@ struct Sunlight {
     /// 每个队友正在等结果的那次出手（一人一次）；他上一下认过的那次掉血的 tick。
     swings: HashMap<usize, Swing>,
     taken: HashMap<usize, usize>,
-    /// 带日光的敌方单位上一 tick 的 `(hp, max_hp, shield)`；最近掉的血。
+    /// 带日光的敌方单位上一 tick 的 `(hp, max_hp, shield)`；最近掉的血；上一 tick 友方非蕾欧娜投射物坐标。
     marked: HashMap<usize, (usize, usize, usize)>,
     drops: VecDeque<Drop>,
+    prev_shots: Vec<(f64, f64)>,
 }
 
 impl Sunlight {
     /// 带日光的敌方单位：这一 tick 掉了多少（生命 + 护盾；没带日光的不记，她自己的 Q 挂上日光那一下的伤害也就不算）。
-    fn track(&mut self, sim: &StableSim<'_>, team: usize, now: usize) {
+    fn track(&mut self, sim: &StableSim<'_>, me: usize, team: usize, now: usize) {
+        let shots_now: Vec<(f64, f64)> = (0..sim.projectile_count())
+            .filter_map(|k| sim.projectile_at(k))
+            .filter(|p| {
+                !p.is_end
+                    && p.caster_id != me
+                    && sim.get_entity(p.caster_id).is_some_and(|e| e.team() == team)
+            })
+            .map(|p| (p.x as f64, p.y as f64))
+            .collect();
+        let mut shots = std::mem::replace(&mut self.prev_shots, shots_now.clone());
+        shots.extend(shots_now);
+
         let mut marked = HashMap::new();
         for i in 0..sim.entity_count() {
             let Some(u) = sim.entity_at(i) else { continue };
@@ -188,16 +202,17 @@ impl Sunlight {
                     0
                 };
                 let sh_drop = wsh.saturating_sub(nsh);
-                // 护盾自然到期清零（nsh == 0 且无真实扣血）绝不误触发日光；真扣血或护盾部分被击穿则计入
-                let amount = if hp_drop > 0 {
-                    hp_drop.saturating_add(sh_drop)
-                } else if sh_drop > 0 && nsh > 0 {
-                    sh_drop
+                let (amount, shield_only) = if hp_drop > 0 {
+                    (hp_drop.saturating_add(sh_drop), false)
+                } else if sh_drop > 0 {
+                    (sh_drop, true)
                 } else {
-                    0
+                    (0, false)
                 };
                 if amount > 0 {
-                    self.drops.push_back(Drop { tick: now, id, at: fpos(u.pos()), amount });
+                    let at = fpos(u.pos());
+                    let by_shot = shots.iter().any(|s| ((s.0 - at.0).powi(2) + (s.1 - at.1).powi(2)).sqrt() <= sk(allies::SHOT_NEAR));
+                    self.drops.push_back(Drop { tick: now, id, at, amount, shield_only, by_shot });
                 }
             }
             if u.is_alive() {
@@ -294,6 +309,7 @@ impl StablePassive for Sunlight {
         }
         allies::tag(sim, me, self.sim_no);
         self.swings.clear();
+        self.prev_shots.clear();
         if let Some(k) = counted("spawn") {
             wlog(format!("{} SPAWN #{k}: the add-on's Leona (player {player}, sim {})", head(sim, me), self.sim_no));
         }
@@ -303,14 +319,16 @@ impl StablePassive for Sunlight {
         let now = sim.tick();
         let Some(team) = sim.get_entity(me).filter(|e| e.is_alive()).map(|e| e.team()) else {
             self.swings.clear();
+        self.prev_shots.clear();
             return;
         };
-        self.track(sim, team, now);
+        self.track(sim, me, team, now);
         self.ally_hits(sim, me, team, now);
     }
 
     fn on_dead(&mut self, _: &mut StableSim<'_>, _: usize) {
         self.swings.clear();
+        self.prev_shots.clear();
     }
 }
 
@@ -384,7 +402,7 @@ mod tests {
         // a damaging skill ordered at the marked enemy: its health drop during the action pops it
         let hit = Orders { skill: [Some((480, Aim::Foe(9))), None, None], ..Orders::default() };
         let sw = open(&hit, 1, 530, |_| false, 75, 200, 0).expect("watched");
-        drops.push_back(Drop { tick: 515, id: 9, at: (20_000.0, 0.0), amount: 140 });
+        drops.push_back(Drop { tick: 515, id: 9, at: (20_000.0, 0.0), amount: 140, shield_only: false, by_shot: false });
         assert_eq!(hit_of(&sw, &drops, (0.0, 0.0), marked).map(|h| h.0), Some(9));
         // an attack ordered at a tower: nothing, even with the marked enemy beside it losing health
         let tower_hit = Orders { attack: Some((500, 77)), ..Orders::default() };

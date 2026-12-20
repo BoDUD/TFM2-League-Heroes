@@ -97,7 +97,8 @@ def build():
     if (champion.get("passive", {}).get("passive_ref") != "league_hwei:visionary"
             or '"league_hwei:sign"' not in text
             or '"league_hwei:qq_hp"' not in text
-            or '"league_hwei:r_attach"' not in text):
+            or '"league_hwei:r_attach"' not in text
+            or '"league_hwei:q_pick"' not in text):
         sys.exit("the copy does not call the add-on: update this script")
     for slot in TEXT["en"]:
         champion[slot]["description"] = f"#asset/base/text/champion?description.{TEXT_ID}.{slot}"

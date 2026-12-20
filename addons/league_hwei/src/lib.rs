@@ -15,7 +15,7 @@ use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, Mutex, Weak};
 
 use game_places::pickup;
 use mod_api_stable::*;
@@ -33,9 +33,11 @@ fn hw(x: &str) -> String {
 
 const SIM_TAG: &str = "league_hwei_sim:";
 const COMBO_TAG: &str = "league_hwei_cb:";
+const Q_DIRECT_W: &str = "league_hwei_q_dw";
+const Q_DIRECT_Q: &str = "league_hwei_q_dq";
 const COMBO_WINDOW: usize = 24;
 const SIGN_DEDUP_T: usize = 2;
-const MAX_SIMS: usize = 64;
+const MAX_DETACHED_SIMS: usize = 64;
 const BODY: f64 = 10_000.0;
 const AI_PRIORITY: i32 = 420;
 
@@ -202,6 +204,7 @@ struct UltCanvas {
 struct HweiSim {
     caster: usize,
     team: usize,
+    ap: usize,
     p: Params,
     marks: HashMap<usize, usize>,
     last_sign_tick: HashMap<usize, usize>,
@@ -213,10 +216,11 @@ struct HweiSim {
 }
 
 impl HweiSim {
-    fn new(caster: usize, team: usize, p: Params, touched: u64) -> Self {
+    fn new(caster: usize, team: usize, ap: usize, p: Params, touched: u64) -> Self {
         Self {
             caster,
             team,
+            ap,
             p,
             marks: HashMap::new(),
             last_sign_tick: HashMap::new(),
@@ -233,9 +237,30 @@ impl HweiSim {
     }
 }
 
+enum SimSlot {
+    /// Passive-owned simulation state: never evicted while the Visionary passive lives.
+    Live(Weak<Mutex<HweiSim>>),
+    /// Standalone or dead-relay pinned state (capped at `MAX_DETACHED_SIMS`).
+    Detached(Arc<Mutex<HweiSim>>),
+}
+
+impl SimSlot {
+    fn upgrade(&self) -> Option<Arc<Mutex<HweiSim>>> {
+        match self {
+            SimSlot::Live(w) => w.upgrade(),
+            SimSlot::Detached(a) => Some(Arc::clone(a)),
+        }
+    }
+}
+
 static NEXT_SID: AtomicU64 = AtomicU64::new(1);
 static TOUCH_SEQ: AtomicU64 = AtomicU64::new(1);
-static SIMS: LazyLock<Mutex<HashMap<u64, HweiSim>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+static SIMS: LazyLock<Mutex<HashMap<u64, SimSlot>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+static LAST_PARAMS: Mutex<Option<Params>> = Mutex::new(None);
+
+fn last_params() -> Params {
+    LAST_PARAMS.lock().unwrap_or_else(|e| e.into_inner()).unwrap_or_default()
+}
 
 fn sim_tag_name(sid: u64) -> String {
     format!("{SIM_TAG}{sid}")
@@ -255,32 +280,186 @@ fn read_sim_tag(sim: &StableSim<'_>, entity: usize) -> Option<u64> {
     None
 }
 
-fn ensure_sim(sim: &mut StableSim<'_>, caster: usize, params_override: Option<Params>) -> u64 {
-    let team = sim.get_entity(caster).map_or(0, |e| e.team());
-    let mut map = SIMS.lock().unwrap_or_else(|e| e.into_inner());
-    let touch = TOUCH_SEQ.fetch_add(1, Ordering::Relaxed);
-    if let Some(sid) = read_sim_tag(sim, caster) {
-        if let Some(st) = map.get_mut(&sid) {
-            st.caster = caster;
-            st.team = team;
-            if let Some(p) = params_override {
-                st.p = p;
+fn set_sim_tag(sim: &mut StableSim<'_>, entity: usize, sid: u64) {
+    let want = sim_tag_name(sid);
+    let existing: Vec<String> = sim
+        .get_entity(entity)
+        .map(|e| {
+            (0..e.buff_count())
+                .filter_map(|i| e.buff_at(i))
+                .map(|b| b.name().to_string())
+                .filter(|n| n.starts_with(SIM_TAG))
+                .collect()
+        })
+        .unwrap_or_default();
+    if existing.len() == 1 && existing[0] == want {
+        return;
+    }
+    for old in existing {
+        sim.entity_remove_buff(entity, &old);
+    }
+    if sim.get_entity(entity).is_some() {
+        sim.add_buff(entity, &BuffV1::named(&want));
+    }
+}
+
+fn prune_sims(map: &mut HashMap<u64, SimSlot>) {
+    map.retain(|_, slot| match slot {
+        SimSlot::Live(w) => w.strong_count() > 0,
+        SimSlot::Detached(_) => true,
+    });
+    loop {
+        let mut detached_count = 0usize;
+        let mut oldest_idle: Option<(u64, u64)> = None;
+        let mut oldest_any: Option<(u64, u64)> = None;
+        for (&sid, slot) in map.iter() {
+            let SimSlot::Detached(arc) = slot else { continue };
+            detached_count += 1;
+            let (pending, touched) = {
+                let st = arc.lock().unwrap_or_else(|e| e.into_inner());
+                (st.has_pending(), st.touched)
+            };
+            if !pending && oldest_idle.is_none_or(|(_, t)| touched < t) {
+                oldest_idle = Some((sid, touched));
             }
-            st.touched = touch;
-            return sid;
+            if oldest_any.is_none_or(|(_, t)| touched < t) {
+                oldest_any = Some((sid, touched));
+            }
         }
-    }
-    let sid = NEXT_SID.fetch_add(1, Ordering::Relaxed);
-    if map.len() >= MAX_SIMS {
-        if let Some((&oldest, _)) = map.iter().min_by_key(|(_, v)| v.touched) {
-            map.remove(&oldest);
+        if detached_count < MAX_DETACHED_SIMS {
+            break;
         }
+        let Some((victim, _)) = oldest_idle.or(oldest_any) else { break };
+        map.remove(&victim);
     }
-    let p = params_override.unwrap_or_default();
-    map.insert(sid, HweiSim::new(caster, team, p, touch));
-    drop(map);
-    sim.add_buff(caster, &BuffV1::named(&sim_tag_name(sid)));
-    sid
+}
+
+fn lookup_sim(sid: u64) -> Option<Arc<Mutex<HweiSim>>> {
+    let map = SIMS.lock().unwrap_or_else(|e| e.into_inner());
+    map.get(&sid).and_then(SimSlot::upgrade)
+}
+
+fn ensure_sim(
+    sim: &mut StableSim<'_>,
+    caster: usize,
+    preferred_sid: Option<u64>,
+    params_override: Option<Params>,
+) -> (u64, Arc<Mutex<HweiSim>>) {
+    let caster_info = sim.get_entity(caster).map(|e| (e.team(), e.stat().magic_power, e.is_alive()));
+    let tag_sid = read_sim_tag(sim, caster);
+    let wanted_sid = preferred_sid.or(tag_sid);
+    let touch = TOUCH_SEQ.fetch_add(1, Ordering::Relaxed);
+
+    let (sid, arc) = {
+        let mut map = SIMS.lock().unwrap_or_else(|e| e.into_inner());
+        prune_sims(&mut map);
+        if let Some(sid) = wanted_sid {
+            if let Some(arc) = map.get(&sid).and_then(SimSlot::upgrade) {
+                (sid, arc)
+            } else {
+                let (team, ap) = caster_info.map_or((0, 0), |(t, a, _)| (t, a));
+                let p = params_override.unwrap_or_else(last_params);
+                let arc = Arc::new(Mutex::new(HweiSim::new(caster, team, ap, p, touch)));
+                map.insert(sid, SimSlot::Detached(Arc::clone(&arc)));
+                (sid, arc)
+            }
+        } else {
+            let sid = NEXT_SID.fetch_add(1, Ordering::Relaxed);
+            let (team, ap) = caster_info.map_or((0, 0), |(t, a, _)| (t, a));
+            let p = params_override.unwrap_or_else(last_params);
+            let arc = Arc::new(Mutex::new(HweiSim::new(caster, team, ap, p, touch)));
+            map.insert(sid, SimSlot::Detached(Arc::clone(&arc)));
+            (sid, arc)
+        }
+    };
+
+    {
+        let mut st = arc.lock().unwrap_or_else(|e| e.into_inner());
+        st.caster = caster;
+        if let Some((team, ap, alive)) = caster_info {
+            st.team = team;
+            if alive || ap > 0 {
+                st.ap = ap;
+            }
+        }
+        if let Some(p) = params_override {
+            st.p = p;
+        }
+        st.touched = touch;
+    }
+    set_sim_tag(sim, caster, sid);
+    (sid, arc)
+}
+
+fn arm_pulse_if_dead(sim: &mut StableSim<'_>, sid: u64, fallback_caster: usize) {
+    let Some(arc) = lookup_sim(sid) else { return };
+    let (live_caster, should_arm) = {
+        let mut st = arc.lock().unwrap_or_else(|e| e.into_inner());
+        let c = st.caster;
+        if sim.get_entity(c).is_some_and(|e| e.is_alive()) {
+            st.pulse_armed = false;
+            return;
+        }
+        if st.has_pending() && !st.pulse_armed {
+            st.pulse_armed = true;
+            (c, true)
+        } else {
+            (c, false)
+        }
+    };
+    if !should_arm {
+        return;
+    }
+    // Pin while dead-relay is armed so pending canvases/bursts finish even if passive were dropped.
+    {
+        let mut map = SIMS.lock().unwrap_or_else(|e| e.into_inner());
+        map.insert(sid, SimSlot::Detached(Arc::clone(&arc)));
+    }
+    let target_caster = if sim.get_entity(live_caster).is_some() { live_caster } else { fallback_caster };
+    let ok = sim.queue_effect(
+        &format!("{ID}:pulse"),
+        AttackTypeV1::Skill,
+        target_caster,
+        &InputTargetV1::pos(sid, 0),
+        1,
+    );
+    if !ok {
+        let mut st = arc.lock().unwrap_or_else(|e| e.into_inner());
+        st.pulse_armed = false;
+    }
+}
+
+fn is_hard_cc(e: &StableEntity<'_, '_>) -> bool {
+    (0..e.cc_count()).filter_map(|i| e.cc_at(i)).any(|c| {
+        matches!(
+            CcKindV1::from_code(c.kind),
+            Some(
+                CcKindV1::Airborne
+                    | CcKindV1::Stun
+                    | CcKindV1::Bind
+                    | CcKindV1::ForceMove
+                    | CcKindV1::Taunt
+                    | CcKindV1::Fear
+                    | CcKindV1::Charm
+            )
+        )
+    })
+}
+
+fn clear_combo_marks(sim: &mut StableSim<'_>, caster: usize) {
+    let old: Vec<String> = sim
+        .get_entity(caster)
+        .map(|e| {
+            (0..e.buff_count())
+                .filter_map(|i| e.buff_at(i))
+                .map(|b| b.name().to_string())
+                .filter(|n| n.starts_with(COMBO_TAG))
+                .collect()
+        })
+        .unwrap_or_default();
+    for name in old {
+        sim.entity_remove_buff(caster, &name);
+    }
 }
 
 fn ap_of(sim: &StableSim<'_>, caster: usize) -> usize {
@@ -349,10 +528,10 @@ fn detonate_canvas(sim: &mut StableSim<'_>, caster: usize, team: usize, p: &Para
 
 /// 推进该仿真下彗的全部延迟落款爆炸与附身画卷（存活期由 `on_update` 调，阵亡期由 `PulseFx` 调；同帧去重）。
 fn step_sim(sim: &mut StableSim<'_>, sid: u64, from_passive: bool) -> bool {
+    let Some(arc) = lookup_sim(sid) else { return false };
     let now = sim.tick();
     let (caster, team, p, ready_bursts, pulses_to_run, detonations, still_pending) = {
-        let mut map = SIMS.lock().unwrap_or_else(|e| e.into_inner());
-        let Some(st) = map.get_mut(&sid) else { return false };
+        let mut st = arc.lock().unwrap_or_else(|e| e.into_inner());
         if st.last_step_tick == now {
             return st.has_pending();
         }
@@ -469,29 +648,34 @@ impl StableEffectType for SignFx {
         else {
             return;
         };
-        let my_team = sim.get_entity(caster).map_or(usize::MAX, |e| e.team());
-        if !v_champ || v_team == my_team {
+        if !v_champ {
             return;
         }
+        let (sid, arc) = ensure_sim(sim, caster, None, None);
         let now = sim.tick();
-        let sid = ensure_sim(sim, caster, None);
-        let ap = ap_of(sim, caster);
+        let caster_ap = ap_of(sim, caster);
+        let caster_team = sim.get_entity(caster).map(|e| e.team());
         let action = {
-            let mut map = SIMS.lock().unwrap_or_else(|e| e.into_inner());
-            let Some(st) = map.get_mut(&sid) else { return };
+            let mut st = arc.lock().unwrap_or_else(|e| e.into_inner());
+            let my_team = caster_team.unwrap_or(st.team);
+            if v_team == my_team {
+                return;
+            }
             if st.last_sign_tick.get(&victim).is_some_and(|&t| now.saturating_sub(t) < SIGN_DEDUP_T) {
                 return;
             }
+            let ap = if caster_ap > 0 { caster_ap } else { st.ap };
             st.last_sign_tick.insert(victim, now);
             let marked = st.marks.get(&victim).is_some_and(|&exp| exp > now);
+            let (sig_at, sig_t) = (st.p.sig_at, st.p.sig_t);
             if marked {
                 st.marks.remove(&victim);
-                let det_at = now.saturating_add(st.p.sig_at);
+                let det_at = now.saturating_add(sig_at);
                 st.bursts.push(SigBurst { victim, last_pos: v_pos, detonate_at: det_at, ap });
-                Some((true, st.p.sig_t))
+                Some((true, sig_t))
             } else if v_alive {
-                st.marks.insert(victim, now.saturating_add(st.p.sig_t));
-                Some((false, st.p.sig_t))
+                st.marks.insert(victim, now.saturating_add(sig_t));
+                Some((false, sig_t))
             } else {
                 None
             }
@@ -499,6 +683,7 @@ impl StableEffectType for SignFx {
         match action {
             Some((true, _)) => {
                 sim.entity_remove_buff(victim, &hw("p_mark"));
+                arm_pulse_if_dead(sim, sid, caster);
             }
             Some((false, sig_t)) => {
                 let mark = hw("p_mark");
@@ -523,12 +708,8 @@ impl StableEffectType for QqHpFx {
         if !alive || max_hp == 0 {
             return;
         }
-        let sid = ensure_sim(sim, caster, None);
-        let pct = SIMS
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .get(&sid)
-            .map_or(Params::default().q_q_hp, |s| s.p.q_q_hp);
+        let (_, arc) = ensure_sim(sim, caster, None, None);
+        let pct = arc.lock().unwrap_or_else(|e| e.into_inner()).p.q_q_hp;
         let dmg = max_hp.saturating_mul(pct) / 100;
         if dmg > 0 {
             sim.deal_damage_typed(caster, victim, dmg, DamageTypeV1::Ap, AttackTypeV1::Skill);
@@ -547,12 +728,12 @@ impl StableEffectType for RattachFx {
         let target = input.target_id;
         let Some(pos) = sim.get_entity(target).map(|e| e.pos()) else { return };
         let now = sim.tick();
-        let sid = ensure_sim(sim, caster, None);
-        let ap = ap_of(sim, caster);
+        let (sid, arc) = ensure_sim(sim, caster, None, None);
+        let caster_ap = ap_of(sim, caster);
         let r_t = {
-            let mut map = SIMS.lock().unwrap_or_else(|e| e.into_inner());
-            let Some(st) = map.get_mut(&sid) else { return };
+            let mut st = arc.lock().unwrap_or_else(|e| e.into_inner());
             let p = st.p;
+            let ap = if caster_ap > 0 { caster_ap } else { st.ap };
             let total_pulses = p.r_t.saturating_sub(1) / p.r_per.max(1);
             st.canvases.push(UltCanvas {
                 target,
@@ -568,6 +749,7 @@ impl StableEffectType for RattachFx {
         let painted = hw("r_painted");
         sim.entity_remove_buff(target, &painted);
         sim.add_buff(target, &BuffV1::timed(&painted, r_t));
+        arm_pulse_if_dead(sim, sid, caster);
         if let Some(k) = counted("r_attach") {
             wlog(format!("{} R ATTACH #{k} on #{target} for {r_t}t", head(sim, caster)));
         }
@@ -590,20 +772,43 @@ impl StableEffectType for ComboMarkFx {
             return;
         }
         // 清掉旧的连招目标标记，保持最新命中者
-        let old: Vec<String> = sim
-            .get_entity(caster)
-            .map(|e| {
-                (0..e.buff_count())
-                    .filter_map(|i| e.buff_at(i))
-                    .map(|b| b.name().to_string())
-                    .filter(|n| n.starts_with(COMBO_TAG))
-                    .collect()
-            })
-            .unwrap_or_default();
-        for name in old {
-            sim.entity_remove_buff(caster, &name);
-        }
+        clear_combo_marks(sim, caster);
         sim.add_buff(caster, &BuffV1::timed(&format!("{COMBO_TAG}{victim}"), COMBO_WINDOW));
+    }
+}
+
+/// 连招 Q 精准落点判定（`league_hwei:q_pick`）：若本次 Q 施法目标正好是 `combo_mark` 记录的英雄 A，
+/// 依据 A 自身是否受硬控直接选择 QW（`q_dw`）或 QQ（`q_dq`）并直接作用于 A，避免被 `RandomTarget` 抢到另一受控敌方 B。
+struct QPickFx;
+
+impl StableEffectType for QPickFx {
+    fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
+        sim.entity_remove_buff(caster, Q_DIRECT_W);
+        sim.entity_remove_buff(caster, Q_DIRECT_Q);
+        if input.kind != InputTargetKindV1::Target.code() {
+            return;
+        }
+        let target = input.target_id;
+        let Some((me_team, combo_id)) = sim
+            .get_entity(caster)
+            .filter(|e| e.is_alive())
+            .map(|e| (e.team(), combo_target_on(&e)))
+        else {
+            return;
+        };
+        if combo_id != Some(target) {
+            return;
+        }
+        clear_combo_marks(sim, caster);
+        let Some(in_cc) = sim
+            .get_entity(target)
+            .filter(|t| t.is_alive() && t.is_targetable() && t.is_champion() && t.team() != me_team)
+            .map(|t| is_hard_cc(&t))
+        else {
+            return;
+        };
+        let flag = if in_cc { Q_DIRECT_W } else { Q_DIRECT_Q };
+        sim.add_buff(caster, &BuffV1::timed(flag, 1));
     }
 }
 
@@ -613,14 +818,19 @@ struct PulseFx;
 impl StableEffectType for PulseFx {
     fn apply(&self, sim: &mut StableSim<'_>, _: u64, caster: usize, input: InputTargetV1) {
         let sid = input.x;
+        if let Some(arc) = lookup_sim(sid) {
+            let mut st = arc.lock().unwrap_or_else(|e| e.into_inner());
+            st.pulse_armed = false;
+        }
         let still_pending = step_sim(sim, sid, false);
-        let alive = sim.get_entity(caster).is_some_and(|e| e.is_alive());
-        if still_pending && !alive {
-            sim.queue_effect(&format!("{ID}:pulse"), AttackTypeV1::Skill, caster, &InputTargetV1::pos(sid, 0), 1);
+        if still_pending {
+            arm_pulse_if_dead(sim, sid, caster);
         } else {
             let mut map = SIMS.lock().unwrap_or_else(|e| e.into_inner());
-            if let Some(st) = map.get_mut(&sid) {
-                st.pulse_armed = false;
+            if let Some(SimSlot::Detached(arc)) = map.get(&sid) {
+                if Arc::strong_count(arc) == 1 {
+                    map.remove(&sid);
+                }
             }
         }
     }
@@ -632,7 +842,72 @@ impl StableEffectType for PulseFx {
 struct Visionary {
     p: Params,
     sid: Option<u64>,
+    state: Option<Arc<Mutex<HweiSim>>>,
     me: Option<usize>,
+}
+
+impl Visionary {
+    fn ensure_attached(&mut self, sim: &mut StableSim<'_>, me: usize) -> (u64, Arc<Mutex<HweiSim>>) {
+        let caster_info = sim.get_entity(me).map(|e| (e.team(), e.stat().magic_power, e.is_alive()));
+        let touch = TOUCH_SEQ.fetch_add(1, Ordering::Relaxed);
+        let (sid, arc) = if let (Some(sid), Some(arc)) = (self.sid, self.state.as_ref().cloned()) {
+            {
+                let mut st = arc.lock().unwrap_or_else(|e| e.into_inner());
+                st.caster = me;
+                if let Some((team, ap, alive)) = caster_info {
+                    st.team = team;
+                    if alive || ap > 0 {
+                        st.ap = ap;
+                    }
+                }
+                st.p = self.p;
+                st.touched = touch;
+            }
+            {
+                let mut map = SIMS.lock().unwrap_or_else(|e| e.into_inner());
+                prune_sims(&mut map);
+                map.insert(sid, SimSlot::Live(Arc::downgrade(&arc)));
+            }
+            (sid, arc)
+        } else {
+            let existing = read_sim_tag(sim, me);
+            let (sid, arc) = {
+                let mut map = SIMS.lock().unwrap_or_else(|e| e.into_inner());
+                prune_sims(&mut map);
+                if let Some(tag_sid) = existing {
+                    let arc = map.get(&tag_sid).and_then(SimSlot::upgrade).unwrap_or_else(|| {
+                        let (team, ap) = caster_info.map_or((0, 0), |(t, a, _)| (t, a));
+                        Arc::new(Mutex::new(HweiSim::new(me, team, ap, self.p, touch)))
+                    });
+                    map.insert(tag_sid, SimSlot::Live(Arc::downgrade(&arc)));
+                    (tag_sid, arc)
+                } else {
+                    let sid = NEXT_SID.fetch_add(1, Ordering::Relaxed);
+                    let (team, ap) = caster_info.map_or((0, 0), |(t, a, _)| (t, a));
+                    let arc = Arc::new(Mutex::new(HweiSim::new(me, team, ap, self.p, touch)));
+                    map.insert(sid, SimSlot::Live(Arc::downgrade(&arc)));
+                    (sid, arc)
+                }
+            };
+            {
+                let mut st = arc.lock().unwrap_or_else(|e| e.into_inner());
+                st.caster = me;
+                if let Some((team, ap, alive)) = caster_info {
+                    st.team = team;
+                    if alive || ap > 0 {
+                        st.ap = ap;
+                    }
+                }
+                st.p = self.p;
+                st.touched = touch;
+            }
+            self.sid = Some(sid);
+            self.state = Some(Arc::clone(&arc));
+            (sid, arc)
+        };
+        set_sim_tag(sim, me, sid);
+        (sid, arc)
+    }
 }
 
 impl StablePassive for Visionary {
@@ -642,30 +917,14 @@ impl StablePassive for Visionary {
 
     fn configure(&mut self, params_json: &str) {
         self.p = parse_params(params_json);
+        *LAST_PARAMS.lock().unwrap_or_else(|e| e.into_inner()) = Some(self.p);
     }
 
     fn on_spawn(&mut self, sim: &mut StableSim<'_>, player: usize, me: usize) {
         self.me = Some(me);
-        // 复用上一条命的 sid（保留还在场的 R 画卷与落款爆炸），并在新实体上补挂 SIM_TAG
-        let sid = if let Some(old_sid) = self.sid {
-            let mut map = SIMS.lock().unwrap_or_else(|e| e.into_inner());
-            if let Some(st) = map.get_mut(&old_sid) {
-                st.caster = me;
-                st.team = sim.get_entity(me).map_or(st.team, |e| e.team());
-                st.p = self.p;
-                st.pulse_armed = false;
-                st.touched = TOUCH_SEQ.fetch_add(1, Ordering::Relaxed);
-                drop(map);
-                sim.add_buff(me, &BuffV1::named(&sim_tag_name(old_sid)));
-                old_sid
-            } else {
-                drop(map);
-                ensure_sim(sim, me, Some(self.p))
-            }
-        } else {
-            ensure_sim(sim, me, Some(self.p))
-        };
-        self.sid = Some(sid);
+        // 复用上一条命的 sid 与被动持有的 state（保留还在场的 R 画卷与落款爆炸），并在新实体上补挂唯一 SIM_TAG
+        let (sid, arc) = self.ensure_attached(sim, me);
+        arc.lock().unwrap_or_else(|e| e.into_inner()).pulse_armed = false;
         if let Some(k) = counted("spawn") {
             wlog(format!("{} SPAWN #{k} (player {player}, sid {sid}): {:?}", head(sim, me), self.p));
         }
@@ -673,32 +932,14 @@ impl StablePassive for Visionary {
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _: u64, _: usize, me: usize) {
         self.me = Some(me);
-        let sid = match self.sid {
-            Some(s) => s,
-            None => {
-                let s = ensure_sim(sim, me, Some(self.p));
-                self.sid = Some(s);
-                s
-            }
-        };
+        let (sid, _) = self.ensure_attached(sim, me);
         step_sim(sim, sid, true);
     }
 
     fn on_dead(&mut self, sim: &mut StableSim<'_>, _: usize) {
-        let (Some(sid), Some(me)) = (self.sid, self.me) else { return };
-        let arm = {
-            let mut map = SIMS.lock().unwrap_or_else(|e| e.into_inner());
-            let Some(st) = map.get_mut(&sid) else { return };
-            if st.has_pending() && !st.pulse_armed {
-                st.pulse_armed = true;
-                true
-            } else {
-                false
-            }
-        };
-        if arm {
-            sim.queue_effect(&format!("{ID}:pulse"), AttackTypeV1::Skill, me, &InputTargetV1::pos(sid, 0), 1);
-        }
+        let Some(me) = self.me else { return };
+        let (sid, _) = self.ensure_attached(sim, me);
+        arm_pulse_if_dead(sim, sid, me);
     }
 }
 
@@ -768,7 +1009,8 @@ impl StablePlayerAi for HweiAi {
                 return None;
             }
             let q_range = read_sim_tag(&sim, mid)
-                .and_then(|sid| SIMS.lock().unwrap_or_else(|e| e.into_inner()).get(&sid).map(|s| s.p.q_range))
+                .and_then(lookup_sim)
+                .map(|arc| arc.lock().unwrap_or_else(|e| e.into_inner()).p.q_range)
                 .unwrap_or(Params::default().q_range);
             if dist(me.pos(), v.pos()) > q_range as f64 {
                 return None;
@@ -799,6 +1041,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     module.add_native_effect(format!("{ID}:qq_hp"), QqHpFx);
     module.add_native_effect(format!("{ID}:r_attach"), RattachFx);
     module.add_native_effect(format!("{ID}:combo_mark"), ComboMarkFx);
+    module.add_native_effect(format!("{ID}:q_pick"), QPickFx);
     module.add_native_effect(format!("{ID}:pulse"), PulseFx);
     module.add_player_input_ai(HweiAi::default());
     host.log(LogLevel::Info, "league_hwei loaded (per-target Signature, magic QQ % max HP, real Q CD combo AI, persistent R canvas).");
@@ -968,5 +1211,181 @@ mod tests {
         w.sim(|sim| ComboMarkFx.apply(sim, 0, 0, InputTargetV1::target(2)));
         assert!(!w.has(0, "league_hwei_cb:1"));
         assert!(w.has(0, "league_hwei_cb:2"));
+    }
+
+    #[test]
+    fn review916_dead_hwei_late_r_and_second_sign_still_detonate() {
+        // Case A: Hwei dies BEFORE in-flight R hits -> RattachFx must arm pulse and detonate after r_t ticks
+        let mut w = World::default();
+        let mut hw_u = champion(HERO, 0, 100_000.0, 100_000.0);
+        hw_u.stat.magic_power = 100;
+        let victim = champion("league_jhin", 1, 150_000.0, 100_000.0);
+        w.units = vec![hw_u, victim];
+        w.players = vec![MPlayer { team: 0, champion: 0, ..Default::default() }];
+
+        let mut p = Visionary::default();
+        p.configure("{}");
+        w.sim(|sim| p.on_spawn(sim, 0, 0));
+
+        // Hwei dies with no pending canvas/burst yet -> on_dead queues nothing
+        w.units[0].hp = 0;
+        w.units[0].died = Some(w.tick);
+        w.sim(|sim| p.on_dead(sim, 0));
+        assert!(w.queue.is_empty(), "nothing pending at death");
+
+        // In-flight R lands 5 ticks later while Hwei is already dead
+        for _ in 0..5 {
+            w.step();
+        }
+        w.sim(|sim| RattachFx.apply(sim, 0, 0, InputTargetV1::target(1)));
+        assert!(w.has(1, "league_hwei_r_painted"));
+        assert_eq!(w.queue.len(), 1, "RattachFx must arm dead-caster pulse relay");
+
+        for _ in 0..190 {
+            drain_pulses(&mut w);
+            w.step();
+        }
+        assert_eq!(w.viewed("league_hwei_r_burst"), 1, "late R hit after Hwei death must detonate");
+        assert!(
+            w.damage.iter().any(|&(_, _, t, d, dt)| t == 1 && d == 165 && dt == DamageTypeV1::Ap.code()),
+            "R burst deals 110 + 55% of 100 AP = 165"
+        );
+
+        // Case B: Hwei marks victim, dies BEFORE 2nd spell lands -> SignFx schedules SigBurst and arms pulse
+        let mut w2 = World::default();
+        let mut hw2 = champion(HERO, 0, 100_000.0, 100_000.0);
+        hw2.stat.magic_power = 100;
+        let v2 = champion("league_lux", 1, 140_000.0, 100_000.0);
+        w2.units = vec![hw2, v2];
+        w2.players = vec![MPlayer { team: 0, champion: 0, ..Default::default() }];
+        let mut p2 = Visionary::default();
+        p2.configure("{}");
+        w2.sim(|sim| p2.on_spawn(sim, 0, 0));
+
+        // First sign while alive
+        w2.sim(|sim| SignFx.apply(sim, 0, 0, InputTargetV1::target(1)));
+        assert!(w2.has(1, "league_hwei_p_mark"));
+        for _ in 0..3 {
+            w2.sim(|sim| p2.on_update(sim, 1, 0, 0));
+            w2.step();
+        }
+        // Hwei dies before 2nd spell hits
+        w2.units[0].hp = 0;
+        w2.units[0].died = Some(w2.tick);
+        w2.sim(|sim| p2.on_dead(sim, 0));
+        assert!(w2.queue.is_empty());
+
+        // Queue rejects once first (verify pulse_armed recovers for retry!)
+        w2.queue_ok = false;
+        w2.sim(|sim| SignFx.apply(sim, 0, 0, InputTargetV1::target(1)));
+        assert!(!w2.has(1, "league_hwei_p_mark"));
+        assert!(w2.queue.is_empty());
+
+        // Retry arm_pulse_if_dead once queue accepts again (e.g. next late event) -> succeeds!
+        w2.queue_ok = true;
+        let sid2 = p2.sid.expect("sid");
+        w2.sim(|sim| arm_pulse_if_dead(sim, sid2, 0));
+        assert_eq!(w2.queue.len(), 1, "failed queue_effect must reset pulse_armed for retry");
+
+        for _ in 0..40 {
+            drain_pulses(&mut w2);
+            w2.step();
+        }
+        assert_eq!(w2.viewed("league_hwei_p_burst"), 1, "late 2nd Sign after Hwei death must detonate");
+        assert!(
+            w2.damage.iter().any(|&(_, _, t, d, dt)| t == 1 && d == 80 && dt == DamageTypeV1::Ap.code()),
+            "Signature burst deals 45 + 35% of 100 AP = 80"
+        );
+    }
+
+    #[test]
+    fn review916_cache_eviction_64_sims_keeps_sid_and_detonates() {
+        // Original simulation spawns
+        let mut w0 = World::default();
+        let mut hw0 = champion(HERO, 0, 100_000.0, 100_000.0);
+        hw0.stat.magic_power = 100;
+        let foe0 = champion("league_jhin", 1, 150_000.0, 100_000.0);
+        w0.units = vec![hw0, foe0];
+        w0.players = vec![MPlayer { team: 0, champion: 0, ..Default::default() }];
+
+        let mut p0 = Visionary::default();
+        p0.configure(r#"{"r_dmg":150,"r_ratio":50}"#);
+        w0.sim(|sim| p0.on_spawn(sim, 0, 0));
+        let orig_sid = p0.sid.expect("orig sid");
+
+        // Spawn 80 new live Hwei simulations (more than old MAX_SIMS=64) and keep them alive simultaneously
+        let mut others: Vec<(World, Visionary)> = Vec::with_capacity(80);
+        for _ in 0..80 {
+            let mut wi = World::default();
+            wi.units = vec![champion(HERO, 0, 100_000.0, 100_000.0)];
+            wi.players = vec![MPlayer { team: 0, champion: 0, ..Default::default() }];
+            let mut pi = Visionary::default();
+            pi.configure("{}");
+            wi.sim(|sim| pi.on_spawn(sim, 0, 0));
+            others.push((wi, pi));
+        }
+
+        // Original simulation now lands R: sid must stay identical, single SIM_TAG, configured params kept, bursts!
+        w0.sim(|sim| RattachFx.apply(sim, 0, 0, InputTargetV1::target(1)));
+        let tags: Vec<String> = w0.units[0]
+            .buffs
+            .iter()
+            .map(|(b, _)| b.name().to_string())
+            .filter(|n| n.starts_with(SIM_TAG))
+            .collect();
+        assert_eq!(tags, vec![sim_tag_name(orig_sid)], "entity must carry only the original sid tag");
+
+        for _ in 0..190 {
+            w0.sim(|sim| p0.on_update(sim, 1, 0, 0));
+            w0.step();
+        }
+        assert_eq!(p0.sid, Some(orig_sid));
+        assert_eq!(w0.viewed("league_hwei_r_burst"), 1, "R canvas in original sim must detonate after 80 other sims");
+        assert!(
+            w0.damage.iter().any(|&(_, _, t, d, _)| t == 1 && d == 200),
+            "configured params (150 + 50% of 100 AP = 200) must survive 80 other sims"
+        );
+        drop(others);
+    }
+
+    #[test]
+    fn review916_combo_q_targets_marked_a_not_ccd_b() {
+        // Enemy A (#1) is marked by R (not hard-CC'd); enemy B (#2) is stunned by an ally!
+        let mut w = World::default();
+        w.cd_on = true;
+        let hw_u = champion(HERO, 0, 100_000.0, 100_000.0);
+        let a = champion("league_jhin", 1, 145_000.0, 100_000.0);
+        let mut b = champion("league_lux", 1, 130_000.0, 100_000.0);
+        b.ccs.push((CcV1::stun(60), 60));
+        w.units = vec![hw_u, a, b];
+        w.players = vec![
+            MPlayer { team: 0, champion: 0, ..Default::default() },
+            MPlayer { team: 1, champion: 1, ..Default::default() },
+            MPlayer { team: 1, champion: 2, ..Default::default() },
+        ];
+        w.cds = vec![(0, [0, 0, 0, 0])];
+
+        let mut p = Visionary::default();
+        p.configure("{}");
+        w.sim(|sim| p.on_spawn(sim, 0, 0));
+
+        // R marks A -> combo_mark points at A (#1)
+        w.sim(|sim| ComboMarkFx.apply(sim, 0, 0, InputTargetV1::target(1)));
+        // Q runs on A (#1): QPickFx must pick direct QQ (q_dq) on A, NOT QW (q_dw) for stunned B!
+        w.sim(|sim| QPickFx.apply(sim, 0, 0, InputTargetV1::target(1)));
+        assert!(w.has(0, Q_DIRECT_Q), "un-CC'd marked A must take direct QQ path on A");
+        assert!(!w.has(0, Q_DIRECT_W), "must not take QW path when A is not hard-CC'd");
+        assert!(!w.has(0, "league_hwei_cb:1"), "combo mark is consumed on Q cast");
+
+        // Now E roots A (#1) -> combo_mark points at A, A has Bind CC -> QPickFx must pick direct QW (q_dw) on A!
+        w.units[1].ccs.push((CcV1::of_kind(CcKindV1::Bind, 60), 60));
+        w.sim(|sim| ComboMarkFx.apply(sim, 0, 0, InputTargetV1::target(1)));
+        w.sim(|sim| QPickFx.apply(sim, 0, 0, InputTargetV1::target(1)));
+        assert!(w.has(0, Q_DIRECT_W), "CC'd marked A must take direct QW path on A");
+        assert!(!w.has(0, Q_DIRECT_Q));
+
+        // Normal Q cast with no combo mark -> neither direct flag set (falls back to normal picks)
+        w.sim(|sim| QPickFx.apply(sim, 0, 0, InputTargetV1::target(1)));
+        assert!(!w.has(0, Q_DIRECT_W) && !w.has(0, Q_DIRECT_Q), "normal cast falls back to picks");
     }
 }

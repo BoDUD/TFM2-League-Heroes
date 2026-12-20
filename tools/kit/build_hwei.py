@@ -316,12 +316,22 @@ def build(p):
                               delayed(p["q_rel"] - 1, alive(fire())))),
         sw("q_go", NONE, combine(anim("skill_e", p["q_dur"]), sfx("q_e"), delayed(p["q_rel"] - 1, alive(lava)))),
         *rm("q_go"))
+    if native:
+        direct_w = combine(*rm("q_dw"), anim("skill_w", p["q_dur"]), sfx("q_w"), *bolt(True))
+        direct_q = combine(*rm("q_dq"), anim("skill", p["q_dur"]), sfx("q_q"), delayed(p["q_rel"] - 1, alive(fire())))
+        q_body = combine(
+            nat("q_pick"),
+            sw("q_dw", direct_w, sw("q_dq", direct_q, picks)),
+            *rm("q_dw", "q_dq"),
+        )
+    else:
+        q_body = picks
     # Pure data uses a 60-tick slot + `q_cd` flag so data combos can read/consume Disaster's cooldown.
     # The add-on copy uses the real slot cooltime (Ability Haste / CDR works, zero 60-tick stutter) and triggers combos via HweiAi.
     skill = action("idle", 3, p["q_cd"] if native else 60, 1, p["q_range"], "Targeting", "EnemyWithoutTower",
                    combine(decoy(p["q_q_dmg"], p["q_q_ratio"], ap),
-                           combine(voice("vo_q", p), haste, picks) if native
-                           else sw("q_cd", NONE, combine(refresh("q_cd", p["q_cd"]), voice("vo_q", p), haste, picks))),
+                           combine(voice("vo_q", p), haste, q_body) if native
+                           else sw("q_cd", NONE, combine(refresh("q_cd", p["q_cd"]), voice("vo_q", p), haste, q_body))),
                    key="skill")
 
     # ------------------------------------------------------------------ skill2: Subject: Torment

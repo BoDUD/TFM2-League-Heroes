@@ -82,6 +82,8 @@ pub const SKILL_WAIT: usize = 60;
 pub const REACH: f64 = 95_000.0;
 /// 友方的投射物离掉血的敌人这么近，就算是它打中的。
 pub const SHOT_NEAR: f64 = 15_000.0;
+/// 友方近战直击距离：纯护盾吸收且无投射物时，只有明确下令打该目标且贴身才算命中。
+pub const MELEE_REACH: f64 = 35_000.0;
 /// 没有命令目标时，掉的血（加护盾）至少是友方攻击力的这么多 % 才算它这一下（小兵、塔的零碎伤害不算）。
 pub const MIN_SHARE: usize = 25;
 
@@ -106,6 +108,8 @@ pub struct Drop {
     pub amount: usize,
     /// 友方的一个投射物就在它身边（`SHOT_NEAR` 以内）。
     pub by_shot: bool,
+    /// 是否仅护盾减少（生命未降）：多层护盾自然到期在快照上不可区分，需投射物贴身或近身直击佐证。
+    pub shield_only: bool,
 }
 
 /// 这一 tick 友方这次出手打中了谁：知道命令目标时，就看它掉没掉血；不知道时，在 `REACH` 以内、掉得够多（`min_amount`）的
@@ -113,9 +117,15 @@ pub struct Drop {
 /// 对 66% / 72%（目标是英雄 / 其他），这样猜 80-84% / 90-91%；有命令目标时 98%。
 pub fn hit_of(target: Option<usize>, drops: &[Drop], min_amount: usize) -> Option<usize> {
     if let Some(t) = target {
-        return drops.iter().any(|d| d.id == t).then_some(t);
+        return drops
+            .iter()
+            .any(|d| d.id == t && (!d.shield_only || d.by_shot || d.dist <= sk(MELEE_REACH)))
+            .then_some(t);
     }
-    let pool: Vec<&Drop> = drops.iter().filter(|d| d.amount >= min_amount && d.dist <= sk(REACH)).collect();
+    let pool: Vec<&Drop> = drops
+        .iter()
+        .filter(|d| d.amount >= min_amount && d.dist <= sk(REACH) && (!d.shield_only || d.by_shot))
+        .collect();
     let shot: Vec<&Drop> = pool.iter().copied().filter(|d| d.by_shot).collect();
     let from = if shot.is_empty() { pool } else { shot };
     from.into_iter().min_by(|a, b| a.dist.total_cmp(&b.dist).then(a.id.cmp(&b.id))).map(|d| d.id)
@@ -286,7 +296,24 @@ mod tests {
     }
 
     fn drop(id: usize, dist: f64, amount: usize, by_shot: bool) -> Drop {
-        Drop { id, dist, amount, by_shot }
+        Drop { id, dist, amount, by_shot, shield_only: false }
+    }
+
+    #[test]
+    fn review916_stacked_shield_expiry_does_not_false_match_but_followup_hit_does() {
+        // Multi-layer shield expiry (300 + 200 -> 200, hp unchanged) with no projectile near target
+        let expiry = [Drop { id: 9, dist: 50_000.0, amount: 300, by_shot: false, shield_only: true }];
+        assert_eq!(hit_of(None, &expiry, 20), None, "untargeted cast must not match shield-only expiry");
+        assert_eq!(hit_of(Some(9), &expiry, 20), None, "distant ranged swing must not match mid-air shield expiry");
+        // Follow-up real HP hit or corroborated projectile hit DOES match
+        let shot_hit = [Drop { id: 9, dist: 50_000.0, amount: 120, by_shot: true, shield_only: true }];
+        assert_eq!(hit_of(None, &shot_hit, 20), Some(9), "ranged shot into shield matches");
+        assert_eq!(hit_of(Some(9), &shot_hit, 20), Some(9));
+        let melee_hit = [Drop { id: 9, dist: 20_000.0, amount: 120, by_shot: false, shield_only: true }];
+        assert_eq!(hit_of(Some(9), &melee_hit, 20), Some(9), "ordered melee hit into shield matches");
+        assert_eq!(hit_of(None, &melee_hit, 20), None, "untargeted cast still rejects shield-only without shot");
+        let hp_hit = [drop(9, 50_000.0, 120, false)];
+        assert_eq!(hit_of(Some(9), &hp_hit, 20), Some(9), "real HP follow-up hit always matches");
     }
 
     #[test]

@@ -26,6 +26,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex};
 
+use game_places::skill_scale::sk;
 use mod_api_stable::*;
 
 pub mod allies;
@@ -188,15 +189,24 @@ struct Tide {
     /// 每个带祝福的英雄正在等结果的那次出手（一人一次）；他上一下认过的那次掉血的 tick。
     swings: HashMap<usize, Swing>,
     taken: HashMap<usize, usize>,
-    /// 敌方单位上一 tick 的 `(hp, max_hp, shield)`（有人带着祝福时才记）；最近掉的血；上一 tick 她补给每个目标的伤害（减免前）。
+    /// 敌方单位上一 tick 的 `(hp, max_hp, shield)`（有人带着祝福时才记）；最近掉的血；上一 tick 她补给每个目标的伤害（减免前）；上一 tick 友方投射物坐标。
     foes: HashMap<usize, (usize, usize, usize)>,
     drops: VecDeque<Drop>,
     mine: HashMap<usize, usize>,
+    prev_shots: Vec<(f64, f64)>,
 }
 
 impl Tide {
     /// 敌方单位这一 tick 掉了多少（生命 + 护盾，她自己上一 tick 补的那一下扣掉）。
     fn track(&mut self, sim: &StableSim<'_>, team: usize, now: usize) {
+        let shots_now: Vec<(f64, f64)> = (0..sim.projectile_count())
+            .filter_map(|k| sim.projectile_at(k))
+            .filter(|p| !p.is_end && sim.get_entity(p.caster_id).is_some_and(|e| e.team() == team))
+            .map(|p| (p.x as f64, p.y as f64))
+            .collect();
+        let mut shots = std::mem::replace(&mut self.prev_shots, shots_now.clone());
+        shots.extend(shots_now);
+
         let mine = std::mem::take(&mut self.mine);
         let mut foes = HashMap::new();
         for i in 0..sim.entity_count() {
@@ -221,16 +231,18 @@ impl Tide {
                     0
                 };
                 let sh_drop = wsh.saturating_sub(nsh);
-                let raw_drop = if hp_drop > 0 {
-                    hp_drop.saturating_add(sh_drop)
-                } else if sh_drop > 0 && nsh > 0 {
-                    sh_drop
+                let (raw_drop, shield_only) = if hp_drop > 0 {
+                    (hp_drop.saturating_add(sh_drop), false)
+                } else if sh_drop > 0 {
+                    (sh_drop, true)
                 } else {
-                    0
+                    (0, false)
                 };
                 let amount = raw_drop.saturating_sub(own_cap(mine.get(&id).copied().unwrap_or(0)));
                 if amount > 0 {
-                    self.drops.push_back(Drop { tick: now, id, at: fpos(u.pos()), amount });
+                    let at = fpos(u.pos());
+                    let by_shot = shots.iter().any(|s| ((s.0 - at.0).powi(2) + (s.1 - at.1).powi(2)).sqrt() <= sk(allies::SHOT_NEAR));
+                    self.drops.push_back(Drop { tick: now, id, at, amount, shield_only, by_shot });
                 }
             }
             if u.is_alive() {
@@ -367,6 +379,7 @@ impl StablePassive for Tide {
         allies::tag(sim, me, self.sim_no);
         self.swings.clear();
         self.blessed.clear();
+        self.prev_shots.clear();
         if let Some(k) = counted("spawn") {
             wlog(format!("{} SPAWN #{k}: the add-on's Nami (player {player}, sim {})", head(sim, me), self.sim_no));
         }
@@ -385,6 +398,7 @@ impl StablePassive for Tide {
             self.foes.clear();
             self.drops.clear();
             self.mine.clear();
+            self.prev_shots.clear();
         }
         self.watch(sim, me, team, now);
     }
@@ -392,6 +406,7 @@ impl StablePassive for Tide {
     fn on_dead(&mut self, _: &mut StableSim<'_>, _: usize) {
         self.swings.clear();
         self.blessed.clear();
+        self.prev_shots.clear();
     }
 }
 
@@ -475,7 +490,7 @@ mod tests {
         let atk = Orders { attack: Some((320, 4)), ..Orders::default() };
         let sw = open(&atk, 0, 330, |_| false, 90, 0, 0).expect("watched");
         let mut d = VecDeque::new();
-        d.push_back(Drop { tick: 336, id: 4, at: (10_000.0, 0.0), amount: 90 });
+        d.push_back(Drop { tick: 336, id: 4, at: (10_000.0, 0.0), amount: 90, shield_only: false, by_shot: false });
         assert_eq!(hit_of(&sw, &d, (0.0, 0.0), foe).map(|h| h.0), Some(4));
         // attacking a tower: nothing
         let tw = Orders { attack: Some((320, 55)), ..Orders::default() };

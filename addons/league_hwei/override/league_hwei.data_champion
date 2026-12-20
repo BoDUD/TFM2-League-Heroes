@@ -328,396 +328,588 @@
               "type": "Combine",
               "effects": [
                 {
-                  "type": "RemoveCasterBuff",
-                  "name": "league_hwei_q_go"
+                  "type": "Native",
+                  "effect_ref": "league_hwei:q_pick"
                 },
                 {
-                  "type": "RandomTarget",
-                  "range": 80000,
-                  "casting_target": "EnemyChampionInCC",
-                  "from_projectile": false,
-                  "effects": [
-                    {
-                      "type": "AddCasterBuff",
-                      "buff_state": {
-                        "name": "league_hwei_q_go",
-                        "duration": {
-                          "Time": {
-                            "tick": 1
-                          }
-                        }
+                  "type": "SwitchByBuff",
+                  "buff_name": "league_hwei_q_dw",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "league_hwei_q_dw"
                       },
-                      "only_to_enemy": false
-                    },
-                    {
-                      "type": "CasterAnimation",
-                      "name": "skill_w",
-                      "tick": 30
-                    },
-                    {
-                      "type": "Sfx",
-                      "name": "league_hwei_q_w"
-                    },
-                    {
-                      "type": "ViewEffect",
-                      "name": "league_hwei_q_w_tell"
-                    },
-                    {
-                      "type": "Delayed",
-                      "tick": 45,
+                      {
+                        "type": "CasterAnimation",
+                        "name": "skill_w",
+                        "tick": 30
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "league_hwei_q_w"
+                      },
+                      {
+                        "type": "ViewEffect",
+                        "name": "league_hwei_q_w_tell"
+                      },
+                      {
+                        "type": "Delayed",
+                        "tick": 45,
+                        "effects": [
+                          {
+                            "type": "ApAttack",
+                            "damage": 60,
+                            "attack_ratio": 45,
+                            "hp_ratio": 0,
+                            "can_crit": false
+                          },
+                          {
+                            "type": "ApAttack",
+                            "damage": 90,
+                            "attack_ratio": 60,
+                            "hp_ratio": 0,
+                            "can_crit": false
+                          },
+                          {
+                            "type": "ViewEffect",
+                            "name": "league_hwei_q_w_hit"
+                          },
+                          {
+                            "type": "TargetSfx",
+                            "name": "league_hwei_q_w_hit"
+                          },
+                          {
+                            "type": "Native",
+                            "effect_ref": "league_hwei:sign"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "SwitchByBuff",
+                    "buff_name": "league_hwei_q_dq",
+                    "effect_buff": {
+                      "type": "Combine",
                       "effects": [
                         {
-                          "type": "ApAttack",
-                          "damage": 60,
-                          "attack_ratio": 45,
-                          "hp_ratio": 0,
-                          "can_crit": false
+                          "type": "RemoveCasterBuff",
+                          "name": "league_hwei_q_dq"
                         },
                         {
-                          "type": "ApAttack",
-                          "damage": 90,
-                          "attack_ratio": 60,
-                          "hp_ratio": 0,
-                          "can_crit": false
+                          "type": "CasterAnimation",
+                          "name": "skill",
+                          "tick": 30
                         },
                         {
-                          "type": "ViewEffect",
-                          "name": "league_hwei_q_w_hit"
+                          "type": "Sfx",
+                          "name": "league_hwei_q_q"
                         },
                         {
-                          "type": "TargetSfx",
-                          "name": "league_hwei_q_w_hit"
+                          "type": "Delayed",
+                          "tick": 11,
+                          "effects": [
+                            {
+                              "type": "Combine",
+                              "effects": [
+                                {
+                                  "type": "RandomTarget",
+                                  "range": 1,
+                                  "casting_target": "AllyOnlySelf",
+                                  "from_projectile": false,
+                                  "effects": [
+                                    {
+                                      "type": "AddCasterBuff",
+                                      "buff_state": {
+                                        "name": "league_hwei_lives",
+                                        "duration": {
+                                          "Time": {
+                                            "tick": 1
+                                          }
+                                        }
+                                      },
+                                      "only_to_enemy": false
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "SwitchByBuff",
+                                  "buff_name": "league_hwei_lives",
+                                  "effect_buff": {
+                                    "type": "Combine",
+                                    "effects": [
+                                      {
+                                        "type": "TargetProjectile",
+                                        "name": "league_hwei_q_q_ball",
+                                        "speed": 3000,
+                                        "y_offset": -4000,
+                                        "applied_target": "EnemyChampion",
+                                        "applied_effects": [
+                                          {
+                                            "casting_type": "Targeting",
+                                            "effect": {
+                                              "type": "ApAttack",
+                                              "damage": 75,
+                                              "attack_ratio": 50,
+                                              "hp_ratio": 0,
+                                              "can_crit": false
+                                            }
+                                          },
+                                          {
+                                            "casting_type": "Targeting",
+                                            "effect": {
+                                              "type": "Native",
+                                              "effect_ref": "league_hwei:qq_hp"
+                                            }
+                                          },
+                                          {
+                                            "casting_type": "Targeting",
+                                            "effect": {
+                                              "type": "ViewEffect",
+                                              "name": "league_hwei_q_q_hit"
+                                            }
+                                          },
+                                          {
+                                            "casting_type": "Targeting",
+                                            "effect": {
+                                              "type": "TargetSfx",
+                                              "name": "league_hwei_q_q_hit"
+                                            }
+                                          },
+                                          {
+                                            "casting_type": "Targeting",
+                                            "effect": {
+                                              "type": "Native",
+                                              "effect_ref": "league_hwei:sign"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "effect_none": {
+                                    "type": "Combine",
+                                    "effects": []
+                                  }
+                                },
+                                {
+                                  "type": "RemoveCasterBuff",
+                                  "name": "league_hwei_lives"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "league_hwei_q_go"
                         },
                         {
-                          "type": "Native",
-                          "effect_ref": "league_hwei:sign"
+                          "type": "RandomTarget",
+                          "range": 80000,
+                          "casting_target": "EnemyChampionInCC",
+                          "from_projectile": false,
+                          "effects": [
+                            {
+                              "type": "AddCasterBuff",
+                              "buff_state": {
+                                "name": "league_hwei_q_go",
+                                "duration": {
+                                  "Time": {
+                                    "tick": 1
+                                  }
+                                }
+                              },
+                              "only_to_enemy": false
+                            },
+                            {
+                              "type": "CasterAnimation",
+                              "name": "skill_w",
+                              "tick": 30
+                            },
+                            {
+                              "type": "Sfx",
+                              "name": "league_hwei_q_w"
+                            },
+                            {
+                              "type": "ViewEffect",
+                              "name": "league_hwei_q_w_tell"
+                            },
+                            {
+                              "type": "Delayed",
+                              "tick": 45,
+                              "effects": [
+                                {
+                                  "type": "ApAttack",
+                                  "damage": 60,
+                                  "attack_ratio": 45,
+                                  "hp_ratio": 0,
+                                  "can_crit": false
+                                },
+                                {
+                                  "type": "ApAttack",
+                                  "damage": 90,
+                                  "attack_ratio": 60,
+                                  "hp_ratio": 0,
+                                  "can_crit": false
+                                },
+                                {
+                                  "type": "ViewEffect",
+                                  "name": "league_hwei_q_w_hit"
+                                },
+                                {
+                                  "type": "TargetSfx",
+                                  "name": "league_hwei_q_w_hit"
+                                },
+                                {
+                                  "type": "Native",
+                                  "effect_ref": "league_hwei:sign"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "SwitchByBuff",
+                          "buff_name": "league_hwei_q_go",
+                          "effect_buff": {
+                            "type": "Combine",
+                            "effects": []
+                          },
+                          "effect_none": {
+                            "type": "RandomTarget",
+                            "range": 80000,
+                            "casting_target": "EnemyChampion",
+                            "from_projectile": false,
+                            "effects": [
+                              {
+                                "type": "AddCasterBuff",
+                                "buff_state": {
+                                  "name": "league_hwei_q_go",
+                                  "duration": {
+                                    "Time": {
+                                      "tick": 1
+                                    }
+                                  }
+                                },
+                                "only_to_enemy": false
+                              },
+                              {
+                                "type": "CasterAnimation",
+                                "name": "skill",
+                                "tick": 30
+                              },
+                              {
+                                "type": "Sfx",
+                                "name": "league_hwei_q_q"
+                              },
+                              {
+                                "type": "Delayed",
+                                "tick": 11,
+                                "effects": [
+                                  {
+                                    "type": "Combine",
+                                    "effects": [
+                                      {
+                                        "type": "RandomTarget",
+                                        "range": 1,
+                                        "casting_target": "AllyOnlySelf",
+                                        "from_projectile": false,
+                                        "effects": [
+                                          {
+                                            "type": "AddCasterBuff",
+                                            "buff_state": {
+                                              "name": "league_hwei_lives",
+                                              "duration": {
+                                                "Time": {
+                                                  "tick": 1
+                                                }
+                                              }
+                                            },
+                                            "only_to_enemy": false
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "type": "SwitchByBuff",
+                                        "buff_name": "league_hwei_lives",
+                                        "effect_buff": {
+                                          "type": "Combine",
+                                          "effects": [
+                                            {
+                                              "type": "TargetProjectile",
+                                              "name": "league_hwei_q_q_ball",
+                                              "speed": 3000,
+                                              "y_offset": -4000,
+                                              "applied_target": "EnemyChampion",
+                                              "applied_effects": [
+                                                {
+                                                  "casting_type": "Targeting",
+                                                  "effect": {
+                                                    "type": "ApAttack",
+                                                    "damage": 75,
+                                                    "attack_ratio": 50,
+                                                    "hp_ratio": 0,
+                                                    "can_crit": false
+                                                  }
+                                                },
+                                                {
+                                                  "casting_type": "Targeting",
+                                                  "effect": {
+                                                    "type": "Native",
+                                                    "effect_ref": "league_hwei:qq_hp"
+                                                  }
+                                                },
+                                                {
+                                                  "casting_type": "Targeting",
+                                                  "effect": {
+                                                    "type": "ViewEffect",
+                                                    "name": "league_hwei_q_q_hit"
+                                                  }
+                                                },
+                                                {
+                                                  "casting_type": "Targeting",
+                                                  "effect": {
+                                                    "type": "TargetSfx",
+                                                    "name": "league_hwei_q_q_hit"
+                                                  }
+                                                },
+                                                {
+                                                  "casting_type": "Targeting",
+                                                  "effect": {
+                                                    "type": "Native",
+                                                    "effect_ref": "league_hwei:sign"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        "effect_none": {
+                                          "type": "Combine",
+                                          "effects": []
+                                        }
+                                      },
+                                      {
+                                        "type": "RemoveCasterBuff",
+                                        "name": "league_hwei_lives"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "type": "SwitchByBuff",
+                          "buff_name": "league_hwei_q_go",
+                          "effect_buff": {
+                            "type": "Combine",
+                            "effects": []
+                          },
+                          "effect_none": {
+                            "type": "Combine",
+                            "effects": [
+                              {
+                                "type": "CasterAnimation",
+                                "name": "skill_e",
+                                "tick": 30
+                              },
+                              {
+                                "type": "Sfx",
+                                "name": "league_hwei_q_e"
+                              },
+                              {
+                                "type": "Delayed",
+                                "tick": 11,
+                                "effects": [
+                                  {
+                                    "type": "Combine",
+                                    "effects": [
+                                      {
+                                        "type": "RandomTarget",
+                                        "range": 1,
+                                        "casting_target": "AllyOnlySelf",
+                                        "from_projectile": false,
+                                        "effects": [
+                                          {
+                                            "type": "AddCasterBuff",
+                                            "buff_state": {
+                                              "name": "league_hwei_lives",
+                                              "duration": {
+                                                "Time": {
+                                                  "tick": 1
+                                                }
+                                              }
+                                            },
+                                            "only_to_enemy": false
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "type": "SwitchByBuff",
+                                        "buff_name": "league_hwei_lives",
+                                        "effect_buff": {
+                                          "type": "Combine",
+                                          "effects": [
+                                            {
+                                              "type": "ParabolicProjectile",
+                                              "name": "league_hwei_q_e_lob",
+                                              "travel_time": 15,
+                                              "range": 400000,
+                                              "range_effect_name": "",
+                                              "shape": {
+                                                "Circle": {
+                                                  "radius": 1
+                                                }
+                                              },
+                                              "applied_target": "EnemyWithoutTower",
+                                              "applied_effects": [],
+                                              "end_effects": [
+                                                {
+                                                  "type": "ViewEffect",
+                                                  "name": "league_hwei_q_e_lava"
+                                                },
+                                                {
+                                                  "type": "Sfx",
+                                                  "name": "league_hwei_q_e_hit"
+                                                },
+                                                {
+                                                  "type": "RangeProjectile",
+                                                  "name": "league_hwei_q_e_hit",
+                                                  "shape": {
+                                                    "Circle": {
+                                                      "radius": 20000
+                                                    }
+                                                  },
+                                                  "delay": 1,
+                                                  "apply": 1,
+                                                  "applied_target": "EnemyWithoutTower",
+                                                  "applied_effects": [
+                                                    {
+                                                      "casting_type": "Targeting",
+                                                      "effect": {
+                                                        "type": "ApAttack",
+                                                        "damage": 30,
+                                                        "attack_ratio": 25,
+                                                        "hp_ratio": 0,
+                                                        "can_crit": false
+                                                      }
+                                                    },
+                                                    {
+                                                      "casting_type": "Targeting",
+                                                      "effect": {
+                                                        "type": "TargetSfx",
+                                                        "name": "league_hwei_q_e_burn"
+                                                      }
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "RangeProjectile",
+                                                  "name": "league_hwei_q_e_sig",
+                                                  "shape": {
+                                                    "Circle": {
+                                                      "radius": 20000
+                                                    }
+                                                  },
+                                                  "delay": 1,
+                                                  "apply": 1,
+                                                  "applied_target": "EnemyChampion",
+                                                  "applied_effects": [
+                                                    {
+                                                      "casting_type": "Targeting",
+                                                      "effect": {
+                                                        "type": "Native",
+                                                        "effect_ref": "league_hwei:sign"
+                                                      }
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "RangePeriodProjectile",
+                                                  "name": "league_hwei_q_e_field",
+                                                  "shape": {
+                                                    "Circle": {
+                                                      "radius": 20000
+                                                    }
+                                                  },
+                                                  "tick": 150,
+                                                  "period": 30,
+                                                  "first_delay": 30,
+                                                  "applied_target": "EnemyWithoutTower",
+                                                  "applied_effects": [
+                                                    {
+                                                      "casting_type": "Targeting",
+                                                      "effect": {
+                                                        "type": "ApAttack",
+                                                        "damage": 15,
+                                                        "attack_ratio": 10,
+                                                        "hp_ratio": 0,
+                                                        "can_crit": false
+                                                      }
+                                                    },
+                                                    {
+                                                      "casting_type": "Targeting",
+                                                      "effect": {
+                                                        "type": "AddBuff",
+                                                        "buff_state": {
+                                                          "name": "league_hwei_q_e_slow",
+                                                          "duration": {
+                                                            "Time": {
+                                                              "tick": 30
+                                                            }
+                                                          },
+                                                          "move_speed_mult": -35
+                                                        }
+                                                      }
+                                                    }
+                                                  ],
+                                                  "end_effects": []
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        "effect_none": {
+                                          "type": "Combine",
+                                          "effects": []
+                                        }
+                                      },
+                                      {
+                                        "type": "RemoveCasterBuff",
+                                        "name": "league_hwei_lives"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "league_hwei_q_go"
                         }
                       ]
                     }
-                  ]
-                },
-                {
-                  "type": "SwitchByBuff",
-                  "buff_name": "league_hwei_q_go",
-                  "effect_buff": {
-                    "type": "Combine",
-                    "effects": []
-                  },
-                  "effect_none": {
-                    "type": "RandomTarget",
-                    "range": 80000,
-                    "casting_target": "EnemyChampion",
-                    "from_projectile": false,
-                    "effects": [
-                      {
-                        "type": "AddCasterBuff",
-                        "buff_state": {
-                          "name": "league_hwei_q_go",
-                          "duration": {
-                            "Time": {
-                              "tick": 1
-                            }
-                          }
-                        },
-                        "only_to_enemy": false
-                      },
-                      {
-                        "type": "CasterAnimation",
-                        "name": "skill",
-                        "tick": 30
-                      },
-                      {
-                        "type": "Sfx",
-                        "name": "league_hwei_q_q"
-                      },
-                      {
-                        "type": "Delayed",
-                        "tick": 11,
-                        "effects": [
-                          {
-                            "type": "Combine",
-                            "effects": [
-                              {
-                                "type": "RandomTarget",
-                                "range": 1,
-                                "casting_target": "AllyOnlySelf",
-                                "from_projectile": false,
-                                "effects": [
-                                  {
-                                    "type": "AddCasterBuff",
-                                    "buff_state": {
-                                      "name": "league_hwei_lives",
-                                      "duration": {
-                                        "Time": {
-                                          "tick": 1
-                                        }
-                                      }
-                                    },
-                                    "only_to_enemy": false
-                                  }
-                                ]
-                              },
-                              {
-                                "type": "SwitchByBuff",
-                                "buff_name": "league_hwei_lives",
-                                "effect_buff": {
-                                  "type": "Combine",
-                                  "effects": [
-                                    {
-                                      "type": "TargetProjectile",
-                                      "name": "league_hwei_q_q_ball",
-                                      "speed": 3000,
-                                      "y_offset": -4000,
-                                      "applied_target": "EnemyChampion",
-                                      "applied_effects": [
-                                        {
-                                          "casting_type": "Targeting",
-                                          "effect": {
-                                            "type": "ApAttack",
-                                            "damage": 75,
-                                            "attack_ratio": 50,
-                                            "hp_ratio": 0,
-                                            "can_crit": false
-                                          }
-                                        },
-                                        {
-                                          "casting_type": "Targeting",
-                                          "effect": {
-                                            "type": "Native",
-                                            "effect_ref": "league_hwei:qq_hp"
-                                          }
-                                        },
-                                        {
-                                          "casting_type": "Targeting",
-                                          "effect": {
-                                            "type": "ViewEffect",
-                                            "name": "league_hwei_q_q_hit"
-                                          }
-                                        },
-                                        {
-                                          "casting_type": "Targeting",
-                                          "effect": {
-                                            "type": "TargetSfx",
-                                            "name": "league_hwei_q_q_hit"
-                                          }
-                                        },
-                                        {
-                                          "casting_type": "Targeting",
-                                          "effect": {
-                                            "type": "Native",
-                                            "effect_ref": "league_hwei:sign"
-                                          }
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                },
-                                "effect_none": {
-                                  "type": "Combine",
-                                  "effects": []
-                                }
-                              },
-                              {
-                                "type": "RemoveCasterBuff",
-                                "name": "league_hwei_lives"
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                },
-                {
-                  "type": "SwitchByBuff",
-                  "buff_name": "league_hwei_q_go",
-                  "effect_buff": {
-                    "type": "Combine",
-                    "effects": []
-                  },
-                  "effect_none": {
-                    "type": "Combine",
-                    "effects": [
-                      {
-                        "type": "CasterAnimation",
-                        "name": "skill_e",
-                        "tick": 30
-                      },
-                      {
-                        "type": "Sfx",
-                        "name": "league_hwei_q_e"
-                      },
-                      {
-                        "type": "Delayed",
-                        "tick": 11,
-                        "effects": [
-                          {
-                            "type": "Combine",
-                            "effects": [
-                              {
-                                "type": "RandomTarget",
-                                "range": 1,
-                                "casting_target": "AllyOnlySelf",
-                                "from_projectile": false,
-                                "effects": [
-                                  {
-                                    "type": "AddCasterBuff",
-                                    "buff_state": {
-                                      "name": "league_hwei_lives",
-                                      "duration": {
-                                        "Time": {
-                                          "tick": 1
-                                        }
-                                      }
-                                    },
-                                    "only_to_enemy": false
-                                  }
-                                ]
-                              },
-                              {
-                                "type": "SwitchByBuff",
-                                "buff_name": "league_hwei_lives",
-                                "effect_buff": {
-                                  "type": "Combine",
-                                  "effects": [
-                                    {
-                                      "type": "ParabolicProjectile",
-                                      "name": "league_hwei_q_e_lob",
-                                      "travel_time": 15,
-                                      "range": 400000,
-                                      "range_effect_name": "",
-                                      "shape": {
-                                        "Circle": {
-                                          "radius": 1
-                                        }
-                                      },
-                                      "applied_target": "EnemyWithoutTower",
-                                      "applied_effects": [],
-                                      "end_effects": [
-                                        {
-                                          "type": "ViewEffect",
-                                          "name": "league_hwei_q_e_lava"
-                                        },
-                                        {
-                                          "type": "Sfx",
-                                          "name": "league_hwei_q_e_hit"
-                                        },
-                                        {
-                                          "type": "RangeProjectile",
-                                          "name": "league_hwei_q_e_hit",
-                                          "shape": {
-                                            "Circle": {
-                                              "radius": 20000
-                                            }
-                                          },
-                                          "delay": 1,
-                                          "apply": 1,
-                                          "applied_target": "EnemyWithoutTower",
-                                          "applied_effects": [
-                                            {
-                                              "casting_type": "Targeting",
-                                              "effect": {
-                                                "type": "ApAttack",
-                                                "damage": 30,
-                                                "attack_ratio": 25,
-                                                "hp_ratio": 0,
-                                                "can_crit": false
-                                              }
-                                            },
-                                            {
-                                              "casting_type": "Targeting",
-                                              "effect": {
-                                                "type": "TargetSfx",
-                                                "name": "league_hwei_q_e_burn"
-                                              }
-                                            }
-                                          ]
-                                        },
-                                        {
-                                          "type": "RangeProjectile",
-                                          "name": "league_hwei_q_e_sig",
-                                          "shape": {
-                                            "Circle": {
-                                              "radius": 20000
-                                            }
-                                          },
-                                          "delay": 1,
-                                          "apply": 1,
-                                          "applied_target": "EnemyChampion",
-                                          "applied_effects": [
-                                            {
-                                              "casting_type": "Targeting",
-                                              "effect": {
-                                                "type": "Native",
-                                                "effect_ref": "league_hwei:sign"
-                                              }
-                                            }
-                                          ]
-                                        },
-                                        {
-                                          "type": "RangePeriodProjectile",
-                                          "name": "league_hwei_q_e_field",
-                                          "shape": {
-                                            "Circle": {
-                                              "radius": 20000
-                                            }
-                                          },
-                                          "tick": 150,
-                                          "period": 30,
-                                          "first_delay": 30,
-                                          "applied_target": "EnemyWithoutTower",
-                                          "applied_effects": [
-                                            {
-                                              "casting_type": "Targeting",
-                                              "effect": {
-                                                "type": "ApAttack",
-                                                "damage": 15,
-                                                "attack_ratio": 10,
-                                                "hp_ratio": 0,
-                                                "can_crit": false
-                                              }
-                                            },
-                                            {
-                                              "casting_type": "Targeting",
-                                              "effect": {
-                                                "type": "AddBuff",
-                                                "buff_state": {
-                                                  "name": "league_hwei_q_e_slow",
-                                                  "duration": {
-                                                    "Time": {
-                                                      "tick": 30
-                                                    }
-                                                  },
-                                                  "move_speed_mult": -35
-                                                }
-                                              }
-                                            }
-                                          ],
-                                          "end_effects": []
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                },
-                                "effect_none": {
-                                  "type": "Combine",
-                                  "effects": []
-                                }
-                              },
-                              {
-                                "type": "RemoveCasterBuff",
-                                "name": "league_hwei_lives"
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
                   }
                 },
                 {
                   "type": "RemoveCasterBuff",
-                  "name": "league_hwei_q_go"
+                  "name": "league_hwei_q_dw"
+                },
+                {
+                  "type": "RemoveCasterBuff",
+                  "name": "league_hwei_q_dq"
                 }
               ]
             }

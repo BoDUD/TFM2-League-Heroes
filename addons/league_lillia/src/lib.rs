@@ -24,11 +24,13 @@
 //!
 //! 日志：`%APPDATA%\TeamSamoyed\TeamfightManager2\data\league_lillia.log`，每次启动游戏重写，上一次的留在 .prev.log。
 
+use std::collections::HashMap;
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
 use std::sync::{LazyLock, Mutex};
 
+use game_places::skill_scale::sk;
 use mod_api_stable::*;
 
 pub mod roll;
@@ -235,14 +237,25 @@ pub fn was_hit(guard: usize, now: usize, own_dust: usize) -> bool {
     guard.saturating_sub(now) > own_dust
 }
 
+/// 友军近战普攻与投射物贴身受击信号窗口（大地图按 `sk` 等比放大）。
+const ALLY_SHOT_NEAR: f64 = 20_000.0;
+const ALLY_MELEE_REACH: f64 = 35_000.0;
+const ALLY_AA_WINDOW: usize = 20;
+
+fn fdist(a: (u64, u64), b: (u64, u64)) -> f64 {
+    ((a.0 as f64) - (b.0 as f64)).hypot((a.1 as f64) - (b.1 as f64))
+}
+
 /// 拆分 `(hp, max_hp, shield)` 计算这一 tick 昏睡目标真实受到的伤害：
 /// - 生命真降了（排除最大生命上限 buff 到期导致的 `hp == max_hp` 回落）→ 必定挨了打，连同同帧破掉的护盾计入；
-/// - 生命未降但护盾仅部分减少（`shield > 0 && shield < prev_shield`）或莉莉娅自己非梦尘攻击命中 → 挨了打；
-/// - 护盾自然到期清零（`shield == 0 && hp_drop == 0 && !direct_hit`）→ 绝不误叫醒！
+/// - 生命未降、仅护盾减少时：稳定 API 仅暴露总护盾量，多层护盾中一层自然到期（如 300+200 → 200）在快照上与部分减盾不可区分，
+///   因此不单靠剩余护盾 `nsh > 0` 下结论，只在观测到真实受击信号（`hit_signal`，如莉莉娅本人非梦尘攻击命中、友军投射物命中、
+///   近身友军普攻冷却跳起）时才计入护盾减少量；
+/// - 无真实扣血且无受击信号时（单层或多层护盾自然到期）→ 返回 0，绝不误叫醒。
 pub fn sleep_loss(
     prev: (usize, usize, usize),
     now: (usize, usize, usize),
-    direct_hit: bool,
+    hit_signal: bool,
 ) -> usize {
     let (whp, wmax, wsh) = prev;
     let (nhp, nmax, nsh) = now;
@@ -254,7 +267,7 @@ pub fn sleep_loss(
     let sh_drop = wsh.saturating_sub(nsh);
     if hp_drop > 0 {
         hp_drop.saturating_add(sh_drop)
-    } else if sh_drop > 0 && (nsh > 0 || direct_hit) {
+    } else if sh_drop > 0 && hit_signal {
         sh_drop
     } else {
         0
@@ -322,6 +335,12 @@ struct Dream {
     next_report: usize,
     /// 上一行 WATCH 写出去的计数（还没写过就是全 0）。
     watched: Tally,
+    /// 同队其他玩家上一 tick 的冷却，用来感知友军近战普攻出手（辅助区分纯护盾受击与多层护盾自然到期）。
+    last_ally_cd: HashMap<usize, (usize, usize, usize, usize)>,
+    /// 同队其他英雄最近一次普攻冷却跳起的有效窗口（entity_id -> until_tick）。
+    ally_aa: HashMap<usize, usize>,
+    /// 上一 tick 在场上的同队非莉莉娅投射物位置（投射物落点当帧已消失，需要并入本 tick 检查）。
+    prev_ally_shots: Vec<(u64, u64)>,
 }
 
 fn has_buff(sim: &StableSim<'_>, id: usize, name: &str) -> bool {
@@ -457,8 +476,50 @@ impl Dream {
         }
     }
 
+    /// 跟踪同队非莉莉娅英雄的普攻冷却跳起，用于辅助判定纯护盾吸收的真实受击信号。
+    fn track_ally_hits(&mut self, sim: &StableSim<'_>, me: usize, team: usize, tick: usize) {
+        for i in 0..sim.player_count() {
+            let Some(pl) = sim.player_at(i) else { continue };
+            let pid = pl.id();
+            let Some(c) = pl.champion() else { continue };
+            if c.team() != team || c.id() == me {
+                continue;
+            }
+            let Some(cd) = pl.cooldowns() else { continue };
+            let was = self.last_ally_cd.insert(pid, cd);
+            if !c.is_alive() {
+                self.ally_aa.remove(&c.id());
+                continue;
+            }
+            if let Some(was) = was {
+                // 普攻槽位冷却跳高（>5 tick）：普攻只打敌方，不会是给队友加盾/治疗
+                if cd.0 > was.0 + 5 {
+                    self.ally_aa.insert(c.id(), tick + ALLY_AA_WINDOW);
+                }
+            }
+        }
+        self.ally_aa.retain(|_, until| tick <= *until);
+    }
+
     /// 困倦到点的睡着；睡着的被打了就醒（惊醒伤害），到时间自己醒。`landed`：上一次 on_update 打出去的梦尘，这时已经落下了。
-    fn sleep(&mut self, sim: &mut StableSim<'_>, me: usize, ap: usize, tick: usize, landed: &[(usize, usize)]) {
+    fn sleep(&mut self, sim: &mut StableSim<'_>, me: usize, team: usize, ap: usize, tick: usize, landed: &[(usize, usize)]) {
+        let any_asleep = self.sleepers.iter().any(|s| s.asleep);
+        let shots_now: Vec<(u64, u64)> = if any_asleep {
+            (0..sim.projectile_count())
+                .filter_map(|k| sim.projectile_at(k))
+                .filter(|p| {
+                    !p.is_end
+                        && p.caster_id != me
+                        && sim.get_entity(p.caster_id).is_some_and(|e| e.team() == team)
+                })
+                .map(|p| (p.x, p.y))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let mut shots = std::mem::replace(&mut self.prev_ally_shots, shots_now.clone());
+        shots.extend(shots_now);
+
         let mut keep = Vec::new();
         for mut s in std::mem::take(&mut self.sleepers) {
             if !sim.get_entity(s.target).map_or(false, |e| e.is_alive()) {
@@ -483,7 +544,16 @@ impl Dream {
             let now = vitals_of(sim, s.target);
             let data = data_dust(&self.p, ap);
             let own = own_dust(landed, s.target, data);
-            let loss = sleep_loss(s.vitals, now, tick <= s.hit_until);
+            let pos = sim.get_entity(s.target).map_or((0, 0), |e| e.pos());
+            let ally_shot_hit = shots.iter().any(|&p| fdist(p, pos) <= sk(ALLY_SHOT_NEAR));
+            let ally_melee_hit = self.ally_aa.iter().any(|(&aid, &until)| {
+                tick <= until
+                    && sim
+                        .get_entity(aid)
+                        .is_some_and(|a| a.is_alive() && fdist(a.pos(), pos) <= sk(ALLY_MELEE_REACH))
+            });
+            let hit_signal = tick <= s.hit_until || ally_shot_hit || ally_melee_hit;
+            let loss = sleep_loss(s.vitals, now, hit_signal);
             if loss > own {
                 wake_from_sleep(sim, s.target, s.until.saturating_sub(tick) as u64);
                 sim.entity_remove_buff(s.target, &ll("sleep"));
@@ -542,6 +612,8 @@ impl StablePassive for Dream {
     fn on_spawn(&mut self, sim: &mut StableSim<'_>, player: usize, me: usize) {
         self.go_was = false;
         self.lulled.clear();
+        self.ally_aa.clear();
+        self.prev_ally_shots.clear();
         let team = sim.get_entity(me).map_or(0, |e| e.team());
         wlog(format!("{} SPAWN: the add-on's Lillia (player {player}, team {team}), {:?}", head(sim, me), self.p));
     }
@@ -574,7 +646,8 @@ impl StablePassive for Dream {
         if sim.get_entity(me).map_or(false, |e| e.is_alive()) {
             self.lullaby(sim, me, tick);
         }
-        self.sleep(sim, me, ap, tick, &landed);
+        self.track_ally_hits(sim, me, team, tick);
+        self.sleep(sim, me, team, ap, tick, &landed);
         if let Some([ticks, lullabies, sleeps, wakes, slept_through]) = self.watch(tick) {
             wlog(format!(
                 "{} WATCH: dust ticks {ticks}, lullabies {lullabies}, sleeps {sleeps}, wakes {wakes}, slept through her dust {slept_through}",
@@ -814,15 +887,353 @@ mod tests {
 
     #[test]
     fn shield_and_max_hp_expiry_do_not_wake_sleeper() {
-        // Natural shield expiry (shield 200 -> 0, hp unchanged, no direct hit) => 0 loss (does NOT wake!)
+        // Single shield natural expiry (200 -> 0, hp unchanged, no hit signal) => 0 loss (does NOT wake!)
         assert_eq!(sleep_loss((800, 1000, 200), (800, 1000, 0), false), 0);
+        // Stacked shield layer expiry (300 + 200 -> 200, hp unchanged, no hit signal) => 0 loss (does NOT wake!)
+        assert_eq!(sleep_loss((800, 1000, 500), (800, 1000, 200), false), 0);
         // Max-HP buff expiry clamping hp == max_hp => 0 loss
         assert_eq!(sleep_loss((1200, 1200, 0), (1000, 1000, 0), false), 0);
-        // Partial hit into shield (200 -> 120) => 80 damage wakes sleeper
-        assert_eq!(sleep_loss((800, 1000, 200), (800, 1000, 120), false), 80);
-        // Direct hit breaking shield to 0 => 200 damage wakes sleeper
+        // Corroborated partial hit into shield (500 -> 200 with real hit signal) => 300 damage wakes sleeper
+        assert_eq!(sleep_loss((800, 1000, 500), (800, 1000, 200), true), 300);
+        // Corroborated hit breaking shield to 0 => 200 damage wakes sleeper
         assert_eq!(sleep_loss((800, 1000, 200), (800, 1000, 0), true), 200);
-        // Real HP loss + shield break => combined damage
+        // Real HP loss + shield break (even without hit signal) => combined damage wakes sleeper
         assert_eq!(sleep_loss((800, 1000, 100), (700, 1000, 0), false), 200);
+    }
+
+    // Minimal shield-layered mock world to test Dream::on_update end-to-end with stacked shields (300 + 200 -> 200).
+    mod shield_mock {
+        use super::*;
+        use std::ffi::c_void;
+        use std::mem::{size_of, zeroed};
+
+        #[derive(Clone)]
+        pub struct Unit {
+            pub team: usize,
+            pub x: u64,
+            pub y: u64,
+            pub hp: usize,
+            pub max: usize,
+            pub ap: usize,
+            pub shields: Vec<(usize, usize)>, // (amount, ticks_left)
+            pub buffs: Vec<BuffV1>,
+            pub ccs: Vec<CcV1>,
+        }
+
+        #[derive(Default)]
+        pub struct Sim {
+            pub tick: usize,
+            pub units: Vec<Unit>,
+            pub players: Vec<(usize, usize, (usize, usize, usize, usize))>, // (team, champ_id, cds)
+            pub projectiles: Vec<ProjectileInfoV1>,
+            pub damage: Vec<(usize, usize, usize, usize, u32)>,
+        }
+
+        impl Sim {
+            pub fn step(&mut self) {
+                self.tick += 1;
+                for u in &mut self.units {
+                    for s in &mut u.shields {
+                        s.1 = s.1.saturating_sub(1);
+                    }
+                    u.shields.retain(|s| s.0 > 0 && s.1 > 0);
+                }
+            }
+
+            pub fn run<R>(&mut self, f: impl FnOnce(&mut StableSim<'_>) -> R) -> R {
+                unsafe fn r<'a>(s: *const c_void) -> &'a Sim { &*(s as *const Sim) }
+                unsafe fn m<'a>(s: *mut c_void) -> &'a mut Sim { &mut *(s as *mut Sim) }
+                unsafe extern "C" fn tick(s: *const c_void) -> usize { r(s).tick }
+                unsafe extern "C" fn entity_count(s: *const c_void) -> usize { r(s).units.len() }
+                unsafe extern "C" fn entity_at(s: *const c_void, i: usize) -> EntityHandleV1 {
+                    if i < r(s).units.len() { EntityHandleV1::from_id(i) } else { EntityHandleV1::NULL }
+                }
+                unsafe extern "C" fn entity_valid(s: *const c_void, h: EntityHandleV1) -> bool {
+                    h.id().is_some_and(|i| i < r(s).units.len())
+                }
+                unsafe extern "C" fn entity_alive(s: *const c_void, h: EntityHandleV1) -> bool {
+                    h.id().and_then(|i| r(s).units.get(i)).is_some_and(|u| u.hp > 0)
+                }
+                unsafe extern "C" fn entity_champ(_: *const c_void, _: EntityHandleV1) -> bool { true }
+                unsafe extern "C" fn entity_team(s: *const c_void, h: EntityHandleV1) -> usize {
+                    h.id().and_then(|i| r(s).units.get(i)).map_or(0, |u| u.team)
+                }
+                unsafe extern "C" fn entity_hp(s: *const c_void, h: EntityHandleV1, cur: *mut usize, max: *mut usize) -> bool {
+                    let Some(u) = h.id().and_then(|i| r(s).units.get(i)) else { return false };
+                    *cur = u.hp;
+                    *max = u.max;
+                    true
+                }
+                unsafe extern "C" fn entity_shield(s: *const c_void, h: EntityHandleV1) -> usize {
+                    h.id().and_then(|i| r(s).units.get(i))
+                        .map_or(0, |u| u.shields.iter().map(|s| s.0).sum())
+                }
+                unsafe extern "C" fn entity_pos(s: *const c_void, h: EntityHandleV1, x: *mut u64, y: *mut u64) -> bool {
+                    let Some(u) = h.id().and_then(|i| r(s).units.get(i)) else { return false };
+                    *x = u.x;
+                    *y = u.y;
+                    true
+                }
+                unsafe extern "C" fn entity_stat(s: *const c_void, h: EntityHandleV1, out: *mut StatV1) -> bool {
+                    let Some(u) = h.id().and_then(|i| r(s).units.get(i)) else { return false };
+                    *out = StatV1 { hp: u.max, magic_power: u.ap, ..Default::default() };
+                    true
+                }
+                unsafe extern "C" fn entity_buff_count(s: *const c_void, h: EntityHandleV1) -> usize {
+                    h.id().and_then(|i| r(s).units.get(i)).map_or(0, |u| u.buffs.len())
+                }
+                unsafe extern "C" fn entity_buff_at(s: *const c_void, h: EntityHandleV1, idx: usize, out: *mut BuffV1) -> bool {
+                    let Some(b) = h.id().and_then(|i| r(s).units.get(i)).and_then(|u| u.buffs.get(idx)) else {
+                        return false;
+                    };
+                    *out = *b;
+                    true
+                }
+                unsafe extern "C" fn entity_cc_count(s: *const c_void, h: EntityHandleV1) -> usize {
+                    h.id().and_then(|i| r(s).units.get(i)).map_or(0, |u| u.ccs.len())
+                }
+                unsafe extern "C" fn entity_cc_at(s: *const c_void, h: EntityHandleV1, idx: usize, out: *mut CcV1) -> bool {
+                    let Some(c) = h.id().and_then(|i| r(s).units.get(i)).and_then(|u| u.ccs.get(idx)) else {
+                        return false;
+                    };
+                    *out = *c;
+                    true
+                }
+                unsafe extern "C" fn add_buff(s: *mut c_void, id: usize, b: *const BuffV1) {
+                    if let Some(u) = m(s).units.get_mut(id) { u.buffs.push(*b); }
+                }
+                unsafe extern "C" fn remove_buff(s: *mut c_void, h: EntityHandleV1, ptr: *const u8, len: usize) -> usize {
+                    let name = std::str::from_utf8(std::slice::from_raw_parts(ptr, len)).unwrap_or("");
+                    let Some(u) = h.id().and_then(|i| m(s).units.get_mut(i)) else { return 0 };
+                    let n = u.buffs.len();
+                    u.buffs.retain(|b| b.name() != name);
+                    n - u.buffs.len()
+                }
+                unsafe extern "C" fn apply_cc(s: *mut c_void, id: usize, cc: *const CcV1) {
+                    if let Some(u) = m(s).units.get_mut(id) { u.ccs.push(*cc); }
+                }
+                unsafe extern "C" fn clear_cc(s: *mut c_void, h: EntityHandleV1) -> usize {
+                    let Some(u) = h.id().and_then(|i| m(s).units.get_mut(i)) else { return 0 };
+                    let n = u.ccs.len();
+                    u.ccs.clear();
+                    n
+                }
+                unsafe extern "C" fn deal_damage_typed(s: *mut c_void, a: usize, t: usize, amt: usize, dt: u32, _: u32) -> bool {
+                    let sim = m(s);
+                    sim.damage.push((sim.tick, a, t, amt, dt));
+                    true
+                }
+                unsafe extern "C" fn player_count(s: *const c_void) -> usize { r(s).players.len() }
+                unsafe extern "C" fn player_at(s: *const c_void, i: usize) -> PlayerHandleV1 {
+                    if i < r(s).players.len() { PlayerHandleV1::from_id(i) } else { PlayerHandleV1::NULL }
+                }
+                unsafe extern "C" fn player_valid(s: *const c_void, h: PlayerHandleV1) -> bool {
+                    h.id().is_some_and(|i| i < r(s).players.len())
+                }
+                unsafe extern "C" fn player_champ(s: *const c_void, h: PlayerHandleV1) -> EntityHandleV1 {
+                    h.id().and_then(|i| r(s).players.get(i))
+                        .map_or(EntityHandleV1::NULL, |p| EntityHandleV1::from_id(p.1))
+                }
+                unsafe extern "C" fn player_cds(
+                    s: *const c_void,
+                    h: PlayerHandleV1,
+                    a: *mut usize,
+                    s1: *mut usize,
+                    s2: *mut usize,
+                    u: *mut usize,
+                ) -> bool {
+                    let Some(p) = h.id().and_then(|i| r(s).players.get(i)) else { return false };
+                    (*a, *s1, *s2, *u) = p.2;
+                    true
+                }
+                unsafe extern "C" fn proj_count(s: *const c_void) -> usize { r(s).projectiles.len() }
+                unsafe extern "C" fn proj_at(s: *const c_void, i: usize) -> ProjectileHandleV1 {
+                    if i < r(s).projectiles.len() {
+                        ProjectileHandleV1::from_id(i)
+                    } else {
+                        ProjectileHandleV1::NULL
+                    }
+                }
+                unsafe extern "C" fn proj_valid(s: *const c_void, h: ProjectileHandleV1) -> bool {
+                    h.id().is_some_and(|i| i < r(s).projectiles.len())
+                }
+                unsafe extern "C" fn proj_info(s: *const c_void, h: ProjectileHandleV1, out: *mut ProjectileInfoV1) -> bool {
+                    let Some(p) = h.id().and_then(|i| r(s).projectiles.get(i)) else { return false };
+                    *out = *p;
+                    true
+                }
+                unsafe {
+                    let mut vt: SimVtableV1 = zeroed();
+                    vt.size = size_of::<SimVtableV1>();
+                    vt.tick = Some(tick);
+                    vt.entity_count = Some(entity_count);
+                    vt.entity_at = Some(entity_at);
+                    vt.entity_is_valid = Some(entity_valid);
+                    vt.entity_is_alive = Some(entity_alive);
+                    vt.entity_is_champion = Some(entity_champ);
+                    vt.entity_team = Some(entity_team);
+                    vt.entity_hp = Some(entity_hp);
+                    vt.entity_shield = Some(entity_shield);
+                    vt.entity_pos = Some(entity_pos);
+                    vt.entity_stat = Some(entity_stat);
+                    vt.entity_buff_count = Some(entity_buff_count);
+                    vt.entity_buff_at = Some(entity_buff_at);
+                    vt.entity_cc_count = Some(entity_cc_count);
+                    vt.entity_cc_at = Some(entity_cc_at);
+                    vt.add_buff = Some(add_buff);
+                    vt.entity_remove_buff = Some(remove_buff);
+                    vt.apply_cc = Some(apply_cc);
+                    vt.entity_clear_cc = Some(clear_cc);
+                    vt.deal_damage_typed = Some(deal_damage_typed);
+                    vt.player_count = Some(player_count);
+                    vt.player_at = Some(player_at);
+                    vt.player_is_valid = Some(player_valid);
+                    vt.player_champion = Some(player_champ);
+                    vt.player_cooldowns = Some(player_cds);
+                    vt.projectile_count = Some(proj_count);
+                    vt.projectile_at = Some(proj_at);
+                    vt.projectile_is_valid = Some(proj_valid);
+                    vt.projectile_info = Some(proj_info);
+                    let mut raw: SimCtxV1 = zeroed();
+                    raw.size = size_of::<SimCtxV1>();
+                    raw.state = self as *mut Sim as *mut c_void;
+                    raw.sim = &vt;
+                    let mut stable = StableSim::from_raw(&mut raw).expect("sim");
+                    f(&mut stable)
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn review916_stacked_shield_layer_expiry_does_not_wake_sleeper() {
+        use shield_mock::{Sim, Unit};
+
+        // Scenario 1: Sleeper has two stacked shields (300 expiring at +3t, 200 lasting 50t), hp = 800, 0 AP, NO attacks.
+        // Total shield drops 500 -> 200 when the 300 layer naturally expires -> must NOT wake!
+        let mut s = Sim {
+            tick: 100,
+            units: vec![
+                Unit { team: 0, x: 100_000, y: 100_000, hp: 1000, max: 1000, ap: 0, shields: vec![], buffs: vec![], ccs: vec![] },
+                Unit {
+                    team: 1,
+                    x: 160_000,
+                    y: 100_000,
+                    hp: 800,
+                    max: 1000,
+                    ap: 0,
+                    shields: vec![(300, 3), (200, 50)],
+                    buffs: vec![],
+                    ccs: vec![],
+                },
+            ],
+            players: vec![(0, 0, (0, 0, 0, 0))],
+            ..Default::default()
+        };
+        let mut dream = Dream::default();
+        dream.sleepers.push(Sleeper {
+            target: 1,
+            sleep_at: 100,
+            asleep: false,
+            until: 0,
+            vitals: (0, 0, 0),
+            hit_until: 0,
+        });
+
+        // Tick 100: enemy falls asleep with vitals (800, 1000, 500)
+        s.run(|sim| dream.on_update(sim, 1, 0, 0));
+        assert_eq!(dream.sleeps, 1);
+        assert_eq!(dream.wakes, 0);
+
+        // Advance 5 ticks: 300 shield layer naturally expires at tick 103 (500 -> 200), hp stays 800, no attacks
+        for _ in 0..5 {
+            s.step();
+            s.run(|sim| dream.on_update(sim, 1, 0, 0));
+        }
+        assert_eq!(s.units[1].shields.iter().map(|x| x.0).sum::<usize>(), 200);
+        assert_eq!(dream.wakes, 0, "natural expiry of one layer in stacked shields (500 -> 200) must NOT wake sleeper");
+        assert!(s.damage.is_empty(), "no wake damage dealt on shield expiry");
+
+        // Scenario 2: Lillia's own non-dust hit lands into remaining 200 shield (200 -> 100) -> MUST wake!
+        let mut dmg = 100usize;
+        s.run(|sim| dream.on_attack(sim, 0, 0, 1, &mut dmg));
+        s.units[1].shields[0].0 = 100;
+        s.step();
+        s.run(|sim| dream.on_update(sim, 1, 0, 0));
+        assert_eq!(dream.wakes, 1, "real Lillia attack into shield must wake sleeper");
+        assert!(s.damage.iter().any(|&(_, _, t, d, _)| t == 1 && d == 80), "base wake damage = 80");
+
+        // Scenario 3: Melee ally auto-attack cooldown jumps within reach while sleeper's shield drops 500 -> 200 -> MUST wake!
+        let mut s2 = Sim {
+            tick: 200,
+            units: vec![
+                Unit { team: 0, x: 100_000, y: 100_000, hp: 1000, max: 1000, ap: 0, shields: vec![], buffs: vec![], ccs: vec![] },
+                Unit {
+                    team: 1,
+                    x: 160_000,
+                    y: 100_000,
+                    hp: 800,
+                    max: 1000,
+                    ap: 0,
+                    shields: vec![(300, 50), (200, 50)],
+                    buffs: vec![],
+                    ccs: vec![],
+                },
+                Unit { team: 0, x: 150_000, y: 100_000, hp: 1000, max: 1000, ap: 0, shields: vec![], buffs: vec![], ccs: vec![] },
+            ],
+            players: vec![(0, 0, (0, 0, 0, 0)), (0, 2, (0, 0, 0, 0))],
+            ..Default::default()
+        };
+        let mut dream2 = Dream::default();
+        dream2.sleepers.push(Sleeper { target: 1, sleep_at: 200, asleep: false, until: 0, vitals: (0, 0, 0), hit_until: 0 });
+        s2.run(|sim| dream2.on_update(sim, 1, 0, 0));
+        // Next tick: melee ally #2 attacks (cd.0 jumps 0 -> 60) and hits shield 500 -> 200
+        s2.step();
+        s2.players[1].2 .0 = 60;
+        s2.units[1].shields[0].0 = 0;
+        s2.run(|sim| dream2.on_update(sim, 1, 0, 0));
+        assert_eq!(dream2.wakes, 1, "melee ally AA hitting shielded sleeper must wake it");
+        assert!(s2.damage.iter().any(|&(_, _, t, d, _)| t == 1 && d == 80));
+
+        // Scenario 4: Ranged ally projectile lands near sleeper while shield drops 500 -> 200 -> MUST wake!
+        let mut s3 = Sim {
+            tick: 300,
+            units: vec![
+                Unit { team: 0, x: 100_000, y: 100_000, hp: 1000, max: 1000, ap: 0, shields: vec![], buffs: vec![], ccs: vec![] },
+                Unit {
+                    team: 1,
+                    x: 160_000,
+                    y: 100_000,
+                    hp: 800,
+                    max: 1000,
+                    ap: 0,
+                    shields: vec![(300, 50), (200, 50)],
+                    buffs: vec![],
+                    ccs: vec![],
+                },
+                Unit { team: 0, x: 240_000, y: 100_000, hp: 1000, max: 1000, ap: 0, shields: vec![], buffs: vec![], ccs: vec![] },
+            ],
+            players: vec![(0, 0, (0, 0, 0, 0)), (0, 2, (0, 0, 0, 0))],
+            projectiles: vec![ProjectileInfoV1 {
+                caster_id: 2,
+                x: 165_000,
+                y: 100_000,
+                is_end: false,
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let mut dream3 = Dream::default();
+        dream3.sleepers.push(Sleeper { target: 1, sleep_at: 300, asleep: false, until: 0, vitals: (0, 0, 0), hit_until: 0 });
+        s3.run(|sim| dream3.on_update(sim, 1, 0, 0));
+        // Projectile is right beside sleeper on tick 301, then lands & vanishes on tick 302 as shield drops 500 -> 200
+        s3.step();
+        s3.run(|sim| dream3.on_update(sim, 1, 0, 0));
+        assert_eq!(dream3.wakes, 0);
+        s3.projectiles.clear();
+        s3.units[1].shields[0].0 = 0;
+        s3.step();
+        s3.run(|sim| dream3.on_update(sim, 1, 0, 0));
+        assert_eq!(dream3.wakes, 1, "ranged ally projectile hitting shielded sleeper must wake it");
     }
 }
