@@ -1,0 +1,149 @@
+{
+  "clips": {
+    "ragnarok_lubu_vo_praise.mp3": {
+      "sha256": "21b0ce2d7b1beb8f20f775b79de5d94d835e83dd60bf00391cc90096c7b836b2",
+      "seconds": 2.17
+    },
+    "ragnarok_lubu_vo_encounter.mp3": {
+      "sha256": "46b0c639fe4c86bd68568bea249d827e8ccf3017b0feb4928033cc188bb4d53d",
+      "seconds": 1.74
+    },
+    "ragnarok_lubu_vo_ult.mp3": {
+      "sha256": "f734c7b0f9f7fb93acbc2c3ec6e991dcf9931346bd9c10ef5465a50d29894d0b",
+      "seconds": 1.36
+    },
+    "ragnarok_lubu_vo_power.mp3": {
+      "sha256": "91f365fda3e5593e167597511326fd944715c38d071e365637121c3101249d8e",
+      "seconds": 3.09
+    },
+    "ragnarok_lubu_sfx_attack_swing_2.mp3": {
+      "sha256": "ba5f384518417bd8daab0974fb0a86716402cf08c31d95258016d708a394d26b",
+      "seconds": 0.38
+    },
+    "ragnarok_lubu_sfx_attack_hit_1.mp3": {
+      "sha256": "091c503d016842a36e246fdc05ec6058d7b0462eaa84526edc4876f3dc4c6567",
+      "seconds": 0.52
+    },
+    "ragnarok_lubu_sfx_skill_swing.mp3": {
+      "sha256": "d74f0aada44afc8e2df358a87dd135d9f3fe0af1119be21919b81b1c8aee9510",
+      "seconds": 0.65
+    },
+    "ragnarok_lubu_sfx_skill_hit.mp3": {
+      "sha256": "f44e6857ebf1ae944bc56992a2cd2d444b783349da70d59a54860842d7a2b0ea",
+      "seconds": 0.8
+    },
+    "ragnarok_lubu_sfx_skill2_thrust.mp3": {
+      "sha256": "c7fb3b27c91e28f53b13352a838ef67c0ea99566fab51d207ade7b19a56a6b70",
+      "seconds": 0.3
+    },
+    "ragnarok_lubu_sfx_skill2_hit.mp3": {
+      "sha256": "10c3072ada41c99e57bad33b6d694caca00a383f719a4a0cb4a7405a98dae538",
+      "seconds": 0.7
+    },
+    "ragnarok_lubu_sfx_shield_break.mp3": {
+      "sha256": "e39a2a6121cc0ea74a7d283aeeca312a626fefe4e5e59a0282e20076cf8457f8",
+      "seconds": 0.82
+    },
+    "ragnarok_lubu_sfx_ult_charge.mp3": {
+      "sha256": "003e5cedd9dfb708b8e2cec2f469e56f8e8f6a30aa1be9fd4d8609e00f739083",
+      "seconds": 1.18
+    },
+    "ragnarok_lubu_sfx_ult_release.mp3": {
+      "sha256": "87a225fd005d6ebea900daba77e86d84952386283e1572ca6f1ea5ac14d9f40a",
+      "seconds": 0.55
+    },
+    "ragnarok_lubu_sfx_ult_impact.mp3": {
+      "sha256": "466bda0c215ee9aec3f3ae9332b4aab223352a97b1cf6ac5da9fbe4a5d79d0d3",
+      "seconds": 1.4
+    }
+  },
+  "voice": [
+    {
+      "id": "praise",
+      "label": "认可对手",
+      "source_url": "https://www.youtube.com/watch?v=VVvE8XbIHOw",
+      "source_start": 4.28,
+      "source_end": 6.45,
+      "speaker": "吕布奉先 / 关智一, 4.4–13.4 秒的人类方独白段",
+      "wav_sha256": "4a21e5aeab342149fb8d8204c7d9cfba88bcd9c9b45db4e523a1687546a1c7d8",
+      "reference_rms": 0.14103653222103096
+    },
+    {
+      "id": "encounter",
+      "label": "终于遇见",
+      "source_url": "https://www.youtube.com/watch?v=VVvE8XbIHOw",
+      "source_start": 7.0,
+      "source_end": 8.74,
+      "speaker": "吕布奉先 / 关智一, 4.4–13.4 秒的人类方独白段",
+      "wav_sha256": "4d2b164754959fca2cab1150230af454b8b93fada2806ee568e7d7997a0022a1",
+      "reference_rms": 0.1404221522388938
+    },
+    {
+      "id": "ult",
+      "label": "全心全力",
+      "source_url": "https://www.youtube.com/watch?v=VVvE8XbIHOw",
+      "source_start": 8.94,
+      "source_end": 10.3,
+      "speaker": "吕布奉先 / 关智一, 4.4–13.4 秒的人类方独白段",
+      "wav_sha256": "f7dabd2a8f0591871d4100eef77b2cd571173c993650d83f2de930b3eb49bd89",
+      "reference_rms": 0.13972239986600726
+    },
+    {
+      "id": "power",
+      "label": "倾尽力量",
+      "source_url": "https://www.youtube.com/watch?v=VVvE8XbIHOw",
+      "source_start": 10.43,
+      "source_end": 13.52,
+      "speaker": "吕布奉先 / 关智一, 4.4–13.4 秒的人类方独白段",
+      "wav_sha256": "c9f346dccc526c3de68d7f1d76d7d217b47b189feff15dc24e5ea42f29f6099d",
+      "reference_rms": 0.14044014272585298
+    }
+  ],
+  "models": {
+    "Kim_Vocal_2.onnx": "ce74ef3b6a6024ce44211a07be9cf8bc6d87728cc852a68ab34eb8e58cde9c8b",
+    "UVR-MDX-NET-Voc_FT.onnx": "534b2070fcc7df514b13ef660dc8cbb328679c2374d04354a5c42bb14ecce111"
+  },
+  "samples": {
+    "Slash": "https://cc0-sounds.exi.software/sounds/Micro%20Pack%20-%20Organic%20Wooshes/Slash.wav",
+    "Swish_4": "https://cc0-sounds.exi.software/sounds/Micro%20Pack%20-%20Organic%20Wooshes/Swish%204.wav",
+    "cloth-heavy": "https://opengameart.org/sites/default/files/rpg_sound_pack.zip#cloth-heavy.wav",
+    "sword-unsheathe5": "https://opengameart.org/sites/default/files/rpg_sound_pack.zip#sword-unsheathe5.wav",
+    "bfh1_hit_06": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_hit_06.ogg",
+    "metal_hit_01": "https://cc0-sounds.exi.software/sounds/100-CC0-wood-metal-SFX/metal_hit_01.ogg",
+    "bfh1_wood_breaking_03": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_wood_breaking_03.ogg",
+    "impactPunch_heavy_001": "https://cc0-sounds.exi.software/sounds/kenney_impactsounds/Audio/impactPunch_heavy_001.ogg",
+    "chainmail1": "https://opengameart.org/sites/default/files/rpg_sound_pack.zip#chainmail1.wav",
+    "wood_breaking_01": "https://cc0-sounds.exi.software/sounds/100-CC0-wood-metal-SFX/wood_breaking_01.ogg",
+    "metal_sheet_01": "https://cc0-sounds.exi.software/sounds/100-CC0-wood-metal-SFX/metal_sheet_01.ogg",
+    "bfh1_glass_breaking_01": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_glass_breaking_01.ogg",
+    "bfh1_glass_breaking_03": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_glass_breaking_03.ogg",
+    "bfh1_rock_breaking_03": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_rock_breaking_03.ogg",
+    "bfh1_hit_03": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_hit_03.ogg",
+    "Classic_Swish_2": "https://cc0-sounds.exi.software/sounds/Micro%20Pack%20-%20Organic%20Wooshes/Classic%20Swish%202.wav",
+    "Swish_6": "https://cc0-sounds.exi.software/sounds/Micro%20Pack%20-%20Organic%20Wooshes/Swish%206.wav",
+    "Classic_Swish_1": "https://cc0-sounds.exi.software/sounds/Micro%20Pack%20-%20Organic%20Wooshes/Classic%20Swish%201.wav",
+    "sword-unsheathe": "https://opengameart.org/sites/default/files/rpg_sound_pack.zip#sword-unsheathe.wav",
+    "cloth": "https://opengameart.org/sites/default/files/rpg_sound_pack.zip#cloth.wav",
+    "bfh1_hit_01": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_hit_01.ogg",
+    "metal_hit_03": "https://cc0-sounds.exi.software/sounds/100-CC0-wood-metal-SFX/metal_hit_03.ogg",
+    "bfh1_breaking_01": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_breaking_01.ogg",
+    "impactSoft_heavy_001": "https://cc0-sounds.exi.software/sounds/kenney_impactsounds/Audio/impactSoft_heavy_001.ogg",
+    "bfh1_hit_02": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_hit_02.ogg",
+    "Whistle_2": "https://cc0-sounds.exi.software/sounds/Micro%20Pack%20-%20Organic%20Wooshes/Whistle%202.wav",
+    "Swish_1": "https://cc0-sounds.exi.software/sounds/Micro%20Pack%20-%20Organic%20Wooshes/Swish%201.wav",
+    "sword-unsheathe2": "https://opengameart.org/sites/default/files/rpg_sound_pack.zip#sword-unsheathe2.wav",
+    "armor-light": "https://opengameart.org/sites/default/files/rpg_sound_pack.zip#armor-light.wav",
+    "bfh1_hit_08": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_hit_08.ogg",
+    "bfh1_metal_hit_01": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_metal_hit_01.ogg",
+    "bfh1_wood_breaking_01": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_wood_breaking_01.ogg",
+    "chainmail2": "https://opengameart.org/sites/default/files/rpg_sound_pack.zip#chainmail2.wav",
+    "impactPunch_medium_000": "https://cc0-sounds.exi.software/sounds/kenney_impactsounds/Audio/impactPunch_medium_000.ogg",
+    "metal_slam_01": "https://cc0-sounds.exi.software/sounds/100-CC0-wood-metal-SFX/metal_slam_01.ogg",
+    "Swish_3": "https://cc0-sounds.exi.software/sounds/Micro%20Pack%20-%20Organic%20Wooshes/Swish%203.wav",
+    "Classic_Swish_3": "https://cc0-sounds.exi.software/sounds/Micro%20Pack%20-%20Organic%20Wooshes/Classic%20Swish%203.wav",
+    "sword-unsheathe4": "https://opengameart.org/sites/default/files/rpg_sound_pack.zip#sword-unsheathe4.wav",
+    "impactSoft_heavy_002": "https://cc0-sounds.exi.software/sounds/kenney_impactsounds/Audio/impactSoft_heavy_002.ogg",
+    "bfh1_rock_breaking_01": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_rock_breaking_01.ogg",
+    "bfh1_rock_falling_01": "https://cc0-sounds.exi.software/sounds/75-cc0-breaking-falling-hit-sfx/bfh1_rock_falling_01.ogg"
+  }
+}
