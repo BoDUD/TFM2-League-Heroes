@@ -14,5 +14,13 @@
   "asset/base/aseprite_resources/champions/league_illaoi_tentacle_body#anim": {
     "remapping": "asset/league/champions/league_illaoi_tentacle_body#anim",
     "type": "override"
+  },
+  "asset/base/aseprite_resources/champions/league_illaoi_soul_body#sheet": {
+    "remapping": "asset/league/champions/league_illaoi_soul_body#sheet",
+    "type": "override"
+  },
+  "asset/base/aseprite_resources/champions/league_illaoi_soul_body#anim": {
+    "remapping": "asset/league/champions/league_illaoi_soul_body#anim",
+    "type": "override"
   }
 }

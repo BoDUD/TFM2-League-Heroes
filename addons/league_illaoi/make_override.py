@@ -30,48 +30,67 @@ import setup_illaoi as setup  # noqa: E402
 
 MOD_ID = "league_illaoi"
 HERO = "league_illaoi"
-O, A, R, E = setup.O, setup.A, setup.R, setup.E
+O, A, R, E, ADi = setup.O, setup.A, setup.R, setup.E, setup.ADi
 phys, t, n, cc, hl = setup.phys, setup.t, setup.n, setup.cc, setup.hl
-# lang -> the add-on's attack and Test of Spirit texts
+# lang -> the add-on's upgraded League-authentic tooltips
 NATIVE = {
     "zh-hans": {
-        "attack": "【附加包】抡神像砸下。" + n("古神先知") + "：每" + t("{p_cd_1}-{p_cd_18}秒") + "在她附近的墙边长出触手（没墙就在身边），活" +
-                  t("{t_long}秒") + "、最多{t_most}条、可被打掉；只抽被教训的、灵魂和躯壳，她打中敌人时每" + t("{q_cd}秒") + "抽一下，" +
-                  phys("t_dmg", "t_ratio") + "物理伤害；抽中英雄" + hl("回复") + phys("p_heal", "p_heal_r") + "生命。",
-        "skill2": "【附加包】扯出敌方英雄的灵魂" + t("{e_t}秒") + "，灵魂站在外面连着线：她打他多造成{e_echo}%伤害，" + cc("减速") +
-                  "{e_slow}%；他走得离灵魂太远或灵魂到时，变成躯壳" + t("{e_vt}秒") + "，身边长出触手。",
+        "attack": "【附加包】抡神像砸下。" + n("古神先知") + "：每" + t("{p_cd_1}-{p_cd_18}秒") + "在墙边长触手（最多{t_most}条，仅普攻可毁）；每" +
+                  t("{q_cd_1}-{q_cd_18}秒") + "挥出" + n("触手猛击") + "直线砸地" + phys("t_dmg", "t_ratio") + "物理伤害（+{q_amp_1}-{q_amp_18}%），中英雄或灵魂" +
+                  hl("回复") + "{p_miss}%已损生命。",
+        "skill": "【附加包】跃向目标（可打塔），造成" + phys("w_dmg", "w_ratio") + " + 目标{w_thp}%（+{w_thp_ad}%/100" + ADi +
+                 "）最大生命物理伤害，令附近触手朝其直线猛击。",
+        "skill2": "【附加包】直线射出幽灵触手（小兵可挡），扯出可攻击的灵魂" + t("{e_t}秒") + "，传导{e_echo}%（+{e_echo_ad}%/100" + ADi +
+                  "）伤害；击碎灵魂或挣脱时" + cc("减速") + "{e_slow}%并化为躯壳" + t("{e_vt}秒") + "周期长触手。",
+        "ult": "【附加包】" + cc("不可阻挡") + "跃起砸地，对周围造成" + phys("r_dmg", "r_ratio") + "物理伤害，每中英雄或灵魂长一条8秒触手；" +
+               t("{r_on}秒") + "内触手不可摧毁、拍打快50%，严酷训诫冷却" + t("{w_cd_r}秒") + "。",
     },
     "zh-hant": {
-        "attack": "【附加包】掄神像砸下。" + n("遠古預言") + "：每" + t("{p_cd_1}-{p_cd_18}秒") + "在她附近的牆邊長出觸手（沒牆就在身邊），活" +
-                  t("{t_long}秒") + "、最多{t_most}條、可被打掉；只抽被教訓的、靈魂和軀殼，她打中敵人時每" + t("{q_cd}秒") + "抽一下，" +
-                  phys("t_dmg", "t_ratio") + "物理傷害；抽中英雄" + hl("回復") + phys("p_heal", "p_heal_r") + "生命。",
-        "skill2": "【附加包】扯出敵方英雄的靈魂" + t("{e_t}秒") + "，靈魂站在外面連著線：她打他多造成{e_echo}%傷害，" + cc("緩速") +
-                  "{e_slow}%；他走得離靈魂太遠或靈魂到時，變成軀殼" + t("{e_vt}秒") + "，身邊長出觸手。",
+        "attack": "【附加包】掄神像砸下。" + n("遠古預言") + "：每" + t("{p_cd_1}-{p_cd_18}秒") + "在牆邊長觸手（最多{t_most}條，僅普攻可毀）；每" +
+                  t("{q_cd_1}-{q_cd_18}秒") + "揮出" + n("鞭笞觸手") + "直線砸地" + phys("t_dmg", "t_ratio") + "物理傷害（+{q_amp_1}-{q_amp_18}%），中英雄或靈魂" +
+                  hl("回復") + "{p_miss}%已損生命。",
+        "skill": "【附加包】躍向目標（可打塔），造成" + phys("w_dmg", "w_ratio") + " + 目標{w_thp}%（+{w_thp_ad}%/100" + ADi +
+                 "）最大生命物理傷害，令附近觸手朝其直線猛擊。",
+        "skill2": "【附加包】直線射出幽靈觸手（小兵可擋），扯出可攻擊的靈魂" + t("{e_t}秒") + "，傳導{e_echo}%（+{e_echo_ad}%/100" + ADi +
+                  "）傷害；擊碎靈魂或掙脫時" + cc("緩速") + "{e_slow}%並化為軀殼" + t("{e_vt}秒") + "週期長觸手。",
+        "ult": "【附加包】" + cc("無法阻擋") + "躍起砸地，對周圍造成" + phys("r_dmg", "r_ratio") + "物理傷害，每中英雄或靈魂長一條8秒觸手；" +
+               t("{r_on}秒") + "內觸手不可摧毀、拍打快50%，嚴酷考驗冷卻" + t("{w_cd_r}秒") + "。",
     },
     "en": {
-        "attack": "[Add-on] Swings her idol down. " + n("Prophet of an Elder God") + ": every " + t("{p_cd_1}-{p_cd_18}s") +
-                  " a tentacle grows on the walls near her (beside her in the open) for " + t("{t_long}s") + ", {t_most} at most, killable; "
-                  "they strike only the lessoned, spirits and Vessels, and her target every " + t("{q_cd}s") + ", for " +
-                  phys("t_dmg", "t_ratio") + " physical damage, " + hl("healing") + " her " + phys("p_heal", "p_heal_r") +
-                  " on a champion.",
-        "skill2": "[Add-on] Rips the spirit out of an enemy champion for " + t("{e_t}s") + "; it stands apart, tethered: her hits on "
-                  "it deal {e_echo}% more and it is " + cc("slowed") + " {e_slow}%; walking too far from its spirit, or when the "
-                  "spirit runs out, it becomes a Vessel for " + t("{e_vt}s") + " and a tentacle grows by it.",
+        "attack": "[Add-on] Swings her idol down. " + n("Prophet of an Elder God") + ": grows wall tentacles every " +
+                  t("{p_cd_1}-{p_cd_18}s") + " (max {t_most}, AA-only); every " + t("{q_cd_1}-{q_cd_18}s") + " casts " +
+                  n("Tentacle Smash") + " in a line for " + phys("t_dmg", "t_ratio") + " physical damage (+{q_amp_1}-{q_amp_18}%), " +
+                  hl("healing") + " {p_miss}% missing HP on a champion or Spirit.",
+        "skill": "[Add-on] Leaps at target (hits towers): " + phys("w_dmg", "w_ratio") + " + {w_thp}% (+{w_thp_ad}%/100 " + ADi +
+                 ") max HP physical damage, commanding nearby tentacles to slam in a line.",
+        "skill2": "[Add-on] Line skillshot (minion-blocked) pulling a targetable Spirit for " + t("{e_t}s") + " that echoes "
+                  "{e_echo}% (+{e_echo_ad}%/100 " + ADi + ") damage; killing the Spirit or breaking tether " + cc("slows") +
+                  " {e_slow}% and makes a Vessel for " + t("{e_vt}s") + ".",
+        "ult": "[Add-on] Leaps " + cc("unstoppably") + " and slams: " + phys("r_dmg", "r_ratio") + " physical damage around, "
+               "+1 tentacle per champion or Spirit hit; for " + t("{r_on}s") + " tentacles are unbreakable, 50% faster, and Harsh Lesson CD is " +
+               t("{w_cd_r}s") + ".",
     },
     "ko": {
-        "attack": "[확장] 신상을 내리친다. " + n("고대신의 예언자") + ": " + t("{p_cd_1}-{p_cd_18}초") + "마다 근처 벽에 촉수가 " +
-                  t("{t_long}초") + " 자란다(벽이 없으면 곁에, 최대 {t_most}개, 처치 가능). 가르침 대상·영혼·그릇과 " + t("{q_cd}초") +
-                  "마다 그녀의 대상만 친다: " + phys("t_dmg", "t_ratio") + " 물리 피해, 챔피언 적중 시 " + phys("p_heal", "p_heal_r") +
-                  " " + hl("회복") + ".",
-        "skill2": "[확장] 적 챔피언의 영혼을 " + t("{e_t}초") + " 끌어내 밖에 세우고 선으로 잇는다: 그녀의 공격 피해 +{e_echo}%, {e_slow}% " +
-                  cc("둔화") + "; 영혼에서 너무 멀어지거나 시간이 다 되면 " + t("{e_vt}초") + " 동안 그릇이 되어 곁에 촉수가 자란다.",
+        "attack": "[확장] 신상을 내리친다. " + n("고대신의 예언자") + ": " + t("{p_cd_1}-{p_cd_18}초") + "마다 벽에 촉수 생성(최대 {t_most}개, 평타로만 파괴); " +
+                  t("{q_cd_1}-{q_cd_18}초") + "마다 직선 " + n("촉수 강타") + "로 " + phys("t_dmg", "t_ratio") + " 물리 피해(+{q_amp_1}-{q_amp_18}%), 챔피언·영혼 적중 시 잃은 체력 {p_miss}% " +
+                  hl("회복") + ".",
+        "skill": "[확장] 대상(포탑 포함)에게 도약해 " + phys("w_dmg", "w_ratio") + " + 최대 체력의 {w_thp}%(+{w_thp_ad}%/100" + ADi +
+                 ") 물리 피해, 근처 촉수가 직선 강타.",
+        "skill2": "[확장] 미니언에 막히는 유령 촉수로 공격 가능한 영혼을 " + t("{e_t}초") + " 끌어내 피해의 {e_echo}%(+{e_echo_ad}%/100" + ADi +
+                  ") 전달; 영혼 처치·이탈 시 {e_slow}% " + cc("둔화") + " 및 " + t("{e_vt}초") + "간 그릇.",
+        "ult": "[확장] " + cc("저지 불가") + " 도약 강타로 주변에 " + phys("r_dmg", "r_ratio") + " 물리 피해, 맞힌 챔피언·영혼마다 촉수 생성; " +
+               t("{r_on}초") + "간 촉수 무적·속도 50% 증가, 혹독한 가르침 CD " + t("{w_cd_r}초") + ".",
     },
     "ja": {
-        "attack": "【拡張】神像を振り下ろす。" + n("旧神の預言者") + "：" + t("{p_cd_1}-{p_cd_18}秒") + "ごとに近くの壁際へ触手が" +
-                  t("{t_long}秒") + "生える（壁がなければそば、最大{t_most}本、倒せる）。教訓の対象・魂・器と" + t("{q_cd}秒") + "ごとに彼女の対象だけを打つ："
-                  + phys("t_dmg", "t_ratio") + "の物理ダメージ、英雄に当たると" + phys("p_heal", "p_heal_r") + hl("回復") + "。",
-        "skill2": "【拡張】敵英雄の魂を" + t("{e_t}秒") + "引き出し、外に立たせて線でつなぐ：彼女の攻撃ダメージ+{e_echo}%、{e_slow}%" +
-                  cc("スロウ") + "。魂から離れすぎるか時間切れで" + t("{e_vt}秒") + "器となり、そばに触手が生える。",
+        "attack": "【拡張】" + n("旧神の預言者") + "：" + t("{p_cd_1}-{p_cd_18}秒") + "毎に壁へ触手生成（最大{t_most}本、通常攻撃のみ破壊）；" +
+                  t("{q_cd_1}-{q_cd_18}秒") + "毎に直線" + n("触手の鉄槌") + "で" + phys("t_dmg", "t_ratio") + "物理ダメージ（+{q_amp_1}-{q_amp_18}%）、英雄・魂命中で失った体力{p_miss}%" +
+                  hl("回復") + "。",
+        "skill": "【拡張】対象（塔含む）へ跳び" + phys("w_dmg", "w_ratio") + " + 最大体力の{w_thp}%（+{w_thp_ad}%/100" + ADi +
+                 "）物理ダメージ、周囲の触手が直線強打。",
+        "skill2": "【拡張】兵に阻まれる触手で攻撃可能な魂を" + t("{e_t}秒") + "引き出し{e_echo}%（+{e_echo_ad}%/100" + ADi +
+                  "）ダメージ伝達。魂撃破か離脱で{e_slow}%" + cc("スロウ") + "と" + t("{e_vt}秒") + "器化。",
+        "ult": "【拡張】" + cc("妨害無効") + "で跳び周囲に" + phys("r_dmg", "r_ratio") + "物理ダメージ、英雄・魂毎に触手生成。" +
+               t("{r_on}秒") + "間触手破壊不可・50%高速化、過酷なる教訓CD" + t("{w_cd_r}秒") + "。",
     },
 }
 
@@ -117,11 +136,15 @@ def main():
         sys.exit("the copy still draws the spirit over its body: update this script")
     if "damaged_amplify" in text:
         sys.exit("the copy's spirit still amplifies all damage: update this script")
-    champion["attack"]["description"] = "#asset/base/text/champion?description." + MOD_ID + ".attack"
-    champion["skill2"]["description"] = "#asset/base/text/champion?description." + MOD_ID + ".skill2"
+    for slot in ("attack", "skill", "skill2", "ult"):
+        champion[slot]["description"] = "#asset/base/text/champion?description." + MOD_ID + "." + slot
 
     values = setup.values(p)
-    values.update({k: setup.secs(p[k]) for k in ("p_cd_1", "p_cd_18", "t_long", "q_cd")}, t_most=p["t_most"])
+    values.update(
+        {k: setup.secs(p[k]) for k in ("p_cd_1", "p_cd_18", "t_long", "q_cd", "q_cd_1", "q_cd_18")},
+        t_most=p["t_most"], p_miss=p["p_miss"], q_amp_1=p["q_amp_1"], q_amp_18=p["q_amp_18"],
+        w_thp_ad=p["w_thp_ad"], e_echo_ad=p["e_echo_ad"],
+    )
     texts = {lang: {k: tx.format(**values) for k, tx in d.items()} for lang, d in NATIVE.items()}
     long = {f"{lang}.{k}": setup.shown_length(tx) for lang, d in NATIVE.items() for k, tx in d.items()
             if setup.shown_length(tx) > setup.TOOLTIP_MAX.get(lang, 10 ** 6)}

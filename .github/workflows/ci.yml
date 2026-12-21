@@ -136,6 +136,8 @@ jobs:
           python -I tools/art/unit_malzahar_voidling.py --check
           python -I tools/art/unit_elise_spiderling.py --check
           python -I tools/art/unit_kogmaw_void.py --check
+          python -I tools/art/unit_illaoi_tentacle.py --check
+          python -I tools/art/unit_illaoi_soul.py --check
           python -I tools/art/fx_kogmaw_burst.py --check
           python -I tools/art/fx_trundle_w.py --check
           python -I tools/art/fx_vex_q.py --check
