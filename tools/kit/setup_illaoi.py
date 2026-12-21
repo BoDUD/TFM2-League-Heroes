@@ -65,10 +65,10 @@ TEXT = {
         "attack": "抡神像砸下。" + n("古神先知") + "：普攻时每" + t("{p_cd}秒") + "身前长出触手" + t("{t_life}秒") + "，每" + t("{t_per}秒") +
                   "抽附近一个敌人" + phys("t_dmg", "t_ratio") + "物理伤害，抽中英雄" + hl("回复") + phys("p_heal", "p_heal_r") + "生命。",
         "skill": "跃向目标，造成" + phys("w_dmg", "w_ratio") + " + 目标{w_thp}%最大生命值的物理伤害，她的每条触手都抽他一下。",
-        "skill2": "扯出敌方英雄的灵魂" + t("{e_t}秒") + "：受到的伤害+{e_echo}%，" + cc("减速") + "{e_slow}%；之后成为躯壳" + t("{e_vt}秒") +
-                  "，身边长出触手。",
-        "ult": "跃起把神像砸进地里，对周围敌人造成" + phys("r_dmg", "r_ratio") + "物理伤害，每命中一名英雄长出一条触手；" + t("{r_on}秒") +
-               "内触手每" + t("{r_per}秒") + "抽一次，严酷训诫冷却" + t("{w_cd_r}秒") + "。",
+        "skill2": "射出幽灵触手（可被小兵挡），命中敌方英雄扯出灵魂" + t("{e_t}秒") + "：受伤+{e_echo}%；之后化为躯壳" + t("{e_vt}秒") +
+                  "，" + cc("减速") + "{e_slow}%并长出触手。",
+        "ult": cc("不可阻挡") + "地跃起把神像砸进地里，对周围敌人造成" + phys("r_dmg", "r_ratio") + "物理伤害，每命中一名英雄长出一条触手；" +
+               t("{r_on}秒") + "内触手每" + t("{r_per}秒") + "抽一次，严酷训诫冷却" + t("{w_cd_r}秒") + "。",
         "names": ("严酷训诫", "灵魂试炼", "过界信仰"),
     },
     "zh-hant": {
@@ -76,10 +76,10 @@ TEXT = {
         "attack": "掄神像砸下。" + n("遠古預言") + "：普攻時每" + t("{p_cd}秒") + "身前長出觸手" + t("{t_life}秒") + "，每" + t("{t_per}秒") +
                   "抽附近一個敵人" + phys("t_dmg", "t_ratio") + "物理傷害，抽中英雄" + hl("回復") + phys("p_heal", "p_heal_r") + "生命。",
         "skill": "躍向目標，造成" + phys("w_dmg", "w_ratio") + " + 目標{w_thp}%最大生命值的物理傷害，她的每條觸手都抽他一下。",
-        "skill2": "扯出敵方英雄的靈魂" + t("{e_t}秒") + "：受到的傷害+{e_echo}%，" + cc("緩速") + "{e_slow}%；之後成為軀殼" + t("{e_vt}秒") +
-                  "，身邊長出觸手。",
-        "ult": "躍起把神像砸進地裡，對周圍敵人造成" + phys("r_dmg", "r_ratio") + "物理傷害，每命中一名英雄長出一條觸手；" + t("{r_on}秒") +
-               "內觸手每" + t("{r_per}秒") + "抽一次，嚴酷考驗冷卻" + t("{w_cd_r}秒") + "。",
+        "skill2": "射出幽靈觸手（可被小兵擋），命中敵方英雄扯出靈魂" + t("{e_t}秒") + "：受傷+{e_echo}%；之後化為軀殼" + t("{e_vt}秒") +
+                  "，" + cc("緩速") + "{e_slow}%並長出觸手。",
+        "ult": cc("無法阻擋") + "地躍起把神像砸進地裡，對周圍敵人造成" + phys("r_dmg", "r_ratio") + "物理傷害，每命中一名英雄長出一條觸手；" +
+               t("{r_on}秒") + "內觸手每" + t("{r_per}秒") + "抽一次，嚴酷考驗冷卻" + t("{w_cd_r}秒") + "。",
         "names": ("嚴酷考驗", "祖靈之試", "虔信一躍"),
     },
     "en": {
@@ -90,11 +90,12 @@ TEXT = {
                   " when it hits a champion.",
         "skill": "Leaps at her target: " + phys("w_dmg", "w_ratio") + " + {w_thp}% of its max health as physical damage, and "
                  "every tentacle of hers lashes it.",
-        "skill2": "Rips the spirit out of an enemy champion for " + t("{e_t}s") + ": it takes {e_echo}% more damage and is " +
-                  cc("slowed") + " {e_slow}%; then it is a Vessel for " + t("{e_vt}s") + " and a tentacle grows by it.",
-        "ult": "Leaps and smashes her idol into the ground: " + phys("r_dmg", "r_ratio") + " physical damage to the enemies "
-               "around, a tentacle for each champion hit; for " + t("{r_on}s") + " her tentacles strike every " +
-               t("{r_per}s") + " and the cooldown of Harsh Lesson is " + t("{w_cd_r}s") + ".",
+        "skill2": "Fires a spirit tentacle (blocked by minions) that rips a champion's spirit out for " + t("{e_t}s") +
+                  ": +{e_echo}% damage taken; then it becomes a Vessel for " + t("{e_vt}s") + ", " + cc("slowed") +
+                  " {e_slow}%, growing a tentacle.",
+        "ult": "Leaps " + cc("unstoppably") + " and smashes her idol down: " + phys("r_dmg", "r_ratio") + " physical damage "
+               "around, a tentacle per champion hit; for " + t("{r_on}s") + " tentacles strike every " + t("{r_per}s") +
+               " and Harsh Lesson's cooldown is " + t("{w_cd_r}s") + ".",
         "names": ("Harsh Lesson", "Test of Spirit", "Leap of Faith"),
     },
     "ko": {
@@ -104,10 +105,10 @@ TEXT = {
                   phys("p_heal", "p_heal_r") + " " + hl("회복") + ".",
         "skill": "대상에게 도약해 " + phys("w_dmg", "w_ratio") + " + 대상 최대 체력의 {w_thp}% 물리 피해, 그녀의 모든 촉수가 대상을 "
                  "내려친다.",
-        "skill2": "적 챔피언의 영혼을 " + t("{e_t}초") + " 끌어낸다: 받는 피해 +{e_echo}%, {e_slow}% " + cc("둔화") + "; 이후 " +
-                  t("{e_vt}초") + " 동안 그릇이 되어 곁에 촉수가 자란다.",
-        "ult": "도약해 신상을 땅에 내리꽂아 주변 적에게 " + phys("r_dmg", "r_ratio") + " 물리 피해, 맞힌 챔피언마다 촉수 하나; " +
-               t("{r_on}초") + " 동안 촉수는 " + t("{r_per}초") + "마다 내려치고 혹독한 가르침 재사용 대기시간 " + t("{w_cd_r}초") + ".",
+        "skill2": "유령 촉수를 발사해(미니언에 막힘) 적 챔피언의 영혼을 " + t("{e_t}초") + " 끌어낸다: 받는 피해 +{e_echo}%; 이후 " +
+                  t("{e_vt}초") + "간 그릇이 되어 {e_slow}% " + cc("둔화") + " 및 촉수 생성.",
+        "ult": cc("저지 불가") + "로 도약해 신상을 내리꽂아 주변 적에게 " + phys("r_dmg", "r_ratio") + " 물리 피해, 맞힌 챔피언마다 촉수 하나; " +
+               t("{r_on}초") + " 동안 촉수는 " + t("{r_per}초") + "마다 치고 혹독한 가르침 재사용 대기시간 " + t("{w_cd_r}초") + ".",
         "names": ("혹독한 가르침", "영혼의 시험", "믿음의 도약"),
     },
     "ja": {
@@ -116,10 +117,10 @@ TEXT = {
                   t("{t_per}秒") + "ごとに近くの敵へ" + phys("t_dmg", "t_ratio") + "の物理ダメージ、英雄に当たると" +
                   phys("p_heal", "p_heal_r") + hl("回復") + "。",
         "skill": "対象へ跳び" + phys("w_dmg", "w_ratio") + " + 対象の最大体力の{w_thp}%の物理ダメージ、彼女の触手すべてが対象を打つ。",
-        "skill2": "敵英雄の魂を" + t("{e_t}秒") + "引き出す：受けるダメージ+{e_echo}%、{e_slow}%" + cc("スロウ") + "。その後" +
-                  t("{e_vt}秒") + "器となり、そばに触手が生える。",
-        "ult": "跳んで神像を地面に叩きつけ周囲の敵に" + phys("r_dmg", "r_ratio") + "の物理ダメージ、当たった英雄ごとに触手1本。" +
-               t("{r_on}秒") + "間触手は" + t("{r_per}秒") + "ごとに打ち、過酷なる教訓のクールダウン" + t("{w_cd_r}秒") + "。",
+        "skill2": "幽霊の触手を放ち（兵に阻まれる）敵英雄の魂を" + t("{e_t}秒") + "引き出す：被ダメージ+{e_echo}%。その後" +
+                  t("{e_vt}秒") + "器となり{e_slow}%" + cc("スロウ") + "と触手生成。",
+        "ult": cc("妨害無効") + "で跳び神像を叩きつけ周囲に" + phys("r_dmg", "r_ratio") + "の物理ダメージ、当たった英雄ごとに触手1本。" +
+               t("{r_on}秒") + "間触手は" + t("{r_per}秒") + "ごとに打ち、過酷なる教訓のCD" + t("{w_cd_r}秒") + "。",
         "names": ("過酷なる教訓", "魂の試練", "信仰震"),
     },
 }

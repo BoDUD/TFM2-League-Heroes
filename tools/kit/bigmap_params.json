@@ -582,21 +582,37 @@
     "scale": [
       "e_leash",
       "e_pull",
+      "e_range",
+      "e_w",
       "p_reach",
       "r_r",
+      "r_range",
+      "t_gap",
       "t_place",
-      "t_r"
+      "t_r",
+      "t_w",
+      "t_wake",
+      "w_range"
     ],
     "keep": [
       "e_echo",
+      "e_echo_ad",
+      "e_slow",
+      "e_slow_t",
       "e_t",
       "e_vt",
       "p_cd_1",
       "p_cd_18",
       "p_heal",
       "p_heal_r",
+      "p_miss",
+      "q_amp_1",
+      "q_amp_18",
       "q_cd",
+      "q_cd_1",
+      "q_cd_18",
       "r_per",
+      "t_dim",
       "t_dmg",
       "t_first",
       "t_life",
@@ -604,8 +620,11 @@
       "t_most",
       "t_per",
       "t_ratio",
+      "t_wind",
+      "v_per",
       "w_gap",
-      "w_mark_t"
+      "w_mark_t",
+      "w_thp_ad"
     ]
   },
   "league_irelia": {

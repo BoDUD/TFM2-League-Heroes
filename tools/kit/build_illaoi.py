@@ -69,20 +69,23 @@ P = {
     "atk_range": 25000, "atk_dur": 30, "atk_cd": 80, "a_hit": 14,
     # passive: tentacles
     "p_cd": 360, "p_reach": 60000, "t_place": 15000, "t_speed": 6000, "t_life": 360, "t_per": 90, "t_first": 40, "t_r": 30000,
-    "t_dmg": 10, "t_ratio": 35, "p_heal": 6, "p_heal_r": 6,
-    # the add-on's tentacles, League's way (the user, 2026-10-23: 「俄洛伊触手乱长 和英雄联盟逻辑不一样」, picked: on the walls,
-    # else beside her; they strike only Harsh Lesson's target, spirits and Vessels): one grows every p_cd_1 ticks at level 1
-    # down to p_cd_18 at 18 (League 20 - 10 s), lives t_long (League 60 s), at most t_most stand; Tentacle Smash folded
-    # in: the nearest one lashes her attack's target once every q_cd (League Q 10 - 6 s); the spirit stands e_pull from
-    # its body toward her, tethered
-    "p_cd_1": 1200, "p_cd_18": 600, "t_long": 3600, "t_most": 4, "q_cd": 480, "e_pull": 40000,
-    # skill: W Harsh Lesson
-    "w_cd": 300, "w_cd_r": 100, "w_range": 45000, "w_dur": 30, "w_dash": 12, "w_speed": 6000, "w_hit": 6,
-    "w_dmg": 30, "w_ratio": 50, "w_thp": 2, "w_gap": 6, "w_mark_t": 240,
-    # skill2: E Test of Spirit
-    "e_cd": 840, "e_range": 80000, "e_dur": 30, "e_rel": 12, "e_speed": 5000, "e_dmg": 20, "e_ratio": 20,
-    "e_t": 300, "e_echo": 15, "e_slow": 50, "e_slow_t": 90, "e_vt": 240, "e_leash": 150000,
-    # ult: R Leap of Faith
+    "t_dmg": 16, "t_ratio": 45, "p_heal": 6, "p_heal_r": 6, "p_miss": 5,
+    # the add-on's tentacles, League's way: wall-spaced (`t_gap`), dodgeable rectangular line AoE (`1.5*t_r` x `2*t_w`,
+    # windup `t_wind`, halved during R; multi-tentacle hits on the same target deal `t_dim`% after the first; dormant past
+    # `t_wake`), growing every `p_cd_1..p_cd_18` ticks (League 20 - 7.5 s), living `t_long` (60 s), `t_most` passive cap;
+    # standalone Q Tentacle Smash folded in: conjures a rectangular slam from Illaoi herself every `q_cd_1..q_cd_18` ticks
+    # (even with 0 wall tentacles) + passive `+q_amp_1..q_amp_18`% tentacle damage scaling with level.
+    "p_cd_1": 1200, "p_cd_18": 450, "t_long": 3600, "t_most": 4, "t_gap": 28000, "t_w": 10000, "t_wind": 16,
+    "t_dim": 35, "t_wake": 180000, "q_cd": 480, "q_cd_1": 600, "q_cd_18": 360, "q_amp_1": 10, "q_amp_18": 30,
+    "e_pull": 35000,
+    # skill: W Harsh Lesson (can hit structures; AD-scaling max-HP % bonus in add-on)
+    "w_cd": 240, "w_cd_r": 120, "w_range": 45000, "w_dur": 30, "w_dash": 12, "w_speed": 6000, "w_hit": 6,
+    "w_dmg": 30, "w_ratio": 50, "w_thp": 3, "w_thp_ad": 2, "w_gap": 6, "w_mark_t": 240,
+    # skill2: E Test of Spirit (non-penetrating line skillshot blocked by minions; targetable/killable Spirit in add-on;
+    # 80% slow 1.5s & periodic-tentacle Vessel on Spirit kill or leash break)
+    "e_cd": 840, "e_range": 80000, "e_w": 6500, "e_dur": 30, "e_rel": 12, "e_speed": 5500, "e_dmg": 20, "e_ratio": 20,
+    "e_t": 420, "e_echo": 25, "e_echo_ad": 8, "e_slow": 80, "e_slow_t": 90, "e_vt": 480, "v_per": 240, "e_leash": 130000,
+    # ult: R Leap of Faith (unstoppable during leap; +1 tentacle per champion and Spirit hit; unbreakable 50%-faster tentacles)
     "r_cd": 2400, "r_range": 40000, "r_dur": 40, "r_at": 26, "r_r": 45000, "r_dmg": 160, "r_ratio": 95, "r_on": 480,
     "r_per": 60,
     # combos
@@ -92,9 +95,11 @@ P = {
     "native": 0,
 }
 SLOTS = "abcd"
-NATIVE_KEYS = ("t_r", "t_life", "t_per", "t_first", "r_per", "t_dmg", "t_ratio", "p_heal", "p_heal_r", "r_r", "e_t",
-               "e_echo", "e_leash", "e_vt", "w_mark_t", "w_gap", "p_reach", "t_place", "p_cd_1", "p_cd_18", "t_long",
-               "t_most", "q_cd", "e_pull")
+NATIVE_KEYS = ("t_r", "t_life", "t_per", "t_first", "r_per", "t_dmg", "t_ratio", "p_heal", "p_heal_r", "p_miss",
+               "r_r", "r_range", "e_t", "e_echo", "e_echo_ad", "e_slow", "e_slow_t", "e_leash", "e_vt", "v_per",
+               "e_range", "e_w", "w_range", "w_thp_ad", "w_mark_t", "w_gap", "p_reach", "t_place", "t_gap", "t_w",
+               "t_wind", "t_dim", "t_wake", "p_cd_1", "p_cd_18", "t_long", "t_most", "q_cd", "q_cd_1", "q_cd_18",
+               "q_amp_1", "q_amp_18", "e_pull")
 
 
 def soul_ids():
@@ -217,6 +222,13 @@ def place(name, speed, rng, end):
             "shape": circle(1), "applied_target": "EnemyChampion", "applied_effects": [], "end_effects": list(end)}
 
 
+def line_shot(name, speed, rng, rad, target, effects, penetrate=False):
+    """A non-penetrating skillshot line (stops on the first matching enemy unit, e.g. minions blocking Test of Spirit)."""
+    return {"type": "LinearProjectile", "name": n(name), "speed": speed, "range": rng, "y_offset": 0,
+            "penetrate": penetrate, "shape": circle(rad), "applied_target": target,
+            "applied_effects": [T(e) for e in effects], "end_effects": []}
+
+
 def lob(name, travel, end, target="EnemyWithoutTower"):
     """A hidden 1-radius lob onto the target's spot (league_anivia's): its end_effects run on that spot."""
     return {"type": "ParabolicProjectile", "name": n(name), "travel_time": travel, "range": 400000,
@@ -291,14 +303,15 @@ def build(p):
                           homing("a_hit_mis", "Enemy", [attack(0, 100), view("a_hit"), tsfx("a_hit")], 20000), spawn))),
                       atype="BaseAttack", cancel=True)
 
-    # ------------------------------------------------------------------ skill: W Harsh Lesson
+    # ------------------------------------------------------------------ skill: W Harsh Lesson (can strike structures)
     def lashes():
         """W -> tentacles: every standing tentacle lashes the leap's target, w_gap ticks apart."""
         return [delayed(1 + k * p["w_gap"], sw(f"t{s}_busy", combine(*strike(True))))
                 for k, s in enumerate(SLOTS)]
 
-    w_land = [attack(p["w_dmg"], p["w_ratio"], p["w_thp"]), view("w_slam"), tsfx("w_hit"),
-              buff("w_mark", p["w_mark_t"]), *([] if native else lashes())]   # the add-on's tentacles lash the mark
+    w_non_tower = homing("w_tw", "EnemyWithoutTower",
+                         [buff("w_mark", p["w_mark_t"]), *([] if native else lashes())], 20000)
+    w_land = [attack(p["w_dmg"], p["w_ratio"], p["w_thp"]), view("w_slam"), tsfx("w_hit"), w_non_tower]
     w_cd_cut = p["w_cd"] * 100 // (100 + p["w_refund"])
     w_cast = combine(
         sw("r_on",
@@ -307,13 +320,13 @@ def build(p):
         *rm("w_go"),
         {"type": "MoveToTarget", "speed": p["w_speed"], "range": p["w_range"],
          "end_effects": [delayed(p["w_hit"], alive(*w_land))]})
-    skill = action("idle", 3, 60, 1, p["w_range"], "Targeting", "EnemyWithoutTower",
+    skill = action("idle", 3, 60, 1, p["w_range"], "Targeting", "Enemy",
                    combine(decoy(p["w_dmg"], p["w_ratio"], p["w_thp"]),
                            sw("w_cd", NONE, combine(anim("skill", p["w_dur"]), sfx("w"), voice("vo_w", p),
                                                     delayed(p["w_dash"] - 1, alive(w_cast))))),
                    key="skill")
 
-    # ------------------------------------------------------------------ skill2: E Test of Spirit
+    # ------------------------------------------------------------------ skill2: E Test of Spirit (blocked by minions)
     # the refund's skill_cooldown_mult caps the ult's remaining cooldown as well unless ult_cooldown_mult offsets it: R's
     # landing opened it too and Leap of Faith's 40 s fell to 4 (the user, 2026-10-25: 「俄洛伊大招释放进冷却之后直接从40秒
     # 一下跳到4秒」). W's real cooldown is the flag `w_cd` (its slot only idles 3 ticks); `w_far` guards against extending
@@ -321,29 +334,28 @@ def build(p):
     open_w = combine(refresh("w_go", p["win_w"]),
                      refresh("w_ref", 2, skill_cooldown_mult=p["w_refund"], ult_cooldown_mult=-p["w_refund"]),
                      sw("w_far", combine(*rm("w_far"), refresh("w_cd", w_cd_cut))))
-    vessel = [buff("e_vessel", p["e_vt"]), view("e_break"), tsfx("e_break"), grow(on_spot("EnemyChampion"), "v")]
+    vessel = [buff("e_vessel", p["e_vt"]), buff("e_slow", p["e_slow_t"], move_speed_mult=-p["e_slow"]),
+              view("e_break"), tsfx("e_break"), grow(on_spot("EnemyChampion"), "v")]
     spirit = buff("e_spirit", p["e_t"]) if native else buff("e_spirit", p["e_t"], damaged_amplify=p["e_echo"])
-    e_hit = [attack(p["e_dmg"], p["e_ratio"]), spirit,
-             buff("e_slow", p["e_slow_t"], move_speed_mult=-p["e_slow"]), tsfx("e_hit"), open_w,
-             *([] if native else [{"type": "AddCasted", "casted_type": "Bleed", "duration": p["e_t"] + 1,
-                                   "period": p["e_t"], "effects": vessel}])]
-    if native:
-        e_hit.append(flag("e_new", 2))     # the add-on keeps the spirit: its spot, the echo, the leash, the Vessel
+    e_hit = ([*([] if native else [attack(p["e_dmg"], p["e_ratio"])]), spirit, tsfx("e_hit"), open_w]
+             + ([flag("e_new", 2)] if native else [{"type": "AddCasted", "casted_type": "Bleed",
+                                                    "duration": p["e_t"] + 1, "period": p["e_t"], "effects": vessel}]))
+    e_proj = line_shot("e_grab", p["e_speed"], p["e_range"], p["e_w"], "EnemyWithoutTower",
+                       [homing("e_tw", "EnemyChampion", e_hit, 20000)], penetrate=False)
     skill2 = action("idle", 3, 60, 1, p["e_range"], "Targeting", "EnemyChampion",
                     combine(decoy(p["e_dmg"], p["e_ratio"]),
                             sw("e_cd", NONE, combine(refresh("e_cd", p["e_cd"]), anim("skill2", p["e_dur"]), sfx("e"),
                                                      voice("vo_e", p),
-                                                     delayed(p["e_rel"] - 1, alive(
-                                                         homing("e_grab", "EnemyChampion", e_hit, p["e_speed"])))))),
+                                                     delayed(p["e_rel"] - 1, alive(e_proj))))),
                     key="skill2")
 
-    # ------------------------------------------------------------------ ult: R Leap of Faith
+    # ------------------------------------------------------------------ ult: R Leap of Faith (unstoppable leap)
     r_land = [view("r_slam"), sfx("r_slam"), refresh("r_on", p["r_on"]), on_me(buff("r_aura", p["r_on"])), open_w,
               around(p["r_r"], "EnemyWithoutTower", [attack(p["r_dmg"], p["r_ratio"]), view("r_hit"), tsfx("r_hit")]),
               (flag("r_new", 2) if native else around(p["r_r"], "EnemyChampion", [grow(on_spot("EnemyChampion"), "r")]))]
     ult = action("ult", p["r_dur"], p["r_cd"], 1, p["r_range"], "Targeting", "EnemyChampion",
-                 combine(decoy(p["r_dmg"], p["r_ratio"]), sfx("r"), voice("vo_r", p),
-                         delayed(p["r_at"] - 1, alive(*r_land))))
+                 combine(decoy(p["r_dmg"], p["r_ratio"]), on_me(refresh("r_leap", p["r_at"], cc_immune=True)),
+                         sfx("r"), voice("vo_r", p), delayed(p["r_at"] - 1, alive(*r_land))))
 
     # ------------------------------------------------------------------ views (the step-3 effects pack; drafts)
     E = lambda name, anim_=FX, z=2, follow=True: {"type": "Animation", "name": n(name), "anim": anim_, "tag": name,
