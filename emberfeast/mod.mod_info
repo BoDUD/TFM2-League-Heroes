@@ -3,10 +3,10 @@
   "mod_id": "emberfeast",
   "name": "Ember Feast · 炙宴",
   "author": "BoDUD",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "mod_type": "data",
   "contains_code": false,
-  "description": "Ember Feast (炙宴) v3.0.0 Complete 15-Hero (3 Triads) Original Culinary Martial-Arts Roster for Teamfight Manager 2 in authentic vanilla 31–37px 3-heads-tall 1:1 native pixel style (64x64, <=26 colors, 1px pure black outlines): Wave 1 (Enzo, Lyn, Miyu, Ruby, Lomin) + Wave 2 (Ronan, Zane, Vera, Finn, Theo) + Wave 3 (Baron, Nina, Celine, Leo, Yuna) — 1:1 head-locked animations, 6/8 grounded runs, 63 hand-crafted NB3 16-bit pixel VFX sheets, 10 brand-new TFM2 engine mechanics (Boomerang, Cone Grab, Native Bleed, Fear, 2-Charge, Taunt, Homing Orbs, Charm, Dash-Behind Stealth, Splash/Disarm/Mega-Beam, Silence/Ground/Parade Aura), 180 official rich-text tooltips, 15 horizontal BanPickIllust splashes, and 195 audio tracks (105 SFX + 90 Mandarin VO).",
+  "description": "Ember Feast (炙宴) v3.1.0 Complete 15-Hero (3 Triads) Original Culinary Martial-Arts Roster for Teamfight Manager 2 in authentic vanilla 31–37px 3-heads-tall 1:1 native pixel style (64x64, <=25 colors, 1px pure black outlines): Wave 1 (Enzo, Lyn, Miyu, Ruby, Lomin) + Wave 2 (Ronan, Zane, Vera, Finn, Theo) + Wave 3 (Baron, Nina, Celine, Leo, Yuna) — TRUE 3/4 side-profile 6/8 grounded alternating runs, zero prop splits/bleeds, 63 hand-crafted NB3 16-bit pixel VFX sheets, 24px-distinct copper-framed icons, 10 brand-new TFM2 engine mechanics, aligned skill/VFX/SFX/VO-tail timings, 180 official rich-text tooltips, 15/15 horizontal anime BanPickIllust splashes, and 195 audio tracks (105 SFX + 90 Mandarin VO).",
   "last_updated": "2026-12-22",
   "dependencies": [
     {

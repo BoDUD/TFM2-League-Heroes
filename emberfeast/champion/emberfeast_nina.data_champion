@@ -63,8 +63,14 @@
           "attack_effect_type": "Target"
         },
         {
-          "type": "TargetSfx",
-          "name": "nina_attack_hit"
+          "type": "Delayed",
+          "tick": 2,
+          "effects": [
+            {
+              "type": "TargetSfx",
+              "name": "nina_attack_hit"
+            }
+          ]
         },
         {
           "type": "ViewEffect",
@@ -268,18 +274,6 @@
                   }
                 },
                 {
-                  "type": "AddCasterBuff",
-                  "only_to_enemy": false,
-                  "buff_state": {
-                    "name": "emberfeast_nina_vo_talk",
-                    "duration": {
-                      "Time": {
-                        "tick": 72
-                      }
-                    }
-                  }
-                },
-                {
                   "type": "SwitchByBuff",
                   "buff_name": "emberfeast_nina_vo_q_b",
                   "effect_buff": {
@@ -288,6 +282,18 @@
                       {
                         "type": "RemoveCasterBuff",
                         "name": "emberfeast_nina_vo_q_b"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_nina_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
                       },
                       {
                         "type": "Sfx",
@@ -306,6 +312,18 @@
                           "duration": {
                             "Time": {
                               "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_nina_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
                             }
                           }
                         }
@@ -362,8 +380,7 @@
                           "tick": 150
                         }
                       },
-                      "defence_mult": -18,
-                      "move_speed_mult": -25
+                      "defence_mult": -18
                     }
                   },
                   {
@@ -479,18 +496,6 @@
                   }
                 },
                 {
-                  "type": "AddCasterBuff",
-                  "only_to_enemy": false,
-                  "buff_state": {
-                    "name": "emberfeast_nina_vo_talk",
-                    "duration": {
-                      "Time": {
-                        "tick": 72
-                      }
-                    }
-                  }
-                },
-                {
                   "type": "SwitchByBuff",
                   "buff_name": "emberfeast_nina_vo_w_b",
                   "effect_buff": {
@@ -499,6 +504,18 @@
                       {
                         "type": "RemoveCasterBuff",
                         "name": "emberfeast_nina_vo_w_b"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_nina_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
                       },
                       {
                         "type": "Sfx",
@@ -517,6 +534,18 @@
                           "duration": {
                             "Time": {
                               "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_nina_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 91
                             }
                           }
                         }
@@ -596,7 +625,7 @@
   "ult": {
     "action_name": "ult",
     "description": "#asset/base/text/champion?description.emberfeast_nina.ult",
-    "duration": 42,
+    "duration": 44,
     "cooltime": 2950,
     "start_timing": 14,
     "cancelable": false,
@@ -631,7 +660,7 @@
               "buff_name": "emberfeast_nina_vo_talk",
               "effect_buff": {
                 "type": "Delayed",
-                "tick": 72,
+                "tick": 91,
                 "effects": [
                   {
                     "type": "SwitchByBuff",
@@ -715,72 +744,75 @@
           ]
         },
         {
-          "type": "ViewEffect",
-          "name": "nina_r_smash"
-        },
-        {
-          "type": "ViewEffect",
-          "name": "nina_r_snare"
-        },
-        {
-          "type": "RangeProjectile",
-          "name": "nina_r_zone",
-          "delay": 24,
-          "apply": 12,
-          "shape": {
-            "Circle": {
-              "radius": 38000
-            }
-          },
-          "applied_target": "EnemyWithoutTower",
-          "applied_effects": [
+          "type": "Delayed",
+          "tick": 4,
+          "effects": [
             {
-              "casting_type": "Targeting",
-              "effect": {
-                "type": "Attack",
-                "damage": 135,
-                "attack_ratio": 90,
-                "hp_ratio": 6,
-                "target_hp_ratio": 0,
-                "attack_effect_type": "Target"
-              }
+              "type": "ViewEffect",
+              "name": "nina_r_smash"
             },
             {
-              "casting_type": "Targeting",
-              "effect": {
-                "type": "Knockback",
-                "speed": 850,
-                "tick": 10
-              }
+              "type": "Sfx",
+              "name": "nina_r_smash"
             },
             {
-              "casting_type": "Targeting",
-              "effect": {
-                "type": "Stun",
-                "duration": 45
-              }
-            },
-            {
-              "casting_type": "Targeting",
-              "effect": {
-                "type": "TargetSfx",
-                "name": "nina_r_smash"
-              }
+              "type": "RangeProjectile",
+              "name": "nina_r_zone",
+              "delay": 14,
+              "apply": 2,
+              "shape": {
+                "Circle": {
+                  "radius": 38000
+                }
+              },
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "Attack",
+                    "damage": 135,
+                    "attack_ratio": 90,
+                    "hp_ratio": 6,
+                    "target_hp_ratio": 0,
+                    "attack_effect_type": "Target"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "Knockback",
+                    "speed": 550,
+                    "tick": 8
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "Stun",
+                    "duration": 36
+                  }
+                }
+              ]
             }
           ]
         },
         {
           "type": "Delayed",
-          "tick": 26,
+          "tick": 24,
           "effects": [
+            {
+              "type": "ViewEffect",
+              "name": "nina_r_snare"
+            },
             {
               "type": "RangeProjectile",
               "name": "nina_r_snare_zone",
-              "delay": 10,
+              "delay": 12,
               "apply": 2,
               "shape": {
                 "Circle": {
-                  "radius": 36000
+                  "radius": 40000
                 }
               },
               "applied_target": "EnemyWithoutTower",

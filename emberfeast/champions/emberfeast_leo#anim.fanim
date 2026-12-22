@@ -248,7 +248,7 @@
     "ult": {
       "frames": [
         {
-          "duration": 0.22,
+          "duration": 0.28,
           "data": {
             "x": 1408,
             "y": 0,
@@ -266,7 +266,7 @@
           }
         },
         {
-          "duration": 0.2,
+          "duration": 0.18,
           "data": {
             "x": 1536,
             "y": 0,

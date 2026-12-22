@@ -175,18 +175,6 @@
                   }
                 },
                 {
-                  "type": "AddCasterBuff",
-                  "only_to_enemy": false,
-                  "buff_state": {
-                    "name": "emberfeast_yuna_vo_talk",
-                    "duration": {
-                      "Time": {
-                        "tick": 72
-                      }
-                    }
-                  }
-                },
-                {
                   "type": "SwitchByBuff",
                   "buff_name": "emberfeast_yuna_vo_q_b",
                   "effect_buff": {
@@ -195,6 +183,18 @@
                       {
                         "type": "RemoveCasterBuff",
                         "name": "emberfeast_yuna_vo_q_b"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_yuna_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
                       },
                       {
                         "type": "Sfx",
@@ -213,6 +213,18 @@
                           "duration": {
                             "Time": {
                               "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_yuna_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 97
                             }
                           }
                         }
@@ -251,8 +263,8 @@
         {
           "type": "RangeProjectile",
           "name": "yuna_q_zone",
-          "delay": 18,
-          "apply": 7,
+          "delay": 14,
+          "apply": 5,
           "shape": {
             "Circle": {
               "radius": 28000
@@ -312,7 +324,7 @@
     "cooltime": 420,
     "start_timing": 8,
     "cancelable": false,
-    "range": 56000,
+    "range": 42000,
     "casting_type": "Targeting",
     "casting_target": "AllyChampion",
     "attack_type": "Skill",
@@ -353,18 +365,6 @@
                   }
                 },
                 {
-                  "type": "AddCasterBuff",
-                  "only_to_enemy": false,
-                  "buff_state": {
-                    "name": "emberfeast_yuna_vo_talk",
-                    "duration": {
-                      "Time": {
-                        "tick": 72
-                      }
-                    }
-                  }
-                },
-                {
                   "type": "SwitchByBuff",
                   "buff_name": "emberfeast_yuna_vo_w_b",
                   "effect_buff": {
@@ -373,6 +373,18 @@
                       {
                         "type": "RemoveCasterBuff",
                         "name": "emberfeast_yuna_vo_w_b"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_yuna_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 77
+                            }
+                          }
+                        }
                       },
                       {
                         "type": "Sfx",
@@ -391,6 +403,18 @@
                           "duration": {
                             "Time": {
                               "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_yuna_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 115
                             }
                           }
                         }
@@ -507,7 +531,7 @@
               "buff_name": "emberfeast_yuna_vo_talk",
               "effect_buff": {
                 "type": "Delayed",
-                "tick": 72,
+                "tick": 115,
                 "effects": [
                   {
                     "type": "SwitchByBuff",
@@ -591,16 +615,36 @@
           ]
         },
         {
-          "type": "Sfx",
-          "name": "yuna_r_finale"
+          "type": "Delayed",
+          "tick": 3,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "yuna_r_finale"
+            }
+          ]
         },
         {
           "type": "CasterViewEffect",
           "name": "yuna_r_finale"
         },
         {
-          "type": "CasterViewEffect",
-          "name": "yuna_r_heal"
+          "type": "Delayed",
+          "tick": 6,
+          "effects": [
+            {
+              "type": "RandomTarget",
+              "range": 1,
+              "casting_target": "AllyOnlySelf",
+              "from_projectile": false,
+              "effects": [
+                {
+                  "type": "CasterViewEffect",
+                  "name": "yuna_r_heal"
+                }
+              ]
+            }
+          ]
         },
         {
           "type": "RemoveCasterBuff",

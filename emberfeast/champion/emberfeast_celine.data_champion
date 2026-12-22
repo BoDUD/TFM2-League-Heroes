@@ -93,8 +93,8 @@
                     },
                     {
                       "type": "ApAttack",
-                      "damage": 34,
-                      "attack_ratio": 38,
+                      "damage": 38,
+                      "attack_ratio": 42,
                       "hp_ratio": 0,
                       "can_crit": false,
                       "attack_effect_type": "Target"
@@ -133,93 +133,6 @@
                 "effect_none": {
                   "type": "Combine",
                   "effects": []
-                }
-              }
-            },
-            {
-              "casting_type": "Targeting",
-              "effect": {
-                "type": "SwitchByBuff",
-                "buff_name": "celine_p_2",
-                "effect_buff": {
-                  "type": "Combine",
-                  "effects": [
-                    {
-                      "type": "RemoveCasterBuff",
-                      "name": "celine_p_2"
-                    },
-                    {
-                      "type": "Delayed",
-                      "tick": 4,
-                      "effects": [
-                        {
-                          "type": "RandomTarget",
-                          "range": 1,
-                          "casting_target": "AllyOnlySelf",
-                          "from_projectile": false,
-                          "effects": [
-                            {
-                              "type": "AutoTargetProjectile",
-                              "name": "celine_q_orb",
-                              "speed": 4800,
-                              "range": 56000,
-                              "applied_target": "EnemyWithoutTower",
-                              "applied_effects": [
-                                {
-                                  "casting_type": "Targeting",
-                                  "effect": {
-                                    "type": "ApAttack",
-                                    "damage": 26,
-                                    "attack_ratio": 25,
-                                    "hp_ratio": 0,
-                                    "can_crit": false,
-                                    "attack_effect_type": "Target"
-                                  }
-                                }
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                },
-                "effect_none": {
-                  "type": "SwitchByBuff",
-                  "buff_name": "celine_p_1",
-                  "effect_buff": {
-                    "type": "Combine",
-                    "effects": [
-                      {
-                        "type": "RemoveCasterBuff",
-                        "name": "celine_p_1"
-                      },
-                      {
-                        "type": "AddCasterBuff",
-                        "only_to_enemy": false,
-                        "buff_state": {
-                          "name": "celine_p_2",
-                          "duration": {
-                            "Time": {
-                              "tick": 300
-                            }
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  "effect_none": {
-                    "type": "AddCasterBuff",
-                    "only_to_enemy": false,
-                    "buff_state": {
-                      "name": "celine_p_1",
-                      "duration": {
-                        "Time": {
-                          "tick": 300
-                        }
-                      }
-                    }
-                  }
                 }
               }
             }
@@ -276,18 +189,6 @@
                   }
                 },
                 {
-                  "type": "AddCasterBuff",
-                  "only_to_enemy": false,
-                  "buff_state": {
-                    "name": "emberfeast_celine_vo_talk",
-                    "duration": {
-                      "Time": {
-                        "tick": 72
-                      }
-                    }
-                  }
-                },
-                {
                   "type": "SwitchByBuff",
                   "buff_name": "emberfeast_celine_vo_q_b",
                   "effect_buff": {
@@ -296,6 +197,18 @@
                       {
                         "type": "RemoveCasterBuff",
                         "name": "emberfeast_celine_vo_q_b"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_celine_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 92
+                            }
+                          }
+                        }
                       },
                       {
                         "type": "Sfx",
@@ -314,6 +227,18 @@
                           "duration": {
                             "Time": {
                               "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_celine_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 111
                             }
                           }
                         }
@@ -555,18 +480,6 @@
                   }
                 },
                 {
-                  "type": "AddCasterBuff",
-                  "only_to_enemy": false,
-                  "buff_state": {
-                    "name": "emberfeast_celine_vo_talk",
-                    "duration": {
-                      "Time": {
-                        "tick": 72
-                      }
-                    }
-                  }
-                },
-                {
                   "type": "SwitchByBuff",
                   "buff_name": "emberfeast_celine_vo_w_b",
                   "effect_buff": {
@@ -575,6 +488,18 @@
                       {
                         "type": "RemoveCasterBuff",
                         "name": "emberfeast_celine_vo_w_b"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_celine_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
                       },
                       {
                         "type": "Sfx",
@@ -593,6 +518,18 @@
                           "duration": {
                             "Time": {
                               "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_celine_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 75
                             }
                           }
                         }
@@ -726,7 +663,7 @@
               "buff_name": "emberfeast_celine_vo_talk",
               "effect_buff": {
                 "type": "Delayed",
-                "tick": 72,
+                "tick": 111,
                 "effects": [
                   {
                     "type": "SwitchByBuff",
@@ -818,22 +755,6 @@
           "tick": 27
         },
         {
-          "type": "RemoveCasterBuff",
-          "name": "celine_sweet_ready"
-        },
-        {
-          "type": "AddCasterBuff",
-          "only_to_enemy": false,
-          "buff_state": {
-            "name": "celine_sweet_ready",
-            "duration": {
-              "Time": {
-                "tick": 180
-              }
-            }
-          }
-        },
-        {
           "type": "RushMoveToBack",
           "speed": 4400,
           "applied_effects": [
@@ -852,6 +773,22 @@
             {
               "type": "TargetSfx",
               "name": "celine_r_burst"
+            },
+            {
+              "type": "RemoveCasterBuff",
+              "name": "celine_sweet_ready"
+            },
+            {
+              "type": "AddCasterBuff",
+              "only_to_enemy": false,
+              "buff_state": {
+                "name": "celine_sweet_ready",
+                "duration": {
+                  "Time": {
+                    "tick": 180
+                  }
+                }
+              }
             }
           ]
         },

@@ -164,7 +164,7 @@
           }
         },
         {
-          "duration": 0.14,
+          "duration": 0.17,
           "data": {
             "x": 1088,
             "y": 0,
@@ -173,7 +173,7 @@
           }
         },
         {
-          "duration": 0.11,
+          "duration": 0.1,
           "data": {
             "x": 0,
             "y": 0,
@@ -248,7 +248,7 @@
     "ult": {
       "frames": [
         {
-          "duration": 0.22,
+          "duration": 0.19,
           "data": {
             "x": 1408,
             "y": 0,
@@ -257,7 +257,7 @@
           }
         },
         {
-          "duration": 0.22,
+          "duration": 0.24,
           "data": {
             "x": 1472,
             "y": 0,
