@@ -1,4 +1,1 @@
-{
-  "clip": "asset/base/sound/sfx/lomin_attack_hit_clip",
-  "volume": 0.8
-}
+{"plays":[{"delay":0.0,"clip":"lomin_attack_hit_clip","volume":0.76}]}

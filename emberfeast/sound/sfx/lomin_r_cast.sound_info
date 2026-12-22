@@ -1,4 +1,1 @@
-{
-  "clip": "asset/base/sound/sfx/lomin_r_cast_clip",
-  "volume": 0.88
-}
+{"plays":[{"delay":0.0,"clip":"lomin_r_cast_clip","volume":0.82}]}
