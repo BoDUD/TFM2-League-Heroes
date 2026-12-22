@@ -68,154 +68,81 @@
           "tick": 10,
           "effects": [
             {
-              "type": "SwitchByBuff",
-              "buff_name": "emberfeast_lomin_aftertaste",
-              "effect_buff": {
-                "type": "Combine",
-                "effects": [
-                  {
-                    "type": "RemoveCasterBuff",
-                    "name": "emberfeast_lomin_aftertaste"
-                  },
-                  {
-                    "type": "RandomTarget",
-                    "range": 60000,
-                    "casting_target": "AllyNotSelf",
-                    "from_projectile": false,
-                    "effects": [
-                      {
-                        "type": "Heal",
-                        "amount": 45,
-                        "attack_ratio": 0,
-                        "ap_ratio": 30,
-                        "heal_type": "Ally"
-                      },
-                      {
-                        "type": "AddBuff",
-                        "buff_state": {
-                          "name": "emberfeast_lomin_sip_ms",
-                          "duration": {
-                            "Time": {
-                              "tick": 90
-                            }
-                          },
-                          "move_speed_mult": 15
-                        }
-                      },
-                      {
-                        "type": "ViewEffect",
-                        "name": "lomin_fx_ripple"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "TargetProjectile",
-                    "name": "lomin_a_drop_proj",
-                    "speed": 7400,
-                    "y_offset": -10000,
-                    "applied_target": "Enemy",
-                    "applied_effects": [
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "Attack",
-                          "damage": 0,
-                          "attack_ratio": 100,
-                          "hp_ratio": 0,
-                          "target_hp_ratio": 0,
-                          "attack_effect_type": "Target"
-                        }
-                      },
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
+              "type": "TargetProjectile",
+              "name": "lomin_a_drop_proj",
+              "speed": 7400,
+              "y_offset": -10000,
+              "applied_target": "Enemy",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "Attack",
+                    "damage": 0,
+                    "attack_ratio": 100,
+                    "hp_ratio": 0,
+                    "target_hp_ratio": 0,
+                    "attack_effect_type": "Target"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "TargetSfx",
+                    "name": "lomin_attack_hit"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "SwitchByBuff",
+                    "buff_name": "emberfeast_lomin_aftertaste",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "emberfeast_lomin_aftertaste"
+                        },
+                        {
                           "type": "ApAttack",
-                          "damage": 25,
-                          "attack_ratio": 30,
+                          "damage": 20,
+                          "attack_ratio": 25,
                           "hp_ratio": 0,
                           "can_crit": false
-                        }
-                      },
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
+                        },
+                        {
                           "type": "ViewEffect",
-                          "name": "lomin_fx_ripple"
+                          "name": "lomin_fx_enemy_splash"
+                        },
+                        {
+                          "type": "RandomTarget",
+                          "range": 60000,
+                          "casting_target": "AllyNotSelf",
+                          "from_projectile": false,
+                          "effects": [
+                            {
+                              "type": "Heal",
+                              "amount": 40,
+                              "attack_ratio": 0,
+                              "ap_ratio": 25,
+                              "heal_type": "Ally"
+                            },
+                            {
+                              "type": "ViewEffect",
+                              "name": "lomin_fx_ally_heal"
+                            }
+                          ]
                         }
-                      },
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "TargetSfx",
-                          "name": "lomin_attack_hit"
-                        }
-                      },
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "SwitchByBuff",
-                          "buff_name": "emberfeast_lomin_steeped",
-                          "effect_buff": {
-                            "type": "Combine",
-                            "effects": [
-                              {
-                                "type": "Heal",
-                                "amount": 30,
-                                "attack_ratio": 0,
-                                "ap_ratio": 20,
-                                "heal_type": "Caster"
-                              },
-                              {
-                                "type": "AddBuff",
-                                "buff_state": {
-                                  "name": "emberfeast_lomin_drop_slow",
-                                  "duration": {
-                                    "Time": {
-                                      "tick": 90
-                                    }
-                                  },
-                                  "move_speed_mult": -25
-                                }
-                              }
-                            ]
-                          },
-                          "effect_none": {
-                            "type": "Combine",
-                            "effects": []
-                          }
-                        }
-                      }
-                    ]
-                  }
-                ]
-              },
-              "effect_none": {
-                "type": "TargetProjectile",
-                "name": "lomin_a_drop_proj",
-                "speed": 7200,
-                "y_offset": -10000,
-                "applied_target": "Enemy",
-                "applied_effects": [
-                  {
-                    "casting_type": "Targeting",
-                    "effect": {
-                      "type": "Attack",
-                      "damage": 0,
-                      "attack_ratio": 100,
-                      "hp_ratio": 0,
-                      "target_hp_ratio": 0,
-                      "attack_effect_type": "Target"
-                    }
-                  },
-                  {
-                    "casting_type": "Targeting",
-                    "effect": {
-                      "type": "TargetSfx",
-                      "name": "lomin_attack_hit"
+                      ]
+                    },
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": []
                     }
                   }
-                ]
-              }
+                }
+              ]
             }
           ]
         }
@@ -226,7 +153,7 @@
     "action_name": "skill",
     "description": "#asset/base/text/champion?description.emberfeast_lomin.skill",
     "duration": 30,
-    "cooltime": 400,
+    "cooltime": 380,
     "start_timing": 1,
     "cancelable": false,
     "range": 64000,
@@ -257,142 +184,61 @@
           "tick": 10,
           "effects": [
             {
-              "type": "SwitchByBuff",
-              "buff_name": "emberfeast_lomin_brew",
-              "effect_buff": {
-                "type": "Combine",
-                "effects": [
-                  {
-                    "type": "RemoveCasterBuff",
-                    "name": "emberfeast_lomin_brew"
-                  },
-                  {
-                    "type": "Sfx",
-                    "name": "lomin_q_chime"
-                  },
-                  {
-                    "type": "LinearProjectile",
-                    "name": "lomin_q_wave_proj",
-                    "speed": 6600,
-                    "range": 66000,
-                    "shape": {
-                      "Circle": {
-                        "radius": 12500
-                      }
-                    },
-                    "penetrate": true,
-                    "y_offset": -7000,
-                    "applied_target": "EnemyWithoutTower",
-                    "applied_effects": [
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "ApAttack",
-                          "damage": 95,
-                          "attack_ratio": 95,
-                          "hp_ratio": 0,
-                          "can_crit": false
-                        }
-                      },
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "Stun",
-                          "duration": 27
-                        }
-                      },
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "AddBuff",
-                          "buff_state": {
-                            "name": "emberfeast_lomin_steeped",
-                            "duration": {
-                              "Time": {
-                                "tick": 210
-                              }
-                            },
-                            "move_speed_mult": -25,
-                            "attack_speed_mult": -20
-                          }
-                        }
-                      },
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "ViewEffect",
-                          "name": "lomin_fx_ripple"
-                        }
-                      },
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "TargetSfx",
-                          "name": "lomin_attack_hit"
-                        }
-                      }
-                    ],
-                    "end_effects": []
-                  }
-                ]
+              "type": "LinearProjectile",
+              "name": "lomin_q_wave_proj",
+              "speed": 6200,
+              "range": 64000,
+              "shape": {
+                "Circle": {
+                  "radius": 11500
+                }
               },
-              "effect_none": {
-                "type": "LinearProjectile",
-                "name": "lomin_q_wave_proj",
-                "speed": 6200,
-                "range": 64000,
-                "shape": {
-                  "Circle": {
-                    "radius": 11500
+              "penetrate": true,
+              "y_offset": -7000,
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ApAttack",
+                    "damage": 62,
+                    "attack_ratio": 65,
+                    "hp_ratio": 0,
+                    "can_crit": false
                   }
                 },
-                "penetrate": true,
-                "y_offset": -7000,
-                "applied_target": "EnemyWithoutTower",
-                "applied_effects": [
-                  {
-                    "casting_type": "Targeting",
-                    "effect": {
-                      "type": "ApAttack",
-                      "damage": 60,
-                      "attack_ratio": 65,
-                      "hp_ratio": 0,
-                      "can_crit": false
-                    }
-                  },
-                  {
-                    "casting_type": "Targeting",
-                    "effect": {
-                      "type": "AddBuff",
-                      "buff_state": {
-                        "name": "emberfeast_lomin_steeped",
-                        "duration": {
-                          "Time": {
-                            "tick": 210
-                          }
-                        },
-                        "move_speed_mult": -25,
-                        "attack_speed_mult": -20
-                      }
-                    }
-                  },
-                  {
-                    "casting_type": "Targeting",
-                    "effect": {
-                      "type": "ViewEffect",
-                      "name": "lomin_fx_ripple"
-                    }
-                  },
-                  {
-                    "casting_type": "Targeting",
-                    "effect": {
-                      "type": "TargetSfx",
-                      "name": "lomin_attack_hit"
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "AddBuff",
+                    "buff_state": {
+                      "name": "emberfeast_lomin_q_chill",
+                      "duration": {
+                        "Time": {
+                          "tick": 150
+                        }
+                      },
+                      "move_speed_mult": -35,
+                      "attack_speed_mult": -20
                     }
                   }
-                ],
-                "end_effects": []
-              }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ViewEffect",
+                    "name": "lomin_fx_enemy_splash"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "TargetSfx",
+                    "name": "lomin_q_chime"
+                  }
+                }
+              ],
+              "end_effects": []
             }
           ]
         }
@@ -403,12 +249,12 @@
     "action_name": "skill2",
     "description": "#asset/base/text/champion?description.emberfeast_lomin.skill2",
     "duration": 28,
-    "cooltime": 460,
+    "cooltime": 440,
     "start_timing": 1,
     "cancelable": false,
-    "range": 68000,
+    "range": 66000,
     "casting_type": "Targeting",
-    "casting_target": "AllyChampion",
+    "casting_target": "AllyNotSelf",
     "attack_type": "Skill",
     "effect": {
       "type": "Combine",
@@ -419,19 +265,12 @@
         },
         {
           "type": "CasterViewEffect",
-          "name": "lomin_fx_w_cup"
-        },
-        {
-          "type": "Heal",
-          "amount": 45,
-          "attack_ratio": 0,
-          "ap_ratio": 25,
-          "heal_type": "Caster"
+          "name": "lomin_fx_hand_wisp"
         },
         {
           "type": "AddCasterBuff",
           "buff_state": {
-            "name": "emberfeast_lomin_brew",
+            "name": "emberfeast_lomin_aftertaste",
             "duration": {
               "Time": {
                 "tick": 240
@@ -442,25 +281,13 @@
           "only_to_enemy": false
         },
         {
-          "type": "AddCasterBuff",
-          "buff_state": {
-            "name": "emberfeast_lomin_aftertaste",
-            "duration": {
-              "Time": {
-                "tick": 240
-              }
-            }
-          },
-          "only_to_enemy": false
-        },
-        {
           "type": "Delayed",
-          "tick": 8,
+          "tick": 11,
           "effects": [
             {
               "type": "TargetProjectile",
               "name": "lomin_w_cup_proj",
-              "speed": 6400,
+              "speed": 6800,
               "y_offset": -9000,
               "applied_target": "AllyChampion",
               "applied_effects": [
@@ -468,9 +295,9 @@
                   "casting_type": "Targeting",
                   "effect": {
                     "type": "Heal",
-                    "amount": 95,
+                    "amount": 105,
                     "attack_ratio": 0,
-                    "ap_ratio": 50,
+                    "ap_ratio": 55,
                     "heal_type": "Ally"
                   }
                 },
@@ -478,10 +305,10 @@
                   "casting_type": "Targeting",
                   "effect": {
                     "type": "Shield",
-                    "amount": 105,
+                    "amount": 125,
                     "attack_ratio": 0,
-                    "ap_ratio": 45,
-                    "tick": 150
+                    "ap_ratio": 50,
+                    "tick": 180
                   }
                 },
                 {
@@ -492,10 +319,9 @@
                       "name": "emberfeast_lomin_tea_grace",
                       "duration": {
                         "Time": {
-                          "tick": 180
+                          "tick": 150
                         }
                       },
-                      "attack_speed_mult": 22,
                       "move_speed_mult": 20
                     }
                   }
@@ -504,52 +330,7 @@
                   "casting_type": "Targeting",
                   "effect": {
                     "type": "ViewEffect",
-                    "name": "lomin_fx_w_cup"
-                  }
-                }
-              ]
-            },
-            {
-              "type": "RangeEffect",
-              "shape": {
-                "Circle": {
-                  "radius": 38000
-                }
-              },
-              "target": "EnemyWithoutTower",
-              "apply_type": "AroundCaster",
-              "effects": [
-                {
-                  "type": "SwitchByBuff",
-                  "buff_name": "emberfeast_lomin_steeped",
-                  "effect_buff": {
-                    "type": "Combine",
-                    "effects": [
-                      {
-                        "type": "ApAttack",
-                        "damage": 40,
-                        "attack_ratio": 45,
-                        "hp_ratio": 0,
-                        "can_crit": false
-                      },
-                      {
-                        "type": "Knockback",
-                        "speed": 1800,
-                        "tick": 10
-                      },
-                      {
-                        "type": "ViewEffect",
-                        "name": "lomin_fx_ripple"
-                      },
-                      {
-                        "type": "TargetSfx",
-                        "name": "lomin_q_chime"
-                      }
-                    ]
-                  },
-                  "effect_none": {
-                    "type": "Combine",
-                    "effects": []
+                    "name": "lomin_fx_ally_shield"
                   }
                 }
               ]
@@ -566,7 +347,7 @@
     "cooltime": 3000,
     "start_timing": 1,
     "cancelable": false,
-    "range": 52000,
+    "range": 44000,
     "casting_type": "Targeting",
     "casting_target": "AllyChampion",
     "attack_type": "Skill",
@@ -576,31 +357,6 @@
         {
           "type": "Sfx",
           "name": "lomin_r_cast"
-        },
-        {
-          "type": "AddCasterBuff",
-          "buff_state": {
-            "name": "emberfeast_lomin_brew",
-            "duration": {
-              "Time": {
-                "tick": 240
-              }
-            },
-            "move_speed_mult": 15
-          },
-          "only_to_enemy": false
-        },
-        {
-          "type": "AddCasterBuff",
-          "buff_state": {
-            "name": "emberfeast_lomin_aftertaste",
-            "duration": {
-              "Time": {
-                "tick": 240
-              }
-            }
-          },
-          "only_to_enemy": false
         },
         {
           "type": "Delayed",
@@ -615,47 +371,8 @@
               "name": "lomin_fx_r_bloom"
             },
             {
-              "type": "RangeEffect",
-              "shape": {
-                "Circle": {
-                  "radius": 46000
-                }
-              },
-              "target": "AllyChampion",
-              "apply_type": "AroundCaster",
-              "effects": [
-                {
-                  "type": "Heal",
-                  "amount": 115,
-                  "attack_ratio": 0,
-                  "ap_ratio": 55,
-                  "heal_type": "Ally"
-                },
-                {
-                  "type": "Shield",
-                  "amount": 120,
-                  "attack_ratio": 0,
-                  "ap_ratio": 40,
-                  "tick": 180
-                },
-                {
-                  "type": "AddBuff",
-                  "buff_state": {
-                    "name": "emberfeast_lomin_r_feast",
-                    "duration": {
-                      "Time": {
-                        "tick": 210
-                      }
-                    },
-                    "attack_speed_mult": 25,
-                    "move_speed_mult": 25
-                  }
-                },
-                {
-                  "type": "ViewEffect",
-                  "name": "lomin_fx_ripple"
-                }
-              ]
+              "type": "CasterViewEffect",
+              "name": "lomin_fx_r_sanctuary_vfx"
             },
             {
               "type": "RangeEffect",
@@ -669,8 +386,8 @@
               "effects": [
                 {
                   "type": "ApAttack",
-                  "damage": 90,
-                  "attack_ratio": 65,
+                  "damage": 80,
+                  "attack_ratio": 55,
                   "hp_ratio": 0,
                   "can_crit": false
                 },
@@ -680,21 +397,8 @@
                   "tick": 12
                 },
                 {
-                  "type": "AddBuff",
-                  "buff_state": {
-                    "name": "emberfeast_lomin_steeped",
-                    "duration": {
-                      "Time": {
-                        "tick": 210
-                      }
-                    },
-                    "move_speed_mult": -25,
-                    "attack_speed_mult": -20
-                  }
-                },
-                {
                   "type": "ViewEffect",
-                  "name": "lomin_fx_ripple"
+                  "name": "lomin_fx_enemy_splash"
                 }
               ]
             },
@@ -708,16 +412,16 @@
               },
               "tick": 216,
               "period": 36,
-              "first_delay": 36,
+              "first_delay": 1,
               "applied_target": "AllyChampion",
               "applied_effects": [
                 {
                   "casting_type": "Targeting",
                   "effect": {
                     "type": "Heal",
-                    "amount": 36,
+                    "amount": 42,
                     "attack_ratio": 0,
-                    "ap_ratio": 22,
+                    "ap_ratio": 25,
                     "heal_type": "Ally"
                   }
                 },
@@ -740,7 +444,7 @@
                   "casting_type": "Targeting",
                   "effect": {
                     "type": "ViewEffect",
-                    "name": "lomin_fx_ripple"
+                    "name": "lomin_fx_ally_heal"
                   }
                 }
               ],
@@ -775,30 +479,38 @@
       "tag": "w_cup",
       "repeat": true,
       "z": 2
-    },
-    {
-      "type": "Animated",
-      "name": "lomin_r_sanctuary_zone",
-      "anim": "asset/emberfeast/effects/lomin_r_tea",
-      "tag": "sanctuary",
-      "repeat": true,
-      "z": -1
     }
   ],
   "view_effects": [
     {
       "type": "Animation",
-      "name": "lomin_fx_w_cup",
+      "name": "lomin_fx_hand_wisp",
       "anim": "asset/emberfeast/effects/lomin_fx",
-      "tag": "w_cup",
+      "tag": "hand_wisp",
       "z": 2,
       "is_follow": true
     },
     {
       "type": "Animation",
-      "name": "lomin_fx_ripple",
+      "name": "lomin_fx_ally_shield",
       "anim": "asset/emberfeast/effects/lomin_fx",
-      "tag": "ripple",
+      "tag": "ally_shield",
+      "z": 2,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "lomin_fx_ally_heal",
+      "anim": "asset/emberfeast/effects/lomin_fx",
+      "tag": "ally_heal",
+      "z": 2,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "lomin_fx_enemy_splash",
+      "anim": "asset/emberfeast/effects/lomin_fx",
+      "tag": "enemy_splash",
       "z": 2,
       "is_follow": true
     },
@@ -809,16 +521,15 @@
       "tag": "bloom",
       "z": -1,
       "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "lomin_fx_r_sanctuary_vfx",
+      "anim": "asset/emberfeast/effects/lomin_r_tea",
+      "tag": "sanctuary_vfx",
+      "z": -1,
+      "is_follow": false
     }
   ],
-  "view_buffs": [
-    {
-      "type": "Animated",
-      "name": "emberfeast_lomin_brew",
-      "anim": "asset/emberfeast/effects/lomin_fx",
-      "tag": "brew",
-      "repeat": true,
-      "z": -1
-    }
-  ]
+  "view_buffs": []
 }

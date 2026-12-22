@@ -51,7 +51,7 @@
     "cooltime": 80,
     "start_timing": 1,
     "cancelable": true,
-    "range": 52000,
+    "range": 54000,
     "casting_type": "Targeting",
     "casting_target": "Enemy",
     "attack_type": "BaseAttack",
@@ -67,123 +67,31 @@
           "tick": 10,
           "effects": [
             {
-              "type": "SwitchByBuff",
-              "buff_name": "emberfeast_miyu_juicy_aa",
-              "effect_buff": {
-                "type": "Combine",
-                "effects": [
-                  {
-                    "type": "RemoveCasterBuff",
-                    "name": "emberfeast_miyu_juicy_aa"
-                  },
-                  {
-                    "type": "TargetProjectile",
-                    "name": "miyu_q_bao_proj",
-                    "speed": 7200,
-                    "y_offset": -10000,
-                    "applied_target": "Enemy",
-                    "applied_effects": [
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "Attack",
-                          "damage": 0,
-                          "attack_ratio": 100,
-                          "hp_ratio": 0,
-                          "target_hp_ratio": 0,
-                          "attack_effect_type": "Target"
-                        }
-                      },
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "ApAttack",
-                          "damage": 30,
-                          "attack_ratio": 35,
-                          "hp_ratio": 0,
-                          "can_crit": false
-                        }
-                      },
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "ViewEffect",
-                          "name": "miyu_fx_pop"
-                        }
-                      },
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "TargetSfx",
-                          "name": "miyu_attack_hit"
-                        }
-                      },
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "SwitchByBuff",
-                          "buff_name": "emberfeast_miyu_scalded",
-                          "effect_buff": {
-                            "type": "Combine",
-                            "effects": [
-                              {
-                                "type": "Heal",
-                                "amount": 30,
-                                "attack_ratio": 0,
-                                "ap_ratio": 25,
-                                "heal_type": "Caster"
-                              },
-                              {
-                                "type": "AddBuff",
-                                "buff_state": {
-                                  "name": "emberfeast_miyu_juicy_slow",
-                                  "duration": {
-                                    "Time": {
-                                      "tick": 90
-                                    }
-                                  },
-                                  "move_speed_mult": -20
-                                }
-                              }
-                            ]
-                          },
-                          "effect_none": {
-                            "type": "Combine",
-                            "effects": []
-                          }
-                        }
-                      }
-                    ]
+              "type": "TargetProjectile",
+              "name": "miyu_a_bao_proj",
+              "speed": 6800,
+              "y_offset": -10000,
+              "applied_target": "Enemy",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "Attack",
+                    "damage": 0,
+                    "attack_ratio": 100,
+                    "hp_ratio": 0,
+                    "target_hp_ratio": 0,
+                    "attack_effect_type": "Target"
                   }
-                ]
-              },
-              "effect_none": {
-                "type": "TargetProjectile",
-                "name": "miyu_a_bao_proj",
-                "speed": 6800,
-                "y_offset": -10000,
-                "applied_target": "Enemy",
-                "applied_effects": [
-                  {
-                    "casting_type": "Targeting",
-                    "effect": {
-                      "type": "Attack",
-                      "damage": 0,
-                      "attack_ratio": 100,
-                      "hp_ratio": 0,
-                      "target_hp_ratio": 0,
-                      "attack_effect_type": "Target"
-                    }
-                  },
-                  {
-                    "casting_type": "Targeting",
-                    "effect": {
-                      "type": "TargetSfx",
-                      "name": "miyu_attack_hit"
-                    }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "TargetSfx",
+                    "name": "miyu_attack_hit"
                   }
-                ]
-              }
+                }
+              ]
             }
           ]
         }
@@ -194,11 +102,11 @@
     "action_name": "skill",
     "description": "#asset/base/text/champion?description.emberfeast_miyu.skill",
     "duration": 30,
-    "cooltime": 360,
+    "cooltime": 340,
     "start_timing": 1,
     "cancelable": false,
-    "range": 60000,
-    "casting_type": "Direction",
+    "range": 62000,
+    "casting_type": "Targeting",
     "casting_target": "EnemyWithoutTower",
     "attack_type": "Skill",
     "effect": {
@@ -209,156 +117,86 @@
           "name": "miyu_q_cast"
         },
         {
-          "type": "AddCasterBuff",
-          "buff_state": {
-            "name": "emberfeast_miyu_juicy_aa",
-            "duration": {
-              "Time": {
-                "tick": 240
-              }
-            }
-          },
-          "only_to_enemy": false
-        },
-        {
           "type": "Delayed",
-          "tick": 11,
+          "tick": 10,
           "effects": [
             {
-              "type": "SwitchByBuff",
-              "buff_name": "emberfeast_miyu_steamed",
-              "effect_buff": {
-                "type": "Combine",
-                "effects": [
-                  {
-                    "type": "RemoveCasterBuff",
-                    "name": "emberfeast_miyu_steamed"
+              "type": "ParabolicProjectile",
+              "name": "miyu_q_bao_proj",
+              "travel_time": 14,
+              "range": 400000,
+              "range_effect_name": "",
+              "shape": {
+                "Circle": {
+                  "radius": 1
+                }
+              },
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [],
+              "end_effects": [
+                {
+                  "type": "Sfx",
+                  "name": "miyu_q_pop"
+                },
+                {
+                  "type": "ViewEffect",
+                  "name": "miyu_fx_pop"
+                },
+                {
+                  "type": "RangeProjectile",
+                  "name": "miyu_q_splash_z",
+                  "shape": {
+                    "Circle": {
+                      "radius": 26000
+                    }
                   },
-                  {
-                    "type": "Sfx",
-                    "name": "miyu_q_pop"
-                  },
-                  {
-                    "type": "LinearProjectile",
-                    "name": "miyu_q_bao_proj",
-                    "speed": 6400,
-                    "range": 62000,
-                    "shape": {
-                      "Circle": {
-                        "radius": 13000
+                  "delay": 1,
+                  "apply": 1,
+                  "applied_target": "EnemyWithoutTower",
+                  "applied_effects": [
+                    {
+                      "casting_type": "Targeting",
+                      "effect": {
+                        "type": "ApAttack",
+                        "damage": 78,
+                        "attack_ratio": 85,
+                        "hp_ratio": 0,
+                        "can_crit": false
                       }
                     },
-                    "penetrate": true,
-                    "y_offset": -6000,
-                    "applied_target": "EnemyWithoutTower",
-                    "applied_effects": [
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "ApAttack",
-                          "damage": 113,
-                          "attack_ratio": 120,
-                          "hp_ratio": 0,
-                          "can_crit": false
-                        }
-                      },
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "Stun",
-                          "duration": 21
-                        }
-                      },
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "AddBuff",
-                          "buff_state": {
-                            "name": "emberfeast_miyu_scalded",
-                            "duration": {
-                              "Time": {
-                                "tick": 210
-                              }
-                            },
-                            "move_speed_mult": -20
-                          }
-                        }
-                      },
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "ViewEffect",
-                          "name": "miyu_fx_pop"
-                        }
-                      },
-                      {
-                        "casting_type": "Targeting",
-                        "effect": {
-                          "type": "TargetSfx",
-                          "name": "miyu_attack_hit"
+                    {
+                      "casting_type": "Targeting",
+                      "effect": {
+                        "type": "AddBuff",
+                        "buff_state": {
+                          "name": "emberfeast_miyu_scald_slow",
+                          "duration": {
+                            "Time": {
+                              "tick": 150
+                            }
+                          },
+                          "move_speed_mult": -30
                         }
                       }
-                    ],
-                    "end_effects": []
-                  }
-                ]
-              },
-              "effect_none": {
-                "type": "LinearProjectile",
-                "name": "miyu_q_bao_proj",
-                "speed": 5800,
-                "range": 60000,
-                "shape": {
-                  "Circle": {
-                    "radius": 11000
-                  }
-                },
-                "penetrate": true,
-                "y_offset": -6000,
-                "applied_target": "EnemyWithoutTower",
-                "applied_effects": [
-                  {
-                    "casting_type": "Targeting",
-                    "effect": {
-                      "type": "ApAttack",
-                      "damage": 68,
-                      "attack_ratio": 75,
-                      "hp_ratio": 0,
-                      "can_crit": false
-                    }
-                  },
-                  {
-                    "casting_type": "Targeting",
-                    "effect": {
-                      "type": "AddBuff",
-                      "buff_state": {
-                        "name": "emberfeast_miyu_scalded",
-                        "duration": {
-                          "Time": {
-                            "tick": 210
+                    },
+                    {
+                      "casting_type": "Targeting",
+                      "effect": {
+                        "type": "AddCasterBuff",
+                        "buff_state": {
+                          "name": "emberfeast_miyu_steam_ready",
+                          "duration": {
+                            "Time": {
+                              "tick": 210
+                            }
                           }
                         },
-                        "move_speed_mult": -20
+                        "only_to_enemy": false
                       }
                     }
-                  },
-                  {
-                    "casting_type": "Targeting",
-                    "effect": {
-                      "type": "ViewEffect",
-                      "name": "miyu_fx_pop"
-                    }
-                  },
-                  {
-                    "casting_type": "Targeting",
-                    "effect": {
-                      "type": "TargetSfx",
-                      "name": "miyu_attack_hit"
-                    }
-                  }
-                ],
-                "end_effects": []
-              }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -369,7 +207,7 @@
     "action_name": "skill2",
     "description": "#asset/base/text/champion?description.emberfeast_miyu.skill2",
     "duration": 29,
-    "cooltime": 540,
+    "cooltime": 520,
     "start_timing": 1,
     "cancelable": false,
     "range": 0,
@@ -389,7 +227,7 @@
         },
         {
           "type": "Shield",
-          "amount": 130,
+          "amount": 135,
           "attack_ratio": 0,
           "ap_ratio": 45,
           "tick": 150
@@ -397,37 +235,25 @@
         {
           "type": "AddCasterBuff",
           "buff_state": {
-            "name": "emberfeast_miyu_steamed",
+            "name": "emberfeast_miyu_w_haste",
             "duration": {
               "Time": {
-                "tick": 210
+                "tick": 120
               }
             },
-            "move_speed_mult": 20
-          },
-          "only_to_enemy": false
-        },
-        {
-          "type": "AddCasterBuff",
-          "buff_state": {
-            "name": "emberfeast_miyu_juicy_aa",
-            "duration": {
-              "Time": {
-                "tick": 240
-              }
-            }
+            "move_speed_mult": 25
           },
           "only_to_enemy": false
         },
         {
           "type": "Delayed",
-          "tick": 10,
+          "tick": 9,
           "effects": [
             {
               "type": "RangeEffect",
               "shape": {
                 "Circle": {
-                  "radius": 32000
+                  "radius": 30000
                 }
               },
               "target": "EnemyWithoutTower",
@@ -435,8 +261,8 @@
               "effects": [
                 {
                   "type": "ApAttack",
-                  "damage": 50,
-                  "attack_ratio": 50,
+                  "damage": 55,
+                  "attack_ratio": 55,
                   "hp_ratio": 0,
                   "can_crit": false
                 },
@@ -446,21 +272,49 @@
                     "name": "emberfeast_miyu_steam_blind",
                     "duration": {
                       "Time": {
-                        "tick": 120
+                        "tick": 150
                       }
                     },
-                    "attack_speed_mult": -25
+                    "attack_speed_mult": -30
                   }
+                },
+                {
+                  "type": "Knockback",
+                  "speed": 1400,
+                  "tick": 8
                 },
                 {
                   "type": "ViewEffect",
                   "name": "miyu_fx_pop"
-                },
-                {
-                  "type": "SwitchByBuff",
-                  "buff_name": "emberfeast_miyu_scalded",
-                  "effect_buff": {
-                    "type": "Combine",
+                }
+              ]
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_miyu_steam_ready",
+              "effect_buff": {
+                "type": "Combine",
+                "effects": [
+                  {
+                    "type": "RemoveCasterBuff",
+                    "name": "emberfeast_miyu_steam_ready"
+                  },
+                  {
+                    "type": "Heal",
+                    "amount": 55,
+                    "attack_ratio": 0,
+                    "ap_ratio": 30,
+                    "heal_type": "Caster"
+                  },
+                  {
+                    "type": "RangeEffect",
+                    "shape": {
+                      "Circle": {
+                        "radius": 30000
+                      }
+                    },
+                    "target": "EnemyWithoutTower",
+                    "apply_type": "AroundCaster",
                     "effects": [
                       {
                         "type": "ApAttack",
@@ -468,19 +322,15 @@
                         "attack_ratio": 35,
                         "hp_ratio": 0,
                         "can_crit": false
-                      },
-                      {
-                        "type": "ViewEffect",
-                        "name": "miyu_fx_pop"
                       }
                     ]
-                  },
-                  "effect_none": {
-                    "type": "Combine",
-                    "effects": []
                   }
-                }
-              ]
+                ]
+              },
+              "effect_none": {
+                "type": "Combine",
+                "effects": []
+              }
             }
           ]
         }
@@ -491,10 +341,10 @@
     "action_name": "ult",
     "description": "#asset/base/text/champion?description.emberfeast_miyu.ult",
     "duration": 38,
-    "cooltime": 3300,
+    "cooltime": 3200,
     "start_timing": 1,
     "cancelable": false,
-    "range": 62000,
+    "range": 64000,
     "casting_type": "Targeting",
     "casting_target": "EnemyChampion",
     "attack_type": "Skill",
@@ -506,38 +356,13 @@
           "name": "miyu_r_cast"
         },
         {
-          "type": "AddCasterBuff",
-          "buff_state": {
-            "name": "emberfeast_miyu_steamed",
-            "duration": {
-              "Time": {
-                "tick": 210
-              }
-            },
-            "move_speed_mult": 20
-          },
-          "only_to_enemy": false
-        },
-        {
-          "type": "AddCasterBuff",
-          "buff_state": {
-            "name": "emberfeast_miyu_juicy_aa",
-            "duration": {
-              "Time": {
-                "tick": 240
-              }
-            }
-          },
-          "only_to_enemy": false
-        },
-        {
           "type": "Delayed",
           "tick": 14,
           "effects": [
             {
               "type": "ParabolicProjectile",
-              "name": "miyu_q_bao_proj",
-              "travel_time": 12,
+              "name": "miyu_steamer_fly_proj",
+              "travel_time": 14,
               "range": 400000,
               "range_effect_name": "",
               "shape": {
@@ -554,14 +379,14 @@
                 },
                 {
                   "type": "ViewEffect",
-                  "name": "miyu_fx_r_drop"
+                  "name": "miyu_fx_r_telegraph"
                 },
                 {
                   "type": "RangeProjectile",
-                  "name": "miyu_r_burst_z",
+                  "name": "miyu_r_land_z",
                   "shape": {
                     "Circle": {
-                      "radius": 40000
+                      "radius": 38000
                     }
                   },
                   "delay": 1,
@@ -572,8 +397,8 @@
                       "casting_type": "Targeting",
                       "effect": {
                         "type": "ApAttack",
-                        "damage": 135,
-                        "attack_ratio": 90,
+                        "damage": 45,
+                        "attack_ratio": 35,
                         "hp_ratio": 0,
                         "can_crit": false
                       }
@@ -581,82 +406,71 @@
                     {
                       "casting_type": "Targeting",
                       "effect": {
-                        "type": "Airborne",
-                        "duration": 33
-                      }
-                    },
-                    {
-                      "casting_type": "Targeting",
-                      "effect": {
                         "type": "AddBuff",
                         "buff_state": {
-                          "name": "emberfeast_miyu_scalded",
+                          "name": "emberfeast_miyu_r_trap",
                           "duration": {
                             "Time": {
-                              "tick": 210
+                              "tick": 55
                             }
                           },
-                          "move_speed_mult": -20
+                          "move_speed_mult": -40
                         }
                       }
-                    },
-                    {
-                      "casting_type": "Targeting",
-                      "effect": {
-                        "type": "ViewEffect",
-                        "name": "miyu_fx_pop"
-                      }
                     }
-                  ],
-                  "end_effects": []
+                  ]
                 },
                 {
-                  "type": "RangePeriodProjectile",
-                  "name": "miyu_r_cloud_zone",
-                  "shape": {
-                    "Circle": {
-                      "radius": 40000
-                    }
-                  },
-                  "tick": 216,
-                  "period": 36,
-                  "first_delay": 36,
-                  "applied_target": "EnemyWithoutTower",
-                  "applied_effects": [
+                  "type": "Delayed",
+                  "tick": 50,
+                  "effects": [
                     {
-                      "casting_type": "Targeting",
-                      "effect": {
-                        "type": "ApAttack",
-                        "damage": 26,
-                        "attack_ratio": 22,
-                        "hp_ratio": 0,
-                        "can_crit": false
-                      }
+                      "type": "Sfx",
+                      "name": "miyu_q_pop"
                     },
                     {
-                      "casting_type": "Targeting",
-                      "effect": {
-                        "type": "AddBuff",
-                        "buff_state": {
-                          "name": "emberfeast_miyu_r_slow",
-                          "duration": {
-                            "Time": {
-                              "tick": 42
-                            }
-                          },
-                          "move_speed_mult": -25
+                      "type": "ViewEffect",
+                      "name": "miyu_fx_r_drop"
+                    },
+                    {
+                      "type": "RangeProjectile",
+                      "name": "miyu_r_pop_z",
+                      "shape": {
+                        "Circle": {
+                          "radius": 38000
                         }
-                      }
-                    },
-                    {
-                      "casting_type": "Targeting",
-                      "effect": {
-                        "type": "ViewEffect",
-                        "name": "miyu_fx_pop"
-                      }
+                      },
+                      "delay": 1,
+                      "apply": 1,
+                      "applied_target": "EnemyWithoutTower",
+                      "applied_effects": [
+                        {
+                          "casting_type": "Targeting",
+                          "effect": {
+                            "type": "ApAttack",
+                            "damage": 195,
+                            "attack_ratio": 125,
+                            "hp_ratio": 0,
+                            "can_crit": false
+                          }
+                        },
+                        {
+                          "casting_type": "Targeting",
+                          "effect": {
+                            "type": "Airborne",
+                            "duration": 45
+                          }
+                        },
+                        {
+                          "casting_type": "Targeting",
+                          "effect": {
+                            "type": "ViewEffect",
+                            "name": "miyu_fx_pop"
+                          }
+                        }
+                      ]
                     }
-                  ],
-                  "end_effects": []
+                  ]
                 }
               ]
             }
@@ -684,11 +498,11 @@
     },
     {
       "type": "Animated",
-      "name": "miyu_r_cloud_zone",
-      "anim": "asset/emberfeast/effects/miyu_r_steamer",
-      "tag": "cloud",
+      "name": "miyu_steamer_fly_proj",
+      "anim": "asset/emberfeast/effects/miyu_steamer_proj",
+      "tag": "fly",
       "repeat": true,
-      "z": -1
+      "z": 2
     }
   ],
   "view_effects": [
@@ -710,17 +524,25 @@
     },
     {
       "type": "Animation",
+      "name": "miyu_fx_r_telegraph",
+      "anim": "asset/emberfeast/effects/miyu_steamer_tele",
+      "tag": "telegraph",
+      "z": -1,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
       "name": "miyu_fx_r_drop",
       "anim": "asset/emberfeast/effects/miyu_r_steamer",
       "tag": "drop",
-      "z": -1,
+      "z": 1,
       "is_follow": false
     }
   ],
   "view_buffs": [
     {
       "type": "Animated",
-      "name": "emberfeast_miyu_steamed",
+      "name": "emberfeast_miyu_steam_ready",
       "anim": "asset/emberfeast/effects/miyu_fx",
       "tag": "steamed",
       "repeat": true,

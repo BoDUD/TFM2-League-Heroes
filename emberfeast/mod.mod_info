@@ -3,10 +3,10 @@
   "mod_id": "emberfeast",
   "name": "Ember Feast · 炙宴",
   "author": "BoDUD",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "mod_type": "data",
   "contains_code": false,
-  "description": "Ember Feast (炙宴) v1.0.0 Complete 5-Role Original Q-Chibi Culinary Martial-Arts Champion Pack for Teamfight Manager 2 in native 1x vanilla pixel style: Top Enzo (炎洛 · Blaze Wok Vanguard), Jungle Lyn (绫音 · Silk Phantom Assassin), Mid Miyu (米柚 · Steam Sprite Control Mage), Bottom Ruby (绯璃 · Amber Candy Marksman), and Support Lomin (洛茗 · Celadon Tea Enchanter) — all with bidirectional combo kits, custom pixel VFX/icons, and 35 bespoke SFX.",
+  "description": "Ember Feast (炙宴) v1.1.0 Complete 5-Role Original Q-Chibi Culinary Martial-Arts Champion Pack for Teamfight Manager 2 in native 1x cozy_48 pixel style: Top Enzo (炎洛 · Blaze Wok Vanguard), Jungle Lyn (绫音 · Silk Phantom Assassin), Mid Miyu (米柚 · Steam Sprite Control Mage), Bottom Ruby (绯璃 · Amber Candy Marksman), and Support Lomin (洛茗 · Celadon Tea Enchanter) — featuring expressive native pixel faces, <=26-color curated palettes, distinct battlefield roles, split readable VFX, polished icons, and 35 bespoke SFX.",
   "last_updated": "2026-12-22",
   "dependencies": [
     {
