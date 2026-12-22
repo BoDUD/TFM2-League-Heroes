@@ -1,0 +1,735 @@
+{
+  "id": "emberfeast_leo",
+  "category": "Range",
+  "tags": [
+    "AD",
+    "Range",
+    "CC"
+  ],
+  "sprite": "asset/emberfeast/champions/emberfeast_leo",
+  "anim_prefix": "",
+  "skill_icons": [
+    "asset/emberfeast/icons/emberfeast_leo_q",
+    "asset/emberfeast/icons/emberfeast_leo_w",
+    "asset/emberfeast/icons/emberfeast_leo_r"
+  ],
+  "stat": {
+    "attack": 102,
+    "magic_power": 0,
+    "hp": 900,
+    "defence": 21,
+    "magic_resistance": 16,
+    "move_speed": 910,
+    "hp_regen": 8,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "growth": {
+    "attack": 20,
+    "magic_power": 0,
+    "hp": 90,
+    "defence": 7,
+    "magic_resistance": 3,
+    "move_speed": 10,
+    "hp_regen": 1,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "attack": {
+    "action_name": "attack",
+    "description": "#asset/base/text/champion?description.emberfeast_leo.attack",
+    "duration": 21,
+    "cooltime": 58,
+    "start_timing": 10,
+    "cancelable": false,
+    "range": 58000,
+    "casting_type": "Targeting",
+    "casting_target": "Enemy",
+    "attack_type": "BaseAttack",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "leo_attack_cast"
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "leo_p_2",
+          "effect_buff": {
+            "type": "TargetSplashProjectile",
+            "name": "leo_a_bead",
+            "speed": 6000,
+            "range": 24000,
+            "y_offset": 0,
+            "applied_target": "Enemy",
+            "applied_effects": [
+              {
+                "casting_type": "Targeting",
+                "effect": {
+                  "type": "Attack",
+                  "damage": 24,
+                  "attack_ratio": 115,
+                  "hp_ratio": 0,
+                  "target_hp_ratio": 0,
+                  "attack_effect_type": "Target"
+                }
+              },
+              {
+                "casting_type": "Targeting",
+                "effect": {
+                  "type": "ViewEffect",
+                  "name": "leo_fx_splash"
+                }
+              },
+              {
+                "casting_type": "Targeting",
+                "effect": {
+                  "type": "TargetSfx",
+                  "name": "leo_attack_hit"
+                }
+              },
+              {
+                "casting_type": "Targeting",
+                "effect": {
+                  "type": "RemoveCasterBuff",
+                  "name": "leo_p_2"
+                }
+              },
+              {
+                "casting_type": "Targeting",
+                "effect": {
+                  "type": "RemoveCasterBuff",
+                  "name": "leo_tidal_ms"
+                }
+              },
+              {
+                "casting_type": "Targeting",
+                "effect": {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "leo_tidal_ms",
+                    "duration": {
+                      "Time": {
+                        "tick": 108
+                      }
+                    },
+                    "move_speed_mult": 20
+                  }
+                }
+              }
+            ]
+          },
+          "effect_none": {
+            "type": "TargetProjectile",
+            "name": "leo_a_bead",
+            "speed": 6400,
+            "y_offset": 0,
+            "applied_target": "Enemy",
+            "applied_effects": [
+              {
+                "casting_type": "Targeting",
+                "effect": {
+                  "type": "Attack",
+                  "damage": 0,
+                  "attack_ratio": 100,
+                  "hp_ratio": 0,
+                  "target_hp_ratio": 0,
+                  "attack_effect_type": "Target"
+                }
+              },
+              {
+                "casting_type": "Targeting",
+                "effect": {
+                  "type": "TargetSfx",
+                  "name": "leo_attack_hit"
+                }
+              },
+              {
+                "casting_type": "Targeting",
+                "effect": {
+                  "type": "SwitchByBuff",
+                  "buff_name": "leo_p_1",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "leo_p_1"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "leo_p_2",
+                          "duration": {
+                            "Time": {
+                              "tick": 360
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "AddCasterBuff",
+                    "only_to_enemy": false,
+                    "buff_state": {
+                      "name": "leo_p_1",
+                      "duration": {
+                        "Time": {
+                          "tick": 360
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "skill": {
+    "action_name": "skill",
+    "description": "#asset/base/text/champion?description.emberfeast_leo.skill",
+    "duration": 22,
+    "cooltime": 340,
+    "start_timing": 9,
+    "cancelable": false,
+    "range": 62000,
+    "casting_type": "Position",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "leo_q_lob"
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "emberfeast_leo_vo_rest",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "SwitchByBuff",
+            "buff_name": "emberfeast_leo_vo_big",
+            "effect_buff": {
+              "type": "Combine",
+              "effects": []
+            },
+            "effect_none": {
+              "type": "Combine",
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_leo_vo_rest",
+                    "duration": {
+                      "Time": {
+                        "tick": 774
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_leo_vo_talk",
+                    "duration": {
+                      "Time": {
+                        "tick": 72
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_leo_vo_q_b",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_leo_vo_q_b"
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_leo_vo_q2"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_leo_vo_q_b",
+                          "duration": {
+                            "Time": {
+                              "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_leo_vo_q1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "ParabolicProjectile",
+          "name": "leo_q_bomb",
+          "travel_time": 20,
+          "range": 64000,
+          "shape": {
+            "Circle": {
+              "radius": 10000
+            }
+          },
+          "applied_target": "EnemyWithoutTower",
+          "applied_effects": [],
+          "end_effects": [
+            {
+              "type": "ViewEffect",
+              "name": "leo_fx_splash"
+            },
+            {
+              "type": "Sfx",
+              "name": "leo_q_boom"
+            },
+            {
+              "type": "RangeProjectile",
+              "name": "leo_q_zone",
+              "delay": 10,
+              "apply": 1,
+              "shape": {
+                "Circle": {
+                  "radius": 28000
+                }
+              },
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "Attack",
+                    "damage": 78,
+                    "attack_ratio": 105,
+                    "hp_ratio": 0,
+                    "target_hp_ratio": 0,
+                    "attack_effect_type": "Target"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "AddBuff",
+                    "buff_state": {
+                      "name": "leo_q_shred",
+                      "duration": {
+                        "Time": {
+                          "tick": 180
+                        }
+                      },
+                      "defence_mult": -20,
+                      "move_speed_mult": -25
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill2": {
+    "action_name": "skill2",
+    "description": "#asset/base/text/champion?description.emberfeast_leo.skill2",
+    "duration": 22,
+    "cooltime": 440,
+    "start_timing": 8,
+    "cancelable": false,
+    "range": 32000,
+    "casting_type": "None",
+    "casting_target": "EnemyChampion",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "leo_w_steam"
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "emberfeast_leo_vo_rest",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "SwitchByBuff",
+            "buff_name": "emberfeast_leo_vo_big",
+            "effect_buff": {
+              "type": "Combine",
+              "effects": []
+            },
+            "effect_none": {
+              "type": "Combine",
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_leo_vo_rest",
+                    "duration": {
+                      "Time": {
+                        "tick": 774
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_leo_vo_talk",
+                    "duration": {
+                      "Time": {
+                        "tick": 72
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_leo_vo_w_b",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_leo_vo_w_b"
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_leo_vo_w2"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_leo_vo_w_b",
+                          "duration": {
+                            "Time": {
+                              "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_leo_vo_w1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "CasterViewEffect",
+          "name": "leo_w_steam"
+        },
+        {
+          "type": "RemoveCasterBuff",
+          "name": "leo_overdrive"
+        },
+        {
+          "type": "AddCasterBuff",
+          "only_to_enemy": false,
+          "buff_state": {
+            "name": "leo_overdrive",
+            "duration": {
+              "Time": {
+                "tick": 210
+              }
+            },
+            "attack_speed_mult": 40,
+            "move_speed_mult": 25
+          }
+        },
+        {
+          "type": "RangeEffect",
+          "shape": {
+            "Circle": {
+              "radius": 34000
+            }
+          },
+          "target": "EnemyWithoutTower",
+          "apply_type": "AroundCaster",
+          "effects": [
+            {
+              "type": "Attack",
+              "damage": 45,
+              "attack_ratio": 50,
+              "hp_ratio": 0,
+              "target_hp_ratio": 0,
+              "attack_effect_type": "Target"
+            },
+            {
+              "type": "BlockAttack",
+              "tick": 45
+            },
+            {
+              "type": "AddBuff",
+              "buff_state": {
+                "name": "leo_w_slow",
+                "duration": {
+                  "Time": {
+                    "tick": 120
+                  }
+                },
+                "move_speed_mult": -30
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ult": {
+    "action_name": "ult",
+    "description": "#asset/base/text/champion?description.emberfeast_leo.ult",
+    "duration": 44,
+    "cooltime": 2950,
+    "start_timing": 13,
+    "cancelable": false,
+    "range": 74000,
+    "casting_type": "Direction",
+    "casting_target": "EnemyChampion",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "leo_r_charge"
+        },
+        {
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "AddCasterBuff",
+              "only_to_enemy": false,
+              "buff_state": {
+                "name": "emberfeast_leo_vo_big",
+                "duration": {
+                  "Time": {
+                    "tick": 230
+                  }
+                }
+              }
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_leo_vo_talk",
+              "effect_buff": {
+                "type": "Delayed",
+                "tick": 72,
+                "effects": [
+                  {
+                    "type": "SwitchByBuff",
+                    "buff_name": "emberfeast_leo_vo_r_b",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "emberfeast_leo_vo_r_b"
+                        },
+                        {
+                          "type": "Sfx",
+                          "name": "emberfeast_leo_vo_r2"
+                        }
+                      ]
+                    },
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "AddCasterBuff",
+                          "only_to_enemy": false,
+                          "buff_state": {
+                            "name": "emberfeast_leo_vo_r_b",
+                            "duration": {
+                              "Time": {
+                                "tick": 18000
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "Sfx",
+                          "name": "emberfeast_leo_vo_r1"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "effect_none": {
+                "type": "SwitchByBuff",
+                "buff_name": "emberfeast_leo_vo_r_b",
+                "effect_buff": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "RemoveCasterBuff",
+                      "name": "emberfeast_leo_vo_r_b"
+                    },
+                    {
+                      "type": "Sfx",
+                      "name": "emberfeast_leo_vo_r2"
+                    }
+                  ]
+                },
+                "effect_none": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "AddCasterBuff",
+                      "only_to_enemy": false,
+                      "buff_state": {
+                        "name": "emberfeast_leo_vo_r_b",
+                        "duration": {
+                          "Time": {
+                            "tick": 18000
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "Sfx",
+                      "name": "emberfeast_leo_vo_r1"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Sfx",
+          "name": "leo_r_laser"
+        },
+        {
+          "type": "LineRangeProjectile",
+          "name": "leo_r_laser",
+          "width": 14000,
+          "length": 82000,
+          "delay": 27,
+          "apply": 8,
+          "applied_target": "EnemyWithoutTower",
+          "applied_effects": [
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "Attack",
+                "damage": 185,
+                "attack_ratio": 155,
+                "hp_ratio": 0,
+                "target_hp_ratio": 6,
+                "attack_effect_type": "Target"
+              }
+            },
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "ViewEffect",
+                "name": "leo_fx_splash"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "view_projectiles": [
+    {
+      "type": "Animated",
+      "name": "leo_a_bead",
+      "anim": "asset/emberfeast/effects/leo_a_bead",
+      "tag": "fly",
+      "repeat": true,
+      "z": 1
+    },
+    {
+      "type": "Animated",
+      "name": "leo_q_bomb",
+      "anim": "asset/emberfeast/effects/leo_q_bomb",
+      "tag": "fly",
+      "repeat": true,
+      "z": 2
+    },
+    {
+      "type": "Animated",
+      "name": "leo_r_laser",
+      "anim": "asset/emberfeast/effects/leo_r_laser",
+      "tag": "beam",
+      "repeat": false,
+      "z": 2
+    }
+  ],
+  "view_effects": [
+    {
+      "type": "Animation",
+      "name": "leo_w_steam",
+      "anim": "asset/emberfeast/effects/leo_w_steam",
+      "tag": "steam",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "leo_fx_splash",
+      "anim": "asset/emberfeast/effects/leo_fx_splash",
+      "tag": "splash",
+      "z": 1,
+      "is_follow": false
+    }
+  ],
+  "view_buffs": [
+    {
+      "type": "Animated",
+      "name": "leo_overdrive",
+      "anim": "asset/emberfeast/effects/leo_buff_wave",
+      "tag": "loop",
+      "z": 2
+    }
+  ]
+}
