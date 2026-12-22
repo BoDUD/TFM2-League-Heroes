@@ -168,16 +168,25 @@
           "name": "lomin_q_pour"
         },
         {
-          "type": "AddCasterBuff",
-          "buff_state": {
-            "name": "emberfeast_lomin_aftertaste",
-            "duration": {
-              "Time": {
-                "tick": 240
-              }
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "RemoveCasterBuff",
+              "name": "emberfeast_lomin_aftertaste"
+            },
+            {
+              "type": "AddCasterBuff",
+              "buff_state": {
+                "name": "emberfeast_lomin_aftertaste",
+                "duration": {
+                  "Time": {
+                    "tick": 240
+                  }
+                }
+              },
+              "only_to_enemy": false
             }
-          },
-          "only_to_enemy": false
+          ]
         },
         {
           "type": "Delayed",
@@ -268,17 +277,47 @@
           "name": "lomin_fx_hand_wisp"
         },
         {
-          "type": "AddCasterBuff",
-          "buff_state": {
-            "name": "emberfeast_lomin_aftertaste",
-            "duration": {
-              "Time": {
-                "tick": 240
-              }
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "RemoveCasterBuff",
+              "name": "emberfeast_lomin_w_ms"
             },
-            "move_speed_mult": 15
-          },
-          "only_to_enemy": false
+            {
+              "type": "AddCasterBuff",
+              "buff_state": {
+                "name": "emberfeast_lomin_w_ms",
+                "duration": {
+                  "Time": {
+                    "tick": 180
+                  }
+                },
+                "move_speed_mult": 15
+              },
+              "only_to_enemy": false
+            }
+          ]
+        },
+        {
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "RemoveCasterBuff",
+              "name": "emberfeast_lomin_aftertaste"
+            },
+            {
+              "type": "AddCasterBuff",
+              "buff_state": {
+                "name": "emberfeast_lomin_aftertaste",
+                "duration": {
+                  "Time": {
+                    "tick": 240
+                  }
+                }
+              },
+              "only_to_enemy": false
+            }
+          ]
         },
         {
           "type": "Delayed",
@@ -433,7 +472,7 @@
                       "name": "emberfeast_lomin_sanctuary_ms",
                       "duration": {
                         "Time": {
-                          "tick": 42
+                          "tick": 36
                         }
                       },
                       "move_speed_mult": 15

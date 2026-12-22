@@ -235,7 +235,7 @@
     "skill2": {
       "frames": [
         {
-          "duration": 0.11,
+          "duration": 0.12,
           "data": {
             "x": 1280,
             "y": 0,
@@ -244,7 +244,7 @@
           }
         },
         {
-          "duration": 0.09,
+          "duration": 0.08,
           "data": {
             "x": 1280,
             "y": 0,
@@ -253,16 +253,16 @@
           }
         },
         {
-          "duration": 0.14,
+          "duration": 0.15,
           "data": {
-            "x": 1216,
+            "x": 1728,
             "y": 0,
             "w": 64,
             "h": 64
           }
         },
         {
-          "duration": 0.09,
+          "duration": 0.08,
           "data": {
             "x": 0,
             "y": 0,

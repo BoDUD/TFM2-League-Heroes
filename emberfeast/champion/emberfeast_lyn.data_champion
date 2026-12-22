@@ -4,7 +4,6 @@
   "tags": [
     "AD",
     "Melee",
-    "Assassin",
     "CC"
   ],
   "lane_prior": {
@@ -195,17 +194,26 @@
                 {
                   "casting_type": "Targeting",
                   "effect": {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "emberfeast_lyn_line_set",
-                      "duration": {
-                        "Time": {
-                          "tick": 210
-                        }
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_lyn_line_set"
                       },
-                      "move_speed_mult": 20
-                    },
-                    "only_to_enemy": false
+                      {
+                        "type": "AddCasterBuff",
+                        "buff_state": {
+                          "name": "emberfeast_lyn_line_set",
+                          "duration": {
+                            "Time": {
+                              "tick": 210
+                            }
+                          },
+                          "move_speed_mult": 20
+                        },
+                        "only_to_enemy": false
+                      }
+                    ]
                   }
                 },
                 {
@@ -237,7 +245,7 @@
     "cooltime": 460,
     "start_timing": 1,
     "cancelable": false,
-    "range": 46000,
+    "range": 44000,
     "casting_type": "Targeting",
     "casting_target": "EnemyWithoutTower",
     "attack_type": "Skill",
@@ -253,22 +261,54 @@
           "name": "lyn_fx_w_ring"
         },
         {
-          "type": "AddCasterBuff",
-          "buff_state": {
-            "name": "emberfeast_lyn_snap_aa",
-            "duration": {
-              "Time": {
-                "tick": 150
-              }
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "RemoveCasterBuff",
+              "name": "emberfeast_lyn_w_as"
             },
-            "attack_speed_mult": 25
-          },
-          "only_to_enemy": false
+            {
+              "type": "AddCasterBuff",
+              "buff_state": {
+                "name": "emberfeast_lyn_w_as",
+                "duration": {
+                  "Time": {
+                    "tick": 150
+                  }
+                },
+                "attack_speed_mult": 25
+              },
+              "only_to_enemy": false
+            }
+          ]
+        },
+        {
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "RemoveCasterBuff",
+              "name": "emberfeast_lyn_snap_aa"
+            },
+            {
+              "type": "AddCasterBuff",
+              "buff_state": {
+                "name": "emberfeast_lyn_snap_aa",
+                "duration": {
+                  "Time": {
+                    "tick": 150
+                  }
+                }
+              },
+              "only_to_enemy": false
+            }
+          ]
         },
         {
           "type": "RushTime",
-          "speed": 3600,
+          "speed": 4600,
           "tick": 10,
+          "range": 14000,
+          "penetrate": true,
           "casting_target": "EnemyWithoutTower",
           "applied_effects": [
             {
@@ -378,7 +418,7 @@
     "cooltime": 2800,
     "start_timing": 1,
     "cancelable": false,
-    "range": 48000,
+    "range": 46000,
     "casting_type": "Targeting",
     "casting_target": "EnemyChampion",
     "attack_type": "Skill",
@@ -390,17 +430,26 @@
           "name": "lyn_r_cast"
         },
         {
-          "type": "AddCasterBuff",
-          "buff_state": {
-            "name": "emberfeast_lyn_r_exit",
-            "duration": {
-              "Time": {
-                "tick": 150
-              }
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "RemoveCasterBuff",
+              "name": "emberfeast_lyn_r_exit"
             },
-            "move_speed_mult": 25
-          },
-          "only_to_enemy": false
+            {
+              "type": "AddCasterBuff",
+              "buff_state": {
+                "name": "emberfeast_lyn_r_exit",
+                "duration": {
+                  "Time": {
+                    "tick": 150
+                  }
+                },
+                "move_speed_mult": 25
+              },
+              "only_to_enemy": false
+            }
+          ]
         },
         {
           "type": "Delayed",
@@ -408,9 +457,11 @@
           "effects": [
             {
               "type": "RushTime",
-              "speed": 4200,
+              "speed": 5400,
               "tick": 9,
-              "casting_target": "EnemyWithoutTower",
+              "range": 15000,
+              "penetrate": true,
+              "casting_target": "EnemyChampion",
               "applied_effects": [
                 {
                   "casting_type": "Targeting",

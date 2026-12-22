@@ -3,9 +3,7 @@
   "category": "Range",
   "tags": [
     "AD",
-    "Range",
-    "Carry",
-    "AoE"
+    "Range"
   ],
   "lane_prior": {
     "Top": 10,
@@ -140,8 +138,65 @@
                 ]
               },
               "effect_none": {
-                "type": "Combine",
-                "effects": []
+                "type": "SwitchByBuff",
+                "buff_name": "emberfeast_ruby_q_double",
+                "effect_buff": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "RemoveCasterBuff",
+                      "name": "emberfeast_ruby_q_double"
+                    },
+                    {
+                      "type": "Delayed",
+                      "tick": 5,
+                      "effects": [
+                        {
+                          "type": "Sfx",
+                          "name": "ruby_attack_cast"
+                        },
+                        {
+                          "type": "TargetProjectile",
+                          "name": "ruby_a_bead_proj",
+                          "speed": 8200,
+                          "y_offset": -11000,
+                          "applied_target": "Enemy",
+                          "applied_effects": [
+                            {
+                              "casting_type": "Targeting",
+                              "effect": {
+                                "type": "Attack",
+                                "damage": 22,
+                                "attack_ratio": 55,
+                                "hp_ratio": 0,
+                                "target_hp_ratio": 0,
+                                "attack_effect_type": "Target"
+                              }
+                            },
+                            {
+                              "casting_type": "Targeting",
+                              "effect": {
+                                "type": "ViewEffect",
+                                "name": "ruby_fx_shatter"
+                              }
+                            },
+                            {
+                              "casting_type": "Targeting",
+                              "effect": {
+                                "type": "TargetSfx",
+                                "name": "ruby_q_shatter"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "effect_none": {
+                  "type": "Combine",
+                  "effects": []
+                }
               }
             }
           ]
@@ -214,16 +269,25 @@
                 {
                   "casting_type": "Targeting",
                   "effect": {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "emberfeast_ruby_double",
-                      "duration": {
-                        "Time": {
-                          "tick": 180
-                        }
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_ruby_q_double"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "buff_state": {
+                          "name": "emberfeast_ruby_q_double",
+                          "duration": {
+                            "Time": {
+                              "tick": 180
+                            }
+                          }
+                        },
+                        "only_to_enemy": false
                       }
-                    },
-                    "only_to_enemy": false
+                    ]
                   }
                 },
                 {
@@ -255,9 +319,9 @@
     "cooltime": 520,
     "start_timing": 1,
     "cancelable": false,
-    "range": 44000,
+    "range": 32000,
     "casting_type": "Targeting",
-    "casting_target": "EnemyWithoutTower",
+    "casting_target": "EnemyChampion",
     "attack_type": "Skill",
     "effect": {
       "type": "Combine",
@@ -271,77 +335,95 @@
           "name": "ruby_fx_w_ring"
         },
         {
-          "type": "AddCasterBuff",
-          "buff_state": {
-            "name": "emberfeast_ruby_rush",
-            "duration": {
-              "Time": {
-                "tick": 210
-              }
-            },
-            "attack_speed_mult": 30,
-            "move_speed_mult": 20
-          },
-          "only_to_enemy": false
-        },
-        {
-          "type": "AddCasterBuff",
-          "buff_state": {
-            "name": "emberfeast_ruby_double",
-            "duration": {
-              "Time": {
-                "tick": 210
-              }
-            }
-          },
-          "only_to_enemy": false
-        },
-        {
-          "type": "Delayed",
-          "tick": 2,
+          "type": "Combine",
           "effects": [
             {
-              "type": "RangeEffect",
-              "shape": {
-                "Circle": {
-                  "radius": 26000
-                }
-              },
-              "target": "EnemyWithoutTower",
-              "apply_type": "AroundCaster",
-              "effects": [
-                {
-                  "type": "Attack",
-                  "damage": 45,
-                  "attack_ratio": 55,
-                  "hp_ratio": 0,
-                  "target_hp_ratio": 0,
-                  "attack_effect_type": "Target"
-                },
-                {
-                  "type": "AddBuff",
-                  "buff_state": {
-                    "name": "emberfeast_ruby_w_slow",
-                    "duration": {
-                      "Time": {
-                        "tick": 90
-                      }
-                    },
-                    "move_speed_mult": -30
+              "type": "RemoveCasterBuff",
+              "name": "emberfeast_ruby_rush"
+            },
+            {
+              "type": "AddCasterBuff",
+              "buff_state": {
+                "name": "emberfeast_ruby_rush",
+                "duration": {
+                  "Time": {
+                    "tick": 210
                   }
                 },
-                {
-                  "type": "ViewEffect",
-                  "name": "ruby_fx_shatter"
-                }
-              ]
+                "attack_speed_mult": 30,
+                "move_speed_mult": 20
+              },
+              "only_to_enemy": false
             }
           ]
         },
         {
-          "type": "MoveBack",
-          "speed": 3000,
-          "tick": 7
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "RemoveCasterBuff",
+              "name": "emberfeast_ruby_double"
+            },
+            {
+              "type": "AddCasterBuff",
+              "buff_state": {
+                "name": "emberfeast_ruby_double",
+                "duration": {
+                  "Time": {
+                    "tick": 210
+                  }
+                }
+              },
+              "only_to_enemy": false
+            }
+          ]
+        },
+        {
+          "type": "RangeEffect",
+          "shape": {
+            "Circle": {
+              "radius": 28000
+            }
+          },
+          "target": "EnemyWithoutTower",
+          "apply_type": "AroundCaster",
+          "effects": [
+            {
+              "type": "Attack",
+              "damage": 45,
+              "attack_ratio": 55,
+              "hp_ratio": 0,
+              "target_hp_ratio": 0,
+              "attack_effect_type": "Target"
+            },
+            {
+              "type": "AddBuff",
+              "buff_state": {
+                "name": "emberfeast_ruby_w_slow",
+                "duration": {
+                  "Time": {
+                    "tick": 90
+                  }
+                },
+                "move_speed_mult": -30
+              }
+            },
+            {
+              "type": "ViewEffect",
+              "name": "ruby_fx_shatter"
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 1,
+          "effects": [
+            {
+              "type": "MoveBack",
+              "speed": 3000,
+              "tick": 7
+            }
+          ]
         }
       ]
     }
@@ -365,29 +447,47 @@
           "name": "ruby_r_cast"
         },
         {
-          "type": "AddCasterBuff",
-          "buff_state": {
-            "name": "emberfeast_ruby_r_frenzy",
-            "duration": {
-              "Time": {
-                "tick": 270
-              }
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "RemoveCasterBuff",
+              "name": "emberfeast_ruby_r_frenzy"
             },
-            "attack_speed_mult": 35
-          },
-          "only_to_enemy": false
+            {
+              "type": "AddCasterBuff",
+              "buff_state": {
+                "name": "emberfeast_ruby_r_frenzy",
+                "duration": {
+                  "Time": {
+                    "tick": 270
+                  }
+                },
+                "attack_speed_mult": 35
+              },
+              "only_to_enemy": false
+            }
+          ]
         },
         {
-          "type": "AddCasterBuff",
-          "buff_state": {
-            "name": "emberfeast_ruby_double",
-            "duration": {
-              "Time": {
-                "tick": 270
-              }
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "RemoveCasterBuff",
+              "name": "emberfeast_ruby_double"
+            },
+            {
+              "type": "AddCasterBuff",
+              "buff_state": {
+                "name": "emberfeast_ruby_double",
+                "duration": {
+                  "Time": {
+                    "tick": 270
+                  }
+                }
+              },
+              "only_to_enemy": false
             }
-          },
-          "only_to_enemy": false
+          ]
         },
         {
           "type": "Delayed",

@@ -4,8 +4,6 @@
   "tags": [
     "AD",
     "Melee",
-    "Fighter",
-    "AoE",
     "CC"
   ],
   "lane_prior": {
@@ -149,17 +147,26 @@
                 {
                   "casting_type": "Targeting",
                   "effect": {
-                    "type": "AddCasterBuff",
-                    "buff_state": {
-                      "name": "emberfeast_enzo_hotpan",
-                      "duration": {
-                        "Time": {
-                          "tick": 210
-                        }
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_enzo_hotpan"
                       },
-                      "move_speed_mult": 15
-                    },
-                    "only_to_enemy": false
+                      {
+                        "type": "AddCasterBuff",
+                        "buff_state": {
+                          "name": "emberfeast_enzo_hotpan",
+                          "duration": {
+                            "Time": {
+                              "tick": 210
+                            }
+                          },
+                          "move_speed_mult": 15
+                        },
+                        "only_to_enemy": false
+                      }
+                    ]
                   }
                 },
                 {
@@ -227,8 +234,10 @@
         },
         {
           "type": "RushTime",
-          "speed": 2800,
+          "speed": 3200,
           "tick": 12,
+          "range": 13000,
+          "penetrate": false,
           "casting_target": "EnemyWithoutTower",
           "applied_effects": [
             {
@@ -338,18 +347,27 @@
           "name": "enzo_r_cast"
         },
         {
-          "type": "AddCasterBuff",
-          "buff_state": {
-            "name": "emberfeast_enzo_r_frenzy",
-            "duration": {
-              "Time": {
-                "tick": 240
-              }
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "RemoveCasterBuff",
+              "name": "emberfeast_enzo_r_frenzy"
             },
-            "attack_speed_mult": 30,
-            "move_speed_mult": 15
-          },
-          "only_to_enemy": false
+            {
+              "type": "AddCasterBuff",
+              "buff_state": {
+                "name": "emberfeast_enzo_r_frenzy",
+                "duration": {
+                  "Time": {
+                    "tick": 240
+                  }
+                },
+                "attack_speed_mult": 30,
+                "move_speed_mult": 15
+              },
+              "only_to_enemy": false
+            }
+          ]
         },
         {
           "type": "Delayed",
@@ -427,7 +445,7 @@
                       "name": "emberfeast_enzo_oil_burn",
                       "duration": {
                         "Time": {
-                          "tick": 52
+                          "tick": 48
                         }
                       },
                       "move_speed_mult": -25

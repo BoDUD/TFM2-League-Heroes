@@ -51,9 +51,9 @@
       },
       "emberfeast_ruby": {
         "name": "绯璃",
-        "attack": "发射山楂糖球造成100%攻击力物理伤害。处于Q命中或W开启的「爆糖连射」窗口内，每次普攻追加一发22 + 55%攻击力的脆糖弹。",
-        "skill": "直线疾射穿透三颗冰糖葫芦箭，减速20%（2秒）并造成68 + 100%攻击力伤害；命中敌人后开启3秒「爆糖连射」。",
-        "skill2": "向脚下喷出焦糖敏捷后跳拉开身位，溅射起跳点敌人造成45 + 55%攻击力伤害与30%减速，立即获得3.5秒+30%攻速、+20%移速与「爆糖连射」。",
+        "attack": "发射山楂糖球造成100%攻击力物理伤害。Q命中强化下次普攻，W/R期间持续开启「爆糖连射」，额外追加一发22 + 55%攻击力的脆糖弹。",
+        "skill": "直线疾射穿透三颗冰糖葫芦箭，减速20%（2秒）并造成68 + 100%攻击力伤害；命中敌人后3秒内下次普攻触发一次「爆糖连射」。",
+        "skill2": "敌方英雄贴近时向脚下喷出焦糖敏捷后跳，起跳点爆裂45 + 55%攻击力伤害并减速30%，立即开启3.5秒+30%攻速、+20%移速与持续「爆糖连射」。",
         "ult": "架起糖葫芦礼炮沿直线连续轰出三轮穿透礼花火箭（80 + 70% / 80 + 70% / 100 + 85%攻击力），同时获得4.5秒+35%攻速狂欢与「爆糖连射」。"
       },
       "emberfeast_lomin": {
@@ -117,9 +117,9 @@
       },
       "emberfeast_ruby": {
         "name": "緋璃",
-        "attack": "發射山楂糖球造成100%攻擊力物理傷害。在「爆糖連射」窗口內，每次普攻追加一發22 + 55%攻擊力脆糖彈。",
-        "skill": "直線疾射穿透三顆冰糖葫蘆箭，減速20%並造成68 + 100%攻擊力傷害；命中敵人後開啟3秒「爆糖連射」。",
-        "skill2": "向腳下轟出焦糖敏捷後跳，濺射起跳點造成45 + 55%攻擊力傷害與30%減速，立即獲得3.5秒+30%攻速、+20%移速與「爆糖連射」。",
+        "attack": "發射山楂糖球造成100%攻擊力物理傷害。Q命中強化下次普攻，W/R期間持續開啟「爆糖連射」，額外追加一發22 + 55%攻擊力脆糖彈。",
+        "skill": "直線疾射穿透三顆冰糖葫蘆箭，減速20%並造成68 + 100%攻擊力傷害；命中敵人後3秒內下次普攻觸發一次「爆糖連射」。",
+        "skill2": "敵方英雄貼近時向腳下轟出焦糖後跳，起跳點爆裂45 + 55%攻擊力傷害與30%減速，立即開啟3.5秒+30%攻速、+20%移速與持續「爆糖連射」。",
         "ult": "沿直線連續轟出三輪穿透禮花火箭（80+70% / 80+70% / 100+85%攻擊力），獲得4.5秒+35%攻速與「爆糖連射」。"
       },
       "emberfeast_lomin": {
@@ -183,9 +183,9 @@
       },
       "emberfeast_ruby": {
         "name": "Ruby",
-        "attack": "Fires a candy bead for 100% AD. During Pop Double-Shot (from Q hit or W/R), every attack fires a rapid second bead for 22 (+55% AD).",
-        "skill": "Fires a piercing 3-bead hawthorn skewer slowing 20% (2s) for 68 (+100% AD) physical damage; hitting opens Pop Double-Shot for 3s.",
-        "skill2": "Blasts caramel underfoot to vault backward, splashing takeoff foes (45 + 55% AD, -30% MS) and entering a 3.5s rapid-fire window (+30% AS, +20% MS, Double-Shot).",
+        "attack": "Fires a candy bead for 100% AD. Q hit arms one bonus Double-Shot (22 + 55% AD), while W and R open a sustained Double-Shot rapid-fire window.",
+        "skill": "Fires a piercing 3-bead hawthorn skewer slowing 20% (2s) for 68 (+100% AD) physical damage; hitting arms your next attack (3s) for Pop Double-Shot.",
+        "skill2": "When an enemy champion closes in, blasts caramel underfoot to vault backward (45 + 55% AD, -30% MS at takeoff) and enter a 3.5s rapid-fire window (+30% AS, +20% MS, Double-Shot).",
         "ult": "Fires 3 rapid piercing firework salvos in a line (80+70% / 80+70% / 100+85% AD) while gaining +35% AS and Pop Double-Shot for 4.5s."
       },
       "emberfeast_lomin": {
