@@ -1,0 +1,732 @@
+{
+  "id": "emberfeast_vera",
+  "category": "Magician",
+  "tags": [
+    "AP",
+    "Magic",
+    "Range",
+    "Dot",
+    "CC"
+  ],
+  "lane_prior": {
+    "Top": 0,
+    "Jungle": 0,
+    "Mid": 100,
+    "Bottom": 0,
+    "Support": 20
+  },
+  "sprite": "asset/emberfeast/champions/emberfeast_vera",
+  "anim_prefix": "",
+  "skill_icons": [
+    "asset/emberfeast/icons/vera_skill",
+    "asset/emberfeast/icons/vera_skill2",
+    "asset/emberfeast/icons/vera_ult"
+  ],
+  "stat": {
+    "attack": 74,
+    "magic_power": 44,
+    "hp": 940,
+    "defence": 23,
+    "magic_resistance": 26,
+    "move_speed": 980,
+    "hp_regen": 3,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "growth": {
+    "attack": 7,
+    "magic_power": 21,
+    "hp": 94,
+    "defence": 7,
+    "magic_resistance": 5,
+    "move_speed": 9,
+    "hp_regen": 1,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "attack": {
+    "action_name": "attack",
+    "description": "#asset/base/text/champion?description.emberfeast_vera.attack",
+    "duration": 24,
+    "cooltime": 66,
+    "start_timing": 1,
+    "cancelable": true,
+    "range": 55000,
+    "casting_type": "Targeting",
+    "casting_target": "Enemy",
+    "attack_type": "BaseAttack",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "vera_attack_cast"
+        },
+        {
+          "type": "Delayed",
+          "tick": 9,
+          "effects": [
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_vera_p2",
+              "effect_buff": {
+                "type": "Combine",
+                "effects": [
+                  {
+                    "type": "RemoveCasterBuff",
+                    "name": "emberfeast_vera_p2"
+                  },
+                  {
+                    "type": "RemoveCasterBuff",
+                    "name": "emberfeast_vera_p1"
+                  },
+                  {
+                    "type": "Sfx",
+                    "name": "vera_q_cast"
+                  },
+                  {
+                    "type": "TargetProjectile",
+                    "name": "vera_p_pepper_proj",
+                    "speed": 6200,
+                    "y_offset": -9000,
+                    "applied_target": "Enemy",
+                    "applied_effects": [
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "Attack",
+                          "damage": 0,
+                          "attack_ratio": 100,
+                          "hp_ratio": 0,
+                          "target_hp_ratio": 0,
+                          "attack_effect_type": "Target"
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "ApAttack",
+                          "damage": 40,
+                          "attack_ratio": 45,
+                          "hp_ratio": 0,
+                          "can_crit": false
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "AddBuff",
+                          "buff_state": {
+                            "name": "emberfeast_vera_numb",
+                            "duration": {
+                              "Time": {
+                                "tick": 90
+                              }
+                            },
+                            "attack_speed_mult": -25
+                          }
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "ViewEffect",
+                          "name": "vera_fx_pop"
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "TargetSfx",
+                          "name": "vera_q_pop"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "effect_none": {
+                "type": "Combine",
+                "effects": [
+                  {
+                    "type": "SwitchByBuff",
+                    "buff_name": "emberfeast_vera_p1",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "emberfeast_vera_p1"
+                        },
+                        {
+                          "type": "Combine",
+                          "effects": [
+                            {
+                              "type": "RemoveCasterBuff",
+                              "name": "emberfeast_vera_p2"
+                            },
+                            {
+                              "type": "AddCasterBuff",
+                              "buff_state": {
+                                "name": "emberfeast_vera_p2",
+                                "duration": {
+                                  "Time": {
+                                    "tick": 360
+                                  }
+                                }
+                              },
+                              "only_to_enemy": false
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "emberfeast_vera_p1"
+                        },
+                        {
+                          "type": "AddCasterBuff",
+                          "buff_state": {
+                            "name": "emberfeast_vera_p1",
+                            "duration": {
+                              "Time": {
+                                "tick": 360
+                              }
+                            }
+                          },
+                          "only_to_enemy": false
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "TargetProjectile",
+                    "name": "vera_a_spark_proj",
+                    "speed": 6000,
+                    "y_offset": -9000,
+                    "applied_target": "Enemy",
+                    "applied_effects": [
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "Attack",
+                          "damage": 0,
+                          "attack_ratio": 100,
+                          "hp_ratio": 0,
+                          "target_hp_ratio": 0,
+                          "attack_effect_type": "Target"
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "TargetSfx",
+                          "name": "vera_attack_hit"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill": {
+    "action_name": "skill",
+    "description": "#asset/base/text/champion?description.emberfeast_vera.skill",
+    "duration": 30,
+    "cooltime": 340,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 62000,
+    "casting_type": "Direction",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "vera_q_cast"
+        },
+        {
+          "type": "Delayed",
+          "tick": 8,
+          "effects": [
+            {
+              "type": "LinearProjectile",
+              "name": "vera_q_red_proj",
+              "speed": 6600,
+              "range": 64000,
+              "shape": {
+                "Circle": {
+                  "radius": 10500
+                }
+              },
+              "penetrate": false,
+              "y_offset": -8000,
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ApAttack",
+                    "damage": 62,
+                    "attack_ratio": 65,
+                    "hp_ratio": 0,
+                    "can_crit": false
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ViewEffect",
+                    "name": "vera_fx_pop"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "TargetSfx",
+                    "name": "vera_q_pop"
+                  }
+                }
+              ],
+              "end_effects": []
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 13,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "vera_q_cast"
+            },
+            {
+              "type": "LinearProjectile",
+              "name": "vera_q_green_proj",
+              "speed": 6800,
+              "range": 64000,
+              "shape": {
+                "Circle": {
+                  "radius": 10500
+                }
+              },
+              "penetrate": false,
+              "y_offset": -8000,
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ApAttack",
+                    "damage": 44,
+                    "attack_ratio": 45,
+                    "hp_ratio": 0,
+                    "can_crit": false
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "AddBuff",
+                    "buff_state": {
+                      "name": "emberfeast_vera_q_slow",
+                      "duration": {
+                        "Time": {
+                          "tick": 120
+                        }
+                      },
+                      "move_speed_mult": -30
+                    }
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ViewEffect",
+                    "name": "vera_fx_pop"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "TargetSfx",
+                    "name": "vera_q_pop"
+                  }
+                }
+              ],
+              "end_effects": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill2": {
+    "action_name": "skill2",
+    "description": "#asset/base/text/champion?description.emberfeast_vera.skill2",
+    "duration": 25,
+    "cooltime": 540,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 28000,
+    "casting_type": "None",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "vera_w_burst"
+        },
+        {
+          "type": "CasterViewEffect",
+          "name": "vera_fx_w_ring"
+        },
+        {
+          "type": "RangeEffect",
+          "shape": {
+            "Circle": {
+              "radius": 1000
+            }
+          },
+          "target": "AllyOnlySelf",
+          "apply_type": "AroundCaster",
+          "effects": [
+            {
+              "type": "Shield",
+              "amount": 125,
+              "attack_ratio": 0,
+              "ap_ratio": 45,
+              "tick": 160
+            }
+          ]
+        },
+        {
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "RemoveCasterBuff",
+              "name": "emberfeast_vera_w_haste"
+            },
+            {
+              "type": "AddCasterBuff",
+              "buff_state": {
+                "name": "emberfeast_vera_w_haste",
+                "duration": {
+                  "Time": {
+                    "tick": 150
+                  }
+                },
+                "move_speed_mult": 25
+              },
+              "only_to_enemy": false
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 8,
+          "effects": [
+            {
+              "type": "RangeEffect",
+              "shape": {
+                "Circle": {
+                  "radius": 30000
+                }
+              },
+              "target": "EnemyWithoutTower",
+              "apply_type": "AroundCaster",
+              "effects": [
+                {
+                  "type": "ApAttack",
+                  "damage": 64,
+                  "attack_ratio": 55,
+                  "hp_ratio": 0,
+                  "can_crit": false
+                },
+                {
+                  "type": "Knockback",
+                  "speed": 1500,
+                  "tick": 8
+                },
+                {
+                  "type": "ViewEffect",
+                  "name": "vera_fx_pop"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ult": {
+    "action_name": "ult",
+    "description": "#asset/base/text/champion?description.emberfeast_vera.ult",
+    "duration": 41,
+    "cooltime": 3100,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 66000,
+    "casting_type": "Targeting",
+    "casting_target": "EnemyChampion",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "vera_r_cast"
+        },
+        {
+          "type": "Delayed",
+          "tick": 8,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "vera_r_pillar"
+            },
+            {
+              "type": "ViewEffect",
+              "name": "vera_fx_r_pillar"
+            },
+            {
+              "type": "RangeProjectile",
+              "name": "vera_r_p1",
+              "shape": {
+                "Circle": {
+                  "radius": 30000
+                }
+              },
+              "delay": 1,
+              "apply": 1,
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ApAttack",
+                    "damage": 70,
+                    "attack_ratio": 45,
+                    "hp_ratio": 0,
+                    "can_crit": false
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "AddBuff",
+                    "buff_state": {
+                      "name": "emberfeast_vera_r_s1",
+                      "duration": {
+                        "Time": {
+                          "tick": 12
+                        }
+                      },
+                      "move_speed_mult": -25
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 20,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "vera_r_pillar"
+            },
+            {
+              "type": "ViewEffect",
+              "name": "vera_fx_r_pillar"
+            },
+            {
+              "type": "RangeProjectile",
+              "name": "vera_r_p2",
+              "shape": {
+                "Circle": {
+                  "radius": 32000
+                }
+              },
+              "delay": 1,
+              "apply": 1,
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ApAttack",
+                    "damage": 88,
+                    "attack_ratio": 55,
+                    "hp_ratio": 0,
+                    "can_crit": false
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "AddBuff",
+                    "buff_state": {
+                      "name": "emberfeast_vera_r_s2",
+                      "duration": {
+                        "Time": {
+                          "tick": 12
+                        }
+                      },
+                      "move_speed_mult": -35
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 32,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "vera_r_pillar"
+            },
+            {
+              "type": "ViewEffect",
+              "name": "vera_fx_r_pillar"
+            },
+            {
+              "type": "RangeProjectile",
+              "name": "vera_r_p3",
+              "shape": {
+                "Circle": {
+                  "radius": 35000
+                }
+              },
+              "delay": 1,
+              "apply": 1,
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ApAttack",
+                    "damage": 115,
+                    "attack_ratio": 70,
+                    "hp_ratio": 0,
+                    "can_crit": false
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "AddBuff",
+                    "buff_state": {
+                      "name": "emberfeast_vera_r_s3",
+                      "duration": {
+                        "Time": {
+                          "tick": 90
+                        }
+                      },
+                      "move_speed_mult": -45
+                    }
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ViewEffect",
+                    "name": "vera_fx_pop"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "view_projectiles": [
+    {
+      "type": "Animated",
+      "name": "vera_a_spark_proj",
+      "anim": "asset/emberfeast/effects/vera_pepper",
+      "tag": "a_spark",
+      "repeat": true,
+      "z": 2
+    },
+    {
+      "type": "Animated",
+      "name": "vera_q_red_proj",
+      "anim": "asset/emberfeast/effects/vera_pepper",
+      "tag": "q_red",
+      "repeat": true,
+      "z": 2
+    },
+    {
+      "type": "Animated",
+      "name": "vera_q_green_proj",
+      "anim": "asset/emberfeast/effects/vera_pepper",
+      "tag": "q_green",
+      "repeat": true,
+      "z": 2
+    },
+    {
+      "type": "Animated",
+      "name": "vera_p_pepper_proj",
+      "anim": "asset/emberfeast/effects/vera_pepper",
+      "tag": "p_pepper",
+      "repeat": true,
+      "z": 2
+    }
+  ],
+  "view_effects": [
+    {
+      "type": "Animation",
+      "name": "vera_fx_w_ring",
+      "anim": "asset/emberfeast/effects/vera_fx",
+      "tag": "w_ring",
+      "z": 1,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "vera_fx_pop",
+      "anim": "asset/emberfeast/effects/vera_fx",
+      "tag": "pop",
+      "z": 2,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "vera_fx_r_pillar",
+      "anim": "asset/emberfeast/effects/vera_r_pillar",
+      "tag": "pillar",
+      "z": 2,
+      "is_follow": false
+    }
+  ],
+  "view_buffs": [
+    {
+      "type": "Animated",
+      "name": "emberfeast_vera_w_haste",
+      "anim": "asset/emberfeast/effects/vera_fx",
+      "tag": "w_ring",
+      "repeat": true,
+      "z": -1
+    }
+  ]
+}

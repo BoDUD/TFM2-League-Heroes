@@ -1,0 +1,509 @@
+{
+  "id": "emberfeast_zane",
+  "category": "Assassin",
+  "tags": [
+    "AD",
+    "Magic",
+    "Melee",
+    "CC"
+  ],
+  "lane_prior": {
+    "Top": 15,
+    "Jungle": 100,
+    "Mid": 25,
+    "Bottom": 0,
+    "Support": 0
+  },
+  "sprite": "asset/emberfeast/champions/emberfeast_zane",
+  "anim_prefix": "",
+  "skill_icons": [
+    "asset/emberfeast/icons/zane_skill",
+    "asset/emberfeast/icons/zane_skill2",
+    "asset/emberfeast/icons/zane_ult"
+  ],
+  "stat": {
+    "attack": 104,
+    "magic_power": 24,
+    "hp": 1010,
+    "defence": 28,
+    "magic_resistance": 26,
+    "move_speed": 1030,
+    "hp_regen": 4,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "growth": {
+    "attack": 20,
+    "magic_power": 8,
+    "hp": 102,
+    "defence": 9,
+    "magic_resistance": 5,
+    "move_speed": 10,
+    "hp_regen": 1,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "attack": {
+    "action_name": "attack",
+    "description": "#asset/base/text/champion?description.emberfeast_zane.attack",
+    "duration": 21,
+    "cooltime": 52,
+    "start_timing": 1,
+    "cancelable": true,
+    "range": 21000,
+    "casting_type": "Targeting",
+    "casting_target": "Enemy",
+    "attack_type": "BaseAttack",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "zane_attack_cast"
+        },
+        {
+          "type": "Delayed",
+          "tick": 7,
+          "effects": [
+            {
+              "type": "Attack",
+              "damage": 0,
+              "attack_ratio": 100,
+              "hp_ratio": 0,
+              "target_hp_ratio": 0,
+              "attack_effect_type": "Target"
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_zane_frost_aa",
+              "effect_buff": {
+                "type": "Combine",
+                "effects": [
+                  {
+                    "type": "RemoveCasterBuff",
+                    "name": "emberfeast_zane_frost_aa"
+                  },
+                  {
+                    "type": "ApAttack",
+                    "damage": 48,
+                    "attack_ratio": 55,
+                    "hp_ratio": 0,
+                    "can_crit": false
+                  },
+                  {
+                    "type": "AddBuff",
+                    "buff_state": {
+                      "name": "emberfeast_zane_chill",
+                      "duration": {
+                        "Time": {
+                          "tick": 90
+                        }
+                      },
+                      "move_speed_mult": -30
+                    }
+                  },
+                  {
+                    "type": "ViewEffect",
+                    "name": "zane_fx_slash"
+                  },
+                  {
+                    "type": "TargetSfx",
+                    "name": "zane_q_hit"
+                  }
+                ]
+              },
+              "effect_none": {
+                "type": "TargetSfx",
+                "name": "zane_attack_hit"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill": {
+    "action_name": "skill",
+    "description": "#asset/base/text/champion?description.emberfeast_zane.skill",
+    "duration": 23,
+    "cooltime": 320,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 54000,
+    "casting_type": "Direction",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "zane_q_cast"
+        },
+        {
+          "type": "Delayed",
+          "tick": 8,
+          "effects": [
+            {
+              "type": "LinearProjectile",
+              "name": "zane_q_blade_proj",
+              "speed": 7200,
+              "range": 56000,
+              "shape": {
+                "Circle": {
+                  "radius": 11000
+                }
+              },
+              "penetrate": true,
+              "y_offset": -7000,
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "Attack",
+                    "damage": 66,
+                    "attack_ratio": 95,
+                    "hp_ratio": 0,
+                    "target_hp_ratio": 0,
+                    "attack_effect_type": "Target"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_zane_q_haste"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "buff_state": {
+                          "name": "emberfeast_zane_q_haste",
+                          "duration": {
+                            "Time": {
+                              "tick": 150
+                            }
+                          },
+                          "move_speed_mult": 20
+                        },
+                        "only_to_enemy": false
+                      }
+                    ]
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ViewEffect",
+                    "name": "zane_fx_slash"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "TargetSfx",
+                    "name": "zane_q_hit"
+                  }
+                }
+              ],
+              "end_effects": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill2": {
+    "action_name": "skill2",
+    "description": "#asset/base/text/champion?description.emberfeast_zane.skill2",
+    "duration": 23,
+    "cooltime": 430,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 42000,
+    "casting_type": "Targeting",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "zane_w_dash"
+        },
+        {
+          "type": "CasterViewEffect",
+          "name": "zane_fx_w_ring"
+        },
+        {
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "RemoveCasterBuff",
+              "name": "emberfeast_zane_w_as"
+            },
+            {
+              "type": "AddCasterBuff",
+              "buff_state": {
+                "name": "emberfeast_zane_w_as",
+                "duration": {
+                  "Time": {
+                    "tick": 180
+                  }
+                },
+                "attack_speed_mult": 30
+              },
+              "only_to_enemy": false
+            }
+          ]
+        },
+        {
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "RemoveCasterBuff",
+              "name": "emberfeast_zane_frost_aa"
+            },
+            {
+              "type": "AddCasterBuff",
+              "buff_state": {
+                "name": "emberfeast_zane_frost_aa",
+                "duration": {
+                  "Time": {
+                    "tick": 180
+                  }
+                }
+              },
+              "only_to_enemy": false
+            }
+          ]
+        },
+        {
+          "type": "RushTime",
+          "speed": 4400,
+          "tick": 10,
+          "range": 14000,
+          "penetrate": true,
+          "casting_target": "EnemyWithoutTower",
+          "applied_effects": [
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "Attack",
+                "damage": 58,
+                "attack_ratio": 80,
+                "hp_ratio": 0,
+                "target_hp_ratio": 0,
+                "attack_effect_type": "Target"
+              }
+            },
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "ViewEffect",
+                "name": "zane_fx_slash"
+              }
+            },
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "TargetSfx",
+                "name": "zane_attack_hit"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ult": {
+    "action_name": "ult",
+    "description": "#asset/base/text/champion?description.emberfeast_zane.ult",
+    "duration": 34,
+    "cooltime": 2900,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 48000,
+    "casting_type": "Targeting",
+    "casting_target": "EnemyChampion",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "zane_r_cast"
+        },
+        {
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "RemoveCasterBuff",
+              "name": "emberfeast_zane_r_haste"
+            },
+            {
+              "type": "AddCasterBuff",
+              "buff_state": {
+                "name": "emberfeast_zane_r_haste",
+                "duration": {
+                  "Time": {
+                    "tick": 180
+                  }
+                },
+                "move_speed_mult": 25
+              },
+              "only_to_enemy": false
+            }
+          ]
+        },
+        {
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "RemoveCasterBuff",
+              "name": "emberfeast_zane_frost_aa"
+            },
+            {
+              "type": "AddCasterBuff",
+              "buff_state": {
+                "name": "emberfeast_zane_frost_aa",
+                "duration": {
+                  "Time": {
+                    "tick": 180
+                  }
+                }
+              },
+              "only_to_enemy": false
+            }
+          ]
+        },
+        {
+          "type": "RushTime",
+          "speed": 5000,
+          "tick": 10,
+          "range": 15000,
+          "penetrate": true,
+          "casting_target": "EnemyChampion",
+          "applied_effects": [
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "Attack",
+                "damage": 105,
+                "attack_ratio": 105,
+                "hp_ratio": 0,
+                "target_hp_ratio": 0,
+                "attack_effect_type": "Target"
+              }
+            },
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "ViewEffect",
+                "name": "zane_fx_slash"
+              }
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 15,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "zane_r_shatter"
+            },
+            {
+              "type": "CasterViewEffect",
+              "name": "zane_fx_r_cross"
+            },
+            {
+              "type": "RangeEffect",
+              "shape": {
+                "Circle": {
+                  "radius": 32000
+                }
+              },
+              "target": "EnemyWithoutTower",
+              "apply_type": "AroundCaster",
+              "effects": [
+                {
+                  "type": "Attack",
+                  "damage": 65,
+                  "attack_ratio": 65,
+                  "hp_ratio": 0,
+                  "target_hp_ratio": 6,
+                  "attack_effect_type": "Target"
+                },
+                {
+                  "type": "ApAttack",
+                  "damage": 75,
+                  "attack_ratio": 65,
+                  "hp_ratio": 0,
+                  "can_crit": false
+                },
+                {
+                  "type": "Bind",
+                  "duration": 27
+                },
+                {
+                  "type": "ViewEffect",
+                  "name": "zane_fx_slash"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "view_projectiles": [
+    {
+      "type": "Animated",
+      "name": "zane_q_blade_proj",
+      "anim": "asset/emberfeast/effects/zane_blade",
+      "tag": "q_blade",
+      "repeat": true,
+      "z": 2
+    }
+  ],
+  "view_effects": [
+    {
+      "type": "Animation",
+      "name": "zane_fx_w_ring",
+      "anim": "asset/emberfeast/effects/zane_fx",
+      "tag": "w_ring",
+      "z": 1,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "zane_fx_slash",
+      "anim": "asset/emberfeast/effects/zane_fx",
+      "tag": "slash",
+      "z": 2,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "zane_fx_r_cross",
+      "anim": "asset/emberfeast/effects/zane_r_cross",
+      "tag": "cross",
+      "z": 2,
+      "is_follow": false
+    }
+  ],
+  "view_buffs": [
+    {
+      "type": "Animated",
+      "name": "emberfeast_zane_frost_aa",
+      "anim": "asset/emberfeast/effects/zane_fx",
+      "tag": "w_ring",
+      "repeat": true,
+      "z": -1
+    }
+  ]
+}

@@ -3,10 +3,10 @@
   "mod_id": "emberfeast",
   "name": "Ember Feast · 炙宴",
   "author": "BoDUD",
-  "version": "1.2.2",
+  "version": "2.0.0",
   "mod_type": "data",
   "contains_code": false,
-  "description": "Ember Feast (炙宴) v1.2.2 Complete 5-Role Original Culinary Martial-Arts Champion Pack for Teamfight Manager 2 in authentic vanilla 33–35px 3-heads-tall 1:1 native pixel style (64x64, <=26 colors, 1px pure black outlines): Top Enzo (炎洛), Jungle Lyn (绫音), Mid Miyu (米柚), Bottom Ruby (绯璃), and Support Lomin (洛茗) — 5 distinct pure-data passives, 5/5 SDK-verified tags & RushTime dashes, split buffs, 6 v1.2.1 breakdown frames, and 35 SFX.",
+  "description": "Ember Feast (炙宴) v2.0.0 Complete 10-Hero (5v5) Original Culinary Martial-Arts Roster for Teamfight Manager 2 in authentic vanilla 33–37px 3-heads-tall 1:1 native pixel style (64x64, <=26 colors, 1px pure black outlines): Wave 1 (Enzo, Lyn, Miyu, Ruby, Lomin) + Wave 2 (Ronan, Zane, Vera, Finn, Theo) — 10 distinct pure-data passives, 10/10 classic-SDK verified kits, 10 horizontal BanPickIllust splashes, 70 SFX + 30 Wave 1 Mandarin voice lines.",
   "last_updated": "2026-12-22",
   "dependencies": [
     {

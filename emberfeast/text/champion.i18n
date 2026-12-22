@@ -25,6 +25,31 @@
         "skill1": "玉壶惊澜",
         "skill2": "碧茗护盏",
         "ult": "春溪百盏茶阵"
+      },
+      "emberfeast_ronan": {
+        "skill1": "烈酒泼浪",
+        "skill2": "醉步顶坛",
+        "ult": "千杯震岳"
+      },
+      "emberfeast_zane": {
+        "skill1": "飞霜片刃",
+        "skill2": "瞬步断鳞",
+        "ult": "百花冰雕斩"
+      },
+      "emberfeast_vera": {
+        "skill1": "双椒连爆",
+        "skill2": "辛雾护身",
+        "ult": "九宫沸鼎"
+      },
+      "emberfeast_finn": {
+        "skill1": "铁签贯串",
+        "skill2": "撒料急退",
+        "ult": "满串齐发"
+      },
+      "emberfeast_theo": {
+        "skill1": "拔丝金钩",
+        "skill2": "琥珀糖壁",
+        "ult": "百味糖穹"
       }
     },
     "description": {
@@ -62,6 +87,41 @@
         "skill": "长嘴壶泼出穿透青瓷茶浪，造成62 + 65%法强魔法伤害，并令敌人减速35%、降攻速20%（2.5秒），激活回甘普攻。",
         "skill2": "奉上一盏青瓷碧茗飞向一名队友，回复105 + 55%法强生命、赋予125 + 50%法强护盾（3秒）及+20%移速；自身+15%移速并激活回甘普攻。",
         "ult": "以自身为中心奏响茶钟击退周围敌人（80 + 55%法强），展开持续3.6秒的春溪百盏茶阵，分6波为阵内友军每波回复42 + 25%法强生命并+15%移速。"
+      },
+      "emberfeast_ronan": {
+        "name": "罗南",
+        "attack": "挥砸酒坛造成100%攻击力伤害。被动「醉意护体」：每第3次普攻回复52 + 30%法强生命，并获2.5秒14%减伤。",
+        "skill": "中短程泼出穿透酒浪造成68 + 75%法强魔法伤害，令敌人减速30%并降低18%攻击力（2.5秒）。",
+        "skill2": "获得165 + 55%法强护盾，抱坛冲锋撞停首个敌人造成72 + 65%法强伤害并眩晕0.6秒。",
+        "ult": "举坛重砸大地击飞周围敌人0.75秒、减速45%并造成150 + 100%法强伤害；自身4秒双抗+35%、减伤18%。"
+      },
+      "emberfeast_zane": {
+        "name": "泽恩",
+        "attack": "双柳刃挥斩造成100%攻击力伤害。被动「薄切追寒」：W或R后3秒内下次普攻追加48 + 55%法强法伤并减速30%。",
+        "skill": "掷出穿透霜刃波造成66 + 95%攻击力伤害；命中敌人刷新自身2.5秒+20%移速。",
+        "skill2": "高速穿身突进造成58 + 80%攻击力伤害，获3秒+30%攻速并激活「薄切追寒」强化普攻。",
+        "ult": "穿刺敌方英雄造成105 + 105%攻击力伤害并+25%移速，0.25秒后引爆冰晶交叉斩，追加混合斩杀并禁锢0.45秒。"
+      },
+      "emberfeast_vera": {
+        "name": "薇拉",
+        "attack": "弹出辣火火星造成100%攻击力伤害。被动「回味麻辣」：每第3次普攻掷出大青花椒附加40 + 45%法强法伤并降攻速25%。",
+        "skill": "连发红椒与青花椒两颗弹体，首弹造成62 + 65%法强法伤，次弹造成44 + 45%法强法伤并减速30%（2秒）。",
+        "skill2": "近身有敌时引爆辛雾击退周围敌人并造成64 + 55%法强伤害，自身获125 + 45%法强护盾与+25%移速。",
+        "ult": "在目标点连续引爆3段递进辣火柱（70+45% / 88+55% / 115+70%法强），逐段加强减速至45%。"
+      },
+      "emberfeast_finn": {
+        "name": "芬恩",
+        "attack": "平射铁签造成100%攻击力伤害。被动「炭火慢炙」：普攻递增攻速至+30%，每第3箭强化为26+122%攻击力并易伤10%。",
+        "skill": "超远射程直线穿透狙击铁签，对沿途所有敌人造成85 + 120%攻击力高额物理伤害。",
+        "skill2": "敌方英雄近身时向脚下撒出辛香烟粉（40+50%攻击力、减速35%）敏捷后跳，获得4秒+35%攻速与+18%移速。",
+        "ult": "端稳竹签重弩沿直线疾速连射5支穿透炭火铁签（总计292 + 265%攻击力物理爆发）。"
+      },
+      "emberfeast_theo": {
+        "name": "西奥",
+        "attack": "糖盾拍击造成100%攻击力伤害。被动「琉璃糖衣」：每第3次普攻减速25%，为自身及附近队友套薄糖护盾。",
+        "skill": "甩出非穿透拔丝金钩命中首个敌人，造成70 + 65%法强魔法伤害、禁锢0.6秒并减速35%。",
+        "skill2": "近身有敌时架起糖壁震退周围敌人（52+45%法强），为自身（145+50%法强）与周围队友（110+40%法强）套盾。",
+        "ult": "重砸琥珀糖盾击飞周围敌人0.65秒并造成120 + 80%法强伤害，同时令范围内友军3秒获得20%伤害减免。"
       }
     }
   },
@@ -91,6 +151,31 @@
         "skill1": "玉壺驚瀾",
         "skill2": "碧茗護盞",
         "ult": "春溪百盞茶陣"
+      },
+      "emberfeast_ronan": {
+        "skill1": "烈酒潑浪",
+        "skill2": "醉步頂壇",
+        "ult": "千杯震岳"
+      },
+      "emberfeast_zane": {
+        "skill1": "飛霜片刃",
+        "skill2": "瞬步斷鱗",
+        "ult": "百花冰雕斬"
+      },
+      "emberfeast_vera": {
+        "skill1": "雙椒連爆",
+        "skill2": "辛霧護身",
+        "ult": "九宮沸鼎"
+      },
+      "emberfeast_finn": {
+        "skill1": "鐵籤貫串",
+        "skill2": "撒料急退",
+        "ult": "滿串齊發"
+      },
+      "emberfeast_theo": {
+        "skill1": "拔絲金鉤",
+        "skill2": "琥珀糖壁",
+        "ult": "百味糖穹"
       }
     },
     "description": {
@@ -128,6 +213,41 @@
         "skill": "潑出穿透青瓷茶浪造成62 + 65%法強魔法傷害，令敵人減速35%、降攻速20%（2.5秒），激活回甘普攻。",
         "skill2": "奉上青瓷碧茗飛向一名隊友，回復105 + 55%法強生命、賦予125 + 50%法強護盾（3秒）與+20%移速；自身+15%移速並激活回甘普攻。",
         "ult": "奏響茶鐘擊退周圍敵人（80 + 55%法強），展開3.6秒春溪百盞茶陣，分6波為陣內友軍每波回復42 + 25%法強生命並+15%移速。"
+      },
+      "emberfeast_ronan": {
+        "name": "羅南",
+        "attack": "揮砸酒壇造成100%攻擊力傷害。被動「醉意護體」：每第3次普攻回復52 + 30%法強生命，並獲2.5秒14%減傷。",
+        "skill": "中短程潑出穿透酒浪造成68 + 75%法強魔法傷害，令敵人減速30%並降低18%攻擊力（2.5秒）。",
+        "skill2": "獲得165 + 55%法強護盾，抱壇衝鋒撞停首個敵人造成72 + 65%法強傷害並眩暈0.6秒。",
+        "ult": "舉壇重砸大地擊飛周圍敵人0.75秒、減速45%並造成150 + 100%法強傷害；自身4秒雙抗+35%、減傷18%。"
+      },
+      "emberfeast_zane": {
+        "name": "澤恩",
+        "attack": "雙柳刃揮斬造成100%攻擊力傷害。被動「薄切追寒」：W或R後3秒內下次普攻追加48 + 55%法強法傷並減速30%。",
+        "skill": "擲出穿透霜刃波造成66 + 95%攻擊力傷害；命中敵人刷新自身2.5秒+20%移速。",
+        "skill2": "高速穿身突進造成58 + 80%攻擊力傷害，獲3秒+30%攻速並激活「薄切追寒」強化普攻。",
+        "ult": "穿刺敵方英雄造成105 + 105%攻擊力傷害並+25%移速，0.25秒後引爆冰晶交叉斬，追加混合斬殺並禁錮0.45秒。"
+      },
+      "emberfeast_vera": {
+        "name": "薇拉",
+        "attack": "彈出辣火火星造成100%攻擊力傷害。被動「回味麻辣」：每第3次普攻擲出大青花椒附加40 + 45%法強法傷並降攻速25%。",
+        "skill": "連發紅椒與青花椒兩顆彈體，首彈造成62 + 65%法強法傷，次彈造成44 + 45%法強法傷並減速30%（2秒）。",
+        "skill2": "近身有敵時引爆辛霧擊退周圍敵人並造成64 + 55%法強傷害，自身獲125 + 45%法強護盾與+25%移速。",
+        "ult": "在目標點連續引爆3段遞進辣火柱（70+45% / 88+55% / 115+70%法強），逐段加強減速至45%。"
+      },
+      "emberfeast_finn": {
+        "name": "芬恩",
+        "attack": "平射鐵籤造成100%攻擊力傷害。被動「炭火慢炙」：普攻遞增攻速至+30%，每第3箭強化為26+122%攻擊力並易傷10%。",
+        "skill": "超遠射程直線穿透狙擊鐵籤，對沿途所有敵人造成85 + 120%攻擊力高額物理傷害。",
+        "skill2": "敵方英雄近身時向腳下撒出辛香煙粉（40+50%攻擊力、減速35%）敏捷後跳，獲得4秒+35%攻速與+18%移速。",
+        "ult": "端穩竹籤重弩沿直線疾速連射5支穿透炭火鐵籤（總計292 + 265%攻擊力物理爆發）。"
+      },
+      "emberfeast_theo": {
+        "name": "西奧",
+        "attack": "糖盾拍擊造成100%攻擊力傷害。被動「琉璃糖衣」：每第3次普攻減速25%，為自身及附近隊友套薄糖護盾。",
+        "skill": "甩出非穿透拔絲金鉤命中首個敵人，造成70 + 65%法強魔法傷害、禁錮0.6秒並減速35%。",
+        "skill2": "近身有敵時架起糖壁震退周圍敵人（52+45%法強），為自身（145+50%法強）與周圍隊友（110+40%法強）套盾。",
+        "ult": "重砸琥珀糖盾擊飛周圍敵人0.65秒並造成120 + 80%法強傷害，同時令範圍內友軍3秒獲得20%傷害減免。"
       }
     }
   },
@@ -157,6 +277,31 @@
         "skill1": "Surging Tea Wave",
         "skill2": "Celadon Rescue Cup",
         "ult": "Spring Tea Sanctuary"
+      },
+      "emberfeast_ronan": {
+        "skill1": "Vintage Wine Splash",
+        "skill2": "Drunken Jar Charge",
+        "ult": "Thousand-Cup Quake"
+      },
+      "emberfeast_zane": {
+        "skill1": "Frost Blade Arc",
+        "skill2": "Scale-Slicer Dash",
+        "ult": "Blossom Ice Sever"
+      },
+      "emberfeast_vera": {
+        "skill1": "Twin-Pepper Volley",
+        "skill2": "Spice-Mist Repel",
+        "ult": "Three-Pillar Cauldron"
+      },
+      "emberfeast_finn": {
+        "skill1": "Piercing Iron Skewer",
+        "skill2": "Spice-Dust Vault",
+        "ult": "Five-Skewer Barrage"
+      },
+      "emberfeast_theo": {
+        "skill1": "Spun-Sugar Hook",
+        "skill2": "Amber Sugar Wall",
+        "ult": "Caramel Dome Slam"
       }
     },
     "description": {
@@ -194,6 +339,41 @@
         "skill": "Pours a piercing celadon tea wave dealing 62 (+65% AP) magic damage while slowing foes by 35% and cutting Attack Speed by 20% (2.5s). Arms Aftertaste.",
         "skill2": "Sends a porcelain teacup to rescue a teammate, restoring 105 (+55% AP) HP, granting a 125 (+50% AP) shield (3s) and +20% MS. Grants self +15% MS and Aftertaste.",
         "ult": "Rings a jade tea chime knocking back nearby foes (80 + 55% AP) and blooming a 3.6s sanctuary around self that heals allies in 6 waves (42 + 25% AP, +15% MS each)."
+      },
+      "emberfeast_ronan": {
+        "name": "Ronan",
+        "attack": "Swings his wine jar for 100% AD. Passive - Tipsy Guard: every 3rd hit heals 52 (+30% AP) and grants 14% damage reduction for 2.5s.",
+        "skill": "Splashes a piercing amber wine wave for 68 (+75% AP) magic damage, slowing 30% and reducing enemy AD by 18% for 2.5s.",
+        "skill2": "Gains a 165 (+55% AP) shield and charges forward, stopping on the first enemy for 72 (+65% AP) magic damage and a 0.6s Stun.",
+        "ult": "Slams his jar to knock up nearby foes 0.75s (-45% MS, 150 + 100% AP) while gaining +35% Armor/MR and 18% damage reduction for 4s."
+      },
+      "emberfeast_zane": {
+        "name": "Zane",
+        "attack": "Slashes twin sashimi knives for 100% AD. Passive - Frost Slice: after W or R, next hit adds 48 (+55% AP) magic damage and slows 30%.",
+        "skill": "Fires a piercing cold-steel arc for 66 (+95% AD); hitting refreshes +20% Move Speed for 2.5s.",
+        "skill2": "Dashes through enemies for 58 (+80% AD), gaining +30% Attack Speed for 3s and arming Frost Slice.",
+        "ult": "Pierces an enemy champion (105 + 105% AD, +25% MS), then triggers a 0.25s delayed hybrid ice X-shatter with a 0.45s Root."
+      },
+      "emberfeast_vera": {
+        "name": "Vera",
+        "attack": "Flicks chili sparks for 100% AD. Passive - Numbing Pepper: every 3rd attack throws a jumbo green peppercorn (+40 + 45% AP, -25% AS).",
+        "skill": "Fires twin bolts: a red chili (62 + 65% AP) followed by a green peppercorn (44 + 45% AP, -30% MS for 2s).",
+        "skill2": "When enemies close in, blasts spice mist to knock them back (64 + 55% AP) while gaining a 125 (+45% AP) shield and +25% MS.",
+        "ult": "Erupts 3 escalating spice fire pillars at the target (70+45% / 88+55% / 115+70% AP) with growing slows up to 45%."
+      },
+      "emberfeast_finn": {
+        "name": "Finn",
+        "attack": "Fires iron skewers for 100% AD. Passive - Charcoal Sear: attacks ramp AS up to +30%; every 3rd bolt deals 26 (+122% AD) and 10% vulnerability.",
+        "skill": "Snipes a long-range piercing iron skewer dealing 85 (+120% AD) physical damage to all enemies in a line.",
+        "skill2": "When an enemy champion closes in, scatters spice dust (40 + 50% AD, -35% MS) and vaults back, gaining +35% AS and +18% MS for 4s.",
+        "ult": "Rapidly fires 5 piercing charcoal iron skewers in a line for 292 (+265% AD) total burst damage."
+      },
+      "emberfeast_theo": {
+        "name": "Theo",
+        "attack": "Bashes with his sugar shield for 100% AD. Passive - Sugar Glaze: every 3rd hit slows 25% and shields self and nearby allies.",
+        "skill": "Casts a non-piercing spun-sugar hook stopping on the first enemy for 70 (+65% AP) magic damage, 0.6s Root, and 35% slow.",
+        "skill2": "When foes close in, raises an amber wall knocking them back (52 + 45% AP) while shielding self (145 + 50% AP) and nearby allies (110 + 40% AP).",
+        "ult": "Slams his amber shield to knock up nearby foes 0.65s (120 + 80% AP) while granting nearby allies 20% damage reduction for 3s."
       }
     }
   }
