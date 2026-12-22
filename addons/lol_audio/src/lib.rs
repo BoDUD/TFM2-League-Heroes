@@ -633,7 +633,7 @@ pub struct ChampLine {
 }
 
 /// Per-match lifecycle voice scheduler for all `league_*` champions (start / kill / dead / respawn).
-/// Non-League champions (`abysspact_*`, `ragnarok_*`, `tft_*`, base game) are ignored because they manage their own VOs.
+/// Non-League champions (`ragnarok_*`, `tft_*`, base game) are ignored because they manage their own VOs.
 #[derive(Debug, Default)]
 pub struct ChampVoice {
     seen: bool,
@@ -2175,7 +2175,7 @@ mod champ_voice_tests {
         let snaps = vec![
             snap(1, 10, 0, 1, true, "league_yasuo"),
             snap(2, 20, 1, 1, true, "league_ahri"),
-            snap(3, 30, 0, 2, true, "abysspact_oathbreaker"),
+            snap(3, 30, 0, 2, true, "ragnarok_lubu"),
         ];
         // tick 0: too early for start quote
         assert!(cv.step(0, &snaps, &[], false, false, false, 0).is_none());

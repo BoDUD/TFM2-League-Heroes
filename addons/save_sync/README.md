@@ -19,7 +19,7 @@
 `league_addons.dll` 初始化时调 `save_sync::start()`：起一个低优先级的后台线程，对 `%APPDATA%\TeamSamoyed\TeamfightManager2\data`
 里每个 `save_*.data`：
 
-1. 解开存档，看我们英雄（`league_` `tft_` `ragnarok_` `abysspact_`）每份副本的大地图标记（`"rift_skill": 130`，大地图 mod 往
+1. 解开存档，看我们英雄（`league_` `tft_` `ragnarok_`）每份副本的大地图标记（`"rift_skill": 130`，大地图 mod 往
    每个带附加包被动的地方加的），和现在装着的定义的标记比。
 2. 都对得上就不动。没开大地图、存档里也没标记的（从没用过大地图 mod 的玩家），连英雄定义都不读，看一眼就走。
 3. 对不上（开了或关了大地图 mod）：照 refresh_save_heroes.py 的规矩把我们英雄的副本全换成现在的定义——别的英雄、正文别的

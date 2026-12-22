@@ -74,7 +74,7 @@ tools/art/import_mordekaiser.py 用同样的 8 帧生成），领域还在就每
   `league_mordekaiser_rp_<id>_<动作>`，`tools/kit/build_mordekaiser.py --native`）；莫德站右边朝左，播他自己翻过来的一份
   （`league/effects/league_mordekaiser_realm_self`，`tools/art/morde_realm_self.py`：特效不会跟着单位翻面）。主包的
   league.dll 0.9.151 起在点上按每个英雄的 PPU / 局内缩放画他的图集（`league_main` hd.rs `puppet_sheets`，hd_engine 的点上
-  缩放改成 1 / (PPU / 大小)），不然高清英雄会画成两倍多大。云顶、终末、渊契的英雄和原版英雄没有傀儡：只结算，画面上只有
+  缩放改成 1 / (PPU / 大小)），不然高清英雄会画成两倍多大。云顶、终末的英雄和原版英雄没有傀儡：只结算，画面上只有
   莫德和漩涡。
 - **动作跟着结算**：每一边上一段动作播完才接下一段（`next_act`）：冷却好的技能先放，再是到点的普攻（播动作这段时间攒下的
   几下一起打，总伤害不少），都没有就待机。两边技能从各自真实的剩余冷却起算，再错开 0.5 / 1 / 1.5 秒；莫德不放大招。
