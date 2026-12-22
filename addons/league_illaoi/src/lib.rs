@@ -1,4 +1,4 @@
-//! 俄洛伊附加包 v0.4.0（完整对齐英雄联盟机制）：
+//! 俄洛伊附加包 v0.4.1（完整对齐英雄联盟机制）：
 //!
 //! `mod.override_info` 将主包俄洛伊替换为 `override/` 副本（`tools/kit/build_illaoi.py --native`），挂原生被动
 //! `league_illaoi:prophet`、原生效果 `league_illaoi:{tentacle,spirit,pulse,noop}` 与专属连招 AI `IllaoiAi`：
@@ -545,6 +545,16 @@ pub fn in_slam_rect(origin: (f64, f64), aim: (f64, f64), length: f64, half_w: f6
     along >= -4_000.0 && along <= length && across <= half_w
 }
 
+/// 触手直线猛击矩形长度：对齐英雄联盟 850 拍打距离 vs ~700 贴墙生长半径（确保 `p_reach` 墙边长出的触手能打到场内灵魂与 W 目标）。
+pub fn slam_len(p: &Params) -> f64 {
+    (p.t_r as f64 * 1.5).max(p.p_reach as f64 + p.t_w as f64)
+}
+
+/// 触手被 W 或灵魂/躯壳触发挥拍的判定半径（略小于矩形总长 `slam_len`，留出末端容差并保留走位躲避空间）。
+pub fn slam_trigger_reach(p: &Params) -> f64 {
+    (p.t_r as f64 * 1.5).max(p.p_reach as f64 + p.t_w as f64 * 0.6)
+}
+
 /// E（灵魂试炼）直线弹道在从 `from` 飞向 `to` 的途中，是否会被任一非英雄敌方单位 `blockers` 挡住。
 pub fn line_blocked(from: (f64, f64), to: (f64, f64), radius: f64, blockers: &[(f64, f64)]) -> bool {
     let d = dist(from, to);
@@ -800,6 +810,47 @@ impl StableEffectType for TentacleFx {
     }
 }
 
+/// 彻底退场一个灵魂实体：必须先移除免控 `soul_imm`（否则 `entity_banish` 会被引擎 `cc_immune` 拒绝），
+/// 立即放逐隐藏血条，再将生命清零销毁实体（无伤害归属、不计击杀与赏金，消除幽灵图消失后残留悬浮血条与友军无效集火）。
+fn retire_spirit_uid(sim: &mut StableSim<'_>, me: usize, uid: usize, left: usize) {
+    if !sim.get_entity(uid).is_some_and(|e| e.is_alive()) {
+        return;
+    }
+    sim.entity_remove_buff(uid, &il("soul_imm"));
+    let dur = left.max(60);
+    if !sim.entity_banish(me, uid, dur, "", "") {
+        let _ = sim.entity_banish(uid, uid, dur, "", "");
+    }
+    let _ = sim.entity_set_hp(uid, 0);
+}
+
+/// 清理尚未绑定到 `Spirit.unit` 的排队请求与已生成灵魂实体（防止 1 tick 异步交接窗口内阵亡/消散产生孤儿血条）。
+fn purge_pending_spirits(sim: &mut StableSim<'_>, sid: u64, me: usize, only_target: Option<usize>) {
+    if sid == 0 {
+        return;
+    }
+    {
+        let mut asks = SPIRIT_ASKS.lock().unwrap_or_else(|e| e.into_inner());
+        asks.retain(|((s, c, t), _)| !(*s == sid && *c == me && only_target.is_none_or(|ot| *t == ot)));
+    }
+    let orphan_uids: Vec<usize> = {
+        let mut map = SPIRIT_UNITS.lock().unwrap_or_else(|e| e.into_inner());
+        let mut out = Vec::new();
+        map.retain(|((s, c, t), uid)| {
+            if *s == sid && *c == me && only_target.is_none_or(|ot| *t == ot) {
+                out.push(*uid);
+                false
+            } else {
+                true
+            }
+        });
+        out
+    };
+    for uid in orphan_uids {
+        retire_spirit_uid(sim, me, uid, 60);
+    }
+}
+
 /// `:spirit` — 在被拉出灵魂的位置生成敌方阵营真实可受击实体 `league_illaoi_soul_body`。
 struct SpiritFx;
 impl StableEffectType for SpiritFx {
@@ -816,6 +867,15 @@ impl StableEffectType for SpiritFx {
             k.map(|k| all.remove(k).1)
         };
         let Some(ask) = ask else { return };
+        // 若 1 tick 排队期间俄洛伊或目标英雄已阵亡、或 `e_spirit` 已被移除，放弃生成，防止刷出无幽灵图的空血条。
+        let caster_alive = sim.get_entity(caster).is_some_and(|e| e.is_alive());
+        let spirit_tag = il("e_spirit");
+        let target_active = sim
+            .get_entity(ask.target)
+            .is_some_and(|e| e.is_alive() && e.any_buff(|b| b.name() == spirit_tag));
+        if !caster_alive || !target_active {
+            return;
+        }
         let spec = soul_spec(ask.hp, ask.def, ask.mr, ask.life);
         if let Some(uid) = sim.spawn_unit(
             &spec.name,
@@ -1113,7 +1173,11 @@ impl Prophet {
     ) -> bool {
         let reach = self.p.p_reach as f64;
         let gap = self.p.t_gap as f64;
+        let spirit_clear = (self.p.t_place as f64 * 0.8).max(10_000.0);
         let taken = self.standing_spots();
+        let spirit_spots: Vec<(f64, f64)> = self.spirits.iter().map(|s| s.spot).collect();
+        let mut avoid = taken.clone();
+        avoid.extend_from_slice(&spirit_spots);
         let (pos, on_wall) = {
             let w = self.walls(sim, us);
             if let Some(edge) = w.edge_near_free(near, reach, &taken, gap) {
@@ -1121,14 +1185,14 @@ impl Prophet {
             } else if !force_when_crowded && w.edge_near(near, reach).is_some() {
                 // 被动自然生长：附近墙面已铺满触手，按英雄联盟规则暂缓生长、不重叠堆在同一格墙上。
                 return false;
-            } else if !force_when_crowded && min_clearance(fallback, &taken) < gap {
-                let spot = free_fallback(w, fallback, &taken, gap);
+            } else if !force_when_crowded && (min_clearance(fallback, &taken) < gap || min_clearance(fallback, &spirit_spots) < spirit_clear) {
+                let spot = free_fallback(w, fallback, &avoid, gap);
                 if min_clearance(spot, &taken) < gap * 0.7 {
                     return false;
                 }
                 (spot, false)
             } else {
-                // 大招 / 躯壳或无墙空地：优先挑间距最大的墙边（>= 0.45 * gap），否则在空地错位展开
+                // 大招 / 躯壳或无墙空地：优先挑间距最大的墙边（>= 0.45 * gap），否则在空地避开已有触手与灵魂实体错位展开
                 let best_wall = w
                     .edge_candidates(near, reach)
                     .into_iter()
@@ -1138,7 +1202,7 @@ impl Prophet {
                     .map(|(s, _)| s);
                 match best_wall {
                     Some(s) => (s, true),
-                    None => (free_fallback(w, fallback, &taken, gap), false),
+                    None => (free_fallback(w, fallback, &avoid, gap), false),
                 }
             }
         };
@@ -1252,19 +1316,27 @@ impl Prophet {
     }
 
     fn put_away_spirit_unit(&self, sim: &mut StableSim<'_>, me: usize, s: &Spirit) {
-        let Some(uid) = s.unit else { return };
-        let left = s.until.saturating_sub(sim.tick()).saturating_add(30);
-        if sim.get_entity(uid).is_some_and(|e| e.is_alive()) {
-            let _ = sim.entity_banish(me, uid, left, "", "");
-            let _ = sim.entity_set_invisible(uid, left);
+        let left = s.until.saturating_sub(sim.tick()).saturating_add(60);
+        if let Some(uid) = s.unit {
+            retire_spirit_uid(sim, me, uid, left);
         }
+        purge_pending_spirits(sim, self.sim, me, Some(s.target));
     }
 
     fn put_away(&mut self, sim: &mut StableSim<'_>, me: usize, t: &Tentacle, why: &str) {
         let Some(id) = t.unit else { return };
         let tick = sim.tick();
-        let left = self.b.flock.get(id).map_or(0, |m| m.unit.left(tick));
-        let ok = left > 0 && sim.get_entity(id).is_some_and(|e| e.is_alive()) && sim.entity_banish(me, id, left, "", "");
+        let flock_left = self.b.flock.get(id).map_or(0, |m| m.unit.left(tick));
+        let left = flock_left.max((t.until + SINK_T).saturating_sub(tick)).max(SINK_T);
+        let alive = sim.get_entity(id).is_some_and(|e| e.is_alive());
+        let ok = if alive {
+            // 先移除触手身上的免控/无敌状态，确保 `entity_banish` 不会被 `cc_immune` 拒绝。
+            sim.entity_remove_buff(id, &il("t_aa_only"));
+            sim.entity_remove_buff(id, &il("t_r_inv"));
+            sim.entity_banish(me, id, left, "", "") || sim.entity_banish(id, id, left, "", "")
+        } else {
+            false
+        };
         if let Some(k) = tally(sim, "body away") {
             wlog(format!(
                 "{} TENTACLE AWAY #{k}: {why} - the body #{id} banished for its last {left} ticks: {}",
@@ -1272,12 +1344,6 @@ impl Prophet {
                 if ok { "yes" } else { "REFUSED or gone" }
             ));
         }
-    }
-
-    fn body_at(&self, sim: &StableSim<'_>, t: &Tentacle) -> Option<(f64, f64)> {
-        let id = t.unit?;
-        let m = self.b.flock.get(id)?;
-        sim.get_entity(id).filter(|e| e.is_alive() && e.name().unwrap_or_default() == m.unit.name).map(|e| fpos(e.pos()))
     }
 
     fn bodies_tick(&mut self, sim: &mut StableSim<'_>, me: usize, player: usize, team: usize, here: (f64, f64), ult_active: bool) {
@@ -1289,17 +1355,26 @@ impl Prophet {
                     let (spot, born) = self.b.flock.get(id).map_or(((0.0, 0.0), tick), |m| (m.unit.at, m.unit.born));
                     let hide = (born + RISE_T).saturating_sub(tick);
                     let again = hide > 1 && sim.get_entity(id).is_some_and(|e| e.is_targetable()) && sim.entity_banish(me, id, hide - 1, "", "");
-                    // 英雄联盟规则：触手免疫技能 AOE，仅能被普通攻击摧毁！
+                    // 英雄联盟规则：触手免疫技能 AOE（仅能被普攻摧毁），且固定在墙边免疫任何击退拉拽强制位移！
                     let mut aa_only = BuffV1::named(&il("t_aa_only"));
                     aa_only.skill_damaged_reduce = 100;
+                    aa_only.cc_immune = true;
                     sim.add_buff(id, &aa_only);
-                    let t = self
+                    let t_until = self
                         .tentacles
                         .iter_mut()
                         .filter(|t| t.unit.is_none() && t.until > tick)
                         .min_by(|a, b| dist(a.pos, spot).total_cmp(&dist(b.pos, spot)))
-                        .filter(|t| dist(t.pos, spot) <= 3_000.0);
-                    let linked = t.map(|t| t.unit = Some(id)).is_some();
+                        .filter(|t| dist(t.pos, spot) <= 3_000.0)
+                        .map(|t| {
+                            t.unit = Some(id);
+                            t.until
+                        });
+                    let linked = t_until.is_some();
+                    // 将该条触手的真实寿命写回 Flock（区分 8s 大招触手与 60s 被动触手，防止到期被误判为 KILLED 或 left==0）。
+                    if let (Some(until), Some(m)) = (t_until, self.b.flock.get_mut(id)) {
+                        m.unit.life = (until + SINK_T).saturating_sub(m.unit.born).max(1);
+                    }
                     let wall = self.walls.as_ref().is_some_and(|w| w.is_wall(spot.0, spot.1));
                     if let Some(k) = tally(sim, "body look") {
                         wlog(format!(
@@ -1356,11 +1431,14 @@ impl Prophet {
                 }
             }
         }
-        // 英雄联盟规则：大招 8 秒期间所有触手不可被摧毁！
-        if ult_active {
-            for t in &self.tentacles {
-                if let Some(uid) = t.unit {
-                    if let Some((_, max)) = sim.get_entity(uid).filter(|e| e.is_alive()).map(|e| e.hp()) {
+        // 锁定触手在墙边/原位不漂移，并在大招 8 秒期间维持所有触手不可被摧毁！
+        for t in &self.tentacles {
+            if let Some(uid) = t.unit {
+                if let Some((upos, (_, max))) = sim.get_entity(uid).filter(|e| e.is_alive()).map(|e| (fpos(e.pos()), e.hp())) {
+                    if dist(upos, t.pos) > 50.0 {
+                        let _ = sim.entity_set_pos(uid, t.pos.0.round().max(0.0) as u64, t.pos.1.round().max(0.0) as u64);
+                    }
+                    if ult_active {
                         let mut inv = BuffV1::timed(&il("t_r_inv"), 4);
                         inv.damaged_reduce = 100;
                         inv.undying = true;
@@ -1420,22 +1498,27 @@ impl Prophet {
 
     fn pictures(&mut self, sim: &mut StableSim<'_>, me: usize) {
         let tick = sim.tick();
-        let mut gone = Vec::new();
-        for t in self.tentacles.iter_mut() {
+        let mut expired = Vec::new();
+        let mut kept = Vec::with_capacity(self.tentacles.len());
+        for mut t in std::mem::take(&mut self.tentacles) {
             if tick >= t.until {
-                if t.unit.is_none() {
-                    gone.push(t.pos);
+                expired.push(t);
+            } else {
+                if tick >= t.sway {
+                    t.sway += SWAY_T;
+                    if t.unit.is_none() {
+                        sim.play_view_effect(&il("tentacle_sway"), me, &at(t.pos), 0, 0, 0);
+                    }
                 }
-            } else if tick >= t.sway {
-                t.sway += SWAY_T;
-                if t.unit.is_none() {
-                    sim.play_view_effect(&il("tentacle_sway"), me, &at(t.pos), 0, 0, 0);
-                }
+                kept.push(t);
             }
         }
-        self.tentacles.retain(|t| tick < t.until);
-        for p in gone {
-            sim.play_view_effect(&il("tentacle_sink"), me, &at(p), 0, 0, 0);
+        self.tentacles = kept;
+        for t in expired {
+            sim.play_view_effect(&il("tentacle_sink"), me, &at(t.pos), 0, 0, 0);
+            if t.unit.is_some() {
+                self.put_away(sim, me, &t, "sinking at its time");
+            }
         }
     }
 
@@ -1447,7 +1530,7 @@ impl Prophet {
     /// 结算一次直线矩形触手猛击：范围 AOE、同目标多触手递减、命中至少 1 名英雄或灵魂时回复 5% 已损失生命。
     fn execute_lash(&mut self, sim: &mut StableSim<'_>, me: usize, us: &[Unit], attack: usize, level: usize, lash: &Lash) {
         let tick = sim.tick();
-        let slam_len = self.p.t_r as f64 * 1.5;
+        let slam_len = slam_len(&self.p);
         let half_w = self.p.t_w as f64;
         let (ux, uy) = slam_dir(lash.origin, lash.aim);
         let aim_d = dist(lash.origin, lash.aim).clamp(12_000.0, slam_len);
@@ -1522,7 +1605,9 @@ impl Prophet {
                 }
             }
             for cp in near {
-                self.grow_kind(sim, me, us, cp, cp, "leap of faith", true, true);
+                self.side = !self.side;
+                let fb = beside(cp, Some(pos), self.p.t_place as f64, if self.side { 1.0 } else { -1.0 });
+                self.grow_kind(sim, me, us, cp, fb, "leap of faith", true, true);
             }
         }
     }
@@ -1544,7 +1629,10 @@ impl Prophet {
         });
         self.n_vessel += 1;
         wlog(format!("{} VESSEL: #{target} ({why})", head(sim, me)));
-        self.grow(sim, me, us, tp, tp, "vessel");
+        let her = sim.get_entity(me).map(|e| fpos(e.pos()));
+        self.side = !self.side;
+        let fb = beside(tp, her, self.p.t_place as f64, if self.side { 1.0 } else { -1.0 });
+        self.grow(sim, me, us, tp, fb, "vessel");
     }
 
     fn echo_to_body(&mut self, sim: &mut StableSim<'_>, me: usize, target: usize, spot: (f64, f64), raw_lost: usize, attack: usize) {
@@ -1597,7 +1685,7 @@ impl Prophet {
                 last_hp: cur_hp,
                 virtual_hp: cur_hp,
             });
-            self.ask_spirit_body(sim, me, tid, spot, self.p.e_t + 4);
+            self.ask_spirit_body(sim, me, tid, spot, self.p.e_t);
             wlog(format!(
                 "{} SPIRIT: #{tid} torn out to ({:.0}, {:.0}), {:.0} from its body (hp {cur_hp})",
                 head(sim, me),
@@ -1748,7 +1836,9 @@ impl Prophet {
         for vp in due_grows {
             let taken = self.standing_spots();
             if min_clearance(vp, &taken) >= self.p.t_gap as f64 * 0.9 {
-                self.grow_kind(sim, me, us, vp, vp, "vessel periodic", false, false);
+                self.side = !self.side;
+                let fb = beside(vp, Some(her), self.p.t_place as f64, if self.side { 1.0 } else { -1.0 });
+                self.grow_kind(sim, me, us, vp, fb, "vessel periodic", false, false);
             }
         }
     }
@@ -1775,7 +1865,7 @@ impl Prophet {
                 }
             }
 
-            let reach = self.p.t_r as f64 * 1.5;
+            let reach = slam_trigger_reach(&self.p);
             let in_reach: Vec<(Option<usize>, (f64, f64))> = self
                 .tentacles
                 .iter()
@@ -1830,14 +1920,10 @@ impl Prophet {
             .collect();
         let per = if fast { self.p.r_per } else { self.p.t_per };
         let wind = self.slam_wind(fast);
-        let reach = self.p.t_r as f64;
+        let reach = slam_trigger_reach(&self.p);
         let wake_r = self.p.t_wake as f64;
 
-        let now_at: Vec<Option<(f64, f64)>> = self.tentacles.iter().map(|t| self.body_at(sim, t)).collect();
-        for (t, body) in self.tentacles.iter_mut().zip(now_at) {
-            if let Some(b) = body {
-                t.pos = b;
-            }
+        for t in self.tentacles.iter_mut() {
             if !allow_auto || t.next > tick || dist(t.pos, her_pos) > wake_r {
                 continue;
             }
@@ -1922,6 +2008,7 @@ impl StablePassive for Prophet {
             self.put_away_spirit_unit(sim, me, &s);
             sim.entity_remove_buff(s.target, &spirit_buff);
         }
+        purge_pending_spirits(sim, sid, me, None);
         self.tentacles.retain(|t| {
             t.until > tick && t.unit.is_none_or(|uid| sim.get_entity(uid).is_some_and(|e| e.is_alive()))
         });
@@ -1931,14 +2018,15 @@ impl StablePassive for Prophet {
 
     fn on_dead(&mut self, sim: &mut StableSim<'_>, me: usize) {
         // 英雄联盟规则：俄洛伊阵亡时，所有激活的灵魂立即消散（不生成躯壳），触手在结算完生前已挥出的拍打后休眠。
+        let sid = self.ensure_sim_tag(sim, me);
         let spirit_buff = il("e_spirit");
         for s in std::mem::take(&mut self.spirits) {
             self.put_away_spirit_unit(sim, me, &s);
             sim.entity_remove_buff(s.target, &spirit_buff);
         }
+        purge_pending_spirits(sim, sid, me, None);
         self.vessels.clear();
         self.marked.clear();
-        let sid = self.ensure_sim_tag(sim, me);
         LIVE_AI.lock().unwrap_or_else(|e| e.into_inner()).remove(&(sid, me));
 
         if self.tentacles.is_empty() && self.lashes.is_empty() {
@@ -2247,7 +2335,7 @@ impl StablePlayerAi for IllaoiAi {
 
             // 4. W（严酷训诫）：优先跳砸射程内带标记/触手覆盖最多的敌方英雄；若敌方英雄拉出灵魂后逃出 W 射程，直接 W 跳砸面前的灵魂实体！
             if w_ready {
-                let slam_r = p.t_r as f64 * 1.5;
+                let slam_r = slam_trigger_reach(&p);
                 let best_w_champ = champs
                     .iter()
                     .filter(|(_, cp, _)| dist(me_pos, *cp) <= p.w_range as f64)
@@ -2979,6 +3067,120 @@ mod tests {
             "the tentacle is gone: it lashes no more",
         ] {
             assert!(has(what), "missing {what:?} in the log:\n{}", mine.join("\n"));
+        }
+    }
+
+    #[test]
+    fn spirit_retires_cleanly_on_leash_target_death_illaoi_death_and_pending_race() {
+        // 1) Leash break: removes `soul_imm` (cc_immune), banishes AND sets hp = 0 immediately (no lingering floating HP bar!)
+        let (mut w, mut me) = world();
+        w.units[GAREN].buffs.push((BuffV1::timed(&il("e_spirit"), 420), 420));
+        run(&mut w, &mut me, 3);
+        let suid = spirit_bodies(&w)[0];
+        assert!(w.has(suid, &il("soul_imm")), "active Spirit must carry cc_immune");
+        assert!(w.units[suid].hp > 0);
+        w.units[GAREN].x += 200_000.0; // walk off `e_leash`
+        run(&mut w, &mut me, 1);
+        assert!(!w.has(suid, &il("soul_imm")), "cc_immune must be removed before banish so engine never refuses");
+        assert!(w.units[suid].banished > 0, "Spirit unit must be banished on leash break");
+        assert_eq!(w.units[suid].hp, 0, "Spirit unit HP must be zeroed immediately so no floating HP bar remains");
+
+        // 2) Target champion dies while Spirit is out (`SpiritEnd::TargetGone`) -> immediate HP bar & entity cleanup!
+        let (mut w2, mut me2) = world();
+        w2.units[GAREN].buffs.push((BuffV1::timed(&il("e_spirit"), 420), 420));
+        run(&mut w2, &mut me2, 3);
+        let suid2 = spirit_bodies(&w2)[0];
+        w2.units[GAREN].hp = 0;
+        run(&mut w2, &mut me2, 1);
+        assert!(!w2.has(suid2, &il("soul_imm")));
+        assert!(w2.units[suid2].banished > 0);
+        assert_eq!(w2.units[suid2].hp, 0, "dead target's Spirit unit must vanish on the same tick");
+
+        // 3) 1-tick async `:spirit` queue race: Illaoi dies right after `on_update` queued `:spirit` before `SpiritFx` ran!
+        let (mut w3, mut me3) = world();
+        w3.units[GAREN].buffs.push((BuffV1::timed(&il("e_spirit"), 420), 420));
+        w3.sim(|sim| me3.on_update(sim, 0, 0, 0)); // queues `:spirit` for next tick (`s.unit` is still None)
+        w3.units[0].hp = 0;
+        w3.sim(|sim| me3.on_dead(sim, 0));
+        w3.step();
+        run(&mut w3, &mut me3, 3);
+        assert!(
+            spirit_bodies(&w3).into_iter().all(|id| w3.units[id].hp == 0),
+            "pending `:spirit` effect after Illaoi's death must never spawn an orphaned 7s HP bar"
+        );
+    }
+
+    #[test]
+    fn wall_tentacle_is_cc_immune_snaps_back_when_displaced_and_clears_cc_immune_on_put_away() {
+        let (mut w, mut me) = world();
+        grow(&mut w, &mut me, (310_000.0, 300_000.0));
+        let anchor = me.tentacles[0].pos;
+        run(&mut w, &mut me, 3);
+        let tid = bodies(&w)[0];
+        assert!(
+            w.units[tid].buffs.iter().any(|(b, _)| b.name() == il("t_aa_only") && b.cc_immune && b.skill_damaged_reduce == 100),
+            "settled wall tentacle must be both AA-only and CC-immune"
+        );
+        // Simulate a 40,000-unit displacement -> next tick snaps tentacle back to wall anchor without moving `t.pos`
+        (w.units[tid].x, w.units[tid].y) = (anchor.0 - 40_000.0, anchor.1 + 25_000.0);
+        run(&mut w, &mut me, 1);
+        assert!((w.units[tid].x - anchor.0).abs() <= 1.0 && (w.units[tid].y - anchor.1).abs() <= 1.0);
+        assert!((me.tentacles[0].pos.0 - anchor.0).abs() <= 1.0);
+
+        // Push out `tid` with `t_most` new tentacles -> `t_aa_only` (`cc_immune`) must be removed before banishing!
+        for k in 0..me.p.t_most {
+            grow(&mut w, &mut me, (200_000.0 + 35_000.0 * k as f64, 240_000.0));
+            run(&mut w, &mut me, 2);
+        }
+        assert!(!w.has(tid, &il("t_aa_only")), "cc_immune buff must be cleared before banishing retired tentacle");
+        assert!(w.units[tid].banished >= SINK_T);
+    }
+
+    #[test]
+    fn ult_tentacle_records_real_8s_life_in_flock_plays_sink_and_times_out_cleanly() {
+        let (mut w, mut me) = world();
+        w.units[0].buffs.push((BuffV1::timed(&il("r_new"), 2), 2));
+        run(&mut w, &mut me, 3);
+        let tid = bodies(&w)[0];
+        let member_life = me.b.flock.get(tid).expect("ult tentacle in flock").unit.life;
+        assert!(member_life < 600, "ult tentacle life in Flock must be ~535 ticks, not 3600 ({member_life})");
+        run(&mut w, &mut me, member_life + 10);
+        assert!(w.viewed(&il("tentacle_sink")) >= 1, "expiring ult tentacle must play tentacle_sink");
+        let text = std::fs::read_to_string(log_file()).expect("the log");
+        assert!(
+            text.lines().any(|l| l.contains("TIMED OUT after ") && l.contains(&format!("of {member_life} ticks"))),
+            "expiring ult tentacle must log TIMED OUT of its own life, not KILLED of 3600"
+        );
+    }
+
+    #[test]
+    fn wall_tentacle_at_58k_reaches_and_slams_pulled_spirit_and_open_ground_ult_avoids_spirit_overlap() {
+        let (mut w, mut me) = world();
+        me.walls = Some(Cow::Owned(Walls::rift(None)));
+        // Pull Garen's spirit (`spot` is between Garen at 320k and Illaoi at 300k -> `(310_000, 300_000)`)
+        w.units[GAREN].buffs.push((BuffV1::timed(&il("e_spirit"), 420), 420));
+        run(&mut w, &mut me, 3);
+        let spirit_pos = me.spirits[0].spot;
+
+        // Place a tentacle 58,000 away (matching real match wall distances 49k..60k) -> must autonomously slam the Spirit!
+        grow(&mut w, &mut me, (spirit_pos.0, spirit_pos.1 + 58_000.0));
+        let wait = me.p.t_first + me.p.t_wind + 5;
+        run(&mut w, &mut me, wait);
+        assert!(
+            !w.dealt(0, DamageTypeV1::Fixed).is_empty(),
+            "tentacle standing 58k away on a nearby wall must reach & slam the pulled Spirit, echoing Fixed damage"
+        );
+
+        // Open-ground R tentacle spawn must NEVER overlap `(0, 0)` on top of the Spirit's exact coordinate!
+        w.units[0].buffs.push((BuffV1::timed(&il("r_new"), 2), 2));
+        run(&mut w, &mut me, 2);
+        for t in &me.tentacles {
+            assert!(
+                dist(t.pos, spirit_pos) >= 10_000.0,
+                "tentacle spawned on top of Spirit ({:?} vs {:?}), overlapping HP bars",
+                t.pos,
+                spirit_pos
+            );
         }
     }
 }
