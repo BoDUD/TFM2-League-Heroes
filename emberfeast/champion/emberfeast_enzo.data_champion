@@ -73,8 +73,124 @@
               "attack_effect_type": "Target"
             },
             {
-              "type": "TargetSfx",
-              "name": "enzo_attack_hit"
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_enzo_p2",
+              "effect_buff": {
+                "type": "Combine",
+                "effects": [
+                  {
+                    "type": "RemoveCasterBuff",
+                    "name": "emberfeast_enzo_p2"
+                  },
+                  {
+                    "type": "RemoveCasterBuff",
+                    "name": "emberfeast_enzo_p1"
+                  },
+                  {
+                    "type": "Sfx",
+                    "name": "enzo_q_burst"
+                  },
+                  {
+                    "type": "Heal",
+                    "amount": 32,
+                    "attack_ratio": 25,
+                    "ap_ratio": 0,
+                    "heal_type": "Caster"
+                  },
+                  {
+                    "type": "RangeEffect",
+                    "shape": {
+                      "Circle": {
+                        "radius": 24000
+                      }
+                    },
+                    "target": "EnemyWithoutTower",
+                    "apply_type": "AroundCaster",
+                    "effects": [
+                      {
+                        "type": "Attack",
+                        "damage": 28,
+                        "attack_ratio": 35,
+                        "hp_ratio": 0,
+                        "target_hp_ratio": 0,
+                        "attack_effect_type": "Target"
+                      },
+                      {
+                        "type": "ViewEffect",
+                        "name": "enzo_fx_impact"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "effect_none": {
+                "type": "SwitchByBuff",
+                "buff_name": "emberfeast_enzo_p1",
+                "effect_buff": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "TargetSfx",
+                      "name": "enzo_attack_hit"
+                    },
+                    {
+                      "type": "RemoveCasterBuff",
+                      "name": "emberfeast_enzo_p1"
+                    },
+                    {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "emberfeast_enzo_p2"
+                        },
+                        {
+                          "type": "AddCasterBuff",
+                          "buff_state": {
+                            "name": "emberfeast_enzo_p2",
+                            "duration": {
+                              "Time": {
+                                "tick": 360
+                              }
+                            }
+                          },
+                          "only_to_enemy": false
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "effect_none": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "TargetSfx",
+                      "name": "enzo_attack_hit"
+                    },
+                    {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "emberfeast_enzo_p1"
+                        },
+                        {
+                          "type": "AddCasterBuff",
+                          "buff_state": {
+                            "name": "emberfeast_enzo_p1",
+                            "duration": {
+                              "Time": {
+                                "tick": 360
+                              }
+                            }
+                          },
+                          "only_to_enemy": false
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
             }
           ]
         }

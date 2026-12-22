@@ -66,31 +66,167 @@
           "tick": 10,
           "effects": [
             {
-              "type": "TargetProjectile",
-              "name": "miyu_a_bao_proj",
-              "speed": 6800,
-              "y_offset": -10000,
-              "applied_target": "Enemy",
-              "applied_effects": [
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "Attack",
-                    "damage": 0,
-                    "attack_ratio": 100,
-                    "hp_ratio": 0,
-                    "target_hp_ratio": 0,
-                    "attack_effect_type": "Target"
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_miyu_p2",
+              "effect_buff": {
+                "type": "Combine",
+                "effects": [
+                  {
+                    "type": "RemoveCasterBuff",
+                    "name": "emberfeast_miyu_p2"
+                  },
+                  {
+                    "type": "RemoveCasterBuff",
+                    "name": "emberfeast_miyu_p1"
+                  },
+                  {
+                    "type": "TargetProjectile",
+                    "name": "miyu_q_bao_proj",
+                    "speed": 7200,
+                    "y_offset": -10000,
+                    "applied_target": "Enemy",
+                    "applied_effects": [
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "Attack",
+                          "damage": 0,
+                          "attack_ratio": 100,
+                          "hp_ratio": 0,
+                          "target_hp_ratio": 0,
+                          "attack_effect_type": "Target"
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "ApAttack",
+                          "damage": 38,
+                          "attack_ratio": 45,
+                          "hp_ratio": 0,
+                          "can_crit": false
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "AddBuff",
+                          "buff_state": {
+                            "name": "emberfeast_miyu_p_slow",
+                            "duration": {
+                              "Time": {
+                                "tick": 90
+                              }
+                            },
+                            "move_speed_mult": -20
+                          }
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "ViewEffect",
+                          "name": "miyu_fx_pop"
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "TargetSfx",
+                          "name": "miyu_q_pop"
+                        }
+                      }
+                    ]
                   }
-                },
-                {
-                  "casting_type": "Targeting",
-                  "effect": {
-                    "type": "TargetSfx",
-                    "name": "miyu_attack_hit"
+                ]
+              },
+              "effect_none": {
+                "type": "Combine",
+                "effects": [
+                  {
+                    "type": "SwitchByBuff",
+                    "buff_name": "emberfeast_miyu_p1",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "emberfeast_miyu_p1"
+                        },
+                        {
+                          "type": "Combine",
+                          "effects": [
+                            {
+                              "type": "RemoveCasterBuff",
+                              "name": "emberfeast_miyu_p2"
+                            },
+                            {
+                              "type": "AddCasterBuff",
+                              "buff_state": {
+                                "name": "emberfeast_miyu_p2",
+                                "duration": {
+                                  "Time": {
+                                    "tick": 360
+                                  }
+                                }
+                              },
+                              "only_to_enemy": false
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "emberfeast_miyu_p1"
+                        },
+                        {
+                          "type": "AddCasterBuff",
+                          "buff_state": {
+                            "name": "emberfeast_miyu_p1",
+                            "duration": {
+                              "Time": {
+                                "tick": 360
+                              }
+                            }
+                          },
+                          "only_to_enemy": false
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "TargetProjectile",
+                    "name": "miyu_a_bao_proj",
+                    "speed": 6800,
+                    "y_offset": -10000,
+                    "applied_target": "Enemy",
+                    "applied_effects": [
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "Attack",
+                          "damage": 0,
+                          "attack_ratio": 100,
+                          "hp_ratio": 0,
+                          "target_hp_ratio": 0,
+                          "attack_effect_type": "Target"
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "TargetSfx",
+                          "name": "miyu_attack_hit"
+                        }
+                      }
+                    ]
                   }
-                }
-              ]
+                ]
+              }
             }
           ]
         }

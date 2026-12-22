@@ -30,35 +30,35 @@
     "description": {
       "emberfeast_enzo": {
         "name": "炎洛",
-        "attack": "挥舞生铁大锅重拍敌人，造成100%攻击力物理伤害。",
+        "attack": "挥舞铁锅重拍造成100%攻击力伤害。被动「旺火颠锅」：每第3次普攻额外灼烧周围敌人28 + 35%攻击力伤害，并回复自身32 + 25%攻击力生命。",
         "skill": "短程泼出滚油火浪，减速30%并令目标易伤12%（2.5秒），造成72 + 95%攻击力伤害；命中后获得3.5秒「热锅」（+15%移速，强化下次W）。",
         "skill2": "举锅获得130 + 35%攻击力护盾并向前猛撞击飞0.4秒，造成60 + 75%攻击力伤害；持有「热锅」时落地追加48 + 45%攻击力范围爆裂。",
         "ult": "重砸地面击飞周围敌人0.6秒并留下4秒炙火油海，自身4秒+30%攻速、+15%移速。砸击130 + 110%攻击力，油海每0.8秒灼烧34 + 35%攻击力并减速25%。"
       },
       "emberfeast_lyn": {
         "name": "绫音",
-        "attack": "甩出银丝面线抽击，造成100%攻击力物理伤害。施放W后2.5秒内下次普攻收线追斩，造成35 + 140%攻击力+5%目标最大生命伤害并回血30 + 20%攻击力。",
+        "attack": "甩出银丝抽击造成100%攻击力伤害。被动「穿丝追斩」：W后2.5秒内下次普攻收线追斩，造成35 + 140%攻击力+5%目标最大生命伤害并回血30 + 20%攻击力。",
         "skill": "甩出单股银丝缠住首个命中的敌人并禁锢0.35秒、减速25%，造成70 + 100%攻击力伤害；命中后获得3.5秒「已接线」（+20%移速，强化下次W）。",
         "skill2": "穿身切入目标造成55 + 75%攻击力伤害，并开启2.5秒+25%攻速与强化普攻；持有「已接线」时落地回抽追加45 + 45%攻击力+3%最大生命伤害并获95 + 25%攻击力护盾。",
         "ult": "高速穿刺敌方英雄造成115 + 115%攻击力伤害并获2.5秒+25%移速，0.35秒后骤然收紧银丝交叉斩爆周围敌人，追加95 + 85%攻击力+6%最大生命伤害并禁锢0.4秒。"
       },
       "emberfeast_miyu": {
         "name": "米柚",
-        "attack": "朝敌人抛出热气小笼包，造成100%攻击力物理伤害。",
+        "attack": "抛出热气小笼包造成100%攻击力伤害。被动「添柴蓄汽」：每第3次普攻掷出滚烫大汤包，命中爆开附加38 + 45%法强魔法伤害并减速20%（1.5秒）。",
         "skill": "高抛特大滚烫汤包落点炸开，减速30%（2.5秒）并造成78 + 85%法强魔法伤害；命中后获得3.5秒「气足」，强化下次W。",
         "skill2": "近身掀盖爆出蒸汽护盾（135 + 45%法强）并+25%移速，击退周围敌人、降攻速30%并造成55 + 55%法强伤害；消耗「气足」额外回血55 + 30%法强并增伤35 + 35%法强。",
         "ult": "向目标区域高抛封闭三层竹蒸笼，落地先减速40%并造成45 + 35%法强伤害，闷蒸0.83秒后猛然掀盖爆裂，击飞0.75秒并造成195 + 125%法强巨额魔法伤害。"
       },
       "emberfeast_ruby": {
         "name": "绯璃",
-        "attack": "发射山楂糖球造成100%攻击力物理伤害。Q命中强化下次普攻，W/R期间持续开启「爆糖连射」，额外追加一发22 + 55%攻击力的脆糖弹。",
+        "attack": "发射山楂糖球造成100%攻击力伤害。被动「爆糖连射」：Q命中强化下次普攻，W/R期间持续开启连射，每次追加一发22 + 55%攻击力脆糖弹。",
         "skill": "直线疾射穿透三颗冰糖葫芦箭，减速20%（2秒）并造成68 + 100%攻击力伤害；命中敌人后3秒内下次普攻触发一次「爆糖连射」。",
         "skill2": "敌方英雄贴近时向脚下喷出焦糖敏捷后跳，起跳点爆裂45 + 55%攻击力伤害并减速30%，立即开启3.5秒+30%攻速、+20%移速与持续「爆糖连射」。",
         "ult": "架起糖葫芦礼炮沿直线连续轰出三轮穿透礼花火箭（80 + 70% / 80 + 70% / 100 + 85%攻击力），同时获得4.5秒+35%攻速狂欢与「爆糖连射」。"
       },
       "emberfeast_lomin": {
         "name": "洛茗",
-        "attack": "甩出玉露茶珠造成100%攻击力伤害。施放Q或W后4秒内下次普攻命中时追加20 + 25%法强魔法伤害，并为附近一名友军回复40 + 25%法强生命。",
+        "attack": "甩出玉露茶珠造成100%攻击力伤害。被动「清茗回甘」：Q或W后4秒内下次普攻命中附加20 + 25%法强法伤，并为附近一名友军回复40 + 25%法强生命。",
         "skill": "长嘴壶泼出穿透青瓷茶浪，造成62 + 65%法强魔法伤害，并令敌人减速35%、降攻速20%（2.5秒），激活回甘普攻。",
         "skill2": "奉上一盏青瓷碧茗飞向一名队友，回复105 + 55%法强生命、赋予125 + 50%法强护盾（3秒）及+20%移速；自身+15%移速并激活回甘普攻。",
         "ult": "以自身为中心奏响茶钟击退周围敌人（80 + 55%法强），展开持续3.6秒的春溪百盏茶阵，分6波为阵内友军每波回复42 + 25%法强生命并+15%移速。"
@@ -96,35 +96,35 @@
     "description": {
       "emberfeast_enzo": {
         "name": "炎洛",
-        "attack": "揮舞生鐵大鍋重拍敵人，造成100%攻擊力物理傷害。",
+        "attack": "揮舞鐵鍋重拍造成100%攻擊力傷害。被動「旺火顛鍋」：每第3次普攻額外灼燒周圍敵人28 + 35%攻擊力傷害，並回復自身32 + 25%攻擊力生命。",
         "skill": "短程潑出滾油火浪，減速30%並令目標易傷12%，造成72 + 95%攻擊力傷害；命中獲得3.5秒「熱鍋」（+15%移速，強化下次W）。",
         "skill2": "舉鍋獲130 + 35%攻擊力護盾並猛撞擊飛0.4秒，造成60 + 75%攻擊力傷害；持有「熱鍋」時追加48 + 45%攻擊力範圍爆裂。",
         "ult": "重砸地面擊飛周圍敵人0.6秒並留下4秒炙火油海，自身+30%攻速與+15%移速。砸擊130 + 110%攻擊力，油海每0.8秒灼燒34 + 35%攻擊力並減速25%。"
       },
       "emberfeast_lyn": {
         "name": "綾音",
-        "attack": "甩出銀絲麵線抽擊，造成100%攻擊力物理傷害。W後2.5秒內下次普攻收線追斬，造成35 + 140%攻擊力+5%最大生命傷害並回血30 + 20%攻擊力。",
+        "attack": "甩出銀絲抽擊造成100%攻擊力傷害。被動「穿絲追斬」：W後2.5秒內下次普攻收線追斬，造成35 + 140%攻擊力+5%最大生命傷害並回血30 + 20%攻擊力。",
         "skill": "甩出單股銀絲纏住首個敵人並禁錮0.35秒、減速25%，造成70 + 100%攻擊力傷害；命中獲得3.5秒「已接線」（+20%移速，強化下次W）。",
         "skill2": "穿身切入造成55 + 75%攻擊力傷害並開啟+25%攻速與強化普攻；持有「已接線」時回抽追加45 + 45%攻擊力+3%最大生命傷害並獲95 + 25%攻擊力護盾。",
         "ult": "穿刺敵方英雄造成115 + 115%攻擊力傷害並+25%移速，0.35秒後收緊銀絲交叉斬爆周圍敵人，追加95 + 85%攻擊力+6%最大生命傷害並禁錮0.4秒。"
       },
       "emberfeast_miyu": {
         "name": "米柚",
-        "attack": "拋出熱氣小籠包，造成100%攻擊力物理傷害。",
+        "attack": "拋出熱氣小籠包造成100%攻擊力傷害。被動「添柴蓄汽」：每第3次普攻擲出滾燙大湯包，命中爆開附加38 + 45%法強魔法傷害並減速20%（1.5秒）。",
         "skill": "高拋特大滾燙湯包於落點炸開，減速30%並造成78 + 85%法強魔法傷害；命中獲得3.5秒「氣足」，強化下次W。",
         "skill2": "近身掀蓋獲135 + 45%法強護盾與+25%移速，擊退周圍敵人、降攻速30%並造成55 + 55%法強傷害；消耗「氣足」回血55 + 30%法強並增傷35 + 35%法強。",
         "ult": "高拋封閉三層竹蒸籠，落地減速40%造成45 + 35%法強傷害，悶蒸0.83秒後掀蓋爆裂，擊飛0.75秒並造成195 + 125%法強魔法傷害。"
       },
       "emberfeast_ruby": {
         "name": "緋璃",
-        "attack": "發射山楂糖球造成100%攻擊力物理傷害。Q命中強化下次普攻，W/R期間持續開啟「爆糖連射」，額外追加一發22 + 55%攻擊力脆糖彈。",
+        "attack": "發射山楂糖球造成100%攻擊力傷害。被動「爆糖連射」：Q命中強化下次普攻，W/R期間持續開啟連射，每次追加一發22 + 55%攻擊力脆糖彈。",
         "skill": "直線疾射穿透三顆冰糖葫蘆箭，減速20%並造成68 + 100%攻擊力傷害；命中敵人後3秒內下次普攻觸發一次「爆糖連射」。",
         "skill2": "敵方英雄貼近時向腳下轟出焦糖後跳，起跳點爆裂45 + 55%攻擊力傷害與30%減速，立即開啟3.5秒+30%攻速、+20%移速與持續「爆糖連射」。",
         "ult": "沿直線連續轟出三輪穿透禮花火箭（80+70% / 80+70% / 100+85%攻擊力），獲得4.5秒+35%攻速與「爆糖連射」。"
       },
       "emberfeast_lomin": {
         "name": "洛茗",
-        "attack": "甩出玉露茶珠造成100%攻擊力傷害。Q或W後4秒內下次普攻命中追加20 + 25%法強魔法傷害，並為附近一名友軍回復40 + 25%法強生命。",
+        "attack": "甩出玉露茶珠造成100%攻擊力傷害。被動「清茗回甘」：Q或W後4秒內下次普攻命中附加20 + 25%法強法傷，並為附近一名友軍回復40 + 25%法強生命。",
         "skill": "潑出穿透青瓷茶浪造成62 + 65%法強魔法傷害，令敵人減速35%、降攻速20%（2.5秒），激活回甘普攻。",
         "skill2": "奉上青瓷碧茗飛向一名隊友，回復105 + 55%法強生命、賦予125 + 50%法強護盾（3秒）與+20%移速；自身+15%移速並激活回甘普攻。",
         "ult": "奏響茶鐘擊退周圍敵人（80 + 55%法強），展開3.6秒春溪百盞茶陣，分6波為陣內友軍每波回復42 + 25%法強生命並+15%移速。"
@@ -162,35 +162,35 @@
     "description": {
       "emberfeast_enzo": {
         "name": "Enzo",
-        "attack": "Slams foes with his cast-iron wok for 100% AD physical damage.",
+        "attack": "Slams foes with his iron wok for 100% AD. Passive - Wok Sear: every 3rd attack scorches nearby foes for 28 (+35% AD) and heals Enzo 32 (+25% AD).",
         "skill": "Splashes short-range boiling oil, slowing 30% and amplifying damage taken 12% (2.5s) for 72 (+95% AD); hitting grants Hot Pan (+15% MS, empowering W for 3.5s).",
         "skill2": "Shields self (130 + 35% AD) and charges forward to knock up for 0.4s (60 + 75% AD); consumes Hot Pan for an extra 48 (+45% AD) AoE slam.",
         "ult": "Slams the ground to knock up nearby foes (0.6s, 130 + 110% AD) and leave a 4s blazing oil pool burning every 0.8s (34 + 35% AD, -25% MS). Self +30% AS, +15% MS."
       },
       "emberfeast_lyn": {
         "name": "Lyn",
-        "attack": "Whips silver dough-wire for 100% AD. Within 2.5s after W, next attack snaps for 35 (+140% AD + 5% target max HP) and heals Lyn 30 (+20% AD).",
+        "attack": "Whips silver wire for 100% AD. Passive - Snap-Cut: within 2.5s after W, next attack snaps for 35 (+140% AD + 5% target max HP) and heals 30 (+20% AD).",
         "skill": "Whips a single thread stopping on the first enemy to Root 0.35s, slow 25%, and deal 70 (+100% AD); hitting grants Line Set (+20% MS, empowering W for 3.5s).",
         "skill2": "Zips through an enemy for 55 (+75% AD), gaining +25% AS and Snap-Cut AA; consumes Line Set for a pull cut (45 + 45% AD + 3% max HP) and 95 (+25% AD) self-shield.",
         "ult": "Dashes through a champion (115 + 115% AD, +25% MS), then snaps trailing silver threads 0.35s later for 95 (+85% AD + 6% max HP) AoE damage and a 0.4s Root."
       },
       "emberfeast_miyu": {
         "name": "Miyu",
-        "attack": "Tosses a hot soup dumpling for 100% AD physical damage.",
+        "attack": "Tosses a soup dumpling for 100% AD. Passive - Steaming Bao: every 3rd attack lobs a jumbo steaming bao bursting for +38 (+45% AP) magic damage and 20% slow (1.5s).",
         "skill": "Lobs a giant steaming dumpling onto an area, slowing 30% (2.5s) for 78 (+85% AP) magic damage; hitting grants Steam-Ready (3.5s) to empower W.",
         "skill2": "Pops her steamer for a 135 (+45% AP) shield, +25% MS, and close knockback (-30% AS, 55 + 55% AP); consumes Steam-Ready to heal 55 (+30% AP) and add 35 (+35% AP).",
         "ult": "Lobs a sealed 3-tier steamer that slows 40% (45 + 35% AP), steams for 0.83s, then blows its lid open for 195 (+125% AP) AoE magic damage and a 0.75s Airborne."
       },
       "emberfeast_ruby": {
         "name": "Ruby",
-        "attack": "Fires a candy bead for 100% AD. Q hit arms one bonus Double-Shot (22 + 55% AD), while W and R open a sustained Double-Shot rapid-fire window.",
+        "attack": "Fires a candy bead for 100% AD. Passive - Pop Double-Shot: Q hit arms one bonus shot (22 + 55% AD), while W and R open a sustained Double-Shot window.",
         "skill": "Fires a piercing 3-bead hawthorn skewer slowing 20% (2s) for 68 (+100% AD) physical damage; hitting arms your next attack (3s) for Pop Double-Shot.",
         "skill2": "When an enemy champion closes in, blasts caramel underfoot to vault backward (45 + 55% AD, -30% MS at takeoff) and enter a 3.5s rapid-fire window (+30% AS, +20% MS, Double-Shot).",
         "ult": "Fires 3 rapid piercing firework salvos in a line (80+70% / 80+70% / 100+85% AD) while gaining +35% AS and Pop Double-Shot for 4.5s."
       },
       "emberfeast_lomin": {
         "name": "Lomin",
-        "attack": "Flicks a jade tea orb for 100% AD. Within 4s after Q or W, next hit adds 20 (+25% AP) magic damage and heals a nearby ally for 40 (+25% AP).",
+        "attack": "Flicks a tea orb for 100% AD. Passive - Sweet Aftertaste: within 4s after Q or W, next hit adds 20 (+25% AP) magic damage and heals a nearby ally 40 (+25% AP).",
         "skill": "Pours a piercing celadon tea wave dealing 62 (+65% AP) magic damage while slowing foes by 35% and cutting Attack Speed by 20% (2.5s). Arms Aftertaste.",
         "skill2": "Sends a porcelain teacup to rescue a teammate, restoring 105 (+55% AP) HP, granting a 125 (+50% AP) shield (3s) and +20% MS. Grants self +15% MS and Aftertaste.",
         "ult": "Rings a jade tea chime knocking back nearby foes (80 + 55% AP) and blooming a 3.6s sanctuary around self that heals allies in 6 waves (42 + 25% AP, +15% MS each)."
