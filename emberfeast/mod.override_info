@@ -1,0 +1,290 @@
+{
+  "asset/base/text/champion": {
+    "remapping": "asset/emberfeast/text/champion",
+    "type": "merge"
+  },
+  "asset/base/style/champion_view": {
+    "remapping": "asset/emberfeast/style/champion_view",
+    "type": "merge"
+  },
+  "asset/base/sound/sfx/enzo_attack_cast": {
+    "remapping": "asset/emberfeast/sound/sfx/enzo_attack_cast",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/enzo_attack_cast_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/enzo_attack_cast_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/enzo_attack_hit": {
+    "remapping": "asset/emberfeast/sound/sfx/enzo_attack_hit",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/enzo_attack_hit_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/enzo_attack_hit_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/enzo_q_burst": {
+    "remapping": "asset/emberfeast/sound/sfx/enzo_q_burst",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/enzo_q_burst_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/enzo_q_burst_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/enzo_q_cast": {
+    "remapping": "asset/emberfeast/sound/sfx/enzo_q_cast",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/enzo_q_cast_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/enzo_q_cast_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/enzo_r_cast": {
+    "remapping": "asset/emberfeast/sound/sfx/enzo_r_cast",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/enzo_r_cast_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/enzo_r_cast_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/enzo_r_slam": {
+    "remapping": "asset/emberfeast/sound/sfx/enzo_r_slam",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/enzo_r_slam_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/enzo_r_slam_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/enzo_w_cast": {
+    "remapping": "asset/emberfeast/sound/sfx/enzo_w_cast",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/enzo_w_cast_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/enzo_w_cast_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lyn_attack_cast": {
+    "remapping": "asset/emberfeast/sound/sfx/lyn_attack_cast",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lyn_attack_cast_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/lyn_attack_cast_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lyn_attack_hit": {
+    "remapping": "asset/emberfeast/sound/sfx/lyn_attack_hit",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lyn_attack_hit_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/lyn_attack_hit_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lyn_q_broth": {
+    "remapping": "asset/emberfeast/sound/sfx/lyn_q_broth",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lyn_q_broth_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/lyn_q_broth_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lyn_q_cast": {
+    "remapping": "asset/emberfeast/sound/sfx/lyn_q_cast",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lyn_q_cast_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/lyn_q_cast_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lyn_r_cast": {
+    "remapping": "asset/emberfeast/sound/sfx/lyn_r_cast",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lyn_r_cast_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/lyn_r_cast_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lyn_r_slash": {
+    "remapping": "asset/emberfeast/sound/sfx/lyn_r_slash",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lyn_r_slash_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/lyn_r_slash_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lyn_w_dash": {
+    "remapping": "asset/emberfeast/sound/sfx/lyn_w_dash",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lyn_w_dash_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/lyn_w_dash_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/miyu_attack_cast": {
+    "remapping": "asset/emberfeast/sound/sfx/miyu_attack_cast",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/miyu_attack_cast_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/miyu_attack_cast_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/miyu_attack_hit": {
+    "remapping": "asset/emberfeast/sound/sfx/miyu_attack_hit",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/miyu_attack_hit_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/miyu_attack_hit_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/miyu_q_cast": {
+    "remapping": "asset/emberfeast/sound/sfx/miyu_q_cast",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/miyu_q_cast_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/miyu_q_cast_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/miyu_q_pop": {
+    "remapping": "asset/emberfeast/sound/sfx/miyu_q_pop",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/miyu_q_pop_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/miyu_q_pop_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/miyu_r_cast": {
+    "remapping": "asset/emberfeast/sound/sfx/miyu_r_cast",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/miyu_r_cast_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/miyu_r_cast_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/miyu_r_land": {
+    "remapping": "asset/emberfeast/sound/sfx/miyu_r_land",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/miyu_r_land_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/miyu_r_land_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/miyu_w_steam": {
+    "remapping": "asset/emberfeast/sound/sfx/miyu_w_steam",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/miyu_w_steam_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/miyu_w_steam_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/ruby_attack_cast": {
+    "remapping": "asset/emberfeast/sound/sfx/ruby_attack_cast",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/ruby_attack_cast_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/ruby_attack_cast_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/ruby_attack_hit": {
+    "remapping": "asset/emberfeast/sound/sfx/ruby_attack_hit",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/ruby_attack_hit_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/ruby_attack_hit_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/ruby_q_cast": {
+    "remapping": "asset/emberfeast/sound/sfx/ruby_q_cast",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/ruby_q_cast_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/ruby_q_cast_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/ruby_q_shatter": {
+    "remapping": "asset/emberfeast/sound/sfx/ruby_q_shatter",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/ruby_q_shatter_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/ruby_q_shatter_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/ruby_r_burst": {
+    "remapping": "asset/emberfeast/sound/sfx/ruby_r_burst",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/ruby_r_burst_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/ruby_r_burst_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/ruby_r_cast": {
+    "remapping": "asset/emberfeast/sound/sfx/ruby_r_cast",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/ruby_r_cast_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/ruby_r_cast_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/ruby_w_glide": {
+    "remapping": "asset/emberfeast/sound/sfx/ruby_w_glide",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/ruby_w_glide_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/ruby_w_glide_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lomin_attack_cast": {
+    "remapping": "asset/emberfeast/sound/sfx/lomin_attack_cast",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lomin_attack_cast_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/lomin_attack_cast_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lomin_attack_hit": {
+    "remapping": "asset/emberfeast/sound/sfx/lomin_attack_hit",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lomin_attack_hit_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/lomin_attack_hit_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lomin_q_chime": {
+    "remapping": "asset/emberfeast/sound/sfx/lomin_q_chime",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lomin_q_chime_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/lomin_q_chime_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lomin_q_pour": {
+    "remapping": "asset/emberfeast/sound/sfx/lomin_q_pour",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lomin_q_pour_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/lomin_q_pour_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lomin_r_bloom": {
+    "remapping": "asset/emberfeast/sound/sfx/lomin_r_bloom",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lomin_r_bloom_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/lomin_r_bloom_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lomin_r_cast": {
+    "remapping": "asset/emberfeast/sound/sfx/lomin_r_cast",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lomin_r_cast_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/lomin_r_cast_clip",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lomin_w_tea": {
+    "remapping": "asset/emberfeast/sound/sfx/lomin_w_tea",
+    "type": "override"
+  },
+  "asset/base/sound/sfx/lomin_w_tea_clip": {
+    "remapping": "asset/emberfeast/sound/sfx/lomin_w_tea_clip",
+    "type": "override"
+  }
+}

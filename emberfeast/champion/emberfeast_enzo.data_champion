@@ -1,0 +1,660 @@
+{
+  "id": "emberfeast_enzo",
+  "category": "Melee",
+  "tags": [
+    "AD",
+    "Melee",
+    "Tank",
+    "CC",
+    "Shield"
+  ],
+  "lane_prior": {
+    "Top": 100,
+    "Jungle": 30,
+    "Mid": 10,
+    "Bottom": 0,
+    "Support": 15
+  },
+  "sprite": "asset/emberfeast/champions/emberfeast_enzo",
+  "anim_prefix": "",
+  "skill_icons": [
+    "asset/emberfeast/icons/enzo_skill",
+    "asset/emberfeast/icons/enzo_skill2",
+    "asset/emberfeast/icons/enzo_ult"
+  ],
+  "stat": {
+    "attack": 88,
+    "magic_power": 15,
+    "hp": 1120,
+    "defence": 36,
+    "magic_resistance": 28,
+    "move_speed": 1020,
+    "hp_regen": 2,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "growth": {
+    "attack": 16,
+    "magic_power": 4,
+    "hp": 106,
+    "defence": 7,
+    "magic_resistance": 5,
+    "move_speed": 8,
+    "hp_regen": 1,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "attack": {
+    "action_name": "attack",
+    "description": "#asset/base/text/champion?description.emberfeast_enzo.attack",
+    "duration": 28,
+    "cooltime": 64,
+    "start_timing": 1,
+    "cancelable": true,
+    "range": 26000,
+    "casting_type": "Targeting",
+    "casting_target": "Enemy",
+    "attack_type": "BaseAttack",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "enzo_attack_cast"
+        },
+        {
+          "type": "Delayed",
+          "tick": 10,
+          "effects": [
+            {
+              "type": "Attack",
+              "damage": 0,
+              "attack_ratio": 100,
+              "hp_ratio": 0,
+              "target_hp_ratio": 0,
+              "attack_effect_type": "Target"
+            },
+            {
+              "type": "TargetSfx",
+              "name": "enzo_attack_hit"
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_enzo_flare_aa",
+              "effect_buff": {
+                "type": "Combine",
+                "effects": [
+                  {
+                    "type": "RemoveCasterBuff",
+                    "name": "emberfeast_enzo_flare_aa"
+                  },
+                  {
+                    "type": "Attack",
+                    "damage": 22,
+                    "attack_ratio": 35,
+                    "hp_ratio": 0,
+                    "target_hp_ratio": 0,
+                    "attack_effect_type": "Target"
+                  },
+                  {
+                    "type": "Heal",
+                    "amount": 28,
+                    "attack_ratio": 18,
+                    "ap_ratio": 0,
+                    "heal_type": "Caster"
+                  },
+                  {
+                    "type": "ViewEffect",
+                    "name": "enzo_fx_impact"
+                  }
+                ]
+              },
+              "effect_none": {
+                "type": "Combine",
+                "effects": []
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill": {
+    "action_name": "skill",
+    "description": "#asset/base/text/champion?description.emberfeast_enzo.skill",
+    "duration": 32,
+    "cooltime": 390,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 44000,
+    "casting_type": "Direction",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "enzo_q_cast"
+        },
+        {
+          "type": "AddCasterBuff",
+          "buff_state": {
+            "name": "emberfeast_enzo_flare_aa",
+            "duration": {
+              "Time": {
+                "tick": 240
+              }
+            }
+          },
+          "only_to_enemy": false
+        },
+        {
+          "type": "Delayed",
+          "tick": 11,
+          "effects": [
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_enzo_hotwok",
+              "effect_buff": {
+                "type": "Combine",
+                "effects": [
+                  {
+                    "type": "RemoveCasterBuff",
+                    "name": "emberfeast_enzo_hotwok"
+                  },
+                  {
+                    "type": "Sfx",
+                    "name": "enzo_q_burst"
+                  },
+                  {
+                    "type": "Heal",
+                    "amount": 45,
+                    "attack_ratio": 20,
+                    "ap_ratio": 0,
+                    "heal_type": "Caster"
+                  },
+                  {
+                    "type": "LinearProjectile",
+                    "name": "enzo_q_wave_proj",
+                    "speed": 6200,
+                    "range": 46000,
+                    "shape": {
+                      "Circle": {
+                        "radius": 13500
+                      }
+                    },
+                    "penetrate": true,
+                    "y_offset": -4000,
+                    "applied_target": "EnemyWithoutTower",
+                    "applied_effects": [
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "Attack",
+                          "damage": 65,
+                          "attack_ratio": 95,
+                          "hp_ratio": 0,
+                          "target_hp_ratio": 0,
+                          "attack_effect_type": "Target"
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "ApAttack",
+                          "damage": 45,
+                          "attack_ratio": 60,
+                          "hp_ratio": 0,
+                          "can_crit": false
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "Airborne",
+                          "duration": 18
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "AddBuff",
+                          "buff_state": {
+                            "name": "emberfeast_enzo_oiled",
+                            "duration": {
+                              "Time": {
+                                "tick": 180
+                              }
+                            },
+                            "move_speed_mult": -25
+                          }
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "ViewEffect",
+                          "name": "enzo_fx_impact"
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "TargetSfx",
+                          "name": "enzo_attack_hit"
+                        }
+                      }
+                    ],
+                    "end_effects": []
+                  }
+                ]
+              },
+              "effect_none": {
+                "type": "LinearProjectile",
+                "name": "enzo_q_wave_proj",
+                "speed": 5800,
+                "range": 44000,
+                "shape": {
+                  "Circle": {
+                    "radius": 11500
+                  }
+                },
+                "penetrate": true,
+                "y_offset": -4000,
+                "applied_target": "EnemyWithoutTower",
+                "applied_effects": [
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "Attack",
+                      "damage": 65,
+                      "attack_ratio": 95,
+                      "hp_ratio": 0,
+                      "target_hp_ratio": 0,
+                      "attack_effect_type": "Target"
+                    }
+                  },
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "AddBuff",
+                      "buff_state": {
+                        "name": "emberfeast_enzo_oiled",
+                        "duration": {
+                          "Time": {
+                            "tick": 180
+                          }
+                        },
+                        "move_speed_mult": -25
+                      }
+                    }
+                  },
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "ViewEffect",
+                      "name": "enzo_fx_impact"
+                    }
+                  },
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "TargetSfx",
+                      "name": "enzo_attack_hit"
+                    }
+                  }
+                ],
+                "end_effects": []
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill2": {
+    "action_name": "skill2",
+    "description": "#asset/base/text/champion?description.emberfeast_enzo.skill2",
+    "duration": 29,
+    "cooltime": 540,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 34000,
+    "casting_type": "Targeting",
+    "casting_target": "EnemyChampion",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "enzo_w_cast"
+        },
+        {
+          "type": "CasterViewEffect",
+          "name": "enzo_fx_w_ring"
+        },
+        {
+          "type": "Shield",
+          "amount": 145,
+          "attack_ratio": 35,
+          "ap_ratio": 0,
+          "tick": 150
+        },
+        {
+          "type": "AddCasterBuff",
+          "buff_state": {
+            "name": "emberfeast_enzo_hotwok",
+            "duration": {
+              "Time": {
+                "tick": 240
+              }
+            },
+            "move_speed_mult": 20
+          },
+          "only_to_enemy": false
+        },
+        {
+          "type": "AddCasterBuff",
+          "buff_state": {
+            "name": "emberfeast_enzo_flare_aa",
+            "duration": {
+              "Time": {
+                "tick": 240
+              }
+            }
+          },
+          "only_to_enemy": false
+        },
+        {
+          "type": "RushTime",
+          "speed": 2800,
+          "tick": 7,
+          "range": 1,
+          "casting_target": "Enemy",
+          "penetrate": true,
+          "applied_effects": []
+        },
+        {
+          "type": "Delayed",
+          "tick": 8,
+          "effects": [
+            {
+              "type": "RangeEffect",
+              "shape": {
+                "Circle": {
+                  "radius": 28000
+                }
+              },
+              "target": "EnemyWithoutTower",
+              "apply_type": "AroundCaster",
+              "effects": [
+                {
+                  "type": "Attack",
+                  "damage": 45,
+                  "attack_ratio": 55,
+                  "hp_ratio": 0,
+                  "target_hp_ratio": 0,
+                  "attack_effect_type": "Target"
+                },
+                {
+                  "type": "Stun",
+                  "duration": 21
+                },
+                {
+                  "type": "ViewEffect",
+                  "name": "enzo_fx_impact"
+                },
+                {
+                  "type": "TargetSfx",
+                  "name": "enzo_attack_hit"
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_enzo_oiled",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "ApAttack",
+                        "damage": 30,
+                        "attack_ratio": 40,
+                        "hp_ratio": 0,
+                        "can_crit": false
+                      },
+                      {
+                        "type": "ViewEffect",
+                        "name": "enzo_fx_impact"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": []
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ult": {
+    "action_name": "ult",
+    "description": "#asset/base/text/champion?description.emberfeast_enzo.ult",
+    "duration": 42,
+    "cooltime": 3300,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 34000,
+    "casting_type": "Targeting",
+    "casting_target": "EnemyChampion",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "enzo_r_cast"
+        },
+        {
+          "type": "AddCasterBuff",
+          "buff_state": {
+            "name": "emberfeast_enzo_r_frenzy",
+            "duration": {
+              "Time": {
+                "tick": 300
+              }
+            },
+            "attack_speed_mult": 20,
+            "vamp": 15
+          },
+          "only_to_enemy": false
+        },
+        {
+          "type": "AddCasterBuff",
+          "buff_state": {
+            "name": "emberfeast_enzo_hotwok",
+            "duration": {
+              "Time": {
+                "tick": 240
+              }
+            },
+            "move_speed_mult": 20
+          },
+          "only_to_enemy": false
+        },
+        {
+          "type": "AddCasterBuff",
+          "buff_state": {
+            "name": "emberfeast_enzo_flare_aa",
+            "duration": {
+              "Time": {
+                "tick": 240
+              }
+            }
+          },
+          "only_to_enemy": false
+        },
+        {
+          "type": "Delayed",
+          "tick": 18,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "enzo_r_slam"
+            },
+            {
+              "type": "CasterViewEffect",
+              "name": "enzo_fx_r_slam"
+            },
+            {
+              "type": "RangeEffect",
+              "shape": {
+                "Circle": {
+                  "radius": 38000
+                }
+              },
+              "target": "EnemyWithoutTower",
+              "apply_type": "AroundCaster",
+              "effects": [
+                {
+                  "type": "Attack",
+                  "damage": 130,
+                  "attack_ratio": 115,
+                  "hp_ratio": 0,
+                  "target_hp_ratio": 0,
+                  "attack_effect_type": "Target"
+                },
+                {
+                  "type": "Airborne",
+                  "duration": 36
+                },
+                {
+                  "type": "AddBuff",
+                  "buff_state": {
+                    "name": "emberfeast_enzo_oiled",
+                    "duration": {
+                      "Time": {
+                        "tick": 240
+                      }
+                    },
+                    "move_speed_mult": -25
+                  }
+                },
+                {
+                  "type": "ViewEffect",
+                  "name": "enzo_fx_impact"
+                }
+              ]
+            },
+            {
+              "type": "RangePeriodProjectile",
+              "name": "enzo_r_pool_zone",
+              "shape": {
+                "Circle": {
+                  "radius": 38000
+                }
+              },
+              "tick": 240,
+              "period": 48,
+              "first_delay": 48,
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ApAttack",
+                    "damage": 30,
+                    "attack_ratio": 45,
+                    "hp_ratio": 0,
+                    "can_crit": false
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "AddBuff",
+                    "buff_state": {
+                      "name": "emberfeast_enzo_r_slow",
+                      "duration": {
+                        "Time": {
+                          "tick": 54
+                        }
+                      },
+                      "move_speed_mult": -30
+                    }
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ViewEffect",
+                    "name": "enzo_fx_impact"
+                  }
+                }
+              ],
+              "end_effects": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "view_projectiles": [
+    {
+      "type": "Animated",
+      "name": "enzo_q_wave_proj",
+      "anim": "asset/emberfeast/effects/enzo_q_wave",
+      "tag": "wave",
+      "repeat": true,
+      "z": 2
+    },
+    {
+      "type": "Animated",
+      "name": "enzo_r_pool_zone",
+      "anim": "asset/emberfeast/effects/enzo_r_pool",
+      "tag": "pool",
+      "repeat": true,
+      "z": -1
+    }
+  ],
+  "view_effects": [
+    {
+      "type": "Animation",
+      "name": "enzo_fx_w_ring",
+      "anim": "asset/emberfeast/effects/enzo_fx",
+      "tag": "w_ring",
+      "z": 1,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "enzo_fx_impact",
+      "anim": "asset/emberfeast/effects/enzo_fx",
+      "tag": "impact",
+      "z": 2,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "enzo_fx_r_slam",
+      "anim": "asset/emberfeast/effects/enzo_r_pool",
+      "tag": "slam",
+      "z": -1,
+      "is_follow": false
+    }
+  ],
+  "view_buffs": [
+    {
+      "type": "Animated",
+      "name": "emberfeast_enzo_hotwok",
+      "anim": "asset/emberfeast/effects/enzo_fx",
+      "tag": "hotwok",
+      "repeat": true,
+      "z": -1
+    }
+  ]
+}

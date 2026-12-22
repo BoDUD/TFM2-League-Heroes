@@ -1,0 +1,678 @@
+{
+  "id": "emberfeast_lyn",
+  "category": "Melee",
+  "tags": [
+    "AD",
+    "Melee",
+    "Assassin",
+    "Mobility"
+  ],
+  "lane_prior": {
+    "Top": 25,
+    "Jungle": 100,
+    "Mid": 45,
+    "Bottom": 0,
+    "Support": 5
+  },
+  "sprite": "asset/emberfeast/champions/emberfeast_lyn",
+  "anim_prefix": "",
+  "skill_icons": [
+    "asset/emberfeast/icons/lyn_skill",
+    "asset/emberfeast/icons/lyn_skill2",
+    "asset/emberfeast/icons/lyn_ult"
+  ],
+  "stat": {
+    "attack": 94,
+    "magic_power": 20,
+    "hp": 970,
+    "defence": 28,
+    "magic_resistance": 24,
+    "move_speed": 1065,
+    "hp_regen": 2,
+    "stack": 0,
+    "crit_chance": 10
+  },
+  "growth": {
+    "attack": 18,
+    "magic_power": 5,
+    "hp": 96,
+    "defence": 7,
+    "magic_resistance": 4,
+    "move_speed": 9,
+    "hp_regen": 1,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "attack": {
+    "action_name": "attack",
+    "description": "#asset/base/text/champion?description.emberfeast_lyn.attack",
+    "duration": 21,
+    "cooltime": 54,
+    "start_timing": 1,
+    "cancelable": true,
+    "range": 29000,
+    "casting_type": "Targeting",
+    "casting_target": "Enemy",
+    "attack_type": "BaseAttack",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "lyn_attack_cast"
+        },
+        {
+          "type": "Delayed",
+          "tick": 7,
+          "effects": [
+            {
+              "type": "Attack",
+              "damage": 0,
+              "attack_ratio": 100,
+              "hp_ratio": 0,
+              "target_hp_ratio": 0,
+              "attack_effect_type": "Target"
+            },
+            {
+              "type": "TargetSfx",
+              "name": "lyn_attack_hit"
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_lyn_silk_aa",
+              "effect_buff": {
+                "type": "Combine",
+                "effects": [
+                  {
+                    "type": "RemoveCasterBuff",
+                    "name": "emberfeast_lyn_silk_aa"
+                  },
+                  {
+                    "type": "Delayed",
+                    "tick": 5,
+                    "effects": [
+                      {
+                        "type": "Attack",
+                        "damage": 18,
+                        "attack_ratio": 45,
+                        "hp_ratio": 0,
+                        "target_hp_ratio": 0,
+                        "attack_effect_type": "Target"
+                      },
+                      {
+                        "type": "ViewEffect",
+                        "name": "lyn_fx_slash"
+                      },
+                      {
+                        "type": "TargetSfx",
+                        "name": "lyn_attack_hit"
+                      },
+                      {
+                        "type": "SwitchByBuff",
+                        "buff_name": "emberfeast_lyn_threaded",
+                        "effect_buff": {
+                          "type": "Combine",
+                          "effects": [
+                            {
+                              "type": "Attack",
+                              "damage": 25,
+                              "attack_ratio": 0,
+                              "hp_ratio": 0,
+                              "target_hp_ratio": 4,
+                              "attack_effect_type": "Target"
+                            },
+                            {
+                              "type": "Heal",
+                              "amount": 25,
+                              "attack_ratio": 15,
+                              "ap_ratio": 0,
+                              "heal_type": "Caster"
+                            }
+                          ]
+                        },
+                        "effect_none": {
+                          "type": "Combine",
+                          "effects": []
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "effect_none": {
+                "type": "Combine",
+                "effects": []
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill": {
+    "action_name": "skill",
+    "description": "#asset/base/text/champion?description.emberfeast_lyn.skill",
+    "duration": 26,
+    "cooltime": 330,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 52000,
+    "casting_type": "Direction",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "lyn_q_cast"
+        },
+        {
+          "type": "AddCasterBuff",
+          "buff_state": {
+            "name": "emberfeast_lyn_silk_aa",
+            "duration": {
+              "Time": {
+                "tick": 210
+              }
+            }
+          },
+          "only_to_enemy": false
+        },
+        {
+          "type": "Delayed",
+          "tick": 8,
+          "effects": [
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_lyn_phantom",
+              "effect_buff": {
+                "type": "Combine",
+                "effects": [
+                  {
+                    "type": "RemoveCasterBuff",
+                    "name": "emberfeast_lyn_phantom"
+                  },
+                  {
+                    "type": "Sfx",
+                    "name": "lyn_q_broth"
+                  },
+                  {
+                    "type": "LinearProjectile",
+                    "name": "lyn_q_whip_proj",
+                    "speed": 7600,
+                    "range": 54000,
+                    "shape": {
+                      "Circle": {
+                        "radius": 11500
+                      }
+                    },
+                    "penetrate": true,
+                    "y_offset": -5000,
+                    "applied_target": "EnemyWithoutTower",
+                    "applied_effects": [
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "Attack",
+                          "damage": 58,
+                          "attack_ratio": 90,
+                          "hp_ratio": 0,
+                          "target_hp_ratio": 0,
+                          "attack_effect_type": "Target"
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "ApAttack",
+                          "damage": 42,
+                          "attack_ratio": 65,
+                          "hp_ratio": 0,
+                          "can_crit": false
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "Bind",
+                          "duration": 18
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "AddBuff",
+                          "buff_state": {
+                            "name": "emberfeast_lyn_threaded",
+                            "duration": {
+                              "Time": {
+                                "tick": 210
+                              }
+                            },
+                            "move_speed_mult": -20
+                          }
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "ViewEffect",
+                          "name": "lyn_fx_slash"
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "TargetSfx",
+                          "name": "lyn_attack_hit"
+                        }
+                      }
+                    ],
+                    "end_effects": []
+                  }
+                ]
+              },
+              "effect_none": {
+                "type": "LinearProjectile",
+                "name": "lyn_q_whip_proj",
+                "speed": 7000,
+                "range": 52000,
+                "shape": {
+                  "Circle": {
+                    "radius": 10000
+                  }
+                },
+                "penetrate": true,
+                "y_offset": -5000,
+                "applied_target": "EnemyWithoutTower",
+                "applied_effects": [
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "Attack",
+                      "damage": 58,
+                      "attack_ratio": 90,
+                      "hp_ratio": 0,
+                      "target_hp_ratio": 0,
+                      "attack_effect_type": "Target"
+                    }
+                  },
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "AddBuff",
+                      "buff_state": {
+                        "name": "emberfeast_lyn_threaded",
+                        "duration": {
+                          "Time": {
+                            "tick": 210
+                          }
+                        },
+                        "move_speed_mult": -20
+                      }
+                    }
+                  },
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "ViewEffect",
+                      "name": "lyn_fx_slash"
+                    }
+                  },
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "TargetSfx",
+                      "name": "lyn_attack_hit"
+                    }
+                  }
+                ],
+                "end_effects": []
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill2": {
+    "action_name": "skill2",
+    "description": "#asset/base/text/champion?description.emberfeast_lyn.skill2",
+    "duration": 26,
+    "cooltime": 450,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 44000,
+    "casting_type": "Targeting",
+    "casting_target": "EnemyChampion",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "lyn_w_dash"
+        },
+        {
+          "type": "CasterViewEffect",
+          "name": "lyn_fx_w_ring"
+        },
+        {
+          "type": "AddCasterBuff",
+          "buff_state": {
+            "name": "emberfeast_lyn_phantom",
+            "duration": {
+              "Time": {
+                "tick": 210
+              }
+            },
+            "move_speed_mult": 25,
+            "attack_speed_mult": 20
+          },
+          "only_to_enemy": false
+        },
+        {
+          "type": "AddCasterBuff",
+          "buff_state": {
+            "name": "emberfeast_lyn_silk_aa",
+            "duration": {
+              "Time": {
+                "tick": 210
+              }
+            }
+          },
+          "only_to_enemy": false
+        },
+        {
+          "type": "RushTime",
+          "speed": 3600,
+          "tick": 7,
+          "range": 1,
+          "casting_target": "Enemy",
+          "penetrate": true,
+          "applied_effects": []
+        },
+        {
+          "type": "Delayed",
+          "tick": 8,
+          "effects": [
+            {
+              "type": "RangeEffect",
+              "shape": {
+                "Circle": {
+                  "radius": 26000
+                }
+              },
+              "target": "EnemyWithoutTower",
+              "apply_type": "AroundCaster",
+              "effects": [
+                {
+                  "type": "Attack",
+                  "damage": 45,
+                  "attack_ratio": 65,
+                  "hp_ratio": 0,
+                  "target_hp_ratio": 0,
+                  "attack_effect_type": "Target"
+                },
+                {
+                  "type": "ViewEffect",
+                  "name": "lyn_fx_slash"
+                },
+                {
+                  "type": "TargetSfx",
+                  "name": "lyn_attack_hit"
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_lyn_threaded",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "Attack",
+                        "damage": 35,
+                        "attack_ratio": 45,
+                        "hp_ratio": 0,
+                        "target_hp_ratio": 0,
+                        "attack_effect_type": "Target"
+                      },
+                      {
+                        "type": "WithSelf",
+                        "effects": [
+                          {
+                            "type": "Shield",
+                            "amount": 95,
+                            "attack_ratio": 25,
+                            "ap_ratio": 0,
+                            "tick": 120
+                          }
+                        ]
+                      },
+                      {
+                        "type": "ViewEffect",
+                        "name": "lyn_fx_slash"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": []
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ult": {
+    "action_name": "ult",
+    "description": "#asset/base/text/champion?description.emberfeast_lyn.ult",
+    "duration": 37,
+    "cooltime": 3000,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 46000,
+    "casting_type": "Targeting",
+    "casting_target": "EnemyChampion",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "lyn_r_cast"
+        },
+        {
+          "type": "Shield",
+          "amount": 140,
+          "attack_ratio": 40,
+          "ap_ratio": 0,
+          "tick": 150
+        },
+        {
+          "type": "AddCasterBuff",
+          "buff_state": {
+            "name": "emberfeast_lyn_phantom",
+            "duration": {
+              "Time": {
+                "tick": 240
+              }
+            },
+            "move_speed_mult": 25,
+            "attack_speed_mult": 20
+          },
+          "only_to_enemy": false
+        },
+        {
+          "type": "AddCasterBuff",
+          "buff_state": {
+            "name": "emberfeast_lyn_silk_aa",
+            "duration": {
+              "Time": {
+                "tick": 240
+              }
+            }
+          },
+          "only_to_enemy": false
+        },
+        {
+          "type": "RushTime",
+          "speed": 4400,
+          "tick": 7,
+          "range": 1,
+          "casting_target": "Enemy",
+          "penetrate": true,
+          "applied_effects": []
+        },
+        {
+          "type": "Delayed",
+          "tick": 12,
+          "effects": [
+            {
+              "type": "CasterViewEffect",
+              "name": "lyn_fx_r_burst"
+            },
+            {
+              "type": "RangeEffect",
+              "shape": {
+                "Circle": {
+                  "radius": 36000
+                }
+              },
+              "target": "EnemyWithoutTower",
+              "apply_type": "AroundCaster",
+              "effects": [
+                {
+                  "type": "Attack",
+                  "damage": 85,
+                  "attack_ratio": 95,
+                  "hp_ratio": 0,
+                  "target_hp_ratio": 0,
+                  "attack_effect_type": "Target"
+                },
+                {
+                  "type": "AddBuff",
+                  "buff_state": {
+                    "name": "emberfeast_lyn_threaded",
+                    "duration": {
+                      "Time": {
+                        "tick": 210
+                      }
+                    },
+                    "move_speed_mult": -20
+                  }
+                },
+                {
+                  "type": "ViewEffect",
+                  "name": "lyn_fx_slash"
+                },
+                {
+                  "type": "TargetSfx",
+                  "name": "lyn_r_slash"
+                }
+              ]
+            },
+            {
+              "type": "RangePeriodProjectile",
+              "name": "lyn_r_storm_zone",
+              "shape": {
+                "Circle": {
+                  "radius": 36000
+                }
+              },
+              "tick": 144,
+              "period": 24,
+              "first_delay": 24,
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "Attack",
+                    "damage": 24,
+                    "attack_ratio": 26,
+                    "hp_ratio": 0,
+                    "target_hp_ratio": 0,
+                    "attack_effect_type": "Target"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ViewEffect",
+                    "name": "lyn_fx_slash"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "TargetSfx",
+                    "name": "lyn_r_slash"
+                  }
+                }
+              ],
+              "end_effects": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "view_projectiles": [
+    {
+      "type": "Animated",
+      "name": "lyn_q_whip_proj",
+      "anim": "asset/emberfeast/effects/lyn_q_whip",
+      "tag": "whip",
+      "repeat": true,
+      "z": 2
+    },
+    {
+      "type": "Animated",
+      "name": "lyn_r_storm_zone",
+      "anim": "asset/emberfeast/effects/lyn_r_storm",
+      "tag": "storm",
+      "repeat": true,
+      "z": -1
+    }
+  ],
+  "view_effects": [
+    {
+      "type": "Animation",
+      "name": "lyn_fx_w_ring",
+      "anim": "asset/emberfeast/effects/lyn_fx",
+      "tag": "w_ring",
+      "z": 1,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "lyn_fx_slash",
+      "anim": "asset/emberfeast/effects/lyn_fx",
+      "tag": "slash",
+      "z": 2,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "lyn_fx_r_burst",
+      "anim": "asset/emberfeast/effects/lyn_r_storm",
+      "tag": "burst",
+      "z": -1,
+      "is_follow": false
+    }
+  ],
+  "view_buffs": [
+    {
+      "type": "Animated",
+      "name": "emberfeast_lyn_phantom",
+      "anim": "asset/emberfeast/effects/lyn_fx",
+      "tag": "phantom",
+      "repeat": true,
+      "z": -1
+    }
+  ]
+}

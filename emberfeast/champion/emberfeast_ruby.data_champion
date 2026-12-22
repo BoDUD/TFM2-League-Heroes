@@ -1,0 +1,798 @@
+{
+  "id": "emberfeast_ruby",
+  "category": "Range",
+  "tags": [
+    "AD",
+    "Range",
+    "Carry",
+    "AoE"
+  ],
+  "lane_prior": {
+    "Top": 10,
+    "Jungle": 0,
+    "Mid": 25,
+    "Bottom": 100,
+    "Support": 0
+  },
+  "sprite": "asset/emberfeast/champions/emberfeast_ruby",
+  "anim_prefix": "",
+  "skill_icons": [
+    "asset/emberfeast/icons/ruby_skill",
+    "asset/emberfeast/icons/ruby_skill2",
+    "asset/emberfeast/icons/ruby_ult"
+  ],
+  "stat": {
+    "attack": 98,
+    "magic_power": 10,
+    "hp": 900,
+    "defence": 20,
+    "magic_resistance": 16,
+    "move_speed": 915,
+    "hp_regen": 2,
+    "stack": 0,
+    "crit_chance": 10
+  },
+  "growth": {
+    "attack": 19,
+    "magic_power": 2,
+    "hp": 90,
+    "defence": 7,
+    "magic_resistance": 3,
+    "move_speed": 8,
+    "hp_regen": 1,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "attack": {
+    "action_name": "attack",
+    "description": "#asset/base/text/champion?description.emberfeast_ruby.attack",
+    "duration": 24,
+    "cooltime": 58,
+    "start_timing": 1,
+    "cancelable": true,
+    "range": 56000,
+    "casting_type": "Targeting",
+    "casting_target": "Enemy",
+    "attack_type": "BaseAttack",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "ruby_attack_cast"
+        },
+        {
+          "type": "Delayed",
+          "tick": 8,
+          "effects": [
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_ruby_pop_aa",
+              "effect_buff": {
+                "type": "Combine",
+                "effects": [
+                  {
+                    "type": "RemoveCasterBuff",
+                    "name": "emberfeast_ruby_pop_aa"
+                  },
+                  {
+                    "type": "TargetProjectile",
+                    "name": "ruby_a_bead_proj",
+                    "speed": 7800,
+                    "y_offset": -10000,
+                    "applied_target": "Enemy",
+                    "applied_effects": [
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "Attack",
+                          "damage": 0,
+                          "attack_ratio": 100,
+                          "hp_ratio": 0,
+                          "target_hp_ratio": 0,
+                          "attack_effect_type": "Target"
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "TargetSfx",
+                          "name": "ruby_attack_hit"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "Delayed",
+                    "tick": 5,
+                    "effects": [
+                      {
+                        "type": "Sfx",
+                        "name": "ruby_attack_cast"
+                      },
+                      {
+                        "type": "TargetProjectile",
+                        "name": "ruby_a_bead_proj",
+                        "speed": 8200,
+                        "y_offset": -11000,
+                        "applied_target": "Enemy",
+                        "applied_effects": [
+                          {
+                            "casting_type": "Targeting",
+                            "effect": {
+                              "type": "Attack",
+                              "damage": 20,
+                              "attack_ratio": 50,
+                              "hp_ratio": 0,
+                              "target_hp_ratio": 0,
+                              "attack_effect_type": "Target"
+                            }
+                          },
+                          {
+                            "casting_type": "Targeting",
+                            "effect": {
+                              "type": "ViewEffect",
+                              "name": "ruby_fx_shatter"
+                            }
+                          },
+                          {
+                            "casting_type": "Targeting",
+                            "effect": {
+                              "type": "TargetSfx",
+                              "name": "ruby_attack_hit"
+                            }
+                          },
+                          {
+                            "casting_type": "Targeting",
+                            "effect": {
+                              "type": "SwitchByBuff",
+                              "buff_name": "emberfeast_ruby_glazed",
+                              "effect_buff": {
+                                "type": "Combine",
+                                "effects": [
+                                  {
+                                    "type": "Attack",
+                                    "damage": 30,
+                                    "attack_ratio": 35,
+                                    "hp_ratio": 0,
+                                    "target_hp_ratio": 0,
+                                    "attack_effect_type": "Target"
+                                  },
+                                  {
+                                    "type": "TargetSfx",
+                                    "name": "ruby_q_shatter"
+                                  },
+                                  {
+                                    "type": "AddCasterBuff",
+                                    "buff_state": {
+                                      "name": "emberfeast_ruby_pop_as",
+                                      "duration": {
+                                        "Time": {
+                                          "tick": 90
+                                        }
+                                      },
+                                      "attack_speed_mult": 20
+                                    },
+                                    "only_to_enemy": false
+                                  }
+                                ]
+                              },
+                              "effect_none": {
+                                "type": "Combine",
+                                "effects": []
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "effect_none": {
+                "type": "TargetProjectile",
+                "name": "ruby_a_bead_proj",
+                "speed": 7800,
+                "y_offset": -10000,
+                "applied_target": "Enemy",
+                "applied_effects": [
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "Attack",
+                      "damage": 0,
+                      "attack_ratio": 100,
+                      "hp_ratio": 0,
+                      "target_hp_ratio": 0,
+                      "attack_effect_type": "Target"
+                    }
+                  },
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "TargetSfx",
+                      "name": "ruby_attack_hit"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill": {
+    "action_name": "skill",
+    "description": "#asset/base/text/champion?description.emberfeast_ruby.skill",
+    "duration": 28,
+    "cooltime": 390,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 64000,
+    "casting_type": "Direction",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "ruby_q_cast"
+        },
+        {
+          "type": "AddCasterBuff",
+          "buff_state": {
+            "name": "emberfeast_ruby_pop_aa",
+            "duration": {
+              "Time": {
+                "tick": 210
+              }
+            }
+          },
+          "only_to_enemy": false
+        },
+        {
+          "type": "Delayed",
+          "tick": 10,
+          "effects": [
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_ruby_rush",
+              "effect_buff": {
+                "type": "Combine",
+                "effects": [
+                  {
+                    "type": "RemoveCasterBuff",
+                    "name": "emberfeast_ruby_rush"
+                  },
+                  {
+                    "type": "Sfx",
+                    "name": "ruby_q_shatter"
+                  },
+                  {
+                    "type": "LinearProjectile",
+                    "name": "ruby_q_skewer_proj",
+                    "speed": 7800,
+                    "range": 66000,
+                    "shape": {
+                      "Circle": {
+                        "radius": 11500
+                      }
+                    },
+                    "penetrate": true,
+                    "y_offset": -7000,
+                    "applied_target": "EnemyWithoutTower",
+                    "applied_effects": [
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "Attack",
+                          "damage": 102,
+                          "attack_ratio": 135,
+                          "hp_ratio": 0,
+                          "target_hp_ratio": 0,
+                          "attack_effect_type": "Target"
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "Bind",
+                          "duration": 15
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "AddBuff",
+                          "buff_state": {
+                            "name": "emberfeast_ruby_glazed",
+                            "duration": {
+                              "Time": {
+                                "tick": 210
+                              }
+                            },
+                            "move_speed_mult": -25
+                          }
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "ViewEffect",
+                          "name": "ruby_fx_shatter"
+                        }
+                      },
+                      {
+                        "casting_type": "Targeting",
+                        "effect": {
+                          "type": "TargetSfx",
+                          "name": "ruby_attack_hit"
+                        }
+                      }
+                    ],
+                    "end_effects": []
+                  }
+                ]
+              },
+              "effect_none": {
+                "type": "LinearProjectile",
+                "name": "ruby_q_skewer_proj",
+                "speed": 7200,
+                "range": 64000,
+                "shape": {
+                  "Circle": {
+                    "radius": 10000
+                  }
+                },
+                "penetrate": true,
+                "y_offset": -7000,
+                "applied_target": "EnemyWithoutTower",
+                "applied_effects": [
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "Attack",
+                      "damage": 62,
+                      "attack_ratio": 95,
+                      "hp_ratio": 0,
+                      "target_hp_ratio": 0,
+                      "attack_effect_type": "Target"
+                    }
+                  },
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "AddBuff",
+                      "buff_state": {
+                        "name": "emberfeast_ruby_glazed",
+                        "duration": {
+                          "Time": {
+                            "tick": 210
+                          }
+                        },
+                        "move_speed_mult": -25
+                      }
+                    }
+                  },
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "ViewEffect",
+                      "name": "ruby_fx_shatter"
+                    }
+                  },
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "TargetSfx",
+                      "name": "ruby_attack_hit"
+                    }
+                  }
+                ],
+                "end_effects": []
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill2": {
+    "action_name": "skill2",
+    "description": "#asset/base/text/champion?description.emberfeast_ruby.skill2",
+    "duration": 26,
+    "cooltime": 540,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 42000,
+    "casting_type": "Targeting",
+    "casting_target": "EnemyChampion",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "ruby_w_glide"
+        },
+        {
+          "type": "CasterViewEffect",
+          "name": "ruby_fx_w_ring"
+        },
+        {
+          "type": "AddCasterBuff",
+          "buff_state": {
+            "name": "emberfeast_ruby_rush",
+            "duration": {
+              "Time": {
+                "tick": 210
+              }
+            },
+            "attack_speed_mult": 25,
+            "move_speed_mult": 20
+          },
+          "only_to_enemy": false
+        },
+        {
+          "type": "AddCasterBuff",
+          "buff_state": {
+            "name": "emberfeast_ruby_pop_aa",
+            "duration": {
+              "Time": {
+                "tick": 210
+              }
+            }
+          },
+          "only_to_enemy": false
+        },
+        {
+          "type": "Delayed",
+          "tick": 2,
+          "effects": [
+            {
+              "type": "RangeEffect",
+              "shape": {
+                "Circle": {
+                  "radius": 28000
+                }
+              },
+              "target": "EnemyWithoutTower",
+              "apply_type": "AroundCaster",
+              "effects": [
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_ruby_glazed",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "Attack",
+                        "damage": 35,
+                        "attack_ratio": 35,
+                        "hp_ratio": 0,
+                        "target_hp_ratio": 0,
+                        "attack_effect_type": "Target"
+                      },
+                      {
+                        "type": "WithSelf",
+                        "effects": [
+                          {
+                            "type": "Shield",
+                            "amount": 85,
+                            "attack_ratio": 25,
+                            "ap_ratio": 0,
+                            "tick": 120
+                          }
+                        ]
+                      },
+                      {
+                        "type": "TargetSfx",
+                        "name": "ruby_q_shatter"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": []
+                  }
+                },
+                {
+                  "type": "Attack",
+                  "damage": 45,
+                  "attack_ratio": 60,
+                  "hp_ratio": 0,
+                  "target_hp_ratio": 0,
+                  "attack_effect_type": "Target"
+                },
+                {
+                  "type": "AddBuff",
+                  "buff_state": {
+                    "name": "emberfeast_ruby_w_slow",
+                    "duration": {
+                      "Time": {
+                        "tick": 120
+                      }
+                    },
+                    "move_speed_mult": -30
+                  }
+                },
+                {
+                  "type": "AddBuff",
+                  "buff_state": {
+                    "name": "emberfeast_ruby_glazed",
+                    "duration": {
+                      "Time": {
+                        "tick": 210
+                      }
+                    },
+                    "move_speed_mult": -25
+                  }
+                },
+                {
+                  "type": "ViewEffect",
+                  "name": "ruby_fx_shatter"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "MoveBack",
+          "speed": 3000,
+          "tick": 7
+        }
+      ]
+    }
+  },
+  "ult": {
+    "action_name": "ult",
+    "description": "#asset/base/text/champion?description.emberfeast_ruby.ult",
+    "duration": 36,
+    "cooltime": 3150,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 68000,
+    "casting_type": "Targeting",
+    "casting_target": "EnemyChampion",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "ruby_r_cast"
+        },
+        {
+          "type": "AddCasterBuff",
+          "buff_state": {
+            "name": "emberfeast_ruby_r_frenzy",
+            "duration": {
+              "Time": {
+                "tick": 270
+              }
+            },
+            "attack_speed_mult": 30
+          },
+          "only_to_enemy": false
+        },
+        {
+          "type": "AddCasterBuff",
+          "buff_state": {
+            "name": "emberfeast_ruby_rush",
+            "duration": {
+              "Time": {
+                "tick": 210
+              }
+            },
+            "attack_speed_mult": 25,
+            "move_speed_mult": 20
+          },
+          "only_to_enemy": false
+        },
+        {
+          "type": "AddCasterBuff",
+          "buff_state": {
+            "name": "emberfeast_ruby_pop_aa",
+            "duration": {
+              "Time": {
+                "tick": 210
+              }
+            }
+          },
+          "only_to_enemy": false
+        },
+        {
+          "type": "Delayed",
+          "tick": 12,
+          "effects": [
+            {
+              "type": "ParabolicProjectile",
+              "name": "ruby_a_bead_proj",
+              "travel_time": 10,
+              "range": 400000,
+              "range_effect_name": "",
+              "shape": {
+                "Circle": {
+                  "radius": 1
+                }
+              },
+              "applied_target": "EnemyChampion",
+              "applied_effects": [],
+              "end_effects": [
+                {
+                  "type": "Sfx",
+                  "name": "ruby_r_burst"
+                },
+                {
+                  "type": "ViewEffect",
+                  "name": "ruby_fx_r_burst"
+                },
+                {
+                  "type": "RangeProjectile",
+                  "name": "ruby_r_burst_z",
+                  "shape": {
+                    "Circle": {
+                      "radius": 40000
+                    }
+                  },
+                  "delay": 1,
+                  "apply": 1,
+                  "applied_target": "EnemyWithoutTower",
+                  "applied_effects": [
+                    {
+                      "casting_type": "Targeting",
+                      "effect": {
+                        "type": "Attack",
+                        "damage": 120,
+                        "attack_ratio": 110,
+                        "hp_ratio": 0,
+                        "target_hp_ratio": 0,
+                        "attack_effect_type": "Target"
+                      }
+                    },
+                    {
+                      "casting_type": "Targeting",
+                      "effect": {
+                        "type": "AddBuff",
+                        "buff_state": {
+                          "name": "emberfeast_ruby_glazed",
+                          "duration": {
+                            "Time": {
+                              "tick": 210
+                            }
+                          },
+                          "move_speed_mult": -25
+                        }
+                      }
+                    },
+                    {
+                      "casting_type": "Targeting",
+                      "effect": {
+                        "type": "ViewEffect",
+                        "name": "ruby_fx_shatter"
+                      }
+                    }
+                  ],
+                  "end_effects": []
+                },
+                {
+                  "type": "RangePeriodProjectile",
+                  "name": "ruby_r_rain_zone",
+                  "shape": {
+                    "Circle": {
+                      "radius": 40000
+                    }
+                  },
+                  "tick": 180,
+                  "period": 36,
+                  "first_delay": 36,
+                  "applied_target": "EnemyWithoutTower",
+                  "applied_effects": [
+                    {
+                      "casting_type": "Targeting",
+                      "effect": {
+                        "type": "Attack",
+                        "damage": 28,
+                        "attack_ratio": 30,
+                        "hp_ratio": 0,
+                        "target_hp_ratio": 0,
+                        "attack_effect_type": "Target"
+                      }
+                    },
+                    {
+                      "casting_type": "Targeting",
+                      "effect": {
+                        "type": "AddBuff",
+                        "buff_state": {
+                          "name": "emberfeast_ruby_r_slow",
+                          "duration": {
+                            "Time": {
+                              "tick": 42
+                            }
+                          },
+                          "move_speed_mult": -25
+                        }
+                      }
+                    },
+                    {
+                      "casting_type": "Targeting",
+                      "effect": {
+                        "type": "ViewEffect",
+                        "name": "ruby_fx_shatter"
+                      }
+                    }
+                  ],
+                  "end_effects": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "view_projectiles": [
+    {
+      "type": "Animated",
+      "name": "ruby_a_bead_proj",
+      "anim": "asset/emberfeast/effects/ruby_candy",
+      "tag": "a_bead",
+      "repeat": true,
+      "z": 2
+    },
+    {
+      "type": "Animated",
+      "name": "ruby_q_skewer_proj",
+      "anim": "asset/emberfeast/effects/ruby_candy",
+      "tag": "q_skewer",
+      "repeat": true,
+      "z": 2
+    },
+    {
+      "type": "Animated",
+      "name": "ruby_r_rain_zone",
+      "anim": "asset/emberfeast/effects/ruby_r_rain",
+      "tag": "rain",
+      "repeat": true,
+      "z": -1
+    }
+  ],
+  "view_effects": [
+    {
+      "type": "Animation",
+      "name": "ruby_fx_w_ring",
+      "anim": "asset/emberfeast/effects/ruby_fx",
+      "tag": "w_ring",
+      "z": 1,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "ruby_fx_shatter",
+      "anim": "asset/emberfeast/effects/ruby_fx",
+      "tag": "shatter",
+      "z": 2,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "ruby_fx_r_burst",
+      "anim": "asset/emberfeast/effects/ruby_r_rain",
+      "tag": "burst",
+      "z": -1,
+      "is_follow": false
+    }
+  ],
+  "view_buffs": [
+    {
+      "type": "Animated",
+      "name": "emberfeast_ruby_rush",
+      "anim": "asset/emberfeast/effects/ruby_fx",
+      "tag": "rush",
+      "repeat": true,
+      "z": -1
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "zh-hans": {
+    "description": {
+      "emberfeast_enzo": {
+        "name": "炎洛",
+        "attack": "炽勺连击／旺火回勺：以铜柄铁勺近战挥击，造成100%攻击力物理伤害。施放任意技能后的4秒内，下一次普攻触发「旺火回勺」，额外造成22 + 35%攻击力物理伤害并回复28 + 18%攻击力生命值。",
+        "skill": "Q—爆炒火浪：颠勺泼出穿透辣油火浪，对路径非防御塔敌人造成65 + 95%攻击力物理伤害与25%减速（3秒浸油）。【W→Q连招·猛火爆炒】：在「热锅」状态下施放将消耗热锅，回复45 + 20%攻击力生命，并额外造成45 + 60%法强魔法灼烧与0.3秒击飞！激活旺火回勺。",
+        "skill2": "W—玄铁举锅：举起玄铁炒锅盾向前猛冲，获得145 + 35%攻击力护盾（2.5秒）与4秒「热锅」（+20%移速并强化下一次Q），撞击终点周围敌人造成45 + 55%攻击力物理伤害与0.35秒眩晕。【Q→W连招】：命中已「浸油」目标额外引爆30 + 40%法强魔法火花。激活旺火回勺。",
+        "ult": "R—天火颠鼎：高举玄铁大锅跃起猛砸，对周围敌人造成130 + 115%攻击力物理伤害与0.6秒范围击飞，并留下一片持续4秒的沸腾红油火阵（每0.8秒造成30 + 45%法强魔法灼烧与30%减速）。自身获得5秒灶神狂热（+20%攻速、+15%吸血）并立即刷新「热锅」与「旺火回勺」。"
+      },
+      "emberfeast_lyn": {
+        "name": "绫音",
+        "attack": "银丝瞬抽／拉丝连抽：挥动龙须银丝鞭近战抽击，造成100%攻击力物理伤害。施放任意技能后的3.5秒内，下一次普攻触发「拉丝连抽」，0.08秒后追加一段18 + 45%攻击力银丝追击；若目标已「缠丝」，额外造成25 + 4%目标最大生命值斩杀伤害并回复25 + 15%攻击力生命。",
+        "skill": "Q—龙须飞索：甩出高速穿透银丝鞭影，造成58 + 90%攻击力物理伤害并挂上3.5秒「缠丝」（减速20%）。【W→Q连招·沸汤银丝】：在「魅影步」状态下施放将消耗魅影步，额外造成42 + 65%法强魔法灼烧并禁锢0.3秒！激活拉丝连抽。",
+        "skill2": "W—腾云拉丝步：高速突进并获得3.5秒「魅影步」（+25%移速、+20%攻速并强化下次Q），落点旋身挥斩造成45 + 65%攻击力物理伤害。【Q→W连招·扯线收割】：命中已「缠丝」目标额外触发35 + 45%攻击力撕裂伤害并获得95 + 25%攻击力护盾（2秒）。激活拉丝连抽。",
+        "ult": "R—千丝断影宴：高速突进敌阵并获得140 + 40%攻击力银丝护盾（2.5秒），引爆85 + 95%攻击力范围物理伤害与「缠丝」，并在原地展开2.4秒千丝斩阵（每0.4秒连斩一次共6段，每段造成24 + 26%攻击力物理伤害）。同时刷新4秒「魅影步」与「拉丝连抽」。"
+      },
+      "emberfeast_miyu": {
+        "name": "米柚",
+        "attack": "汤包投掷／爆汁大包：抛出热腾小笼包造成100%攻击力物理伤害。施放任意技能后的4秒内，下次普攻升级为金色「爆汁大包」，额外造成30 + 35%法强魔法伤害；命中已「烫口」目标额外回复30 + 25%法强生命并减速20%（1.5秒）。",
+        "skill": "Q—弹跳汤包：向前推出穿透滚烫特大汤包，造成68 + 75%法强魔法伤害并挂上3.5秒「烫口」（减速20%）。【W→Q连招·高压闷蒸】：在「蒸气护身」状态下施放将消耗该状态，升级为113 + 120%法强高压爆汁并眩晕0.35秒！激活爆汁大包。",
+        "skill2": "W—竹笼蒸汽幕：掀开随身竹蒸笼获得130 + 45%法强护盾（2.5秒）与3.5秒「蒸气护身」（+20%移速并强化下次Q眩晕），对周围敌人造成50 + 50%法强魔法伤害并降低25%攻速（2秒）。【Q→W连招】：命中已「烫口」目标额外引爆35 + 35%法强魔法伤害。激活爆汁大包。",
+        "ult": "R—百屉蒸云宴：朝目标区域高抛巨型三层竹蒸笼，砸落瞬间造成135 + 90%法强范围魔法伤害与0.55秒击飞（并挂「烫口」），留下持续3.6秒的百屉蒸汽云阵（每0.6秒蹦出汤包爆裂共6跳，每跳26 + 22%法强魔法伤害与25%减速）。同时刷新「蒸气护身」与「爆汁大包」。"
+      },
+      "emberfeast_ruby": {
+        "name": "绯璃",
+        "attack": "糖球炮击／爆糖二连击：发射红亮山楂糖球造成100%攻击力物理伤害。施放任意技能后的3.5秒内，下次普攻触发「爆糖二连击」，额外速射一发20 + 50%攻击力的晶糖弹；命中已「糖衣挂霜」的目标时击碎糖壳，额外爆发30 + 35%攻击力伤害并提升自身20%攻速（1.5秒）。",
+        "skill": "Q—冰糖穿刺箭：沿直线疾射穿透三颗冰糖葫芦穿刺箭，造成62 + 95%攻击力物理伤害并挂上3.5秒「糖衣挂霜」（减速25%）。【W→Q连招·脆糖穿心箭】：消耗「甜心狂热」强化至102 + 135%攻击力并禁锢0.25秒！激活爆糖二连击。",
+        "skill2": "W—焦糖后空跃：向脚下轰出焦糖气浪并敏捷后跳拉开身位，获得3.5秒「甜心狂热」（+25%攻速、+20%移速并强化下次Q禁锢），对起跳点周围敌人造成45 + 60%攻击力伤害、30%减速（2秒）与「糖衣挂霜」。【Q→W连招】：引爆已「糖衣挂霜」目标额外造成35 + 35%攻击力伤害并为自身披上85 + 25%攻击力脆糖护盾（2秒）。激活爆糖二连击。",
+        "ult": "R—满堂琥珀雨：仰角朝目标区域轰出巨型礼花糖炮，炸裂瞬间造成120 + 110%攻击力范围物理伤害并全员挂「糖衣挂霜」，随后降下持续3秒的琥珀晶糖雨阵（每0.6秒落下糖晶共5波，每波28 + 30%攻击力伤害与25%减速）。自身获得4.5秒+30%攻速狂欢并刷新「甜心狂热」与「爆糖二连击」。"
+      },
+      "emberfeast_lomin": {
+        "name": "洛茗",
+        "attack": "玉露茶珠／回甘玉露：长嘴茶壶甩出玉露茶珠造成100%攻击力伤害。施放任意技能后的4秒内，下次普攻触发「回甘玉露」，追加25 + 30%法强魔法伤害并随机治愈一名附近友军45 + 30%法强生命与+15%移速（1.5秒）；若命中已「茶韵润心」的敌人，额外减速25%并回复自身30 + 20%法强生命。",
+        "skill": "Q—玉壶惊澜：长嘴青瓷壶倾泻穿透沸茶碧浪，造成60 + 65%法强魔法伤害并挂上3.5秒「茶韵润心」（减速25%、降攻速20%）。【W→Q连招·碧浪清心】：消耗「茶韵甘醇」强化至95 + 95%法强并眩晕0.45秒！激活回甘玉露。",
+        "skill2": "W—碧茗回春：奉上一盏青瓷碧茗飞向友方英雄，回复95 + 50%法强生命、赋予105 + 45%法强护盾（2.5秒）及3秒+22%攻速与+20%移速；自身回复45 + 25%法强并获得4秒「茶韵甘醇」（+15%移速、强化下次Q眩晕）。【Q→W连招·茶韵共鸣】：震荡周围已「茶韵润心」的突进敌人造成40 + 45%法强魔法伤害并击退护阵！激活回甘玉露。",
+        "ult": "R—春溪百盏茶阵：奏响青瓷茶钟展开盛大茶席，立即治愈周围友军115 + 55%法强生命、套上120 + 40%法强护盾（3秒）并赋予3.5秒+25%攻速与+25%移速，同时击退周围敌人造成90 + 65%法强伤害与「茶韵润心」；原地留下持续3.6秒的百盏茶阵（共6波茶浪，每波回复友军36 + 22%法强生命与+15%移速），并刷新「茶韵甘醇」与「回甘玉露」。"
+      }
+    }
+  },
+  "zh-hant": {
+    "description": {
+      "emberfeast_enzo": {
+        "name": "炎洛",
+        "attack": "熾勺連擊／旺火回勺：以銅柄鐵勺近戰揮擊，造成100%攻擊力物理傷害。施放任意技能後4秒內，下次普攻觸發「旺火回勺」，額外造成22 + 35%攻擊力物理傷害並回復28 + 18%攻擊力生命。",
+        "skill": "Q—爆炒火浪：顛勺潑出穿透辣油火浪，對路徑敵人造成65 + 95%攻擊力物理傷害與25%減速（3秒浸油）。【W→Q連招·猛火爆炒】：在「熱鍋」狀態下施放將消耗熱鍋，回復45 + 20%攻擊力生命，並額外造成45 + 60%法強魔法灼燒與0.3秒擊飛！",
+        "skill2": "W—玄鐵舉鍋：舉起玄鐵炒鍋盾向前猛衝，獲得145 + 35%攻擊力護盾與4秒「熱鍋」（+20%移速並強化下次Q），撞擊周圍敵人造成45 + 55%攻擊力物理傷害與0.35秒暈眩。【Q→W連招】：命中已「浸油」目標額外引爆30 + 40%法強魔法火花。",
+        "ult": "R—天火顛鼎：高舉玄鐵大鍋躍起猛砸，對周圍敵人造成130 + 115%攻擊力物理傷害與0.6秒範圍擊飛，並留下持續4秒的沸騰紅油火陣（每0.8秒造成30 + 45%法強魔法灼燒與30%減速）。自身獲得5秒灶神狂熱（+20%攻速、+15%吸血）並刷新「熱锅」與「旺火回勺」。"
+      },
+      "emberfeast_lyn": {
+        "name": "綾音",
+        "attack": "銀絲瞬抽／拉絲連抽：揮動龍鬚銀絲鞭近戰抽擊，造成100%攻擊力物理傷害。施放任意技能後3.5秒內，下次普攻觸發「拉絲連抽」，追加18 + 45%攻擊力追擊；命中已「纏絲」目標額外造成25 + 4%目標最大生命傷害並回復25 + 15%攻擊力生命。",
+        "skill": "Q—龍鬚飛索：甩出高速穿透銀絲鞭影，造成58 + 90%攻擊力物理傷害並附加3.5秒「纏絲」（減速20%）。【W→Q連招·沸湯銀絲】：消耗「魅影步」，額外造成42 + 65%法強魔法灼燒並禁錮0.3秒！",
+        "skill2": "W—騰雲拉絲步：高速突進並獲得3.5秒「魅影步」（+25%移速、+20%攻速並強化下次Q），落點旋身斬擊造成45 + 65%攻擊力物理傷害。【Q→W連招】：命中已「纏絲」目標額外造成35 + 45%攻擊力傷害並獲得95 + 25%攻擊力護盾。",
+        "ult": "R—千絲斷影宴：高速突進敵陣並獲得140 + 40%攻擊力護盾，引爆85 + 95%攻擊力範圍傷害與「纏絲」，並展開2.4秒千絲斬陣（共6段連斬，每段24 + 26%攻擊力物理傷害），同時刷新「魅影步」與「拉絲連抽」。"
+      },
+      "emberfeast_miyu": {
+        "name": "米柚",
+        "attack": "湯包投擲／爆汁大包：拋出熱騰小籠包造成100%攻擊力物理傷害。施放任意技能後4秒內，下次普攻升級為「爆汁大包」，額外造成30 + 35%法強魔法傷害；命中已「燙口」目標額外回復30 + 25%法強生命並減速20%。",
+        "skill": "Q—彈跳湯包：向前推出穿透特大湯包，造成68 + 75%法強魔法傷害並附加3.5秒「燙口」（減速20%）。【W→Q連招·高壓悶蒸】：消耗「蒸氣護身」升級為113 + 120%法強高壓爆汁並暈眩0.35秒！",
+        "skill2": "W—竹籠蒸汽幕：掀開竹蒸籠獲得130 + 45%法強護盾與3.5秒「蒸氣護身」（+20%移速並強化下次Q），對周圍敵人造成50 + 50%法強魔法傷害並降低25%攻速。【Q→W連招】：命中已「燙口」目標額外引爆35 + 35%法強魔法傷害。",
+        "ult": "R—百屜蒸雲宴：朝目標區域高拋巨型三層竹蒸籠，砸落造成135 + 90%法強範圍魔法傷害與0.55秒擊飛，留下持續3.6秒的百屜蒸汽雲陣（共6跳，每跳26 + 22%法強魔法傷害與25%減速），並刷新「蒸氣護身」與「爆汁大包」。"
+      },
+      "emberfeast_ruby": {
+        "name": "緋璃",
+        "attack": "糖球炮擊／爆糖二連擊：發射山楂糖球造成100%攻擊力物理傷害。施放任意技能後3.5秒內，下次普攻觸發「爆糖二連擊」，追加20 + 50%攻擊力晶糖彈；命中已「糖衣掛霜」目標時擊碎糖殼額外造成30 + 35%攻擊力傷害並提升20%攻速（1.5秒）。",
+        "skill": "Q—冰糖穿刺箭：直線疾射穿透三顆冰糖葫蘆穿刺箭，造成62 + 95%攻擊力物理傷害並附加3.5秒「糖衣掛霜」（減速25%）。【W→Q連招·脆糖穿心箭】：消耗「甜心狂熱」強化至102 + 135%攻擊力並禁錮0.25秒！",
+        "skill2": "W—焦糖後空躍：向腳下轟出焦糖氣浪並敏捷後跳，獲得3.5秒「甜心狂熱」（+25%攻速、+20%移速並強化下次Q），對起跳點周圍敵人造成45 + 60%攻擊力傷害與30%減速。【Q→W連招】：引爆「糖衣掛霜」額外造成35 + 35%攻擊力傷害並獲得85 + 25%攻擊力護盾。",
+        "ult": "R—滿堂琥珀雨：朝目標區域轟出禮花糖炮，炸裂造成120 + 110%攻擊力範圍傷害並附加「糖衣掛霜」，降下3秒琥珀晶糖雨陣（共5波，每波28 + 30%攻擊力與25%減速），並獲得4.5秒+30%攻速狂歡與刷新「甜心狂熱」。"
+      },
+      "emberfeast_lomin": {
+        "name": "洛茗",
+        "attack": "玉露茶珠／回甘玉露：甩出玉露茶珠造成100%攻擊力傷害。施放技能後4秒內下次普攻觸發「回甘玉露」，追加25 + 30%法強魔法傷害並治癒附近友軍45 + 30%法強生命與+15%移速；命中已「茶韻潤心」目標額外減速25%並自療30 + 20%法強生命。",
+        "skill": "Q—玉壺驚瀾：傾瀉穿透沸茶碧浪造成60 + 65%法強魔法傷害並附加3.5秒「茶韻潤心」（減速25%、降攻速20%）。【W→Q連招·碧浪清心】：消耗「茶韻甘醇」強化至95 + 95%法強並暈眩0.45秒！",
+        "skill2": "W—碧茗回春：奉上青瓷茶盞飛向友方英雄，回復95 + 50%法強生命、105 + 45%法強護盾與3秒+22%攻速及+20%移速，自身獲得4秒「茶韻甘醇」。【Q→W連招】：震盪周圍「茶韻潤心」敵人造成40 + 45%法強傷害並擊退護陣！",
+        "ult": "R—春溪百盞茶陣：展開盛大茶席，立即治癒周圍友軍115 + 55%法強生命、賦予120 + 40%法強護盾與3.5秒+25%攻速及移速，同時擊退周圍敵人造成90 + 65%法強傷害；留下持續3.6秒百盞茶陣（共6波治癒36 + 22%法強生命與+15%移速）。"
+      }
+    }
+  },
+  "en": {
+    "description": {
+      "emberfeast_enzo": {
+        "name": "Enzo",
+        "attack": "Blazing Ladle / Flare Follow-Up: Strikes for 100% Attack physical damage. After casting any skill, the next attack within 4s triggers Flare Follow-Up for +22 (+35% Attack) bonus physical damage and heals 28 (+18% Attack).",
+        "skill": "Q — Sizzling Wave: Slings a piercing chili-flame wave dealing 65 (+95% Attack) physical damage and applying Oiled (-25% Move Speed for 3s). [W->Q Combo]: Consumes Hot Wok to heal 45 (+20% Attack), deal +45 (+60% AP) bonus magic burn, and knock enemies Airborne for 0.3s! Arms Flare Follow-Up.",
+        "skill2": "W — Iron Wok Bulwark: Dashes forward behind his cast-iron wok shield, gaining a 145 (+35% Attack) shield (2.5s) and Hot Wok (+20% Move Speed, empowering Q for 4s). Slams nearby enemies for 45 (+55% Attack) physical damage and a 0.35s Stun. [Q->W Combo]: Ignites Oiled targets for +30 (+40% AP) magic scorch! Arms Flare Follow-Up.",
+        "ult": "R — Skyfire Wok Slam: Leaps and slams his giant wok down, dealing 130 (+115% Attack) physical damage and knocking enemies Airborne for 0.6s while leaving a 4s Boiling Chili-Oil Arena (30 + 45% AP magic burn and -30% Move Speed every 0.8s). Grants 5s Frenzy (+20% Attack Speed, +15% Lifesteal) and refreshes Hot Wok & Flare Follow-Up."
+      },
+      "emberfeast_lyn": {
+        "name": "Lyn",
+        "attack": "Silver Silk Whip / Double-Lash: Strikes for 100% Attack physical damage. After any skill, the next attack within 3.5s snaps a second silk lash for 18 (+45% Attack) physical damage; against Threaded foes, deals an extra 25 (+4% target max HP) damage and heals 25 (+15% Attack).",
+        "skill": "Q — Dragon-Beard Lash: Slings a piercing silver noodle whip dealing 58 (+90% Attack) physical damage and applying Threaded (-20% Move Speed for 3.5s). [W->Q Combo]: Consumes Phantom Stride to deal +42 (+65% AP) magic scorch and Bind enemies for 0.3s! Arms Double-Lash.",
+        "skill2": "W — Phantom Steam Stride: Dashes swiftly, gaining Phantom Stride (+25% Move Speed, +20% Attack Speed, empowering Q for 3.5s) and slashing nearby enemies for 45 (+65% Attack) physical damage. [Q->W Combo]: Shreds Threaded targets for +35 (+45% Attack) damage and grants a 95 (+25% Attack) shield (2s)! Arms Double-Lash.",
+        "ult": "R — Thousand-Silk Feast: Dives into enemies gaining a 140 (+40% Attack) shield (2.5s), bursting for 85 (+95% Attack) AoE physical damage + Threaded, and unleashing a 2.4s 6-slash Silk Storm (24 + 26% Attack physical damage every 0.4s). Refreshes Phantom Stride & Double-Lash."
+      },
+      "emberfeast_miyu": {
+        "name": "Miyu",
+        "attack": "Steaming Bao / Juicy Pop: Tosses a hot soup dumpling for 100% Attack physical damage. After any skill, the next attack within 4s fires a golden Juicy Jumbo Bao dealing +30 (+35% AP) bonus magic damage; against Scalded foes, also heals Miyu for 30 (+25% AP) and slows by 20% for 1.5s.",
+        "skill": "Q — Jumbo Steaming Bao: Launches a piercing giant soup dumpling dealing 68 (+75% AP) magic damage and applying Scalded (-20% Move Speed for 3.5s). [W->Q Combo]: Consumes Steamed Up for 113 (+120% AP) pressurized burst damage and a 0.35s Stun! Arms Juicy Pop.",
+        "skill2": "W — Bamboo Steam Veil: Pops her bamboo steamer open for a 130 (+45% AP) shield (2.5s) and Steamed Up (+20% Move Speed, empowering Q for 3.5s), scalding nearby foes for 50 (+50% AP) magic damage and -25% Attack Speed (2s). [Q->W Combo]: Pops Scalded foes for +35 (+35% AP) bonus magic damage! Arms Juicy Pop.",
+        "ult": "R — Hundred-Tier Steamer Feast: Lobs a towering 3-tier bamboo steamer onto enemies, bursting for 135 (+90% AP) AoE magic damage and a 0.55s Airborne knock-up while leaving a 3.6s Steam Cloud Feast (6 dumpling pops every 0.6s for 26 + 22% AP magic damage and -25% slow). Refreshes Steamed Up & Juicy Pop."
+      },
+      "emberfeast_ruby": {
+        "name": "Ruby",
+        "attack": "Candy Shot / Pop Double-Shot: Fires a candied hawthorn bead for 100% AD. Within 3.5s after any skill, the next attack fires a rapid follow-up bead for 20 (+50% AD); against Glazed foes, shatters the sugar coat for +30 (+35% AD) bonus damage and +20% Attack Speed (1.5s).",
+        "skill": "Q — Skewer Piercer: Fires a piercing 3-bead candied hawthorn bolt dealing 62 (+95% AD) physical damage and applying Glazed (-25% Move Speed for 3.5s). [W->Q Combo]: Consumes Sugar Rush for 102 (+135% AD) shatter damage and a 0.25s Root! Arms Pop Double-Shot.",
+        "skill2": "W — Caramel Vault: Blasts caramel underfoot to vault backward, gaining Sugar Rush (+25% AS, +20% MS, empowering Q for 3.5s) while splashing takeoff foes for 45 (+60% AD), -30% slow (2s), and Glazed. [Q->W Combo]: Pops Glazed foes for +35 (+35% AD) and grants an 85 (+25% AD) crystal shield (2s)! Arms Pop Double-Shot.",
+        "ult": "R — Amber Sugar Rain: Launches a festive candy mortar that bursts for 120 (+110% AD) AoE physical damage + Glazed and rains sparkling amber crystals for 3.0s (5 waves every 0.6s for 28 + 30% AD and -25% slow). Grants +30% Attack Speed for 4.5s and refreshes Sugar Rush & Pop Double-Shot."
+      },
+      "emberfeast_lomin": {
+        "name": "Lomin",
+        "attack": "Jade Tea-Drop / Sweet Aftertaste: Flicks a celadon tea orb for 100% AD. Within 4s after any skill, the next attack deals +25 (+30% AP) bonus magic damage and heals a nearby ally for 45 (+30% AP) with +15% Move Speed (1.5s); against Steeped foes, also slows by 25% and heals Lomin for 30 (+20% AP).",
+        "skill": "Q — Surging Tea Wave: Pours a piercing celadon-gold tea wave dealing 60 (+65% AP) magic damage and applying Steeped (-25% MS, -20% AS for 3.5s). [W->Q Combo]: Consumes Fine Brew for 95 (+95% AP) magic damage and a 0.45s Stun! Arms Sweet Aftertaste.",
+        "skill2": "W — Celadon Tea Blessing: Sends a porcelain teacup to an ally champion, restoring 95 (+50% AP) HP, granting a 105 (+45% AP) shield (2.5s), and +22% AS / +20% MS (3s), while healing Lomin for 45 (+25% AP) and granting Fine Brew (+15% MS, empowering Q for 4s). [Q->W Combo]: Chime-knocks back nearby Steeped enemies for 40 (+45% AP) magic damage! Arms Sweet Aftertaste.",
+        "ult": "R — Spring Pavilion Sanctuary: Blooms a grand tea sanctuary that heals nearby allies for 115 (+55% AP), shields them for 120 (+40% AP) (3s), and grants +25% AS / +25% MS (3.5s) while knocking back nearby foes for 90 (+65% AP) + Steeped. Leaves a 3.6s sanctuary (6 soothing waves restoring 36 + 22% AP HP & +15% MS to allies) and refreshes Fine Brew & Sweet Aftertaste."
+      }
+    }
+  }
+}
