@@ -3,7 +3,7 @@
     "emberfeast_enzo": {
       "face": {
         "x": 2,
-        "y": -32
+        "y": -33
       },
       "center": {
         "x": 0,
@@ -12,18 +12,18 @@
     },
     "emberfeast_lyn": {
       "face": {
-        "x": -4,
-        "y": -35
+        "x": -2,
+        "y": -31
       },
       "center": {
         "x": 0,
-        "y": -13
+        "y": -12
       }
     },
     "emberfeast_miyu": {
       "face": {
         "x": -2,
-        "y": -33
+        "y": -31
       },
       "center": {
         "x": 0,
@@ -32,22 +32,22 @@
     },
     "emberfeast_ruby": {
       "face": {
-        "x": -4,
-        "y": -34
+        "x": 0,
+        "y": -31
       },
       "center": {
         "x": 0,
-        "y": -13
+        "y": -12
       }
     },
     "emberfeast_lomin": {
       "face": {
-        "x": -4,
-        "y": -35
+        "x": -2,
+        "y": -31
       },
       "center": {
         "x": 0,
-        "y": -13
+        "y": -12
       }
     }
   }
