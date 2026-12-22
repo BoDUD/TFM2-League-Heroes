@@ -23,8 +23,8 @@
 
 傀儡：联盟包每个英雄自己图集里的 idle_base（没有就 idle）、attack、skill，附加包副本里登记成
 league_mordekaiser_rp_<id 去掉 league_>_<idle|attack|skill>（tools/kit/build_mordekaiser.py --native，播在点上）；
-表里记三个动作各多少 tick（图集里帧时长加起来），附加包按它接着播下一段。别的包（云顶、终末、渊契）和原版英雄没有傀儡，
-只用他们的伤害（云顶、终末、渊契的数据在仓库里，原版英雄按普攻算）。
+表里记三个动作各多少 tick（图集里帧时长加起来），附加包按它接着播下一段。别的包（云顶、终末）和原版英雄没有傀儡，
+只用他们的伤害（云顶、终末的数据在仓库里，原版英雄按普攻算）。
 """
 import argparse
 import glob
@@ -36,7 +36,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, "addons", "league_mordekaiser", "src", "duel.rs")
-PACKS = ("league", "tft", "ragnarok", "abysspact")
+PACKS = ("league", "tft", "ragnarok")
 SLOTS = ("skill", "skill2", "ult")
 ACTS = (("idle", ("idle_base", "idle")), ("attack", ("attack",)), ("skill", ("skill",)))
 KINDS = ("phys", "magic", "fixed")

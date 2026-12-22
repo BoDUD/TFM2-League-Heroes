@@ -14,7 +14,7 @@ mod 里有什么：
   边长之比放大；普攻里和技能一模一样的整段（守望块）跟着乘；被动参数里分成距离 / 速度的那些乘（bigmap_params.json 的 scale）。
   普攻、移速、伤害、时间、buff 不动。
   故意不用 .data_champion 后缀：游戏把每个 mod 文件夹里所有 .data_champion 文件都登记成英雄（不管 override_info 怎么写，
-  同名的后登记的顶掉先登记的），0.1.x 就是这样把没装、没开的包（比如渊契）的英雄副本漏成一堆没名字的黑英雄的。
+  同名的后登记的顶掉先登记的），0.1.x 就是这样把没装、没开的包的英雄副本漏成一堆没名字的黑英雄的。
   .json 是引擎自己认的普通资源类型，不登记英雄，没人去读它，合并时游戏从磁盘读它的字节。
 - 每个带附加包被动（有 passive_ref）的地方，params 里多一个 "rift_skill": 130（百分比）。附加包代码（game_places::skill_scale）
   看到它，才把代码里写死的技能距离也乘 1.3：这一局用的英雄数据是哪一版，代码就跟哪一版（开着 mod 打旧生涯也对得上）。
@@ -28,13 +28,13 @@ mod 里有什么：
   源 JSON 深合并进目标（两边都是对象就逐键合并，别的整个换成源的）再重新解析；目标不存在（那个包没装、没开）这一条就跳过，
   日志里一行 warn，什么都不会多出来。所以装了哪些包就只放大哪些包的英雄。特效图还是 "type": "override" 的换路径：游戏只查
   源在不在，包没装时那条换路径挂着，没人用。
-- mod.mod_info：数据 mod（没有代码），依赖 base、league、league_addons；tft、ragnarok、abysspact 可装可不装。
+- mod.mod_info：数据 mod（没有代码），依赖 base、league、league_addons；tft、ragnarok 可装可不装。
 
 已经开着的生涯：存档里每个英雄有一份副本，游戏不会再读改过的英雄文件（tools/save/refresh_save_heroes.py 的说明）。开着这个
 mod 新开生涯才是大地图版；本机的生涯用 refresh_save_heroes.py 刷一遍。
 
     python -I tools/kit/bigmap.py build OUT --pack league=DIR --pack league_addons=DIR [--pack tft=DIR] [--pack ragnarok=DIR]
-                                         [--pack abysspact=DIR] [--fx D:/TFM2-Workshop/rift_skill/big_fx] [--version 0.2.0]
+                                         [--fx D:/TFM2-Workshop/rift_skill/big_fx] [--version 0.2.0]
         DIR 是装好的（或者打包出来的）那个 mod 的文件夹：mods/league、assemble.py 拼的合集、mods/tft……
     python -I tools/kit/bigmap.py check       仓库里我们每个英雄的被动参数都分过类（CI 跑这个）
     python -I tools/kit/bigmap.py selftest    改写规则自查
@@ -56,7 +56,7 @@ ID = "league_bigmap"
 NAME = "League Heroes: Big Map Skills x1.3"
 PARAMS_FILE = HERE / "bigmap_params.json"
 DEFAULT_FX = Path("D:/TFM2-Workshop/rift_skill/big_fx")
-PACKS = ("league", "league_addons", "tft", "ragnarok", "abysspact")
+PACKS = ("league", "league_addons", "tft", "ragnarok")
 SLOTS = ("skill", "skill2", "ult")
 K = 1.3
 MAP_WIDE = 900_000                 # 原版地图边长 96 万：这么大的数是「整张图」
@@ -504,7 +504,7 @@ def build(a):
     override, total, n_heroes, problems = {}, collections.Counter(), 0, []
     # 英雄：league 包的，合集盖掉的换成合集那份（加载时就是那份），再加别的包的
     heroes = {}
-    for name in ("league", "league_addons", "tft", "ragnarok", "abysspact"):
+    for name in ("league", "league_addons", "tft", "ragnarok"):
         if name in packs:
             for key, (f, target) in pack_heroes(name, packs[name]).items():
                 heroes[key] = (name, f, target)
@@ -586,10 +586,10 @@ def build(a):
         "dependencies": deps,
         "description": ("For Rin's big Summoner's Rift map: our heroes' skill ranges, areas, projectiles and dashes x1.3, "
                         "and the pictures that show a skill's range 1.3x bigger. Needs League of Legends Heroes and its "
-                        "Add-ons; TFT, Ragnarok and Abyss Pact heroes get it too when those packs are installed, packs "
+                        "Add-ons; TFT and Ragnarok heroes get it too when those packs are installed, packs "
                         "you do not have are left alone. Takes effect in a new career (a running career keeps its "
                         "heroes). 在 Rin 的召唤师峡谷大地图上用：我们英雄的技能距离、范围、弹道和冲刺 x1.3，表示技能范围的特效图"
-                        "也放大 1.3 倍。需要英雄联盟英雄包和附加包；装了云顶、终末、渊契包的话它们的英雄也一起放大，没装的包不受"
+                        "也放大 1.3 倍。需要英雄联盟英雄包和附加包；装了云顶、终末包的话它们的英雄也一起放大，没装的包不受"
                         "影响。新开的生涯才生效（开着的生涯还是原来的英雄）。"),
         "mod_id": ID,
         "name": NAME,
@@ -607,7 +607,7 @@ def build(a):
 # ---------------------------------------------------------------- check (CI)
 
 def repo_hero_files():
-    for pack in ("league", "tft", "ragnarok", "abysspact"):
+    for pack in ("league", "tft", "ragnarok"):
         yield from sorted((ROOT / pack / "champion").glob("*.data_champion"))
     yield from sorted((ROOT / "addons").glob("league_*/override/*.data_champion"))
 

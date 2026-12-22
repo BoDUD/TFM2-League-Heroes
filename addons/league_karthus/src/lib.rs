@@ -51,7 +51,7 @@
 //! - **身体先在倒下的地方等 2 秒再去泉水**（0.5.9，工坊玩家 2026-11-29：剑圣的阿尔法突袭打死卡尔萨斯，剑圣被传进敌方泉水；
 //!   用户：「这个应该和上次一样的bug吧？现在到剑圣身上了」，上次是凯隐 0.3.12）：阿尔法突袭最后一下按第一个目标此刻的坐标闪回去
 //!   （`Teleport` 抄目标的坐标），0.5.7 的身体一化成灵体就去了泉水，剑圣就跟了进去。全包按出手时选的目标、过一会儿再闪 / 冲
-//!   过去的效果，最晚在出手后 116 tick（渊契 `abysspact_traceless` 的大招和塞拉斯偷来的那份；伊莉丝 60、雷克塞 54、剑圣 48），
+//!   过去的效果（如伊莉丝 60、雷克塞 54、剑圣 48，留余量到 120 tick），
 //!   所以身体先在倒下的地方等 [`GO_LATE`] tick：死前已经选中他的闪、冲都落在倒下的地方；之后放逐着的他谁也选不中，挪走也没人跟。
 //!   敌人开头多围着等 2 秒（0.5.7 以前一直等到 7 秒，0.5.7 是 0 秒）。
 //!
@@ -94,8 +94,8 @@ pub const CUT_WAIT: usize = 30;
 /// 回去时他还放逐着（看不见），画面上的位置有几帧跟过去也没人看见。
 pub const BACK_EARLY: usize = 12;
 /// 灵体开始这么多 tick 后身体才去泉水（0.5.9，[`body_at`]）。别人在他死前选中他的效果，过一会儿还会按他此刻的位置闪、冲过来：
-/// 剑圣的阿尔法突袭最后一下在出手后第 48 tick 闪回第一个目标（工坊玩家 11-29：打死卡尔萨斯后被传进敌方泉水），全包最晚的是
-/// 第 116 tick（渊契 `abysspact_traceless` 的大招）。这之后放逐着的他谁也选不中，挪走也没人跟。
+/// 剑圣的阿尔法突袭最后一下在出手后第 48 tick 闪回第一个目标（工坊玩家 11-29：打死卡尔萨斯后被传进敌方泉水），留足 2 秒余量
+/// （120 tick）。这之后放逐着的他谁也选不中，挪走也没人跟。
 pub const GO_LATE: usize = 120;
 /// `FALL` 数倒下的地方附近的敌方英雄（0.5.7）：这么近以内、每隔这么多 tick 数一次。
 pub const NEAR_R: f64 = 60000.0;
@@ -1919,7 +1919,7 @@ mod tests {
         // 0.5.9: where he fell first - Master Yi's last blink (48 ticks after his cast), the latest one in the packs (116)
         assert_eq!(body_at(0, p_t, Some(home), spot), spot, "not from the first tick: blinks at him land where he fell");
         assert_eq!(body_at(48, p_t, Some(home), spot), spot, "Alpha Strike's way back");
-        assert_eq!(body_at(116, p_t, Some(home), spot), spot, "abysspact_traceless's ult");
+        assert_eq!(body_at(116, p_t, Some(home), spot), spot, "long delayed blink window");
         assert_eq!(body_at(GO_LATE - 1, p_t, Some(home), spot), spot);
         assert_eq!(body_at(GO_LATE, p_t, Some(home), spot), home, "then his well");
         assert_eq!(body_at(p_t - BACK_EARLY - 1, p_t, Some(home), spot), home);

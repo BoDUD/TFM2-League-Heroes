@@ -23,7 +23,7 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::{Instant, UNIX_EPOCH};
 
 /// 我们的英雄（大地图 mod 放大的就是这几个包的）
-pub const PREFIXES: [&str; 4] = ["league_", "tft_", "ragnarok_", "abysspact_"];
+pub const PREFIXES: [&str; 3] = ["league_", "tft_", "ragnarok_"];
 pub const BIGMAP: &str = "league_bigmap";
 const CACHE_HEAD: &str = "league_save_sync cache 1";
 const WORK_DIR: &str = "league_save_sync";
@@ -612,15 +612,15 @@ mod tests {
     use crate::mods::tests::{put, sample_game, TempDir};
     use crate::save;
 
-    /// 一个生涯存档：两张表，里面有 league_ahri、league_garen、别人的英雄、没装的 abysspact_x
+    /// 一个生涯存档：两张表，里面有 league_ahri、league_garen、别人的英雄、没装的 ragnarok_x
     fn sample_save(marked: bool) -> Vec<u8> {
         let m = if marked { ",\"rift_skill\":130" } else { "" };
         let ahri = format!(",\"range\":{},\"passive\":{{\"params\":{{\"a\":1{m}}}}},\"stat\":{{\"hp\":100}}", if marked { 130 } else { 100 });
         let ahri2 = ahri.replace("\"hp\":100", "\"hp\":90");
         let garen = format!(",\"range\":{},\"passive\":{{\"params\":{{{}}}}}", if marked { 16 } else { 12 }, m.trim_start_matches(','));
         let body = save::tests::body_of(&[
-            &[("league_ahri", &ahri), ("base_x", ""), ("league_garen", &garen), ("abysspact_x", ",\"range\":5")],
-            &[("league_ahri", &ahri2), ("base_x", ""), ("league_garen", &garen), ("abysspact_x", ",\"range\":5")],
+            &[("league_ahri", &ahri), ("base_x", ""), ("league_garen", &garen), ("ragnarok_x", ",\"range\":5")],
+            &[("league_ahri", &ahri2), ("base_x", ""), ("league_garen", &garen), ("ragnarok_x", ",\"range\":5")],
         ]);
         save::tests::save_of(&body)
     }
@@ -653,7 +653,7 @@ mod tests {
         // 第二张表打过补丁：hp 90 留着
         assert_eq!(c[4], "{\"id\":\"league_ahri\",\"range\":130,\"passive\":{\"params\":{\"a\":1,\"rift_skill\":130}},\"stat\":{\"hp\":90}}");
         assert_eq!(c[2], "{\"id\":\"league_garen\",\"range\":16,\"passive\":{\"params\":{\"rift_skill\":130}}}");
-        assert_eq!(c[3], "{\"id\":\"abysspact_x\",\"range\":5}");
+        assert_eq!(c[3], "{\"id\":\"ragnarok_x\",\"range\":5}");
         assert_eq!(c[1], "{\"id\":\"base_x\"}");
         assert_eq!(std::fs::read(paths.data.join("save_1.data.bak")).unwrap(), b"old");
         assert_eq!(std::fs::read(paths.data.join("league_save_sync/save_1.data.before")).unwrap(), sample_save(false));

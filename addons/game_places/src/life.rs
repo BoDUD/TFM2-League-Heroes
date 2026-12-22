@@ -1,5 +1,4 @@
-//! 游戏的「剩余复活 tick」在玩家身上的哪里（2026-12-02 从 league_akshan、league_karthus、abysspact 的 vesper 三份一样的
-//! 解码合成这一份，三处共用）。
+//! 游戏的「剩余复活 tick」在玩家身上的哪里（2026-12-02 从 league_akshan、league_karthus 等处共用解码合成）。
 //!
 //! 稳定接口里没有改复活时间的函数（`player_respawn_time` 只读）。游戏每个阵亡玩家身上有一个「剩余复活 tick」，每 tick 减 1，
 //! 减到 0 时游戏自己在泉水重新生成英雄；阿克尚的复活、卡尔萨斯的复活加速、Vesper 的复活都是把它改小。运行时读游戏

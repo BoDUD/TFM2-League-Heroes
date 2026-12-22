@@ -385,15 +385,15 @@ pub(crate) mod tests {
         put(&m.join("league_bigmap/mod.mod_info"), &info("league_bigmap", &["base", "league", "league_addons"]));
         put(&m.join("league_bigmap/merge/league_ahri.json"), "{\"range\":130,\"passive\":{\"params\":{\"rift_skill\":130}}}");
         put(&m.join("league_bigmap/merge/league_garen.json"), "{\"range\":16,\"passive\":{\"params\":{\"rift_skill\":130}}}");
-        put(&m.join("league_bigmap/merge/abysspact_x.json"), "{\"range\":1}");
+        put(&m.join("league_bigmap/merge/ragnarok_x.json"), "{\"range\":1}");
         put(
             &m.join("league_bigmap/mod.override_info"),
             "{\"asset/league/champion/league_ahri\":{\"type\":\"merge\",\"remapping\":\"asset/league_bigmap/merge/league_ahri\"},\
               \"asset/league_addons/override/league_garen\":{\"type\":\"merge\",\"remapping\":\"asset/league_bigmap/merge/league_garen\"},\
-              \"asset/abysspact/champion/abysspact_x\":{\"type\":\"merge\",\"remapping\":\"asset/league_bigmap/merge/abysspact_x\"}}",
+              \"asset/ragnarok/champion/ragnarok_x\":{\"type\":\"merge\",\"remapping\":\"asset/league_bigmap/merge/ragnarok_x\"}}",
         );
-        put(&m.join("abysspact/mod.mod_info"), &info("abysspact", &["base"]));
-        put(&m.join("abysspact/champion/abysspact_x.data_champion"), "{\"id\":\"abysspact_x\",\"range\":5}");
+        put(&m.join("ragnarok/mod.mod_info"), &info("ragnarok", &["base"]));
+        put(&m.join("ragnarok/champion/ragnarok_x.data_champion"), "{\"id\":\"ragnarok_x\",\"range\":5}");
         let enabled = if bigmap_on { "\"league_addons\",\"league_bigmap\"" } else { "\"league_addons\"" };
         put(&root.join("config/game/mods.json"), &format!("{{\"enabled_mods\":[{enabled}]}}"));
     }
@@ -403,8 +403,8 @@ pub(crate) mod tests {
         let t = TempDir::new("mods");
         sample_game(&t.0, true);
         let mods = Mods::discover(&t.0, None).unwrap();
-        assert!(mods.is_loaded("league") && mods.is_loaded("league_bigmap") && !mods.is_loaded("abysspact"));
-        let defs = installed(&mods, &["league_", "abysspact_"]).unwrap();
+        assert!(mods.is_loaded("league") && mods.is_loaded("league_bigmap") && !mods.is_loaded("ragnarok"));
+        let defs = installed(&mods, &["league_", "ragnarok_"]).unwrap();
         assert_eq!(defs.len(), 2);
         assert_eq!(
             json::to_py_json(&defs["league_ahri"].json),
