@@ -467,7 +467,7 @@
     "cooltime": 520,
     "start_timing": 1,
     "cancelable": false,
-    "range": 34000,
+    "range": 28000,
     "casting_type": "Targeting",
     "casting_target": "EnemyChampion",
     "attack_type": "Skill",

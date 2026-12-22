@@ -90,17 +90,17 @@
       },
       "emberfeast_ronan": {
         "name": "罗南",
-        "attack": "挥砸酒坛造成100%攻击力伤害。被动「醉意护体」：每第3次普攻回复52 + 30%法强生命，并获2.5秒14%减伤。",
+        "attack": "扛坛重拳造成100%攻击力伤害。被动「醉意护体」：每第3次普攻回复52 + 30%法强生命，并获2.5秒14%减伤。",
         "skill": "中短程泼出穿透酒浪造成68 + 75%法强魔法伤害，令敌人减速30%并降低18%攻击力（2.5秒）。",
         "skill2": "获得165 + 55%法强护盾，抱坛冲锋撞停首个敌人造成72 + 65%法强伤害并眩晕0.6秒。",
         "ult": "举坛重砸大地击飞周围敌人0.75秒、减速45%并造成150 + 100%法强伤害；自身4秒双抗+35%、减伤18%。"
       },
       "emberfeast_zane": {
         "name": "泽恩",
-        "attack": "双柳刃挥斩造成100%攻击力伤害。被动「薄切追寒」：W或R后3秒内下次普攻追加48 + 55%法强法伤并减速30%。",
+        "attack": "双柳刃挥斩造成100%攻击力伤害。被动「薄切追寒」：W或R刷新3秒窗口，下次普攻追加48 + 55%法强法伤并减速30%。",
         "skill": "掷出穿透霜刃波造成66 + 95%攻击力伤害；命中敌人刷新自身2.5秒+20%移速。",
-        "skill2": "高速穿身突进造成58 + 80%攻击力伤害，获3秒+30%攻速并激活「薄切追寒」强化普攻。",
-        "ult": "穿刺敌方英雄造成105 + 105%攻击力伤害并+25%移速，0.25秒后引爆冰晶交叉斩，追加混合斩杀并禁锢0.45秒。"
+        "skill2": "高速穿身突进造成58 + 80%攻击力伤害，获3秒+30%攻速并刷新「薄切追寒」强化普攻。",
+        "ult": "穿刺敌方英雄造成105 + 105%攻击力伤害并+25%移速，0.25秒后在自身周围引爆冰晶，追加物理与魔法伤害并禁锢0.45秒。"
       },
       "emberfeast_vera": {
         "name": "薇拉",
@@ -216,17 +216,17 @@
       },
       "emberfeast_ronan": {
         "name": "羅南",
-        "attack": "揮砸酒壇造成100%攻擊力傷害。被動「醉意護體」：每第3次普攻回復52 + 30%法強生命，並獲2.5秒14%減傷。",
+        "attack": "扛壇重拳造成100%攻擊力傷害。被動「醉意護體」：每第3次普攻回復52 + 30%法強生命，並獲2.5秒14%減傷。",
         "skill": "中短程潑出穿透酒浪造成68 + 75%法強魔法傷害，令敵人減速30%並降低18%攻擊力（2.5秒）。",
         "skill2": "獲得165 + 55%法強護盾，抱壇衝鋒撞停首個敵人造成72 + 65%法強傷害並眩暈0.6秒。",
         "ult": "舉壇重砸大地擊飛周圍敵人0.75秒、減速45%並造成150 + 100%法強傷害；自身4秒雙抗+35%、減傷18%。"
       },
       "emberfeast_zane": {
         "name": "澤恩",
-        "attack": "雙柳刃揮斬造成100%攻擊力傷害。被動「薄切追寒」：W或R後3秒內下次普攻追加48 + 55%法強法傷並減速30%。",
+        "attack": "雙柳刃揮斬造成100%攻擊力傷害。被動「薄切追寒」：W或R刷新3秒窗口，下次普攻追加48 + 55%法強法傷並減速30%。",
         "skill": "擲出穿透霜刃波造成66 + 95%攻擊力傷害；命中敵人刷新自身2.5秒+20%移速。",
-        "skill2": "高速穿身突進造成58 + 80%攻擊力傷害，獲3秒+30%攻速並激活「薄切追寒」強化普攻。",
-        "ult": "穿刺敵方英雄造成105 + 105%攻擊力傷害並+25%移速，0.25秒後引爆冰晶交叉斬，追加混合斬殺並禁錮0.45秒。"
+        "skill2": "高速穿身突進造成58 + 80%攻擊力傷害，獲3秒+30%攻速並刷新「薄切追寒」強化普攻。",
+        "ult": "穿刺敵方英雄造成105 + 105%攻擊力傷害並+25%移速，0.25秒後在自身周圍引爆冰晶，追加物理與魔法傷害並禁錮0.45秒。"
       },
       "emberfeast_vera": {
         "name": "薇拉",
@@ -342,17 +342,17 @@
       },
       "emberfeast_ronan": {
         "name": "Ronan",
-        "attack": "Swings his wine jar for 100% AD. Passive - Tipsy Guard: every 3rd hit heals 52 (+30% AP) and grants 14% damage reduction for 2.5s.",
+        "attack": "Throws a heavy shoulder-jar punch for 100% AD. Passive - Tipsy Guard: every 3rd hit heals 52 (+30% AP) and grants 14% damage reduction for 2.5s.",
         "skill": "Splashes a piercing amber wine wave for 68 (+75% AP) magic damage, slowing 30% and reducing enemy AD by 18% for 2.5s.",
         "skill2": "Gains a 165 (+55% AP) shield and charges forward, stopping on the first enemy for 72 (+65% AP) magic damage and a 0.6s Stun.",
         "ult": "Slams his jar to knock up nearby foes 0.75s (-45% MS, 150 + 100% AP) while gaining +35% Armor/MR and 18% damage reduction for 4s."
       },
       "emberfeast_zane": {
         "name": "Zane",
-        "attack": "Slashes twin sashimi knives for 100% AD. Passive - Frost Slice: after W or R, next hit adds 48 (+55% AP) magic damage and slows 30%.",
+        "attack": "Slashes twin sashimi knives for 100% AD. Passive - Frost Slice: W or R refreshes a 3s window where next hit adds 48 (+55% AP) magic damage and slows 30%.",
         "skill": "Fires a piercing cold-steel arc for 66 (+95% AD); hitting refreshes +20% Move Speed for 2.5s.",
-        "skill2": "Dashes through enemies for 58 (+80% AD), gaining +30% Attack Speed for 3s and arming Frost Slice.",
-        "ult": "Pierces an enemy champion (105 + 105% AD, +25% MS), then triggers a 0.25s delayed hybrid ice X-shatter with a 0.45s Root."
+        "skill2": "Dashes through enemies for 58 (+80% AD), gaining +30% Attack Speed for 3s and refreshing Frost Slice.",
+        "ult": "Pierces an enemy champion (105 + 105% AD, +25% MS), then detonates ice crystals around himself after 0.25s for bonus physical + magic damage and a 0.45s Root."
       },
       "emberfeast_vera": {
         "name": "Vera",

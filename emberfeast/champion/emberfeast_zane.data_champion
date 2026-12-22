@@ -501,9 +501,9 @@
       "type": "Animated",
       "name": "emberfeast_zane_frost_aa",
       "anim": "asset/emberfeast/effects/zane_fx",
-      "tag": "w_ring",
+      "tag": "buff_blade",
       "repeat": true,
-      "z": -1
+      "z": 1
     }
   ]
 }

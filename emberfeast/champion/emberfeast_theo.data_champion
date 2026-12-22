@@ -553,9 +553,9 @@
       "type": "Animated",
       "name": "emberfeast_theo_r_guard",
       "anim": "asset/emberfeast/effects/theo_fx",
-      "tag": "w_ring",
+      "tag": "buff_rim",
       "repeat": true,
-      "z": -1
+      "z": 1
     }
   ]
 }

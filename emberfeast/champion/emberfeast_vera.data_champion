@@ -500,7 +500,7 @@
             },
             {
               "type": "ViewEffect",
-              "name": "vera_fx_r_pillar"
+              "name": "vera_fx_r_p1"
             },
             {
               "type": "RangeProjectile",
@@ -553,7 +553,7 @@
             },
             {
               "type": "ViewEffect",
-              "name": "vera_fx_r_pillar"
+              "name": "vera_fx_r_p2"
             },
             {
               "type": "RangeProjectile",
@@ -606,7 +606,7 @@
             },
             {
               "type": "ViewEffect",
-              "name": "vera_fx_r_pillar"
+              "name": "vera_fx_r_p3"
             },
             {
               "type": "RangeProjectile",
@@ -712,9 +712,25 @@
     },
     {
       "type": "Animation",
-      "name": "vera_fx_r_pillar",
+      "name": "vera_fx_r_p1",
       "anim": "asset/emberfeast/effects/vera_r_pillar",
-      "tag": "pillar",
+      "tag": "pillar1",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "vera_fx_r_p2",
+      "anim": "asset/emberfeast/effects/vera_r_pillar",
+      "tag": "pillar2",
+      "z": 2,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "vera_fx_r_p3",
+      "anim": "asset/emberfeast/effects/vera_r_pillar",
+      "tag": "pillar3",
       "z": 2,
       "is_follow": false
     }
@@ -724,9 +740,9 @@
       "type": "Animated",
       "name": "emberfeast_vera_w_haste",
       "anim": "asset/emberfeast/effects/vera_fx",
-      "tag": "w_ring",
+      "tag": "buff_ember",
       "repeat": true,
-      "z": -1
+      "z": 1
     }
   ]
 }

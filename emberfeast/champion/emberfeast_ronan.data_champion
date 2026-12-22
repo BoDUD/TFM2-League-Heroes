@@ -509,9 +509,9 @@
       "type": "Animated",
       "name": "emberfeast_ronan_r_fortify",
       "anim": "asset/emberfeast/effects/ronan_fx",
-      "tag": "w_ring",
+      "tag": "buff_seal",
       "repeat": true,
-      "z": -1
+      "z": 1
     }
   ]
 }
