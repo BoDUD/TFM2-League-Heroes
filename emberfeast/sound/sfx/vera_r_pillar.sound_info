@@ -1,9 +1,1 @@
-{
-  "plays": [
-    {
-      "delay": 0.0,
-      "clip": "vera_r_pillar_clip",
-      "volume": 0.88
-    }
-  ]
-}
+{"plays":[{"delay":0.0,"clip":"vera_r_pillar_clip","volume":0.65}]}

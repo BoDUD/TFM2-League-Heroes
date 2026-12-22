@@ -1,9 +1,1 @@
-{
-  "plays": [
-    {
-      "delay": 0.0,
-      "clip": "theo_q_snare_clip",
-      "volume": 0.84
-    }
-  ]
-}
+{"plays":[{"delay":0.0,"clip":"theo_q_snare_clip","volume":0.82}]}

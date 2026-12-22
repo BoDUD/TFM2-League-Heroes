@@ -1,9 +1,1 @@
-{
-  "plays": [
-    {
-      "delay": 0.0,
-      "clip": "zane_attack_hit_clip",
-      "volume": 0.8
-    }
-  ]
-}
+{"plays":[{"delay":0.0,"clip":"zane_attack_hit_clip","volume":0.76}]}
