@@ -699,6 +699,11 @@
               "from_projectile": false,
               "effects": [
                 {
+                  "type": "CasterAnimation",
+                  "name": "ult_unveil",
+                  "tick": 32
+                },
+                {
                   "type": "Sfx",
                   "name": "hugo_r_heal"
                 },
@@ -796,6 +801,13 @@
     {
       "type": "Animated",
       "name": "hugo_p_poise",
+      "anim": "asset/emberfeast/effects/hugo_buff_bell",
+      "tag": "loop",
+      "z": 2
+    },
+    {
+      "type": "Animated",
+      "name": "hugo_r_undying",
       "anim": "asset/emberfeast/effects/hugo_buff_bell",
       "tag": "loop",
       "z": 2

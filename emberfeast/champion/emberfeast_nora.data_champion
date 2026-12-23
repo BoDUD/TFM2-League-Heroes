@@ -103,6 +103,26 @@
           "name": "nora_q_burst"
         },
         {
+          "type": "Delayed",
+          "tick": 4,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "nora_fx_splash"
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 4,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "nora_fx_splash"
+            }
+          ]
+        },
+        {
           "type": "SwitchByBuff",
           "buff_name": "emberfeast_nora_vo_rest",
           "effect_buff": {
