@@ -1,0 +1,804 @@
+{
+  "id": "emberfeast_hugo",
+  "category": "Util",
+  "tags": [
+    "AP",
+    "Magic",
+    "Range",
+    "CC",
+    "Shield",
+    "Heal"
+  ],
+  "sprite": "asset/emberfeast/champions/emberfeast_hugo",
+  "anim_prefix": "",
+  "skill_icons": [
+    "asset/emberfeast/icons/hugo_q",
+    "asset/emberfeast/icons/hugo_w",
+    "asset/emberfeast/icons/hugo_r"
+  ],
+  "stat": {
+    "attack": 78,
+    "magic_power": 38,
+    "hp": 960,
+    "defence": 26,
+    "magic_resistance": 24,
+    "move_speed": 990,
+    "hp_regen": 10,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "growth": {
+    "attack": 6,
+    "magic_power": 16,
+    "hp": 104,
+    "defence": 8,
+    "magic_resistance": 5,
+    "move_speed": 10,
+    "hp_regen": 2,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "attack": {
+    "action_name": "attack",
+    "description": "#asset/base/text/champion?description.emberfeast_hugo.attack",
+    "duration": 24,
+    "cooltime": 82,
+    "start_timing": 11,
+    "cancelable": false,
+    "range": 52000,
+    "casting_type": "Targeting",
+    "casting_target": "Enemy",
+    "attack_type": "BaseAttack",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "hugo_attack_cast"
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "hugo_p_aa",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": [
+              {
+                "type": "RemoveCasterBuff",
+                "name": "hugo_p_aa"
+              },
+              {
+                "type": "TargetProjectile",
+                "name": "hugo_a_chime",
+                "speed": 5000,
+                "y_offset": 0,
+                "applied_target": "Enemy",
+                "applied_effects": [
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "TargetSfx",
+                      "name": "hugo_attack_hit"
+                    }
+                  },
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "Attack",
+                      "damage": 0,
+                      "attack_ratio": 100,
+                      "hp_ratio": 0,
+                      "target_hp_ratio": 0,
+                      "attack_effect_type": "Target"
+                    }
+                  },
+                  {
+                    "casting_type": "Targeting",
+                    "effect": {
+                      "type": "AddBuff",
+                      "buff_state": {
+                        "name": "hugo_p_weaken",
+                        "duration": {
+                          "Time": {
+                            "tick": 120
+                          }
+                        },
+                        "move_speed_mult": -25,
+                        "attack_mult": -15,
+                        "magic_power_mult": -15
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "effect_none": {
+            "type": "TargetProjectile",
+            "name": "hugo_a_chime",
+            "speed": 5000,
+            "y_offset": 0,
+            "applied_target": "Enemy",
+            "applied_effects": [
+              {
+                "casting_type": "Targeting",
+                "effect": {
+                  "type": "TargetSfx",
+                  "name": "hugo_attack_hit"
+                }
+              },
+              {
+                "casting_type": "Targeting",
+                "effect": {
+                  "type": "Attack",
+                  "damage": 0,
+                  "attack_ratio": 100,
+                  "hp_ratio": 0,
+                  "target_hp_ratio": 0,
+                  "attack_effect_type": "Target"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "skill": {
+    "action_name": "skill",
+    "description": "#asset/base/text/champion?description.emberfeast_hugo.skill",
+    "duration": 26,
+    "cooltime": 370,
+    "start_timing": 10,
+    "cancelable": false,
+    "range": 56000,
+    "casting_type": "Position",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "hugo_q_cloche"
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "emberfeast_hugo_vo_rest",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "SwitchByBuff",
+            "buff_name": "emberfeast_hugo_vo_big",
+            "effect_buff": {
+              "type": "Combine",
+              "effects": []
+            },
+            "effect_none": {
+              "type": "Combine",
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_hugo_vo_rest",
+                    "duration": {
+                      "Time": {
+                        "tick": 876
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_hugo_vo_q_b",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_hugo_vo_q_b"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_hugo_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_hugo_vo_q2"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_hugo_vo_q_b",
+                          "duration": {
+                            "Time": {
+                              "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_hugo_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_hugo_vo_q1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "ParabolicProjectile",
+          "name": "hugo_q_cloche",
+          "travel_time": 16,
+          "range": 56000,
+          "shape": {
+            "Circle": {
+              "radius": 26000
+            }
+          },
+          "applied_target": "EnemyWithoutTower",
+          "applied_effects": [],
+          "end_effects": [
+            {
+              "type": "RangeProjectile",
+              "name": "hugo_q_snare_logic",
+              "shape": {
+                "Circle": {
+                  "radius": 26000
+                }
+              },
+              "delay": 5,
+              "apply": 1,
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ApAttack",
+                    "damage": 70,
+                    "attack_ratio": 60,
+                    "hp_ratio": 0,
+                    "can_crit": false,
+                    "attack_effect_type": "Target"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "Bind",
+                    "duration": 48
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "AddBuff",
+                    "buff_state": {
+                      "name": "hugo_q_shred",
+                      "duration": {
+                        "Time": {
+                          "tick": 180
+                        }
+                      },
+                      "defence_mult": -15,
+                      "magic_resistance_mult": -15
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill2": {
+    "action_name": "skill2",
+    "description": "#asset/base/text/champion?description.emberfeast_hugo.skill2",
+    "duration": 26,
+    "cooltime": 420,
+    "start_timing": 9,
+    "cancelable": false,
+    "range": 52000,
+    "casting_type": "Targeting",
+    "casting_target": "AllyChampion",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "hugo_w_aegis"
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "emberfeast_hugo_vo_rest",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "SwitchByBuff",
+            "buff_name": "emberfeast_hugo_vo_big",
+            "effect_buff": {
+              "type": "Combine",
+              "effects": []
+            },
+            "effect_none": {
+              "type": "Combine",
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_hugo_vo_rest",
+                    "duration": {
+                      "Time": {
+                        "tick": 876
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_hugo_vo_w_b",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_hugo_vo_w_b"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_hugo_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_hugo_vo_w2"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_hugo_vo_w_b",
+                          "duration": {
+                            "Time": {
+                              "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_hugo_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_hugo_vo_w1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "RemoveCasterBuff",
+          "name": "hugo_p_poise"
+        },
+        {
+          "type": "AddCasterBuff",
+          "only_to_enemy": false,
+          "buff_state": {
+            "duration": {
+              "Time": {
+                "tick": 240
+              }
+            },
+            "defence_mult": 20,
+            "magic_resistance_mult": 20,
+            "skill_cooldown_mult": 25,
+            "name": "hugo_p_poise"
+          }
+        },
+        {
+          "type": "RemoveCasterBuff",
+          "name": "hugo_p_aa"
+        },
+        {
+          "type": "AddCasterBuff",
+          "only_to_enemy": false,
+          "buff_state": {
+            "duration": {
+              "Time": {
+                "tick": 240
+              }
+            },
+            "name": "hugo_p_aa"
+          }
+        },
+        {
+          "type": "Shield",
+          "amount": 145,
+          "attack_ratio": 0,
+          "ap_ratio": 55,
+          "tick": 150
+        },
+        {
+          "type": "AddBuff",
+          "buff_state": {
+            "name": "hugo_w_aegis_buff",
+            "duration": {
+              "Time": {
+                "tick": 75
+              }
+            },
+            "cc_immune": true,
+            "move_speed_mult": 20
+          }
+        }
+      ]
+    }
+  },
+  "ult": {
+    "action_name": "ult",
+    "description": "#asset/base/text/champion?description.emberfeast_hugo.ult",
+    "duration": 44,
+    "cooltime": 3100,
+    "start_timing": 14,
+    "cancelable": false,
+    "range": 44000,
+    "casting_type": "None",
+    "casting_target": "EnemyChampion",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "hugo_r_cast"
+        },
+        {
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "AddCasterBuff",
+              "only_to_enemy": false,
+              "buff_state": {
+                "name": "emberfeast_hugo_vo_big",
+                "duration": {
+                  "Time": {
+                    "tick": 230
+                  }
+                }
+              }
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_hugo_vo_talk",
+              "effect_buff": {
+                "type": "Delayed",
+                "tick": 72,
+                "effects": [
+                  {
+                    "type": "SwitchByBuff",
+                    "buff_name": "emberfeast_hugo_vo_r_b",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "emberfeast_hugo_vo_r_b"
+                        },
+                        {
+                          "type": "Sfx",
+                          "name": "emberfeast_hugo_vo_r2"
+                        }
+                      ]
+                    },
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "AddCasterBuff",
+                          "only_to_enemy": false,
+                          "buff_state": {
+                            "name": "emberfeast_hugo_vo_r_b",
+                            "duration": {
+                              "Time": {
+                                "tick": 18000
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "Sfx",
+                          "name": "emberfeast_hugo_vo_r1"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "effect_none": {
+                "type": "SwitchByBuff",
+                "buff_name": "emberfeast_hugo_vo_r_b",
+                "effect_buff": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "RemoveCasterBuff",
+                      "name": "emberfeast_hugo_vo_r_b"
+                    },
+                    {
+                      "type": "Sfx",
+                      "name": "emberfeast_hugo_vo_r2"
+                    }
+                  ]
+                },
+                "effect_none": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "AddCasterBuff",
+                      "only_to_enemy": false,
+                      "buff_state": {
+                        "name": "emberfeast_hugo_vo_r_b",
+                        "duration": {
+                          "Time": {
+                            "tick": 18000
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "Sfx",
+                      "name": "emberfeast_hugo_vo_r1"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 3,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "hugo_r_sanctuary"
+            }
+          ]
+        },
+        {
+          "type": "CasterViewEffect",
+          "name": "hugo_r_sanctuary"
+        },
+        {
+          "type": "RemoveCasterBuff",
+          "name": "hugo_p_poise"
+        },
+        {
+          "type": "AddCasterBuff",
+          "only_to_enemy": false,
+          "buff_state": {
+            "duration": {
+              "Time": {
+                "tick": 240
+              }
+            },
+            "defence_mult": 20,
+            "magic_resistance_mult": 20,
+            "skill_cooldown_mult": 25,
+            "name": "hugo_p_poise"
+          }
+        },
+        {
+          "type": "RemoveCasterBuff",
+          "name": "hugo_p_aa"
+        },
+        {
+          "type": "AddCasterBuff",
+          "only_to_enemy": false,
+          "buff_state": {
+            "duration": {
+              "Time": {
+                "tick": 240
+              }
+            },
+            "name": "hugo_p_aa"
+          }
+        },
+        {
+          "type": "RangeEffect",
+          "shape": {
+            "Circle": {
+              "radius": 44000
+            }
+          },
+          "target": "AllyChampion",
+          "apply_type": "AroundCaster",
+          "effects": [
+            {
+              "type": "AddBuff",
+              "buff_state": {
+                "name": "hugo_r_undying",
+                "duration": {
+                  "Time": {
+                    "tick": 120
+                  }
+                },
+                "undying": true,
+                "damaged_reduce": 25
+              }
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 120,
+          "effects": [
+            {
+              "type": "RandomTarget",
+              "range": 1,
+              "casting_target": "AllyOnlySelf",
+              "from_projectile": false,
+              "effects": [
+                {
+                  "type": "Sfx",
+                  "name": "hugo_r_heal"
+                },
+                {
+                  "type": "CasterViewEffect",
+                  "name": "hugo_r_heal"
+                },
+                {
+                  "type": "RangeEffect",
+                  "shape": {
+                    "Circle": {
+                      "radius": 44000
+                    }
+                  },
+                  "target": "AllyChampion",
+                  "apply_type": "AroundCaster",
+                  "effects": [
+                    {
+                      "type": "Heal",
+                      "amount": 175,
+                      "attack_ratio": 0,
+                      "ap_ratio": 70,
+                      "heal_type": "Ally"
+                    }
+                  ]
+                },
+                {
+                  "type": "RangeEffect",
+                  "shape": {
+                    "Circle": {
+                      "radius": 32000
+                    }
+                  },
+                  "target": "EnemyWithoutTower",
+                  "apply_type": "AroundCaster",
+                  "effects": [
+                    {
+                      "type": "Knockback",
+                      "speed": 1800,
+                      "tick": 10
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "view_projectiles": [
+    {
+      "type": "Animated",
+      "name": "hugo_a_chime",
+      "anim": "asset/emberfeast/effects/hugo_a_chime",
+      "tag": "fly",
+      "repeat": true,
+      "z": 1
+    },
+    {
+      "type": "Animated",
+      "name": "hugo_q_cloche",
+      "anim": "asset/emberfeast/effects/hugo_q_cloche",
+      "tag": "fly",
+      "repeat": true,
+      "z": 2
+    }
+  ],
+  "view_effects": [
+    {
+      "type": "Animation",
+      "name": "hugo_r_sanctuary",
+      "anim": "asset/emberfeast/effects/hugo_r_sanctuary",
+      "tag": "sanctuary",
+      "z": -1,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "hugo_r_heal",
+      "anim": "asset/emberfeast/effects/hugo_r_heal",
+      "tag": "heal",
+      "z": 2,
+      "is_follow": false
+    }
+  ],
+  "view_buffs": [
+    {
+      "type": "Animated",
+      "name": "hugo_w_aegis_buff",
+      "anim": "asset/emberfeast/effects/hugo_w_aegis",
+      "tag": "loop",
+      "z": 1
+    },
+    {
+      "type": "Animated",
+      "name": "hugo_p_poise",
+      "anim": "asset/emberfeast/effects/hugo_buff_bell",
+      "tag": "loop",
+      "z": 2
+    }
+  ]
+}

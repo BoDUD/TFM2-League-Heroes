@@ -75,6 +75,31 @@
         "skill1": "当头一锣",
         "skill2": "满堂喝彩",
         "ult": "百味压轴锣"
+      },
+      "emberfeast_soren": {
+        "skill1": "鸳鸯泼汤",
+        "skill2": "旺火铜盖",
+        "ult": "沸鼎聚肴"
+      },
+      "emberfeast_milo": {
+        "skill1": "孢影镰闪",
+        "skill2": "百菌迷障",
+        "ult": "松露终宴"
+      },
+      "emberfeast_lyra": {
+        "skill1": "穿糖连刺",
+        "skill2": "霜糖回旋步",
+        "ult": "琉璃瞬影斩"
+      },
+      "emberfeast_nora": {
+        "skill1": "双摇连珠",
+        "skill2": "霓虹滑步",
+        "ult": "珍珠洪流"
+      },
+      "emberfeast_hugo": {
+        "skill1": "飞盖镇席",
+        "skill2": "琉璃保温罩",
+        "ult": "压轴金钟"
       }
     },
     "description": {
@@ -182,6 +207,41 @@
         "skill": "在目标点敲响开席音波环，造成<#a974ffff>68<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>60%法强<><#a974ffff>魔法伤害<>、<#ef5350ff>沉默<><#ffb900ff>0.9秒<>并<#ef5350ff>减速<><#ffb900ff>30%<>。",
         "skill2": "展开<#ffb900ff>3秒<>随行战鼓光环，为接触到的友军提供<i#asset/base/ui/banpick/champion_stat_icon:speed_0><#ffffffff>+25%移速<>、<i#asset/base/ui/banpick/champion_stat_icon:attack_speed_0><#ceff99ff>+25%攻速<>与<#e8d44dff>105<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>40%法强<><#e8d44dff>护盾<>。",
         "ult": "敲响压轴大锣<#ef5350ff>沉默<><#ffb900ff>0.75秒<>、<#ef5350ff>禁位移<><#ffb900ff>1秒<>并<#ef5350ff>眩晕<><#ffb900ff>0.45秒<>周围敌人（<#a974ffff>115<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>75%法强<>），为友军回<#6aff55ff>135<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>55%法强<><#6aff55ff>生命<>与<#ffb900ff>3秒<><i#asset/base/ui/banpick/champion_stat_icon:armor_0><#ffdd8eff>+20%双抗<>。"
+      },
+      "emberfeast_soren": {
+        "name": "索伦",
+        "attack": "重拍铜勺造成<i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>100%攻击力<><#ff9028ff>物理伤害<>。被动 <#ff9028ff>沸鼎炙甲<>：护盾存续时获<#ffb900ff>25%反伤<>与<#6aff55ff>回血<>；<#ffb900ff>3级<>起普攻附带<#ffb900ff>1.5秒<><#ffb900ff>25%重伤<>。",
+        "skill": "扇形泼出鸳鸯红汤，造成<#a974ffff>68<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>55%法强<>+<i#asset/base/ui/banpick/champion_stat_icon:hp_0><#6aff55ff>4%自身生命<><#a974ffff>魔法伤害<>、<#ef5350ff>减速<><#ffb900ff>30%<>、<#ffb900ff>2.5秒<>灼烧与<#ffb900ff>40%重伤<>。",
+        "skill2": "近身有敌时架起铜鼎获<#e8d44dff>165<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>50%法强<><#e8d44dff>护盾<>（激活反伤）、<#ffb900ff>1.5秒<><#ef5350ff>免控霸体<>与<i#asset/base/ui/banpick/champion_stat_icon:speed_0><#ffffffff>+20%移速<>。",
+        "ult": "砸落古铜大鼎以漩涡<#ef5350ff>拉聚<>周围敌人，<#ffb900ff>0.4秒<>后沸腾爆发<#a974ffff>145<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>75%法强<>+<i#asset/base/ui/banpick/champion_stat_icon:hp_0><#6aff55ff>7%自身生命<><#a974ffff>魔法伤害<>、<#ffb900ff>0.65秒<><#ef5350ff>眩晕<>与<#ffb900ff>40%重伤<>。"
+      },
+      "emberfeast_milo": {
+        "name": "米洛",
+        "attack": "挥舞弯镰造成<i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>100%攻击力<><#ff9028ff>物理伤害<>。被动 <#ff9028ff>秘菌淬毒<>：普攻与技能挂<#ffb900ff>3秒<><#6aff55ff>剧毒<>（<#a974ffff>18<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>15%法强<>/次）；W命中返还<#ffb900ff>65%<>冷却速率。",
+        "skill": "<#ef5350ff>瞬移闪现<>至目标方向并横斩周围敌人，造成<#a974ffff>72<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>65%法强<><#a974ffff>魔法伤害<>、<#ef5350ff>减速<><#ffb900ff>30%<>并叠加<#ffb900ff>2层<><#6aff55ff>剧毒<>。",
+        "skill2": "引爆菌雾造成<#a974ffff>64<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>55%法强<><#a974ffff>魔法伤害<>并降<i#asset/base/ui/banpick/champion_stat_icon:magic resistance_0><#88ccffff>20%魔抗<>（<#ffb900ff>3秒<>），自身获<#ffb900ff>1.2秒<><#ef5350ff>隐身<>、<i#asset/base/ui/banpick/champion_stat_icon:speed_0><#ffffffff>+30%移速<>与冷却返还。",
+        "ult": "<#ef5350ff>瞬闪<>贴近敌方英雄挂强效<#6aff55ff>剧毒<>与<#ffb900ff>50%重伤<>，<#ffb900ff>0.35秒<>后引爆菌核造成<#a974ffff>165<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>105%法强<><#ff9028ff>无视魔抗真实爆发<>。"
+      },
+      "emberfeast_lyra": {
+        "name": "莱拉",
+        "attack": "琉璃细剑刺击造成<i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>100%攻击力<><#ff9028ff>物理伤害<>。被动 <#ff9028ff>琉璃锐心<>：天生<#ffb900ff>20%暴击<>且Q可暴击；施放技能刷新<#ffb900ff>3秒<><#6aff55ff>18%吸血<>与<i#asset/base/ui/banpick/champion_stat_icon:speed_0><#ffffffff>+15%移速<>。",
+        "skill": "可存<#ffb900ff>2层<>充能。疾刺穿透晶剑造成<#ff9028ff>56<>+<i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>105%攻击力<><#ff9028ff>物理伤害<>，视作普攻可直接触发<#ffb900ff>200%暴击<>与吸血。",
+        "skill2": "轻盈滑步突刺造成<#ff9028ff>64<>+<i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>75%攻击力<><#ff9028ff>物理伤害<>与<#ffb900ff>0.45秒<><#ef5350ff>击飞<>，获<#e8d44dff>125<>+<i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>40%攻击力<><#e8d44dff>护盾<>，护盾期间额外<#ffb900ff>+20%暴击<>。",
+        "ult": "对<#ef5350ff>受控<>敌方英雄<#ef5350ff>瞬闪<>凌空连斩，造成<#ff9028ff>185<>+<i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>145%攻击力<><#ff9028ff>物理伤害<>与<#ffb900ff>0.5秒<><#ef5350ff>眩晕<>，落地获<#ffb900ff>5秒<><i#asset/base/ui/banpick/champion_stat_icon:armor_0><#ffdd8eff>30%破甲穿透<>。"
+      },
+      "emberfeast_nora": {
+        "name": "诺拉",
+        "attack": "双枪齐射珍珠造成<i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>100%攻击力<><#ff9028ff>物理伤害<>。被动 <#ff9028ff>满杯加料<>：施法后<#ffb900ff>3.5秒<>普攻附带<i#asset/base/ui/banpick/champion_stat_icon:hp_0><#6aff55ff>3%目标生命<>伤害，<#ffb900ff>3级<>进化为<#6aff55ff>4%<>与<i#asset/base/ui/banpick/champion_stat_icon:attack_speed_0><#ceff99ff>+20%攻速<>。",
+        "skill": "快速连射<#ffb900ff>4发<>黑糖珍珠与柑橘茶冻弹，总计造成<#ff9028ff>68<>+<i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>70%攻击力<>物理与<#a974ffff>52<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>55%法强<><#a974ffff>魔法伤害<>。",
+        "skill2": "灵动前向滑步立即激活被动，获<#ffb900ff>2.5秒<><i#asset/base/ui/banpick/champion_stat_icon:speed_0><#ffffffff>+25%移速<>、<i#asset/base/ui/banpick/champion_stat_icon:attack_speed_0><#ceff99ff>+25%攻速<>与冷却返还。",
+        "ult": "可<#ffffffff>边移动边施法<>，倾泻<#ffb900ff>4轮<>奶茶珍珠洪流，总计造成<#ff9028ff>150<>+<i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>110%攻击力<>物理、<#a974ffff>120<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>85%法强<>魔法及<i#asset/base/ui/banpick/champion_stat_icon:hp_0><#6aff55ff>6%目标生命<>伤害。"
+      },
+      "emberfeast_hugo": {
+        "name": "雨果",
+        "attack": "摇响金铃造成<i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>100%攻击力<><#ff9028ff>物理伤害<>。被动 <#ff9028ff>礼宴从容<>：施放W/R获<#ffb900ff>4秒<><i#asset/base/ui/banpick/champion_stat_icon:armor_0><#ffdd8eff>+20%双抗<>与冷却返还，下次普攻<#ef5350ff>减速<>并降敌<#ffb900ff>15%<>双攻。",
+        "skill": "抛出银质餐盖落地造成<#a974ffff>70<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>60%法强<><#a974ffff>魔法伤害<>、<#ffb900ff>0.8秒<><#ef5350ff>禁锢<>并削弱<i#asset/base/ui/banpick/champion_stat_icon:armor_0><#ffdd8eff>15%双抗<>（<#ffb900ff>3秒<>）。",
+        "skill2": "为友方英雄盖上保温结界，提供<#e8d44dff>145<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>55%法强<><#e8d44dff>护盾<>、<#ffb900ff>1.25秒<><#ef5350ff>免控霸体<>与<i#asset/base/ui/banpick/champion_stat_icon:speed_0><#ffffffff>+20%移速<>。",
+        "ult": "展开压轴金钟庇护周围友军<#ffb900ff>2秒<><#e8d44dff>免死不朽<>与<#ffb900ff>25%减伤<>；揭盖时群体回复<#6aff55ff>175<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>70%法强<><#6aff55ff>生命<>并<#ef5350ff>击退<>近敌。"
       }
     }
   },
@@ -261,6 +321,31 @@
         "skill1": "當頭一鑼",
         "skill2": "滿堂喝采",
         "ult": "百味壓軸鑼"
+      },
+      "emberfeast_soren": {
+        "skill1": "鴛鴦潑湯",
+        "skill2": "旺火銅蓋",
+        "ult": "沸鼎聚肴"
+      },
+      "emberfeast_milo": {
+        "skill1": "孢影鐮閃",
+        "skill2": "百菌迷障",
+        "ult": "松露終宴"
+      },
+      "emberfeast_lyra": {
+        "skill1": "穿糖連刺",
+        "skill2": "霜糖迴旋步",
+        "ult": "琉璃瞬影斬"
+      },
+      "emberfeast_nora": {
+        "skill1": "雙搖連珠",
+        "skill2": "霓虹滑步",
+        "ult": "珍珠洪流"
+      },
+      "emberfeast_hugo": {
+        "skill1": "飛蓋鎮席",
+        "skill2": "琉璃保溫罩",
+        "ult": "壓軸金鐘"
       }
     },
     "description": {
@@ -368,6 +453,41 @@
         "skill": "在目標點敲響開席音波環，造成<#a974ffff>68<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>60%法強<><#a974ffff>魔法傷害<>、<#ef5350ff>沉默<><#ffb900ff>0.9秒<>並<#ef5350ff>緩速<><#ffb900ff>30%<>。",
         "skill2": "展開<#ffb900ff>3秒<>隨行戰鼓光環，為接觸到的友軍提供<i#asset/base/ui/banpick/champion_stat_icon:speed_0><#ffffffff>+25%移速<>、<i#asset/base/ui/banpick/champion_stat_icon:attack_speed_0><#ceff99ff>+25%攻速<>與<#e8d44dff>105<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>40%法強<><#e8d44dff>護盾<>。",
         "ult": "敲響壓軸大鑼<#ef5350ff>沉默<><#ffb900ff>0.75秒<>、<#ef5350ff>禁位移<><#ffb900ff>1秒<>並<#ef5350ff>暈眩<><#ffb900ff>0.45秒<>周圍敵人（<#a974ffff>115<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>75%法強<>），為友軍回<#6aff55ff>135<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>55%法強<><#6aff55ff>生命<>與<#ffb900ff>3秒<><i#asset/base/ui/banpick/champion_stat_icon:armor_0><#ffdd8eff>+20%雙防<>。"
+      },
+      "emberfeast_soren": {
+        "name": "索倫",
+        "attack": "重拍銅勺造成<i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>100%攻擊力<><#ff9028ff>物理傷害<>。被動 <#ff9028ff>沸鼎炙甲<>：護盾存續時獲<#ffb900ff>25%反傷<>與<#6aff55ff>回血<>；<#ffb900ff>3級<>起普攻附帶<#ffb900ff>1.5秒<><#ffb900ff>25%重傷<>。",
+        "skill": "扇形潑出鴛鴦紅湯，造成<#a974ffff>68<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>55%法強<>+<i#asset/base/ui/banpick/champion_stat_icon:hp_0><#6aff55ff>4%自身生命<><#a974ffff>魔法傷害<>、<#ef5350ff>緩速<><#ffb900ff>30%<>、<#ffb900ff>2.5秒<>灼燒與<#ffb900ff>40%重傷<>。",
+        "skill2": "近身有敵時架起銅鼎獲<#e8d44dff>165<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>50%法強<><#e8d44dff>護盾<>（啟用反傷）、<#ffb900ff>1.5秒<><#ef5350ff>免控霸體<>與<i#asset/base/ui/banpick/champion_stat_icon:speed_0><#ffffffff>+20%移速<>。",
+        "ult": "砸落古銅大鼎以漩渦<#ef5350ff>拉聚<>周圍敵人，<#ffb900ff>0.4秒<>後沸騰爆發<#a974ffff>145<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>75%法強<>+<i#asset/base/ui/banpick/champion_stat_icon:hp_0><#6aff55ff>7%自身生命<><#a974ffff>魔法傷害<>、<#ffb900ff>0.65秒<><#ef5350ff>暈眩<>與<#ffb900ff>40%重傷<>。"
+      },
+      "emberfeast_milo": {
+        "name": "米洛",
+        "attack": "揮舞彎鐮造成<i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>100%攻擊力<><#ff9028ff>物理傷害<>。被動 <#ff9028ff>秘菌淬毒<>：普攻與技能掛<#ffb900ff>3秒<><#6aff55ff>劇毒<>（<#a974ffff>18<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>15%法強<>/次）；W命中返還<#ffb900ff>65%<>冷卻速率。",
+        "skill": "<#ef5350ff>瞬移閃現<>至目標方向並橫斬周圍敵人，造成<#a974ffff>72<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>65%法強<><#a974ffff>魔法傷害<>、<#ef5350ff>緩速<><#ffb900ff>30%<>並疊加<#ffb900ff>2層<><#6aff55ff>劇毒<>。",
+        "skill2": "引爆菌霧造成<#a974ffff>64<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>55%法強<><#a974ffff>魔法傷害<>並降<i#asset/base/ui/banpick/champion_stat_icon:magic resistance_0><#88ccffff>20%魔防<>（<#ffb900ff>3秒<>），自身獲<#ffb900ff>1.2秒<><#ef5350ff>隱身<>、<i#asset/base/ui/banpick/champion_stat_icon:speed_0><#ffffffff>+30%移速<>與冷卻返還。",
+        "ult": "<#ef5350ff>瞬閃<>貼近敵方英雄掛強效<#6aff55ff>劇毒<>與<#ffb900ff>50%重傷<>，<#ffb900ff>0.35秒<>後引爆菌核造成<#a974ffff>165<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>105%法強<><#ff9028ff>無視魔防真實爆發<>。"
+      },
+      "emberfeast_lyra": {
+        "name": "萊拉",
+        "attack": "琉璃細劍刺擊造成<i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>100%攻擊力<><#ff9028ff>物理傷害<>。被動 <#ff9028ff>琉璃銳心<>：天生<#ffb900ff>20%暴擊<>且Q可暴擊；施放技能刷新<#ffb900ff>3秒<><#6aff55ff>18%吸血<>與<i#asset/base/ui/banpick/champion_stat_icon:speed_0><#ffffffff>+15%移速<>。",
+        "skill": "可存<#ffb900ff>2層<>充能。疾刺穿透晶劍造成<#ff9028ff>56<>+<i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>105%攻擊力<><#ff9028ff>物理傷害<>，視作普攻可直接觸發<#ffb900ff>200%暴擊<>與吸血。",
+        "skill2": "輕盈滑步突刺造成<#ff9028ff>64<>+<i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>75%攻擊力<><#ff9028ff>物理傷害<>與<#ffb900ff>0.45秒<><#ef5350ff>擊飛<>，獲<#e8d44dff>125<>+<i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>40%攻擊力<><#e8d44dff>護盾<>，護盾期間額外<#ffb900ff>+20%暴擊<>。",
+        "ult": "對<#ef5350ff>受控<>敵方英雄<#ef5350ff>瞬閃<>凌空連斬，造成<#ff9028ff>185<>+<i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>145%攻擊力<><#ff9028ff>物理傷害<>與<#ffb900ff>0.5秒<><#ef5350ff>暈眩<>，落地獲<#ffb900ff>5秒<><i#asset/base/ui/banpick/champion_stat_icon:armor_0><#ffdd8eff>30%破甲穿透<>。"
+      },
+      "emberfeast_nora": {
+        "name": "諾拉",
+        "attack": "雙槍齊射珍珠造成<i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>100%攻擊力<><#ff9028ff>物理傷害<>。被動 <#ff9028ff>滿杯加料<>：施法後<#ffb900ff>3.5秒<>普攻附帶<i#asset/base/ui/banpick/champion_stat_icon:hp_0><#6aff55ff>3%目標生命<>傷害，<#ffb900ff>3級<>進化為<#6aff55ff>4%<>與<i#asset/base/ui/banpick/champion_stat_icon:attack_speed_0><#ceff99ff>+20%攻速<>。",
+        "skill": "快速連射<#ffb900ff>4發<>黑糖珍珠與柑橘茶凍彈，總計造成<#ff9028ff>68<>+<i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>70%攻擊力<>物理與<#a974ffff>52<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>55%法強<><#a974ffff>魔法傷害<>。",
+        "skill2": "靈動前向滑步立即啟用被動，獲<#ffb900ff>2.5秒<><i#asset/base/ui/banpick/champion_stat_icon:speed_0><#ffffffff>+25%移速<>、<i#asset/base/ui/banpick/champion_stat_icon:attack_speed_0><#ceff99ff>+25%攻速<>與冷卻返還。",
+        "ult": "可<#ffffffff>邊移動邊施法<>，傾瀉<#ffb900ff>4輪<>奶茶珍珠洪流，總計造成<#ff9028ff>150<>+<i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>110%攻擊力<>物理、<#a974ffff>120<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>85%法強<>魔法及<i#asset/base/ui/banpick/champion_stat_icon:hp_0><#6aff55ff>6%目標生命<>傷害。"
+      },
+      "emberfeast_hugo": {
+        "name": "雨果",
+        "attack": "搖響金鈴造成<i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>100%攻擊力<><#ff9028ff>物理傷害<>。被動 <#ff9028ff>禮宴從容<>：施放W/R獲<#ffb900ff>4秒<><i#asset/base/ui/banpick/champion_stat_icon:armor_0><#ffdd8eff>+20%雙防<>與冷卻返還，下次普攻<#ef5350ff>緩速<>並降敵<#ffb900ff>15%<>雙攻。",
+        "skill": "拋出銀質餐蓋落地造成<#a974ffff>70<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>60%法強<><#a974ffff>魔法傷害<>、<#ffb900ff>0.8秒<><#ef5350ff>禁錮<>並削弱<i#asset/base/ui/banpick/champion_stat_icon:armor_0><#ffdd8eff>15%雙防<>（<#ffb900ff>3秒<>）。",
+        "skill2": "為友方英雄蓋上保溫結界，提供<#e8d44dff>145<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>55%法強<><#e8d44dff>護盾<>、<#ffb900ff>1.25秒<><#ef5350ff>免控霸體<>與<i#asset/base/ui/banpick/champion_stat_icon:speed_0><#ffffffff>+20%移速<>。",
+        "ult": "展開壓軸金鐘庇護周圍友軍<#ffb900ff>2秒<><#e8d44dff>免死不朽<>與<#ffb900ff>25%減傷<>；揭蓋時群體回復<#6aff55ff>175<>+<i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>70%法強<><#6aff55ff>生命<>並<#ef5350ff>擊退<>近敵。"
       }
     }
   },
@@ -447,6 +567,31 @@
         "skill1": "Silencing Gong",
         "skill2": "Parade Drum Aura",
         "ult": "Grand Banquet Finale"
+      },
+      "emberfeast_soren": {
+        "skill1": "Dual-Broth Splash",
+        "skill2": "Iron Cauldron Guard",
+        "ult": "Boiling Broth Vortex"
+      },
+      "emberfeast_milo": {
+        "skill1": "Spore-Blink Reap",
+        "skill2": "Fungal Veil",
+        "ult": "Truffle Venom Feast"
+      },
+      "emberfeast_lyra": {
+        "skill1": "Crystal Piercer",
+        "skill2": "Frost-Sugar Flick",
+        "ult": "Spun-Sugar Flurry"
+      },
+      "emberfeast_nora": {
+        "skill1": "Double-Shake Volley",
+        "skill2": "Neon Boba Slide",
+        "ult": "Full-Cup Pearl Torrent"
+      },
+      "emberfeast_hugo": {
+        "skill1": "Flying Silver Cloche",
+        "skill2": "Gilded Anti-CC Lid",
+        "ult": "Immortal Banquet Dome"
       }
     },
     "description": {
@@ -554,6 +699,41 @@
         "skill": "Strikes a sonic gong ripple at target area dealing <#a974ffff>68<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>60% AP<> <#a974ffff>magic damage<>, <#ffb900ff>0.9s<> <#ef5350ff>Silence<>, and <#ffb900ff>30%<> <#ef5350ff>slow<>.",
         "skill2": "Radiates a <#ffb900ff>3s<> following parade aura granting touched allies <i#asset/base/ui/banpick/champion_stat_icon:speed_0><#ffffffff>+25% MS<>, <i#asset/base/ui/banpick/champion_stat_icon:attack_speed_0><#ceff99ff>+25% AS<>, and a <#e8d44dff>105<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>40% AP<> <#e8d44dff>shield<>.",
         "ult": "Crashes her grand gong to <#ef5350ff>Silence<> (<#ffb900ff>0.75s<>), <#ef5350ff>Ground<> (<#ffb900ff>1s<>), and <#ef5350ff>Stun<> (<#ffb900ff>0.45s<>) foes (<#a974ffff>115<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>75% AP<>) while <#6aff55ff>healing<> allies <#6aff55ff>135<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>55% AP<> with <i#asset/base/ui/banpick/champion_stat_icon:armor_0><#ffdd8eff>+20% Resists<> (<#ffb900ff>3s<>)."
+      },
+      "emberfeast_soren": {
+        "name": "Soren",
+        "attack": "Strikes with a brass ladle for <i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>100% AD<> <#ff9028ff>physical damage<>. Passive <#ff9028ff>Boiling Thorns<>: while <#e8d44dff>shielded<>, gains <#ffb900ff>25% Reflect<> and <#6aff55ff>HP Regen<>; at <#ffb900ff>Lv3+<> attacks inflict <#ffb900ff>25% Grievous Wounds<> (<#ffb900ff>1.5s<>).",
+        "skill": "Splashes spicy dual broth in a cone for <#a974ffff>68<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>55% AP<> + <i#asset/base/ui/banpick/champion_stat_icon:hp_0><#6aff55ff>4% self HP<> <#a974ffff>magic damage<>, <#ffb900ff>30%<> <#ef5350ff>slow<>, <#ffb900ff>2.5s<> Fire burn, and <#ffb900ff>40% Grievous Wounds<>.",
+        "skill2": "Braces his cauldron when foes close in for <#e8d44dff>165<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>50% AP<> <#e8d44dff>shield<> (activating reflect), <#ffb900ff>1.5s<> <#ef5350ff>Unstoppable<>, and <i#asset/base/ui/banpick/champion_stat_icon:speed_0><#ffffffff>+20% MS<>.",
+        "ult": "Slams his giant hotpot to <#ef5350ff>Pull<> surrounding foes inward, erupting <#ffb900ff>0.4s<> later for <#a974ffff>145<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>75% AP<> + <i#asset/base/ui/banpick/champion_stat_icon:hp_0><#6aff55ff>7% self HP<> <#a974ffff>magic damage<>, <#ffb900ff>0.65s<> <#ef5350ff>stun<>, and <#ffb900ff>40% Grievous Wounds<>."
+      },
+      "emberfeast_milo": {
+        "name": "Milo",
+        "attack": "Slashes with his sickle for <i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>100% AD<> <#ff9028ff>physical damage<>. Passive <#ff9028ff>Truffle Venom<>: hits apply <#ffb900ff>3s<> <#6aff55ff>Poison<> (<#a974ffff>18<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>15% AP<>/tick); W grants <#ffb900ff>+65% CD Refund<>.",
+        "skill": "<#ef5350ff>Blinks<> in the cast direction and reaps nearby foes for <#a974ffff>72<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>65% AP<> <#a974ffff>magic damage<>, <#ffb900ff>30%<> <#ef5350ff>slow<>, and <#ffb900ff>2<> stacks of <#6aff55ff>Poison<>.",
+        "skill2": "Detonates fungal mist for <#a974ffff>64<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>55% AP<> <#a974ffff>magic damage<> and <i#asset/base/ui/banpick/champion_stat_icon:magic resistance_0><#88ccffff>-20% MR<> (<#ffb900ff>3s<>), gaining <#ffb900ff>1.2s<> <#ef5350ff>Invisibility<>, <i#asset/base/ui/banpick/champion_stat_icon:speed_0><#ffffffff>+30% MS<>, and CD refund.",
+        "ult": "<#ef5350ff>Blinks<> onto an enemy champion inflicting heavy <#6aff55ff>Poison<> and <#ffb900ff>50% Grievous Wounds<>, then detonates <#ffb900ff>0.35s<> later for <#a974ffff>165<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>105% AP<> <#ff9028ff>true-penetration burst<>."
+      },
+      "emberfeast_lyra": {
+        "name": "Lyra",
+        "attack": "Thrusts her crystal rapier for <i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>100% AD<> <#ff9028ff>physical damage<>. Passive <#ff9028ff>Crystal Edge<>: innate <#ffb900ff>20% Crit<> and Q can crit; spells refresh <#ffb900ff>3s<> <#6aff55ff>18% Vamp<> and <i#asset/base/ui/banpick/champion_stat_icon:speed_0><#ffffffff>+15% MS<>.",
+        "skill": "Holds <#ffb900ff>2<> charges. Pierces straight ahead for <#ff9028ff>56<> + <i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>105% AD<> <#ff9028ff>physical damage<>; counts as a basic attack that can <#ffb900ff>200% Crit<> and lifesteal.",
+        "skill2": "Dashes and flicks upward for <#ff9028ff>64<> + <i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>75% AD<> <#ff9028ff>physical damage<> and <#ffb900ff>0.45s<> <#ef5350ff>knockup<>, gaining <#e8d44dff>125<> + <i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>40% AD<> <#e8d44dff>shield<> with <#ffb900ff>+20% Crit<> while held.",
+        "ult": "<#ef5350ff>Blinks<> to a <#ef5350ff>CC-afflicted<> enemy champion for an aerial flurry dealing <#ff9028ff>185<> + <i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>145% AD<> <#ff9028ff>physical damage<> and <#ffb900ff>0.5s<> <#ef5350ff>stun<>, gaining <#ffb900ff>5s<> <i#asset/base/ui/banpick/champion_stat_icon:armor_0><#ffdd8eff>30% Armor Pen<>."
+      },
+      "emberfeast_nora": {
+        "name": "Nora",
+        "attack": "Fires twin boba pearls for <i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>100% AD<> <#ff9028ff>physical damage<>. Passive <#ff9028ff>Full-Cup Topping<>: spells grant <#ffb900ff>3.5s<> <i#asset/base/ui/banpick/champion_stat_icon:hp_0><#6aff55ff>3% target max HP<> on-hit; evolves at <#ffb900ff>Lv3<> to <#6aff55ff>4%<> + <i#asset/base/ui/banpick/champion_stat_icon:attack_speed_0><#ceff99ff>+20% AS<>.",
+        "skill": "Rapid-fires <#ffb900ff>4<> alternating boba and citrus jelly shots for <#ff9028ff>68<> + <i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>70% AD<> physical and <#a974ffff>52<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>55% AP<> <#a974ffff>magic damage<> total.",
+        "skill2": "Glides smoothly to reposition, immediately activating her passive with <#ffb900ff>2.5s<> <i#asset/base/ui/banpick/champion_stat_icon:speed_0><#ffffffff>+25% MS<>, <i#asset/base/ui/banpick/champion_stat_icon:attack_speed_0><#ceff99ff>+25% AS<>, and cooldown refund.",
+        "ult": "Fires <#ffb900ff>4<> hybrid boba torrent waves <#ffffffff>while moving<>, dealing <#ff9028ff>150<> + <i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>110% AD<> physical, <#a974ffff>120<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>85% AP<> magic, and <i#asset/base/ui/banpick/champion_stat_icon:hp_0><#6aff55ff>6% target max HP<> damage."
+      },
+      "emberfeast_hugo": {
+        "name": "Hugo",
+        "attack": "Chimes his golden bell for <i#asset/base/ui/banpick/champion_stat_icon:ad_0><#ff9028ff>100% AD<> <#ff9028ff>physical damage<>. Passive <#ff9028ff>Banquet Poise<>: casting W/R grants <#ffb900ff>4s<> <i#asset/base/ui/banpick/champion_stat_icon:armor_0><#ffdd8eff>+20% Resists<> and CD refund; next attack <#ef5350ff>slows<> and cuts foe AD/AP by <#ffb900ff>15%<>.",
+        "skill": "Tosses a silver cloche dealing <#a974ffff>70<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>60% AP<> <#a974ffff>magic damage<>, <#ffb900ff>0.8s<> <#ef5350ff>root<>, and <i#asset/base/ui/banpick/champion_stat_icon:armor_0><#ffdd8eff>-15% Resists<> (<#ffb900ff>3s<>).",
+        "skill2": "Covers an ally with a gilded cloche granting <#e8d44dff>145<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>55% AP<> <#e8d44dff>shield<>, <#ffb900ff>1.25s<> <#ef5350ff>CC-Immunity<>, and <i#asset/base/ui/banpick/champion_stat_icon:speed_0><#ffffffff>+20% MS<>.",
+        "ult": "Unveils a grand sanctuary granting nearby allies <#ffb900ff>2s<> <#e8d44dff>Undying<> and <#ffb900ff>25% DR<>; unveiling <#6aff55ff>heals<> <#6aff55ff>175<> + <i#asset/base/ui/banpick/champion_stat_icon:ap_0><#a974ffff>70% AP<> and <#ef5350ff>knocks back<> close foes."
       }
     }
   }
