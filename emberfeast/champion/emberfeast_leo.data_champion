@@ -256,7 +256,7 @@
                           "name": "emberfeast_leo_vo_talk",
                           "duration": {
                             "Time": {
-                              "tick": 74
+                              "tick": 72
                             }
                           }
                         }
@@ -289,7 +289,7 @@
                           "name": "emberfeast_leo_vo_talk",
                           "duration": {
                             "Time": {
-                              "tick": 91
+                              "tick": 72
                             }
                           }
                         }
@@ -436,7 +436,7 @@
                           "name": "emberfeast_leo_vo_talk",
                           "duration": {
                             "Time": {
-                              "tick": 150
+                              "tick": 77
                             }
                           }
                         }
@@ -469,7 +469,7 @@
                           "name": "emberfeast_leo_vo_talk",
                           "duration": {
                             "Time": {
-                              "tick": 105
+                              "tick": 72
                             }
                           }
                         }
@@ -584,7 +584,7 @@
               "buff_name": "emberfeast_leo_vo_talk",
               "effect_buff": {
                 "type": "Delayed",
-                "tick": 150,
+                "tick": 77,
                 "effects": [
                   {
                     "type": "SwitchByBuff",

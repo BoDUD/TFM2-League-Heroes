@@ -224,7 +224,7 @@
                           "name": "emberfeast_yuna_vo_talk",
                           "duration": {
                             "Time": {
-                              "tick": 97
+                              "tick": 72
                             }
                           }
                         }
@@ -381,7 +381,7 @@
                           "name": "emberfeast_yuna_vo_talk",
                           "duration": {
                             "Time": {
-                              "tick": 77
+                              "tick": 72
                             }
                           }
                         }
@@ -414,7 +414,7 @@
                           "name": "emberfeast_yuna_vo_talk",
                           "duration": {
                             "Time": {
-                              "tick": 115
+                              "tick": 72
                             }
                           }
                         }
@@ -531,7 +531,7 @@
               "buff_name": "emberfeast_yuna_vo_talk",
               "effect_buff": {
                 "type": "Delayed",
-                "tick": 115,
+                "tick": 72,
                 "effects": [
                   {
                     "type": "SwitchByBuff",

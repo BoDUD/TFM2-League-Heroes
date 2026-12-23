@@ -545,7 +545,7 @@
                           "name": "emberfeast_nina_vo_talk",
                           "duration": {
                             "Time": {
-                              "tick": 91
+                              "tick": 72
                             }
                           }
                         }
@@ -660,7 +660,7 @@
               "buff_name": "emberfeast_nina_vo_talk",
               "effect_buff": {
                 "type": "Delayed",
-                "tick": 91,
+                "tick": 72,
                 "effects": [
                   {
                     "type": "SwitchByBuff",

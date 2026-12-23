@@ -285,7 +285,7 @@
                           "name": "emberfeast_baron_vo_talk",
                           "duration": {
                             "Time": {
-                              "tick": 75
+                              "tick": 72
                             }
                           }
                         }
@@ -318,7 +318,7 @@
                           "name": "emberfeast_baron_vo_talk",
                           "duration": {
                             "Time": {
-                              "tick": 93
+                              "tick": 79
                             }
                           }
                         }
@@ -538,7 +538,7 @@
                           "name": "emberfeast_baron_vo_talk",
                           "duration": {
                             "Time": {
-                              "tick": 73
+                              "tick": 72
                             }
                           }
                         }
@@ -571,7 +571,7 @@
                           "name": "emberfeast_baron_vo_talk",
                           "duration": {
                             "Time": {
-                              "tick": 84
+                              "tick": 72
                             }
                           }
                         }
@@ -674,7 +674,7 @@
               "buff_name": "emberfeast_baron_vo_talk",
               "effect_buff": {
                 "type": "Delayed",
-                "tick": 93,
+                "tick": 79,
                 "effects": [
                   {
                     "type": "SwitchByBuff",

@@ -205,7 +205,7 @@
                           "name": "emberfeast_celine_vo_talk",
                           "duration": {
                             "Time": {
-                              "tick": 92
+                              "tick": 77
                             }
                           }
                         }
@@ -238,7 +238,7 @@
                           "name": "emberfeast_celine_vo_talk",
                           "duration": {
                             "Time": {
-                              "tick": 111
+                              "tick": 77
                             }
                           }
                         }
@@ -496,7 +496,7 @@
                           "name": "emberfeast_celine_vo_talk",
                           "duration": {
                             "Time": {
-                              "tick": 72
+                              "tick": 77
                             }
                           }
                         }
@@ -529,7 +529,7 @@
                           "name": "emberfeast_celine_vo_talk",
                           "duration": {
                             "Time": {
-                              "tick": 75
+                              "tick": 72
                             }
                           }
                         }
@@ -663,7 +663,7 @@
               "buff_name": "emberfeast_celine_vo_talk",
               "effect_buff": {
                 "type": "Delayed",
-                "tick": 111,
+                "tick": 77,
                 "effects": [
                   {
                     "type": "SwitchByBuff",
