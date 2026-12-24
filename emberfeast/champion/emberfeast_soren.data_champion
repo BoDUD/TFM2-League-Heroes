@@ -1,0 +1,733 @@
+{
+  "id": "emberfeast_soren",
+  "category": "Melee",
+  "tags": [
+    "AP",
+    "Magic",
+    "Melee",
+    "Tank",
+    "CC",
+    "Dot"
+  ],
+  "sprite": "asset/emberfeast/champions/emberfeast_soren",
+  "anim_prefix": "",
+  "skill_icons": [
+    "asset/emberfeast/icons/soren_q",
+    "asset/emberfeast/icons/soren_w",
+    "asset/emberfeast/icons/soren_r"
+  ],
+  "stat": {
+    "attack": 82,
+    "magic_power": 35,
+    "hp": 1120,
+    "defence": 42,
+    "magic_resistance": 32,
+    "move_speed": 990,
+    "hp_regen": 12,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "growth": {
+    "attack": 7,
+    "magic_power": 16,
+    "hp": 122,
+    "defence": 10,
+    "magic_resistance": 5,
+    "move_speed": 10,
+    "hp_regen": 2,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "attack": {
+    "action_name": "attack",
+    "description": "#asset/base/text/champion?description.emberfeast_soren.attack",
+    "duration": 25,
+    "cooltime": 68,
+    "start_timing": 11,
+    "cancelable": false,
+    "range": 25000,
+    "casting_type": "Targeting",
+    "casting_target": "Enemy",
+    "attack_type": "BaseAttack",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "soren_attack_cast"
+        },
+        {
+          "type": "Delayed",
+          "tick": 2,
+          "effects": [
+            {
+              "type": "TargetSfx",
+              "name": "soren_attack_hit"
+            }
+          ]
+        },
+        {
+          "type": "Attack",
+          "damage": 0,
+          "attack_ratio": 100,
+          "hp_ratio": 0,
+          "target_hp_ratio": 0,
+          "attack_effect_type": "Target"
+        },
+        {
+          "type": "ViewEffect",
+          "name": "soren_fx_hit"
+        },
+        {
+          "type": "SwitchByLevel3",
+          "effect_start": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_level3": {
+            "type": "AddBuff",
+            "buff_state": {
+              "name": "soren_p_gw",
+              "duration": {
+                "Time": {
+                  "tick": 90
+                }
+              },
+              "heal_reduce": 25
+            }
+          }
+        }
+      ]
+    }
+  },
+  "skill": {
+    "action_name": "skill",
+    "description": "#asset/base/text/champion?description.emberfeast_soren.skill",
+    "duration": 26,
+    "cooltime": 340,
+    "start_timing": 10,
+    "cancelable": false,
+    "range": 38000,
+    "casting_type": "Targeting",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "soren_q_broth"
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "emberfeast_soren_vo_rest",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "SwitchByBuff",
+            "buff_name": "emberfeast_soren_vo_big",
+            "effect_buff": {
+              "type": "Combine",
+              "effects": []
+            },
+            "effect_none": {
+              "type": "Combine",
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_soren_vo_rest",
+                    "duration": {
+                      "Time": {
+                        "tick": 846
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_soren_vo_q_b",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_soren_vo_q_b"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_soren_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_soren_vo_q2"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_soren_vo_q_b",
+                          "duration": {
+                            "Time": {
+                              "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_soren_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 96
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_soren_vo_q1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "LineRangeProjectile",
+          "name": "soren_q_broth",
+          "width": 20000,
+          "length": 40000,
+          "delay": 16,
+          "apply": 4,
+          "applied_target": "EnemyWithoutTower",
+          "applied_effects": []
+        },
+        {
+          "type": "RangeEffect",
+          "shape": {
+            "DirDot": {
+              "radius": 40000,
+              "range": 550
+            }
+          },
+          "target": "EnemyWithoutTower",
+          "apply_type": {
+            "Forward": {
+              "offset": 1000
+            }
+          },
+          "effects": [
+            {
+              "type": "ApAttack",
+              "damage": 68,
+              "attack_ratio": 55,
+              "hp_ratio": 4,
+              "can_crit": false,
+              "attack_effect_type": "Target"
+            },
+            {
+              "type": "AddBuff",
+              "buff_state": {
+                "name": "soren_q_slow",
+                "duration": {
+                  "Time": {
+                    "tick": 120
+                  }
+                },
+                "move_speed_mult": -30,
+                "heal_reduce": 40
+              }
+            },
+            {
+              "type": "AddCasted",
+              "casted_type": "Fire",
+              "duration": 150,
+              "period": 50,
+              "effects": [
+                {
+                  "type": "ApAttack",
+                  "damage": 16,
+                  "attack_ratio": 15,
+                  "hp_ratio": 0,
+                  "can_crit": false,
+                  "attack_effect_type": "Target"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill2": {
+    "action_name": "skill2",
+    "description": "#asset/base/text/champion?description.emberfeast_soren.skill2",
+    "duration": 26,
+    "cooltime": 420,
+    "start_timing": 9,
+    "cancelable": false,
+    "range": 30000,
+    "casting_type": "None",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "soren_w_thorns"
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "emberfeast_soren_vo_rest",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "SwitchByBuff",
+            "buff_name": "emberfeast_soren_vo_big",
+            "effect_buff": {
+              "type": "Combine",
+              "effects": []
+            },
+            "effect_none": {
+              "type": "Combine",
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_soren_vo_rest",
+                    "duration": {
+                      "Time": {
+                        "tick": 846
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_soren_vo_w_b",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_soren_vo_w_b"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_soren_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 73
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_soren_vo_w2"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_soren_vo_w_b",
+                          "duration": {
+                            "Time": {
+                              "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_soren_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 74
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_soren_vo_w1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "RangeEffect",
+          "shape": {
+            "Circle": {
+              "radius": 1000
+            }
+          },
+          "target": "AllyOnlySelf",
+          "apply_type": "AroundCaster",
+          "effects": [
+            {
+              "type": "Shield",
+              "amount": 165,
+              "attack_ratio": 0,
+              "ap_ratio": 50,
+              "tick": 180
+            }
+          ]
+        },
+        {
+          "type": "RemoveCasterBuff",
+          "name": "soren_w_thorns_buff"
+        },
+        {
+          "type": "AddCasterBuff",
+          "only_to_enemy": false,
+          "buff_state": {
+            "duration": "WithShield",
+            "damage_reflect": 25,
+            "hp_regen": 35,
+            "name": "soren_w_thorns_buff"
+          }
+        },
+        {
+          "type": "Delayed",
+          "tick": 180,
+          "effects": [
+            {
+              "type": "RemoveCasterBuff",
+              "name": "soren_w_thorns_buff"
+            }
+          ]
+        },
+        {
+          "type": "RemoveCasterBuff",
+          "name": "soren_w_unstop"
+        },
+        {
+          "type": "AddCasterBuff",
+          "only_to_enemy": false,
+          "buff_state": {
+            "duration": {
+              "Time": {
+                "tick": 90
+              }
+            },
+            "cc_immune": true,
+            "move_speed_mult": 20,
+            "name": "soren_w_unstop"
+          }
+        }
+      ]
+    }
+  },
+  "ult": {
+    "action_name": "ult",
+    "description": "#asset/base/text/champion?description.emberfeast_soren.ult",
+    "duration": 44,
+    "cooltime": 2950,
+    "start_timing": 14,
+    "cancelable": false,
+    "range": 46000,
+    "casting_type": "Position",
+    "casting_target": "EnemyChampion",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "soren_r_cast"
+        },
+        {
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "AddCasterBuff",
+              "only_to_enemy": false,
+              "buff_state": {
+                "name": "emberfeast_soren_vo_big",
+                "duration": {
+                  "Time": {
+                    "tick": 260
+                  }
+                }
+              }
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_soren_vo_talk",
+              "effect_buff": {
+                "type": "Delayed",
+                "tick": 96,
+                "effects": [
+                  {
+                    "type": "SwitchByBuff",
+                    "buff_name": "emberfeast_soren_vo_r_b",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "emberfeast_soren_vo_r_b"
+                        },
+                        {
+                          "type": "Sfx",
+                          "name": "emberfeast_soren_vo_r2"
+                        }
+                      ]
+                    },
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "AddCasterBuff",
+                          "only_to_enemy": false,
+                          "buff_state": {
+                            "name": "emberfeast_soren_vo_r_b",
+                            "duration": {
+                              "Time": {
+                                "tick": 18000
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "Sfx",
+                          "name": "emberfeast_soren_vo_r1"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "effect_none": {
+                "type": "SwitchByBuff",
+                "buff_name": "emberfeast_soren_vo_r_b",
+                "effect_buff": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "RemoveCasterBuff",
+                      "name": "emberfeast_soren_vo_r_b"
+                    },
+                    {
+                      "type": "Sfx",
+                      "name": "emberfeast_soren_vo_r2"
+                    }
+                  ]
+                },
+                "effect_none": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "AddCasterBuff",
+                      "only_to_enemy": false,
+                      "buff_state": {
+                        "name": "emberfeast_soren_vo_r_b",
+                        "duration": {
+                          "Time": {
+                            "tick": 18000
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "Sfx",
+                      "name": "emberfeast_soren_vo_r1"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 3,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "soren_r_vortex"
+            }
+          ]
+        },
+        {
+          "type": "ViewEffect",
+          "name": "soren_r_vortex"
+        },
+        {
+          "type": "RangeProjectile",
+          "name": "soren_r_pull_logic",
+          "shape": {
+            "Circle": {
+              "radius": 44000
+            }
+          },
+          "delay": 10,
+          "apply": 4,
+          "applied_target": "EnemyWithoutTower",
+          "applied_effects": [
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "Pull",
+                "speed": 1500,
+                "tick": 12
+              }
+            },
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "AddBuff",
+                "buff_state": {
+                  "name": "soren_r_gw",
+                  "duration": {
+                    "Time": {
+                      "tick": 180
+                    }
+                  },
+                  "heal_reduce": 40
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 24,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "soren_r_burst"
+            },
+            {
+              "type": "ViewEffect",
+              "name": "soren_r_burst"
+            },
+            {
+              "type": "RangeProjectile",
+              "name": "soren_r_burst_logic",
+              "shape": {
+                "Circle": {
+                  "radius": 42000
+                }
+              },
+              "delay": 6,
+              "apply": 1,
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ApAttack",
+                    "damage": 145,
+                    "attack_ratio": 75,
+                    "hp_ratio": 7,
+                    "can_crit": false,
+                    "attack_effect_type": "Target"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "Stun",
+                    "duration": 39
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "view_projectiles": [
+    {
+      "type": "Animated",
+      "name": "soren_q_broth",
+      "anim": "asset/emberfeast/effects/soren_q_broth",
+      "tag": "broth",
+      "repeat": false,
+      "z": 1
+    }
+  ],
+  "view_effects": [
+    {
+      "type": "Animation",
+      "name": "soren_fx_hit",
+      "anim": "asset/emberfeast/effects/soren_fx_hit",
+      "tag": "hit",
+      "z": 2,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "soren_r_vortex",
+      "anim": "asset/emberfeast/effects/soren_r_vortex",
+      "tag": "vortex",
+      "z": -1,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "soren_r_burst",
+      "anim": "asset/emberfeast/effects/soren_r_burst",
+      "tag": "burst",
+      "z": 1,
+      "is_follow": false
+    }
+  ],
+  "view_buffs": [
+    {
+      "type": "Animated",
+      "name": "soren_w_thorns_buff",
+      "anim": "asset/emberfeast/effects/soren_w_thorns",
+      "tag": "loop",
+      "z": 1
+    },
+    {
+      "type": "Animated",
+      "name": "soren_w_unstop",
+      "anim": "asset/emberfeast/effects/soren_buff_ember",
+      "tag": "loop",
+      "z": 2
+    }
+  ]
+}

@@ -1,0 +1,736 @@
+{
+  "id": "emberfeast_lyra",
+  "category": "Assassin",
+  "tags": [
+    "AD",
+    "Melee",
+    "CC"
+  ],
+  "sprite": "asset/emberfeast/champions/emberfeast_lyra",
+  "anim_prefix": "",
+  "skill_icons": [
+    "asset/emberfeast/icons/lyra_q",
+    "asset/emberfeast/icons/lyra_w",
+    "asset/emberfeast/icons/lyra_r"
+  ],
+  "stat": {
+    "attack": 108,
+    "magic_power": 0,
+    "hp": 930,
+    "defence": 28,
+    "magic_resistance": 22,
+    "move_speed": 1080,
+    "hp_regen": 8,
+    "stack": 0,
+    "crit_chance": 20
+  },
+  "growth": {
+    "attack": 24,
+    "magic_power": 0,
+    "hp": 90,
+    "defence": 7,
+    "magic_resistance": 4,
+    "move_speed": 11,
+    "hp_regen": 1,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "attack": {
+    "action_name": "attack",
+    "description": "#asset/base/text/champion?description.emberfeast_lyra.attack",
+    "duration": 22,
+    "cooltime": 54,
+    "start_timing": 10,
+    "cancelable": false,
+    "range": 25000,
+    "casting_type": "Targeting",
+    "casting_target": "Enemy",
+    "attack_type": "BaseAttack",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "lyra_attack_cast"
+        },
+        {
+          "type": "Delayed",
+          "tick": 2,
+          "effects": [
+            {
+              "type": "TargetSfx",
+              "name": "lyra_attack_hit"
+            }
+          ]
+        },
+        {
+          "type": "Attack",
+          "damage": 0,
+          "attack_ratio": 100,
+          "hp_ratio": 0,
+          "target_hp_ratio": 0,
+          "attack_effect_type": "Target"
+        },
+        {
+          "type": "ViewEffect",
+          "name": "lyra_fx_hit"
+        }
+      ]
+    }
+  },
+  "skill": {
+    "action_name": "skill",
+    "description": "#asset/base/text/champion?description.emberfeast_lyra.skill",
+    "duration": 22,
+    "cooltime": 420,
+    "cooltime_use_count": 2,
+    "start_timing": 8,
+    "cancelable": false,
+    "range": 48000,
+    "casting_type": "Direction",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "BaseAttack",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "lyra_q_pierce"
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "emberfeast_lyra_vo_rest",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "SwitchByBuff",
+            "buff_name": "emberfeast_lyra_vo_big",
+            "effect_buff": {
+              "type": "Combine",
+              "effects": []
+            },
+            "effect_none": {
+              "type": "Combine",
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_lyra_vo_rest",
+                    "duration": {
+                      "Time": {
+                        "tick": 804
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_lyra_vo_q_b",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_lyra_vo_q_b"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_lyra_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_lyra_vo_q2"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_lyra_vo_q_b",
+                          "duration": {
+                            "Time": {
+                              "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_lyra_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_lyra_vo_q1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "RemoveCasterBuff",
+          "name": "lyra_p_vamp"
+        },
+        {
+          "type": "AddCasterBuff",
+          "only_to_enemy": false,
+          "buff_state": {
+            "duration": {
+              "Time": {
+                "tick": 180
+              }
+            },
+            "vamp": 18,
+            "move_speed_mult": 15,
+            "name": "lyra_p_vamp"
+          }
+        },
+        {
+          "type": "LinearProjectile",
+          "name": "lyra_q_dart",
+          "speed": 6000,
+          "range": 50000,
+          "y_offset": 0,
+          "shape": {
+            "Circle": {
+              "radius": 11000
+            }
+          },
+          "penetrate": true,
+          "applied_target": "EnemyWithoutTower",
+          "applied_effects": [
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "Attack",
+                "damage": 56,
+                "attack_ratio": 105,
+                "hp_ratio": 0,
+                "target_hp_ratio": 0,
+                "attack_effect_type": "Target"
+              }
+            },
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "ViewEffect",
+                "name": "lyra_fx_hit"
+              }
+            }
+          ],
+          "end_effects": []
+        }
+      ]
+    }
+  },
+  "skill2": {
+    "action_name": "skill2",
+    "description": "#asset/base/text/champion?description.emberfeast_lyra.skill2",
+    "duration": 24,
+    "cooltime": 370,
+    "start_timing": 8,
+    "cancelable": false,
+    "range": 38000,
+    "casting_type": "Targeting",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "lyra_w_flick"
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "emberfeast_lyra_vo_rest",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "SwitchByBuff",
+            "buff_name": "emberfeast_lyra_vo_big",
+            "effect_buff": {
+              "type": "Combine",
+              "effects": []
+            },
+            "effect_none": {
+              "type": "Combine",
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_lyra_vo_rest",
+                    "duration": {
+                      "Time": {
+                        "tick": 804
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_lyra_vo_w_b",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_lyra_vo_w_b"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_lyra_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_lyra_vo_w2"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_lyra_vo_w_b",
+                          "duration": {
+                            "Time": {
+                              "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_lyra_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_lyra_vo_w1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "RemoveCasterBuff",
+          "name": "lyra_p_vamp"
+        },
+        {
+          "type": "AddCasterBuff",
+          "only_to_enemy": false,
+          "buff_state": {
+            "duration": {
+              "Time": {
+                "tick": 180
+              }
+            },
+            "vamp": 18,
+            "move_speed_mult": 15,
+            "name": "lyra_p_vamp"
+          }
+        },
+        {
+          "type": "RangeEffect",
+          "shape": {
+            "Circle": {
+              "radius": 1000
+            }
+          },
+          "target": "AllyOnlySelf",
+          "apply_type": "AroundCaster",
+          "effects": [
+            {
+              "type": "Shield",
+              "amount": 125,
+              "attack_ratio": 40,
+              "ap_ratio": 0,
+              "tick": 150
+            }
+          ]
+        },
+        {
+          "type": "RemoveCasterBuff",
+          "name": "lyra_w_crit_shield"
+        },
+        {
+          "type": "AddCasterBuff",
+          "only_to_enemy": false,
+          "buff_state": {
+            "duration": "WithShield",
+            "crit_chance": 20,
+            "name": "lyra_w_crit_shield"
+          }
+        },
+        {
+          "type": "Delayed",
+          "tick": 150,
+          "effects": [
+            {
+              "type": "RemoveCasterBuff",
+              "name": "lyra_w_crit_shield"
+            }
+          ]
+        },
+        {
+          "type": "MoveTo",
+          "speed": 3600,
+          "range": 38000,
+          "end_effects": [
+            {
+              "type": "RangeEffect",
+              "shape": {
+                "Circle": {
+                  "radius": 24000
+                }
+              },
+              "target": "EnemyWithoutTower",
+              "apply_type": "AroundCaster",
+              "effects": [
+                {
+                  "type": "Attack",
+                  "damage": 64,
+                  "attack_ratio": 75,
+                  "hp_ratio": 0,
+                  "target_hp_ratio": 0,
+                  "attack_effect_type": "Target"
+                },
+                {
+                  "type": "Airborne",
+                  "duration": 27
+                },
+                {
+                  "type": "ViewEffect",
+                  "name": "lyra_fx_hit"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ult": {
+    "action_name": "ult",
+    "description": "#asset/base/text/champion?description.emberfeast_lyra.ult",
+    "duration": 38,
+    "cooltime": 2650,
+    "start_timing": 10,
+    "cancelable": false,
+    "range": 70000,
+    "casting_type": "Targeting",
+    "casting_target": "EnemyChampionInCC",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "lyra_r_cast"
+        },
+        {
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "AddCasterBuff",
+              "only_to_enemy": false,
+              "buff_state": {
+                "name": "emberfeast_lyra_vo_big",
+                "duration": {
+                  "Time": {
+                    "tick": 230
+                  }
+                }
+              }
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_lyra_vo_talk",
+              "effect_buff": {
+                "type": "Delayed",
+                "tick": 72,
+                "effects": [
+                  {
+                    "type": "SwitchByBuff",
+                    "buff_name": "emberfeast_lyra_vo_r_b",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "emberfeast_lyra_vo_r_b"
+                        },
+                        {
+                          "type": "Sfx",
+                          "name": "emberfeast_lyra_vo_r2"
+                        }
+                      ]
+                    },
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "AddCasterBuff",
+                          "only_to_enemy": false,
+                          "buff_state": {
+                            "name": "emberfeast_lyra_vo_r_b",
+                            "duration": {
+                              "Time": {
+                                "tick": 18000
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "Sfx",
+                          "name": "emberfeast_lyra_vo_r1"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "effect_none": {
+                "type": "SwitchByBuff",
+                "buff_name": "emberfeast_lyra_vo_r_b",
+                "effect_buff": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "RemoveCasterBuff",
+                      "name": "emberfeast_lyra_vo_r_b"
+                    },
+                    {
+                      "type": "Sfx",
+                      "name": "emberfeast_lyra_vo_r2"
+                    }
+                  ]
+                },
+                "effect_none": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "AddCasterBuff",
+                      "only_to_enemy": false,
+                      "buff_state": {
+                        "name": "emberfeast_lyra_vo_r_b",
+                        "duration": {
+                          "Time": {
+                            "tick": 18000
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "Sfx",
+                      "name": "emberfeast_lyra_vo_r1"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "RemoveCasterBuff",
+          "name": "lyra_p_vamp"
+        },
+        {
+          "type": "AddCasterBuff",
+          "only_to_enemy": false,
+          "buff_state": {
+            "duration": {
+              "Time": {
+                "tick": 180
+              }
+            },
+            "vamp": 18,
+            "move_speed_mult": 15,
+            "name": "lyra_p_vamp"
+          }
+        },
+        {
+          "type": "Teleport"
+        },
+        {
+          "type": "Delayed",
+          "tick": 3,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "lyra_r_flurry"
+            }
+          ]
+        },
+        {
+          "type": "ViewEffect",
+          "name": "lyra_r_flurry"
+        },
+        {
+          "type": "Stun",
+          "duration": 30
+        },
+        {
+          "type": "Attack",
+          "damage": 85,
+          "attack_ratio": 65,
+          "hp_ratio": 0,
+          "target_hp_ratio": 0,
+          "attack_effect_type": "Target"
+        },
+        {
+          "type": "RemoveCasterBuff",
+          "name": "lyra_r_pen"
+        },
+        {
+          "type": "AddCasterBuff",
+          "only_to_enemy": false,
+          "buff_state": {
+            "duration": {
+              "Time": {
+                "tick": 300
+              }
+            },
+            "defence_penetration": 30,
+            "name": "lyra_r_pen"
+          }
+        },
+        {
+          "type": "Delayed",
+          "tick": 16,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "lyra_r_shock"
+            },
+            {
+              "type": "ViewEffect",
+              "name": "lyra_r_shock"
+            },
+            {
+              "type": "RangeEffect",
+              "shape": {
+                "Circle": {
+                  "radius": 32000
+                }
+              },
+              "target": "EnemyWithoutTower",
+              "apply_type": "AroundCaster",
+              "effects": [
+                {
+                  "type": "Attack",
+                  "damage": 100,
+                  "attack_ratio": 80,
+                  "hp_ratio": 0,
+                  "target_hp_ratio": 0,
+                  "attack_effect_type": "Target"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "view_projectiles": [
+    {
+      "type": "Animated",
+      "name": "lyra_q_dart",
+      "anim": "asset/emberfeast/effects/lyra_q_dart",
+      "tag": "fly",
+      "repeat": true,
+      "z": 1
+    }
+  ],
+  "view_effects": [
+    {
+      "type": "Animation",
+      "name": "lyra_fx_hit",
+      "anim": "asset/emberfeast/effects/lyra_fx_hit",
+      "tag": "hit",
+      "z": 2,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "lyra_r_flurry",
+      "anim": "asset/emberfeast/effects/lyra_r_flurry",
+      "tag": "flurry",
+      "z": 2,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "lyra_r_shock",
+      "anim": "asset/emberfeast/effects/lyra_r_shock",
+      "tag": "shock",
+      "z": -1,
+      "is_follow": false
+    }
+  ],
+  "view_buffs": [
+    {
+      "type": "Animated",
+      "name": "lyra_w_crit_shield",
+      "anim": "asset/emberfeast/effects/lyra_w_shield",
+      "tag": "loop",
+      "z": 1
+    },
+    {
+      "type": "Animated",
+      "name": "lyra_r_pen",
+      "anim": "asset/emberfeast/effects/lyra_buff_crit",
+      "tag": "loop",
+      "z": 2
+    }
+  ]
+}

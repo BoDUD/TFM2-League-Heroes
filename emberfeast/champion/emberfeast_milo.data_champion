@@ -1,0 +1,749 @@
+{
+  "id": "emberfeast_milo",
+  "category": "Assassin",
+  "tags": [
+    "AP",
+    "Magic",
+    "Melee",
+    "Dot"
+  ],
+  "sprite": "asset/emberfeast/champions/emberfeast_milo",
+  "anim_prefix": "",
+  "skill_icons": [
+    "asset/emberfeast/icons/milo_q",
+    "asset/emberfeast/icons/milo_w",
+    "asset/emberfeast/icons/milo_r"
+  ],
+  "stat": {
+    "attack": 94,
+    "magic_power": 45,
+    "hp": 900,
+    "defence": 26,
+    "magic_resistance": 20,
+    "move_speed": 1100,
+    "hp_regen": 8,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "growth": {
+    "attack": 10,
+    "magic_power": 20,
+    "hp": 86,
+    "defence": 7,
+    "magic_resistance": 4,
+    "move_speed": 12,
+    "hp_regen": 1,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "attack": {
+    "action_name": "attack",
+    "description": "#asset/base/text/champion?description.emberfeast_milo.attack",
+    "duration": 22,
+    "cooltime": 52,
+    "start_timing": 10,
+    "cancelable": false,
+    "range": 23000,
+    "casting_type": "Targeting",
+    "casting_target": "Enemy",
+    "attack_type": "BaseAttack",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "milo_attack_cast"
+        },
+        {
+          "type": "Delayed",
+          "tick": 2,
+          "effects": [
+            {
+              "type": "TargetSfx",
+              "name": "milo_attack_hit"
+            }
+          ]
+        },
+        {
+          "type": "Attack",
+          "damage": 0,
+          "attack_ratio": 100,
+          "hp_ratio": 0,
+          "target_hp_ratio": 0,
+          "attack_effect_type": "Target"
+        },
+        {
+          "type": "ViewEffect",
+          "name": "milo_fx_hit"
+        },
+        {
+          "type": "AddCasted",
+          "casted_type": "Poison",
+          "duration": 180,
+          "period": 60,
+          "effects": [
+            {
+              "type": "ApAttack",
+              "damage": 18,
+              "attack_ratio": 15,
+              "hp_ratio": 0,
+              "can_crit": false,
+              "attack_effect_type": "Target"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill": {
+    "action_name": "skill",
+    "description": "#asset/base/text/champion?description.emberfeast_milo.skill",
+    "duration": 24,
+    "cooltime": 330,
+    "start_timing": 9,
+    "cancelable": false,
+    "range": 40000,
+    "casting_type": "Direction",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "milo_q_blink"
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "emberfeast_milo_vo_rest",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "SwitchByBuff",
+            "buff_name": "emberfeast_milo_vo_big",
+            "effect_buff": {
+              "type": "Combine",
+              "effects": []
+            },
+            "effect_none": {
+              "type": "Combine",
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_milo_vo_rest",
+                    "duration": {
+                      "Time": {
+                        "tick": 786
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_milo_vo_q_b",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_milo_vo_q_b"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_milo_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_milo_vo_q2"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_milo_vo_q_b",
+                          "duration": {
+                            "Time": {
+                              "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_milo_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_milo_vo_q1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "DirTeleport",
+          "moved": 32000
+        },
+        {
+          "type": "CasterViewEffect",
+          "name": "milo_q_reap"
+        },
+        {
+          "type": "RangeEffect",
+          "shape": {
+            "Circle": {
+              "radius": 28000
+            }
+          },
+          "target": "EnemyWithoutTower",
+          "apply_type": "AroundCaster",
+          "effects": [
+            {
+              "type": "ApAttack",
+              "damage": 72,
+              "attack_ratio": 65,
+              "hp_ratio": 0,
+              "can_crit": false,
+              "attack_effect_type": "Target"
+            },
+            {
+              "type": "AddBuff",
+              "buff_state": {
+                "name": "milo_q_slow",
+                "duration": {
+                  "Time": {
+                    "tick": 120
+                  }
+                },
+                "move_speed_mult": -30
+              }
+            },
+            {
+              "type": "AddCasted",
+              "casted_type": "Poison",
+              "duration": 180,
+              "period": 60,
+              "effects": [
+                {
+                  "type": "ApAttack",
+                  "damage": 18,
+                  "attack_ratio": 15,
+                  "hp_ratio": 0,
+                  "can_crit": false,
+                  "attack_effect_type": "Target"
+                }
+              ]
+            },
+            {
+              "type": "AddCasted",
+              "casted_type": "Poison",
+              "duration": 180,
+              "period": 60,
+              "effects": [
+                {
+                  "type": "ApAttack",
+                  "damage": 18,
+                  "attack_ratio": 15,
+                  "hp_ratio": 0,
+                  "can_crit": false,
+                  "attack_effect_type": "Target"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill2": {
+    "action_name": "skill2",
+    "description": "#asset/base/text/champion?description.emberfeast_milo.skill2",
+    "duration": 25,
+    "cooltime": 390,
+    "start_timing": 9,
+    "cancelable": false,
+    "range": 32000,
+    "casting_type": "None",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "milo_w_mist"
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "emberfeast_milo_vo_rest",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "SwitchByBuff",
+            "buff_name": "emberfeast_milo_vo_big",
+            "effect_buff": {
+              "type": "Combine",
+              "effects": []
+            },
+            "effect_none": {
+              "type": "Combine",
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_milo_vo_rest",
+                    "duration": {
+                      "Time": {
+                        "tick": 786
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_milo_vo_w_b",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_milo_vo_w_b"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_milo_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_milo_vo_w2"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_milo_vo_w_b",
+                          "duration": {
+                            "Time": {
+                              "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_milo_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_milo_vo_w1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "CasterViewEffect",
+          "name": "milo_w_mist"
+        },
+        {
+          "type": "CasterInvisible",
+          "tick": 72
+        },
+        {
+          "type": "RemoveCasterBuff",
+          "name": "milo_w_haste"
+        },
+        {
+          "type": "AddCasterBuff",
+          "only_to_enemy": false,
+          "buff_state": {
+            "duration": {
+              "Time": {
+                "tick": 120
+              }
+            },
+            "move_speed_mult": 30,
+            "skill_cooldown_mult": 65,
+            "name": "milo_w_haste"
+          }
+        },
+        {
+          "type": "RangeEffect",
+          "shape": {
+            "Circle": {
+              "radius": 32000
+            }
+          },
+          "target": "EnemyWithoutTower",
+          "apply_type": "AroundCaster",
+          "effects": [
+            {
+              "type": "ApAttack",
+              "damage": 64,
+              "attack_ratio": 55,
+              "hp_ratio": 0,
+              "can_crit": false,
+              "attack_effect_type": "Target"
+            },
+            {
+              "type": "AddBuff",
+              "buff_state": {
+                "name": "milo_w_shred",
+                "duration": {
+                  "Time": {
+                    "tick": 180
+                  }
+                },
+                "magic_resistance_mult": -20
+              }
+            },
+            {
+              "type": "AddCasted",
+              "casted_type": "Poison",
+              "duration": 180,
+              "period": 60,
+              "effects": [
+                {
+                  "type": "ApAttack",
+                  "damage": 18,
+                  "attack_ratio": 15,
+                  "hp_ratio": 0,
+                  "can_crit": false,
+                  "attack_effect_type": "Target"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ult": {
+    "action_name": "ult",
+    "description": "#asset/base/text/champion?description.emberfeast_milo.ult",
+    "duration": 38,
+    "cooltime": 2800,
+    "start_timing": 12,
+    "cancelable": false,
+    "range": 50000,
+    "casting_type": "Targeting",
+    "casting_target": "EnemyChampion",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "milo_r_cast"
+        },
+        {
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "AddCasterBuff",
+              "only_to_enemy": false,
+              "buff_state": {
+                "name": "emberfeast_milo_vo_big",
+                "duration": {
+                  "Time": {
+                    "tick": 230
+                  }
+                }
+              }
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_milo_vo_talk",
+              "effect_buff": {
+                "type": "Delayed",
+                "tick": 72,
+                "effects": [
+                  {
+                    "type": "SwitchByBuff",
+                    "buff_name": "emberfeast_milo_vo_r_b",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "emberfeast_milo_vo_r_b"
+                        },
+                        {
+                          "type": "Sfx",
+                          "name": "emberfeast_milo_vo_r2"
+                        }
+                      ]
+                    },
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "AddCasterBuff",
+                          "only_to_enemy": false,
+                          "buff_state": {
+                            "name": "emberfeast_milo_vo_r_b",
+                            "duration": {
+                              "Time": {
+                                "tick": 18000
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "Sfx",
+                          "name": "emberfeast_milo_vo_r1"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "effect_none": {
+                "type": "SwitchByBuff",
+                "buff_name": "emberfeast_milo_vo_r_b",
+                "effect_buff": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "RemoveCasterBuff",
+                      "name": "emberfeast_milo_vo_r_b"
+                    },
+                    {
+                      "type": "Sfx",
+                      "name": "emberfeast_milo_vo_r2"
+                    }
+                  ]
+                },
+                "effect_none": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "AddCasterBuff",
+                      "only_to_enemy": false,
+                      "buff_state": {
+                        "name": "emberfeast_milo_vo_r_b",
+                        "duration": {
+                          "Time": {
+                            "tick": 18000
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "Sfx",
+                      "name": "emberfeast_milo_vo_r1"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Teleport"
+        },
+        {
+          "type": "Delayed",
+          "tick": 2,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "milo_r_poison"
+            }
+          ]
+        },
+        {
+          "type": "ViewEffect",
+          "name": "milo_r_bloom"
+        },
+        {
+          "type": "AddBuff",
+          "buff_state": {
+            "name": "milo_r_gw",
+            "duration": {
+              "Time": {
+                "tick": 210
+              }
+            },
+            "heal_reduce": 50,
+            "move_speed_mult": -25
+          }
+        },
+        {
+          "type": "AddCasted",
+          "casted_type": "Poison",
+          "duration": 180,
+          "period": 60,
+          "effects": [
+            {
+              "type": "ApAttack",
+              "damage": 18,
+              "attack_ratio": 15,
+              "hp_ratio": 0,
+              "can_crit": false,
+              "attack_effect_type": "Target"
+            }
+          ]
+        },
+        {
+          "type": "AddCasted",
+          "casted_type": "Poison",
+          "duration": 180,
+          "period": 60,
+          "effects": [
+            {
+              "type": "ApAttack",
+              "damage": 18,
+              "attack_ratio": 15,
+              "hp_ratio": 0,
+              "can_crit": false,
+              "attack_effect_type": "Target"
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 21,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "milo_r_detonate"
+            },
+            {
+              "type": "ViewEffect",
+              "name": "milo_r_detonate"
+            },
+            {
+              "type": "AddCasterBuff",
+              "only_to_enemy": false,
+              "buff_state": {
+                "name": "milo_r_truepen",
+                "duration": {
+                  "Time": {
+                    "tick": 1
+                  }
+                },
+                "magic_resistance_penetration": 100
+              }
+            },
+            {
+              "type": "ApAttack",
+              "damage": 165,
+              "attack_ratio": 105,
+              "hp_ratio": 0,
+              "can_crit": false,
+              "attack_effect_type": "Target"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "view_projectiles": [],
+  "view_effects": [
+    {
+      "type": "Animation",
+      "name": "milo_fx_hit",
+      "anim": "asset/emberfeast/effects/milo_fx_hit",
+      "tag": "hit",
+      "z": 2,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "milo_q_reap",
+      "anim": "asset/emberfeast/effects/milo_q_reap",
+      "tag": "reap",
+      "z": 1,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "milo_w_mist",
+      "anim": "asset/emberfeast/effects/milo_w_mist",
+      "tag": "mist",
+      "z": -1,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "milo_r_bloom",
+      "anim": "asset/emberfeast/effects/milo_r_bloom",
+      "tag": "bloom",
+      "z": -1,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "milo_r_detonate",
+      "anim": "asset/emberfeast/effects/milo_r_detonate",
+      "tag": "detonate",
+      "z": 2,
+      "is_follow": true
+    }
+  ],
+  "view_buffs": [
+    {
+      "type": "Animated",
+      "name": "milo_w_haste",
+      "anim": "asset/emberfeast/effects/milo_buff_spore",
+      "tag": "loop",
+      "z": 2
+    }
+  ]
+}

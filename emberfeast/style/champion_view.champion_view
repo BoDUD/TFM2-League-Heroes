@@ -1,0 +1,204 @@
+{
+  "entries": {
+    "emberfeast_enzo": {
+      "face": {
+        "x": 2,
+        "y": -33
+      },
+      "center": {
+        "x": 0,
+        "y": -12
+      }
+    },
+    "emberfeast_lyn": {
+      "face": {
+        "x": -2,
+        "y": -31
+      },
+      "center": {
+        "x": 0,
+        "y": -12
+      }
+    },
+    "emberfeast_miyu": {
+      "face": {
+        "x": -2,
+        "y": -31
+      },
+      "center": {
+        "x": 0,
+        "y": -12
+      }
+    },
+    "emberfeast_ruby": {
+      "face": {
+        "x": 0,
+        "y": -31
+      },
+      "center": {
+        "x": 0,
+        "y": -12
+      }
+    },
+    "emberfeast_lomin": {
+      "face": {
+        "x": -2,
+        "y": -31
+      },
+      "center": {
+        "x": 0,
+        "y": -12
+      }
+    },
+    "emberfeast_ronan": {
+      "face": {
+        "x": -3,
+        "y": -34
+      },
+      "center": {
+        "x": 0,
+        "y": -13
+      }
+    },
+    "emberfeast_zane": {
+      "face": {
+        "x": 0,
+        "y": -33
+      },
+      "center": {
+        "x": 0,
+        "y": -12
+      }
+    },
+    "emberfeast_vera": {
+      "face": {
+        "x": 0,
+        "y": -31
+      },
+      "center": {
+        "x": 0,
+        "y": -12
+      }
+    },
+    "emberfeast_finn": {
+      "face": {
+        "x": -2,
+        "y": -32
+      },
+      "center": {
+        "x": 0,
+        "y": -12
+      }
+    },
+    "emberfeast_theo": {
+      "face": {
+        "x": -2,
+        "y": -33
+      },
+      "center": {
+        "x": 0,
+        "y": -12
+      }
+    },
+    "emberfeast_baron": {
+      "face": {
+        "x": -3,
+        "y": -34
+      },
+      "center": {
+        "x": 0,
+        "y": -13
+      }
+    },
+    "emberfeast_nina": {
+      "face": {
+        "x": -3,
+        "y": -30
+      },
+      "center": {
+        "x": 0,
+        "y": -11
+      }
+    },
+    "emberfeast_celine": {
+      "face": {
+        "x": 0,
+        "y": -31
+      },
+      "center": {
+        "x": 0,
+        "y": -12
+      }
+    },
+    "emberfeast_leo": {
+      "face": {
+        "x": 0,
+        "y": -32
+      },
+      "center": {
+        "x": 0,
+        "y": -12
+      }
+    },
+    "emberfeast_yuna": {
+      "face": {
+        "x": 0,
+        "y": -30
+      },
+      "center": {
+        "x": 0,
+        "y": -11
+      }
+    },
+    "emberfeast_soren": {
+      "face": {
+        "x": -2,
+        "y": -34
+      },
+      "center": {
+        "x": 0,
+        "y": -13
+      }
+    },
+    "emberfeast_milo": {
+      "face": {
+        "x": 0,
+        "y": -33
+      },
+      "center": {
+        "x": 0,
+        "y": -12
+      }
+    },
+    "emberfeast_lyra": {
+      "face": {
+        "x": -2,
+        "y": -30
+      },
+      "center": {
+        "x": 0,
+        "y": -11
+      }
+    },
+    "emberfeast_nora": {
+      "face": {
+        "x": -2,
+        "y": -30
+      },
+      "center": {
+        "x": 0,
+        "y": -11
+      }
+    },
+    "emberfeast_hugo": {
+      "face": {
+        "x": 2,
+        "y": -32
+      },
+      "center": {
+        "x": 0,
+        "y": -12
+      }
+    }
+  }
+}

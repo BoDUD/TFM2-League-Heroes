@@ -1,0 +1,843 @@
+{
+  "id": "emberfeast_lomin",
+  "category": "Util",
+  "tags": [
+    "AP",
+    "Magic",
+    "Range",
+    "CC",
+    "Heal",
+    "Shield"
+  ],
+  "lane_prior": {
+    "Top": 0,
+    "Jungle": 0,
+    "Mid": 20,
+    "Bottom": 0,
+    "Support": 100
+  },
+  "sprite": "asset/emberfeast/champions/emberfeast_lomin",
+  "anim_prefix": "",
+  "skill_icons": [
+    "asset/emberfeast/icons/lomin_skill",
+    "asset/emberfeast/icons/lomin_skill2",
+    "asset/emberfeast/icons/lomin_ult"
+  ],
+  "stat": {
+    "attack": 74,
+    "magic_power": 32,
+    "hp": 940,
+    "defence": 22,
+    "magic_resistance": 25,
+    "move_speed": 985,
+    "hp_regen": 2,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "growth": {
+    "attack": 6,
+    "magic_power": 16,
+    "hp": 92,
+    "defence": 7,
+    "magic_resistance": 4,
+    "move_speed": 10,
+    "hp_regen": 1,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "attack": {
+    "action_name": "attack",
+    "description": "#asset/base/text/champion?description.emberfeast_lomin.attack",
+    "duration": 26,
+    "cooltime": 86,
+    "start_timing": 1,
+    "cancelable": true,
+    "range": 55000,
+    "casting_type": "Targeting",
+    "casting_target": "Enemy",
+    "attack_type": "BaseAttack",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "lomin_attack_cast"
+        },
+        {
+          "type": "Delayed",
+          "tick": 10,
+          "effects": [
+            {
+              "type": "TargetProjectile",
+              "name": "lomin_a_drop_proj",
+              "speed": 7400,
+              "y_offset": -10000,
+              "applied_target": "Enemy",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "Attack",
+                    "damage": 0,
+                    "attack_ratio": 100,
+                    "hp_ratio": 0,
+                    "target_hp_ratio": 0,
+                    "attack_effect_type": "Target"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "TargetSfx",
+                    "name": "lomin_attack_hit"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "SwitchByBuff",
+                    "buff_name": "emberfeast_lomin_aftertaste",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "emberfeast_lomin_aftertaste"
+                        },
+                        {
+                          "type": "ApAttack",
+                          "damage": 20,
+                          "attack_ratio": 25,
+                          "hp_ratio": 0,
+                          "can_crit": false
+                        },
+                        {
+                          "type": "ViewEffect",
+                          "name": "lomin_fx_enemy_splash"
+                        },
+                        {
+                          "type": "RandomTarget",
+                          "range": 60000,
+                          "casting_target": "AllyNotSelf",
+                          "from_projectile": false,
+                          "effects": [
+                            {
+                              "type": "Heal",
+                              "amount": 40,
+                              "attack_ratio": 0,
+                              "ap_ratio": 25,
+                              "heal_type": "Ally"
+                            },
+                            {
+                              "type": "ViewEffect",
+                              "name": "lomin_fx_ally_heal"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": []
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill": {
+    "action_name": "skill",
+    "description": "#asset/base/text/champion?description.emberfeast_lomin.skill",
+    "duration": 30,
+    "cooltime": 380,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 64000,
+    "casting_type": "Direction",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "lomin_q_pour"
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "emberfeast_lomin_vo_rest",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "SwitchByBuff",
+            "buff_name": "emberfeast_lomin_vo_big",
+            "effect_buff": {
+              "type": "Combine",
+              "effects": []
+            },
+            "effect_none": {
+              "type": "Combine",
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_lomin_vo_rest",
+                    "duration": {
+                      "Time": {
+                        "tick": 912
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_lomin_vo_talk",
+                    "duration": {
+                      "Time": {
+                        "tick": 72
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_lomin_vo_q_b",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_lomin_vo_q_b"
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_lomin_vo_q2"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_lomin_vo_q_b",
+                          "duration": {
+                            "Time": {
+                              "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_lomin_vo_q1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "RemoveCasterBuff",
+              "name": "emberfeast_lomin_aftertaste"
+            },
+            {
+              "type": "AddCasterBuff",
+              "buff_state": {
+                "name": "emberfeast_lomin_aftertaste",
+                "duration": {
+                  "Time": {
+                    "tick": 240
+                  }
+                }
+              },
+              "only_to_enemy": false
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 10,
+          "effects": [
+            {
+              "type": "LinearProjectile",
+              "name": "lomin_q_wave_proj",
+              "speed": 6200,
+              "range": 64000,
+              "shape": {
+                "Circle": {
+                  "radius": 11500
+                }
+              },
+              "penetrate": true,
+              "y_offset": -7000,
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ApAttack",
+                    "damage": 62,
+                    "attack_ratio": 65,
+                    "hp_ratio": 0,
+                    "can_crit": false
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "AddBuff",
+                    "buff_state": {
+                      "name": "emberfeast_lomin_q_chill",
+                      "duration": {
+                        "Time": {
+                          "tick": 150
+                        }
+                      },
+                      "move_speed_mult": -35,
+                      "attack_speed_mult": -20
+                    }
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ViewEffect",
+                    "name": "lomin_fx_enemy_splash"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "TargetSfx",
+                    "name": "lomin_q_chime"
+                  }
+                }
+              ],
+              "end_effects": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill2": {
+    "action_name": "skill2",
+    "description": "#asset/base/text/champion?description.emberfeast_lomin.skill2",
+    "duration": 28,
+    "cooltime": 440,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 66000,
+    "casting_type": "Targeting",
+    "casting_target": "AllyNotSelf",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "lomin_w_tea"
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "emberfeast_lomin_vo_rest",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "SwitchByBuff",
+            "buff_name": "emberfeast_lomin_vo_big",
+            "effect_buff": {
+              "type": "Combine",
+              "effects": []
+            },
+            "effect_none": {
+              "type": "Combine",
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_lomin_vo_rest",
+                    "duration": {
+                      "Time": {
+                        "tick": 912
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_lomin_vo_talk",
+                    "duration": {
+                      "Time": {
+                        "tick": 72
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_lomin_vo_w_b",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_lomin_vo_w_b"
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_lomin_vo_w2"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_lomin_vo_w_b",
+                          "duration": {
+                            "Time": {
+                              "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_lomin_vo_w1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "CasterViewEffect",
+          "name": "lomin_fx_hand_wisp"
+        },
+        {
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "RemoveCasterBuff",
+              "name": "emberfeast_lomin_w_ms"
+            },
+            {
+              "type": "AddCasterBuff",
+              "buff_state": {
+                "name": "emberfeast_lomin_w_ms",
+                "duration": {
+                  "Time": {
+                    "tick": 180
+                  }
+                },
+                "move_speed_mult": 15
+              },
+              "only_to_enemy": false
+            }
+          ]
+        },
+        {
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "RemoveCasterBuff",
+              "name": "emberfeast_lomin_aftertaste"
+            },
+            {
+              "type": "AddCasterBuff",
+              "buff_state": {
+                "name": "emberfeast_lomin_aftertaste",
+                "duration": {
+                  "Time": {
+                    "tick": 240
+                  }
+                }
+              },
+              "only_to_enemy": false
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 11,
+          "effects": [
+            {
+              "type": "TargetProjectile",
+              "name": "lomin_w_cup_proj",
+              "speed": 6800,
+              "y_offset": -9000,
+              "applied_target": "AllyChampion",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "Heal",
+                    "amount": 105,
+                    "attack_ratio": 0,
+                    "ap_ratio": 55,
+                    "heal_type": "Ally"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "Shield",
+                    "amount": 125,
+                    "attack_ratio": 0,
+                    "ap_ratio": 50,
+                    "tick": 180
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "AddBuff",
+                    "buff_state": {
+                      "name": "emberfeast_lomin_tea_grace",
+                      "duration": {
+                        "Time": {
+                          "tick": 150
+                        }
+                      },
+                      "move_speed_mult": 20
+                    }
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ViewEffect",
+                    "name": "lomin_fx_ally_shield"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ult": {
+    "action_name": "ult",
+    "description": "#asset/base/text/champion?description.emberfeast_lomin.ult",
+    "duration": 38,
+    "cooltime": 3000,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 44000,
+    "casting_type": "Targeting",
+    "casting_target": "AllyChampion",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "lomin_r_cast"
+        },
+        {
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "AddCasterBuff",
+              "only_to_enemy": false,
+              "buff_state": {
+                "name": "emberfeast_lomin_vo_big",
+                "duration": {
+                  "Time": {
+                    "tick": 230
+                  }
+                }
+              }
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_lomin_vo_talk",
+              "effect_buff": {
+                "type": "Delayed",
+                "tick": 72,
+                "effects": [
+                  {
+                    "type": "SwitchByBuff",
+                    "buff_name": "emberfeast_lomin_vo_r_b",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "emberfeast_lomin_vo_r_b"
+                        },
+                        {
+                          "type": "Sfx",
+                          "name": "emberfeast_lomin_vo_r2"
+                        }
+                      ]
+                    },
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "AddCasterBuff",
+                          "only_to_enemy": false,
+                          "buff_state": {
+                            "name": "emberfeast_lomin_vo_r_b",
+                            "duration": {
+                              "Time": {
+                                "tick": 18000
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "Sfx",
+                          "name": "emberfeast_lomin_vo_r1"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "effect_none": {
+                "type": "SwitchByBuff",
+                "buff_name": "emberfeast_lomin_vo_r_b",
+                "effect_buff": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "RemoveCasterBuff",
+                      "name": "emberfeast_lomin_vo_r_b"
+                    },
+                    {
+                      "type": "Sfx",
+                      "name": "emberfeast_lomin_vo_r2"
+                    }
+                  ]
+                },
+                "effect_none": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "AddCasterBuff",
+                      "only_to_enemy": false,
+                      "buff_state": {
+                        "name": "emberfeast_lomin_vo_r_b",
+                        "duration": {
+                          "Time": {
+                            "tick": 18000
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "Sfx",
+                      "name": "emberfeast_lomin_vo_r1"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 12,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "lomin_r_bloom"
+            },
+            {
+              "type": "CasterViewEffect",
+              "name": "lomin_fx_r_bloom"
+            },
+            {
+              "type": "CasterViewEffect",
+              "name": "lomin_fx_r_sanctuary_vfx"
+            },
+            {
+              "type": "RangeEffect",
+              "shape": {
+                "Circle": {
+                  "radius": 40000
+                }
+              },
+              "target": "EnemyWithoutTower",
+              "apply_type": "AroundCaster",
+              "effects": [
+                {
+                  "type": "ApAttack",
+                  "damage": 80,
+                  "attack_ratio": 55,
+                  "hp_ratio": 0,
+                  "can_crit": false
+                },
+                {
+                  "type": "Knockback",
+                  "speed": 2000,
+                  "tick": 12
+                },
+                {
+                  "type": "ViewEffect",
+                  "name": "lomin_fx_enemy_splash"
+                }
+              ]
+            },
+            {
+              "type": "RangePeriodProjectile",
+              "name": "lomin_r_sanctuary_zone",
+              "shape": {
+                "Circle": {
+                  "radius": 46000
+                }
+              },
+              "tick": 216,
+              "period": 36,
+              "first_delay": 1,
+              "applied_target": "AllyChampion",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "Heal",
+                    "amount": 42,
+                    "attack_ratio": 0,
+                    "ap_ratio": 25,
+                    "heal_type": "Ally"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "AddBuff",
+                    "buff_state": {
+                      "name": "emberfeast_lomin_sanctuary_ms",
+                      "duration": {
+                        "Time": {
+                          "tick": 36
+                        }
+                      },
+                      "move_speed_mult": 15
+                    }
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ViewEffect",
+                    "name": "lomin_fx_ally_heal"
+                  }
+                }
+              ],
+              "end_effects": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "view_projectiles": [
+    {
+      "type": "Animated",
+      "name": "lomin_a_drop_proj",
+      "anim": "asset/emberfeast/effects/lomin_tea",
+      "tag": "a_drop",
+      "repeat": true,
+      "z": 2
+    },
+    {
+      "type": "Animated",
+      "name": "lomin_q_wave_proj",
+      "anim": "asset/emberfeast/effects/lomin_tea",
+      "tag": "q_wave",
+      "repeat": true,
+      "z": 2
+    },
+    {
+      "type": "Animated",
+      "name": "lomin_w_cup_proj",
+      "anim": "asset/emberfeast/effects/lomin_fx",
+      "tag": "w_cup",
+      "repeat": true,
+      "z": 2
+    }
+  ],
+  "view_effects": [
+    {
+      "type": "Animation",
+      "name": "lomin_fx_hand_wisp",
+      "anim": "asset/emberfeast/effects/lomin_fx",
+      "tag": "hand_wisp",
+      "z": 2,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "lomin_fx_ally_shield",
+      "anim": "asset/emberfeast/effects/lomin_fx",
+      "tag": "ally_shield",
+      "z": 2,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "lomin_fx_ally_heal",
+      "anim": "asset/emberfeast/effects/lomin_fx",
+      "tag": "ally_heal",
+      "z": 2,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "lomin_fx_enemy_splash",
+      "anim": "asset/emberfeast/effects/lomin_fx",
+      "tag": "enemy_splash",
+      "z": 2,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "lomin_fx_r_bloom",
+      "anim": "asset/emberfeast/effects/lomin_r_tea",
+      "tag": "bloom",
+      "z": -1,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "lomin_fx_r_sanctuary_vfx",
+      "anim": "asset/emberfeast/effects/lomin_r_tea",
+      "tag": "sanctuary_vfx",
+      "z": -1,
+      "is_follow": false
+    }
+  ],
+  "view_buffs": []
+}

@@ -1,0 +1,17 @@
+{
+  "id": "emberfeast",
+  "mod_id": "emberfeast",
+  "name": "Ember Feast · 炙宴",
+  "author": "BoDUD",
+  "version": "4.2.0",
+  "mod_type": "data",
+  "contains_code": false,
+  "description": "Ember Feast (炙宴) v4.0.0 Complete 20-Hero (4 Full Squads, 10M/10F) Original Culinary Martial-Arts Roster for Teamfight Manager 2 in authentic vanilla 31–37px 3-heads-tall 1:1 native pixel style (64x64, <=25 colors, 1px IDLE0-locked pure black outlines): Wave 1 (Enzo, Lyn, Miyu, Ruby, Lomin) + Wave 2 (Ronan, Zane, Vera, Finn, Theo) + Wave 3 (Baron, Nina, Celine, Leo, Yuna) + Wave 4 (Soren, Milo, Lyra, Nora, Hugo) — TRUE 3/4 side-profile 6/8 grounded alternating runs across all 20 heroes, 100% IDLE0-to-RUN color sync, 93 NB3 16-bit pixel VFX sheets, 240 official rich-text tooltips, 20/20 horizontal anime BanPickIllust splashes, and 260 audio tracks (140 SFX + 120 Mandarin VO).",
+  "last_updated": "2026-12-22",
+  "dependencies": [
+    {
+      "mod_id": "base",
+      "version": ">=0.5.0"
+    }
+  ]
+}
