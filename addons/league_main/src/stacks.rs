@@ -244,14 +244,15 @@ fn block_at(code: &[u8], from: usize, op: u8, mov: u8, rcx_first: bool) -> Optio
     Some(base)
 }
 
-/// 两块属性和世界槽像样：读/写实体的槽紧挨着（`get_slot + 8 == set_slot`），两块 8 字节对齐、互不重叠（0.7 / 0.8.0 里
-/// `base + 0x48 == calc`；0.8.1 编译器把 `calc` 挪到了前面 +0x208、`base` 留在 +0x6f8，写之前运行时照旧核对
-/// `calc.stack == base.stack`、写完再读回整块核对）。
+/// 两块属性和世界槽像样：读/写实体的槽紧挨着（`get_slot + 8 == set_slot`），两块 8 字节对齐：
+/// - 0.7.x / 0.8.0：基础属性块紧接在算好的属性块前面（`base + BLOCK == calc`）；
+/// - 0.8.1：编译器把算好的属性块挪到实体开头热区（`calc +0x208`，`base +0x6f8`，`calc + BLOCK <= base`），
+///   写之前运行时照旧核对 `calc.stack == base.stack`、写完再读回整块核对。
 fn sane(get_slot: usize, set_slot: usize, base: usize, calc: usize) -> Option<Layout> {
     let slots = get_slot % 8 == 0 && get_slot < 0x1000 && set_slot == get_slot + 8;
-    let blocks = base % 8 == 0 && calc % 8 == 0 && base < 0x4000 && calc < 0x4000
-        && (base + BLOCK <= calc || calc + BLOCK <= base);
-    (slots && blocks).then_some(Layout { get_slot, base, calc })
+    let adjacent = base + BLOCK == calc;
+    let hot_calc = calc + BLOCK <= base && base < 0x2000 && calc % 8 == 0 && base % 8 == 0;
+    (slots && (adjacent || hot_calc)).then_some(Layout { get_slot, base, calc })
 }
 
 /// 宿主的 `entity_stat`（`getter`）和 `entity_set_base_stat`（`setter`）开头的机器码 -> 布局；看不懂 -> None。
@@ -703,6 +704,10 @@ mod tests {
     #[test]
     fn a_layout_not_understood_writes_nothing() {
         let (g, s) = (bytes(GETTER), bytes(SETTER));
+        // the calculated block moved further past base: refused
+        let moved = GETTER.replace("10 06 00 00", "10 07 00 00").replace("20 06 00 00", "20 07 00 00")
+            .replace("30 06 00 00", "30 07 00 00").replace("40 06 00 00", "40 07 00 00").replace("50 06 00 00", "50 07 00 00");
+        assert_eq!(layout(&bytes(&moved), &s), None);
         // overlapping blocks (calc overlaps base + 0x5c8..+0x610): refused
         let overlap = GETTER.replace("10 06 00 00", "f8 05 00 00").replace("20 06 00 00", "08 06 00 00")
             .replace("30 06 00 00", "18 06 00 00").replace("40 06 00 00", "28 06 00 00").replace("50 06 00 00", "38 06 00 00");

@@ -437,6 +437,27 @@ stable_code_enum!(
 );
 
 stable_code_enum!(
+    /// Origin of this SDK callback. InternalEvaluation is reserved.
+    DraftSourceV1 {
+        Unknown = 0,
+        MatchDecision = 1,
+        CoachAdvice = 2,
+        InternalEvaluation = 3,
+    }
+);
+
+stable_code_enum!(
+    /// Kind of the match that owns this draft, if known.
+    DraftMatchKindV1 {
+        Unknown = 0,
+        Tutorial = 1,
+        Normal = 2,
+        Practice = 3,
+        SoloRank = 4,
+    }
+);
+
+stable_code_enum!(
     /// Mirror of game-core `Difficulty`.
     DifficultyV1 {
         Easy = 0,
