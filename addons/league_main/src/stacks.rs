@@ -244,14 +244,24 @@ fn block_at(code: &[u8], from: usize, op: u8, mov: u8, rcx_first: bool) -> Optio
     Some(base)
 }
 
-/// 宿主的 `entity_stat`（`getter`）和 `entity_set_base_stat`（`setter`）开头的机器码 -> 布局；看不懂或者两块不挨着 -> None。
-/// 0.7.4 以前的写法：getter 自己做世界调用、自己从 `[rax+算好的]` 拷出来。
+/// 两块属性和世界槽像样：读/写实体的槽紧挨着（`get_slot + 8 == set_slot`），两块 8 字节对齐、互不重叠（0.7 / 0.8.0 里
+/// `base + 0x48 == calc`；0.8.1 编译器把 `calc` 挪到了前面 +0x208、`base` 留在 +0x6f8，写之前运行时照旧核对
+/// `calc.stack == base.stack`、写完再读回整块核对）。
+fn sane(get_slot: usize, set_slot: usize, base: usize, calc: usize) -> Option<Layout> {
+    let slots = get_slot % 8 == 0 && get_slot < 0x1000 && set_slot == get_slot + 8;
+    let blocks = base % 8 == 0 && calc % 8 == 0 && base < 0x4000 && calc < 0x4000
+        && (base + BLOCK <= calc || calc + BLOCK <= base);
+    (slots && blocks).then_some(Layout { get_slot, base, calc })
+}
+
+/// 宿主的 `entity_stat`（`getter`）和 `entity_set_base_stat`（`setter`）开头的机器码 -> 布局；看不懂 -> None。
+/// 0.7.4 以前以及 0.8.1 起：getter 自己做世界调用、自己从 `[rax+算好的]` 拷出来。
 pub fn layout(getter: &[u8], setter: &[u8]) -> Option<Layout> {
     let (get_slot, g) = world_call(getter)?;
-    let (_, s) = world_call(setter)?;
+    let (set_slot, s) = world_call(setter)?;
     let calc = block_at(getter, g, 0x10, 0x8b, true)?;
     let base = block_at(setter, s, 0x11, 0x89, false)?;
-    (base + BLOCK == calc && get_slot % 8 == 0 && get_slot < 0x1000).then_some(Layout { get_slot, base, calc })
+    sane(get_slot, set_slot, base, calc)
 }
 
 /// 0.8.0 起算好的那块由一个小函数按实体拷出来（0.8.0_beta1 的 0x3a70e30）：`mov rcx, [r8+块+0x40]`，再四条对着
@@ -298,9 +308,9 @@ const NEAR: isize = 0x100_0000;
 pub fn layout_split(called: &[&[u8]], setter: &[u8]) -> Option<Layout> {
     let get_slot = called.iter().find_map(|c| world_call(c).map(|w| w.0))?;
     let calc = called.iter().find_map(|c| calc_copy(c))?;
-    let (_, s) = world_call(setter)?;
+    let (set_slot, s) = world_call(setter)?;
     let base = block_at(setter, s, 0x11, 0x89, false)?;
-    (base + BLOCK == calc && get_slot % 8 == 0 && get_slot < 0x1000).then_some(Layout { get_slot, base, calc })
+    sane(get_slot, set_slot, base, calc)
 }
 
 // ===================== 读、写基础属性 =====================
@@ -693,10 +703,13 @@ mod tests {
     #[test]
     fn a_layout_not_understood_writes_nothing() {
         let (g, s) = (bytes(GETTER), bytes(SETTER));
-        // the calculated block moved away from the base: not the layout we know
-        let moved = GETTER.replace("10 06 00 00", "10 07 00 00").replace("20 06 00 00", "20 07 00 00")
-            .replace("30 06 00 00", "30 07 00 00").replace("40 06 00 00", "40 07 00 00").replace("50 06 00 00", "50 07 00 00");
-        assert_eq!(layout(&bytes(&moved), &s), None);
+        // overlapping blocks (calc overlaps base + 0x5c8..+0x610): refused
+        let overlap = GETTER.replace("10 06 00 00", "f8 05 00 00").replace("20 06 00 00", "08 06 00 00")
+            .replace("30 06 00 00", "18 06 00 00").replace("40 06 00 00", "28 06 00 00").replace("50 06 00 00", "38 06 00 00");
+        assert_eq!(layout(&bytes(&overlap), &s), None);
+        // mismatched world vtable slots (setter != getter + 8): refused
+        let bad_slot = SETTER.replace("41 ff 90 10 02 00 00", "41 ff 90 18 02 00 00");
+        assert_eq!(layout(&g, &bytes(&bad_slot)), None);
         // a store missing from the setter
         let mut cut = s.clone();
         let at = cut.windows(3).position(|w| w == [0x0f, 0x11, 0x90]).unwrap();
@@ -705,6 +718,23 @@ mod tests {
         // no world call
         assert_eq!(layout(&g[40..], &s), None);
         assert_eq!(layout(&[], &[]), None);
+    }
+
+    /// 0.8.1 正式版（2026-12-30）：`entity_stat` 0x3e3ff40（槽 +0x210，算好 +0x208）和 `entity_set_base_stat`
+    /// 0x3e43f00（槽 +0x218，基础 +0x6f8）：重新内联世界调用，且编译器把算好的块挪到基础前面。
+    const GETTER_081: &str = "55 56 48 83 ec 28 48 8d 6c 24 20 48 c7 45 00 fe ff ff ff 48 85 d2 74 5c 4c 89 c6 48 ff ca 48 8b 01 \
+        4c 8b 41 08 48 89 c1 41 ff 90 10 02 00 00 90 48 85 c0 74 3f 48 8b 88 48 02 00 00 0f 10 80 08 02 00 00 0f 10 88 18 02 00 00 \
+        0f 10 90 28 02 00 00 0f 10 98 38 02 00 00 0f 11 06 0f 11 4e 10 0f 11 56 20 0f 11 5e 30 48 89 4e 40 b0 01 48 83 c4 28 5e 5d c3 \
+        31 c0 48 83 c4 28 5e 5d c3";
+    const SETTER_081: &str = "55 56 48 83 ec 28 48 8d 6c 24 20 48 c7 45 00 fe ff ff ff 4d 85 c0 74 7a 48 85 c9 74 14 31 c0 48 85 \
+        d2 74 06 80 79 18 00 74 0c 48 83 c4 28 5e 5d c3 48 85 d2 74 5c 4c 89 c6 48 ff ca 48 8b 01 4c 8b 41 08 48 89 c1 41 ff 90 18 \
+        02 00 00 90 48 85 c0 74 3f 48 8b 4e 40 0f 10 06 0f 10 4e 10 0f 10 56 20 0f 10 5e 30 0f 11 80 f8 06 00 00 0f 11 88 08 07 \
+        00 00 0f 11 90 18 07 00 00 0f 11 98 28 07 00 00 48 89 88 38 07 00 00 b0 01 48 83 c4 28 5e 5d c3 31 c0 48 83 c4 28 5e 5d c3";
+
+    #[test]
+    fn the_0_8_1_reordered_blocks_are_read() {
+        let l = layout(&bytes(GETTER_081), &bytes(SETTER_081)).expect("0.8.1's layout");
+        assert_eq!(l, Layout { get_slot: 0x210, base: 0x6f8, calc: 0x208 });
     }
 
     /// 0.8.0_beta1：`entity_stat` 0x3a08800（外壳）、它调的取实体 0x3a70b10 和拷算好那块的 0x3a70e30、`entity_set_base_stat`
@@ -733,10 +763,10 @@ mod tests {
         let (get, calc) = (bytes(GET_ENTITY_080), bytes(CALC_080));
         assert_eq!(layout_split(&[&get, &[0x48, 0x85, 0xd2, 0x0f, 0x95, 0xc0, 0xc3], &calc], &s),
                    Some(Layout { get_slot: 0x208, base: 0x650, calc: 0x698 }));
-        // the calculated block not right after the base: refused
-        let moved = CALC_080.replace("98 06 00 00", "a0 06 00 00").replace("a8 06 00 00", "b0 06 00 00")
-            .replace("b8 06 00 00", "c0 06 00 00").replace("c8 06 00 00", "d0 06 00 00").replace("d8 06 00 00", "e0 06 00 00");
-        assert_eq!(layout_split(&[&get, &bytes(&moved)], &s), None);
+        // overlapping with base (+0x650..+0x698): refused
+        let overlap = CALC_080.replace("98 06 00 00", "70 06 00 00").replace("a8 06 00 00", "80 06 00 00")
+            .replace("b8 06 00 00", "90 06 00 00").replace("c8 06 00 00", "a0 06 00 00").replace("d8 06 00 00", "b0 06 00 00");
+        assert_eq!(layout_split(&[&get, &bytes(&overlap)], &s), None);
         // no helper doing the world call
         assert_eq!(layout_split(&[&calc], &s), None);
     }

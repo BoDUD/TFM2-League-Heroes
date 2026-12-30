@@ -253,11 +253,17 @@ mod tests {
     const RESPAWN_OF_080R: &str = "4885d2740983bad809000001750331c0c3488b82e0090000c3";
     const ALIVE_OF_080R: &str = "4885d274080fb682d8090000c331c0c3";
 
+    // 0.8.1 (106,362,880 bytes, 2026-12-30): back to inline getters (player_respawn_time 0x143e43cd0, player_is_alive
+    // 0x143e41d10), get_player slot moved +0x158 -> +0x160, life fields stayed +0x9d8 / +0x9e0
+    const RESPAWN_TIME_081: &str = "554883ec30488d6c243048c745f8feffffff4885d2742348ffca488b014c8b41084889c141ff9060010000904885c0740980b8d809000000740831c04883c4305dc3488b80e00900004883c4305dc3";
+    const IS_ALIVE_081: &str = "554883ec30488d6c243048c745f8feffffff4885d2742748ffca488b014c8b41084889c141ff9060010000904885c0740d0fb680d80900004883c4305dc331c04883c4305dc3";
+
     #[test]
     fn decodes_the_games_getters() {
         assert_eq!(decode(&hex(RESPAWN_TIME), &hex(IS_ALIVE)), Some(LifeLayout { getp: 0x158, tag: 0x898, val: 0x8a0 }));
         assert_eq!(decode(&hex(RESPAWN_TIME_065), &hex(IS_ALIVE_065)), Some(LifeLayout { getp: 0x158, tag: 0x8b8, val: 0x8c0 }));
         assert_eq!(decode(&hex(RESPAWN_TIME_071), &hex(IS_ALIVE_071)), Some(LifeLayout { getp: 0x158, tag: 0x8b8, val: 0x8c0 }));
+        assert_eq!(decode(&hex(RESPAWN_TIME_081), &hex(IS_ALIVE_081)), Some(LifeLayout { getp: 0x160, tag: 0x9d8, val: 0x9e0 }));
         // one build's getter with the other's: refused, nothing written
         assert!(decode(&hex(RESPAWN_TIME_065), &hex(IS_ALIVE)).is_none());
     }

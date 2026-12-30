@@ -1108,6 +1108,17 @@ mod tests {
         "0f6fd1660f74d066440fd7c24585c0742ff3450fbcc84901c14921e949f7d94d69c9980200004b3b8c0c68fdffff7430",
     );
 
+    /// 0.8.1 正式版的显示函数（rva 0x3331c00）开头 0x150 字节：表的三个位移照旧（+0x1a8 / +0x190 / +0x198），每格 0x298。
+    const DISPLAY_081: &str = concat!(
+        "4157415641554154565755534881ec88000000660f7f7c24700f29742460488b59184885db0f84200500004c8b296641",
+        "0f6f450066440fd7f841f7d74d8d75104983b8a8010000000f84b50400000f28f3498d80b001000048894424584d8ba0",
+        "90010000498ba898010000660f76ff4c8964244048896c2438eb290f1f440000488b442430c740f800000000488b5c24",
+        "484c8b642440488b6c24384885db0f84a7040000664585ff7524660f1f44000066410f6f064981c500ffffff4983c610",
+        "66440fd7f84181f7ffff000074e2418d47fff3410fbccf4421f84189c7c1e1044c89ee4829ce48ffcb488d56f0488b4c",
+        "2458e8f9d5e9fc4889c148c1e939660f6ec1660f60c0f20f70c000660f70c044488b4ef031d24821e8f3410f6f0c0466",
+        "0f6fd1660f74d066440fd7c24585c0742ff3450fbcc84901c14921e949f7d94d69c9980200004b3b8c0c68fdffff7430",
+    );
+
     fn unhex(s: &str) -> Vec<u8> {
         (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect()
     }
@@ -1116,7 +1127,9 @@ mod tests {
     fn the_table_is_where_the_display_handler_reads_it() {
         assert_eq!(display_of(&unhex(DISPLAY_080)), Ok((Layout::V08, 0x190)));
         assert_eq!(display_of(&unhex(DISPLAY_080R)), Ok((Layout::V08, 0x1a8)));
+        assert_eq!(display_of(&unhex(DISPLAY_081)), Ok((Layout::V08, 0x1a8)));
         assert_eq!(layout_of(&unhex(DISPLAY_080R)), Ok(Layout::V08));
+        assert_eq!(layout_of(&unhex(DISPLAY_081)), Ok(Layout::V08));
         // 三个一起再挪一次（下回只挪了表）：照样认
         let moved = DISPLAY_080R.replace("4983b8a8010000", "4983b8e8010000").replace("4d8ba090010000", "4d8ba0d0010000")
             .replace("498ba898010000", "498ba8d8010000");

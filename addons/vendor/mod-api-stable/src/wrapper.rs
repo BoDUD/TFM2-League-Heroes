@@ -299,6 +299,8 @@ impl StableMod {
         container.export.draft_hooks_len = container.draft_hooks.len();
         container.export.player_ai_ptr = container.player_ai.as_ptr();
         container.export.player_ai_len = container.player_ai.len();
+        container.export.item_build_hooks_ptr = container.item_build_hooks.as_ptr();
+        container.export.item_build_hooks_len = container.item_build_hooks.len();
         container.export.native_passives_ptr = container.native_passives.as_ptr();
         container.export.native_passives_len = container.native_passives.len();
         Box::into_raw(container) as *mut ModExportV1
@@ -327,4 +329,38 @@ unsafe extern "C" fn destroy_export(export: *mut ModExportV1) {
         return;
     }
     drop(Box::from_raw(export as *mut ExportContainer));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct DummyItemBuildHook;
+    impl crate::StableItemBuildHook for DummyItemBuildHook {
+        fn id(&self) -> String {
+            "dummy:item_build".to_string()
+        }
+    }
+
+    #[test]
+    fn item_build_hooks_are_wired_into_export() {
+        let mut m = StableMod::new("test_mod");
+        m.add_item_build_hook(DummyItemBuildHook);
+        let raw = m.into_export_raw();
+        assert!(!raw.is_null());
+        unsafe {
+            let export = &*raw;
+            assert!(!export.item_build_hooks_ptr.is_null());
+            assert_eq!(export.item_build_hooks_len, 1);
+            let reg = &*export.item_build_hooks_ptr;
+            assert!(!reg.vtable.is_null());
+            assert!(!reg.userdata.is_null());
+            if let Some(destroy_hook) = (*reg.vtable).destroy {
+                destroy_hook(reg.userdata);
+            }
+            if let Some(destroy) = export.destroy {
+                destroy(raw);
+            }
+        }
+    }
 }

@@ -577,6 +577,19 @@ def search(e, b, forced=None):
         return sorted((after[0] | after[1]) & set(e.find(wildcard(head, rva))))
 
     node = by_head("node_image")
+    if not node:
+        # 0.8.1: the setter's registers shifted (mov rsi, r8; mov rdi, rcx vs 0.8.0's rdi/rbx): look for a common
+        # callee of both drawers with a movable prologue that loads the &String {ptr, len} from [rdx+8] and [rdx+0x10]
+        def takes_str_rdx(f):
+            code = e.read(f, 0x30) or b""
+            if prologue_len(code) is None:
+                return False
+            offs = {op.mem.disp for i in e.md.disasm(code, f) if i.mnemonic == "mov" for op in i.operands
+                    if op.type == X86.X86_OP_MEM and op.mem.base == X86.X86_REG_RDX}
+            return 8 in offs and 0x10 in offs
+        node = sorted(t for t in after[0] & after[1] if takes_str_rdx(t))
+        if node:
+            notes.append(f"node_image found by shape among drawers 0 & 1's shared callees: {', '.join(f'{x:#x}' for x in node)}")
     found["node_image"] = one("the image node's setter", node) if node else 0
     uv = by_head("cmd_uv")
     how_uv = "the listed head"

@@ -64,7 +64,7 @@ pub use game_places::hook::{AIRBORNE_LEFT, ANIM_TIME, STUN_LEFT};
 /// 这三个偏移在这个游戏版本上核对过。
 static FIELDS_OK: AtomicBool = AtomicBool::new(false);
 
-/// 加载时告诉这里游戏版本：只有核对过那三个偏移的版本（0.7.2、0.7.3、0.7.4、0.8.0）才动它们。
+/// 加载时告诉这里游戏版本：只有核对过那三个偏移的版本（0.7.2、0.7.3、0.7.4、0.8.0、0.8.1）才动它们。
 pub fn set_game(major: u32, minor: u32, patch: u32) -> bool {
     let ok = fields_known(major, minor, patch);
     FIELDS_OK.store(ok, Ordering::Relaxed);
@@ -72,7 +72,7 @@ pub fn set_game(major: u32, minor: u32, patch: u32) -> bool {
 }
 
 pub fn fields_known(major: u32, minor: u32, patch: u32) -> bool {
-    matches!((major, minor, patch), (0, 7, 2) | (0, 7, 3) | (0, 7, 4) | (0, 8, 0))
+    matches!((major, minor, patch), (0, 7, 2) | (0, 7, 3) | (0, 7, 4) | (0, 8, 0) | (0, 8, 1))
 }
 
 /// 一个倒计时该不该清：是个正常的、还在走的秒数（别的东西不碰）。
@@ -552,8 +552,9 @@ mod tests {
 
     #[test]
     fn the_display_fields_are_touched_on_the_game_they_were_read_from_only() {
-        assert!(fields_known(0, 7, 2) && fields_known(0, 7, 3) && fields_known(0, 7, 4) && fields_known(0, 8, 0));
-        for v in [(0, 7, 1), (0, 7, 0), (0, 7, 5), (0, 8, 1), (0, 8, 2), (1, 7, 2)] {
+        assert!(fields_known(0, 7, 2) && fields_known(0, 7, 3) && fields_known(0, 7, 4) && fields_known(0, 8, 0)
+                && fields_known(0, 8, 1));
+        for v in [(0, 7, 1), (0, 7, 0), (0, 7, 5), (0, 8, 2), (1, 7, 2)] {
             assert!(!fields_known(v.0, v.1, v.2), "{v:?}");
         }
         // a timer that is counting down is cleared; zero, a negative, a huge or a non-number is left alone
