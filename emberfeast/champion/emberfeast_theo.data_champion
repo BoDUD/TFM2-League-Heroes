@@ -1,0 +1,830 @@
+{
+  "id": "emberfeast_theo",
+  "category": "Melee",
+  "tags": [
+    "AP",
+    "Magic",
+    "Melee",
+    "Tank",
+    "CC",
+    "Shield"
+  ],
+  "lane_prior": {
+    "Top": 15,
+    "Jungle": 0,
+    "Mid": 0,
+    "Bottom": 0,
+    "Support": 100
+  },
+  "sprite": "asset/emberfeast/champions/emberfeast_theo",
+  "anim_prefix": "",
+  "skill_icons": [
+    "asset/emberfeast/icons/theo_skill",
+    "asset/emberfeast/icons/theo_skill2",
+    "asset/emberfeast/icons/theo_ult"
+  ],
+  "stat": {
+    "attack": 80,
+    "magic_power": 28,
+    "hp": 1190,
+    "defence": 40,
+    "magic_resistance": 34,
+    "move_speed": 955,
+    "hp_regen": 5,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "growth": {
+    "attack": 10,
+    "magic_power": 11,
+    "hp": 124,
+    "defence": 12,
+    "magic_resistance": 7,
+    "move_speed": 8,
+    "hp_regen": 1,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "attack": {
+    "action_name": "attack",
+    "description": "#asset/base/text/champion?description.emberfeast_theo.attack",
+    "duration": 25,
+    "cooltime": 66,
+    "start_timing": 1,
+    "cancelable": true,
+    "range": 20000,
+    "casting_type": "Targeting",
+    "casting_target": "Enemy",
+    "attack_type": "BaseAttack",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "theo_attack_cast"
+        },
+        {
+          "type": "Delayed",
+          "tick": 9,
+          "effects": [
+            {
+              "type": "Attack",
+              "damage": 0,
+              "attack_ratio": 100,
+              "hp_ratio": 0,
+              "target_hp_ratio": 0,
+              "attack_effect_type": "Target"
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_theo_p2",
+              "effect_buff": {
+                "type": "Combine",
+                "effects": [
+                  {
+                    "type": "RemoveCasterBuff",
+                    "name": "emberfeast_theo_p2"
+                  },
+                  {
+                    "type": "RemoveCasterBuff",
+                    "name": "emberfeast_theo_p1"
+                  },
+                  {
+                    "type": "Sfx",
+                    "name": "theo_w_shield"
+                  },
+                  {
+                    "type": "AddBuff",
+                    "buff_state": {
+                      "name": "emberfeast_theo_p_slow",
+                      "duration": {
+                        "Time": {
+                          "tick": 90
+                        }
+                      },
+                      "move_speed_mult": -25
+                    }
+                  },
+                  {
+                    "type": "RangeEffect",
+                    "shape": {
+                      "Circle": {
+                        "radius": 1000
+                      }
+                    },
+                    "target": "AllyOnlySelf",
+                    "apply_type": "AroundCaster",
+                    "effects": [
+                      {
+                        "type": "Shield",
+                        "amount": 60,
+                        "attack_ratio": 0,
+                        "ap_ratio": 22,
+                        "tick": 120
+                      }
+                    ]
+                  },
+                  {
+                    "type": "RangeEffect",
+                    "shape": {
+                      "Circle": {
+                        "radius": 45000
+                      }
+                    },
+                    "target": "AllyNotSelf",
+                    "apply_type": "AroundCaster",
+                    "effects": [
+                      {
+                        "type": "Shield",
+                        "amount": 55,
+                        "attack_ratio": 0,
+                        "ap_ratio": 22,
+                        "tick": 120
+                      },
+                      {
+                        "type": "ViewEffect",
+                        "name": "theo_fx_ally_shield"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "effect_none": {
+                "type": "SwitchByBuff",
+                "buff_name": "emberfeast_theo_p1",
+                "effect_buff": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "TargetSfx",
+                      "name": "theo_attack_hit"
+                    },
+                    {
+                      "type": "RemoveCasterBuff",
+                      "name": "emberfeast_theo_p1"
+                    },
+                    {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "emberfeast_theo_p2"
+                        },
+                        {
+                          "type": "AddCasterBuff",
+                          "buff_state": {
+                            "name": "emberfeast_theo_p2",
+                            "duration": {
+                              "Time": {
+                                "tick": 360
+                              }
+                            }
+                          },
+                          "only_to_enemy": false
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "effect_none": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "TargetSfx",
+                      "name": "theo_attack_hit"
+                    },
+                    {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "emberfeast_theo_p1"
+                        },
+                        {
+                          "type": "AddCasterBuff",
+                          "buff_state": {
+                            "name": "emberfeast_theo_p1",
+                            "duration": {
+                              "Time": {
+                                "tick": 360
+                              }
+                            }
+                          },
+                          "only_to_enemy": false
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill": {
+    "action_name": "skill",
+    "description": "#asset/base/text/champion?description.emberfeast_theo.skill",
+    "duration": 26,
+    "cooltime": 420,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 62000,
+    "casting_type": "Direction",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "theo_q_hook"
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "emberfeast_theo_vo_rest",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "SwitchByBuff",
+            "buff_name": "emberfeast_theo_vo_big",
+            "effect_buff": {
+              "type": "Combine",
+              "effects": []
+            },
+            "effect_none": {
+              "type": "Combine",
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_theo_vo_rest",
+                    "duration": {
+                      "Time": {
+                        "tick": 894
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_theo_vo_talk",
+                    "duration": {
+                      "Time": {
+                        "tick": 72
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_theo_vo_q_b",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_theo_vo_q_b"
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_theo_vo_q2"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_theo_vo_q_b",
+                          "duration": {
+                            "Time": {
+                              "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_theo_vo_q1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "Delayed",
+          "tick": 9,
+          "effects": [
+            {
+              "type": "LinearProjectile",
+              "name": "theo_q_hook_proj",
+              "speed": 7600,
+              "range": 64000,
+              "shape": {
+                "Circle": {
+                  "radius": 11500
+                }
+              },
+              "penetrate": false,
+              "y_offset": -8000,
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ApAttack",
+                    "damage": 70,
+                    "attack_ratio": 65,
+                    "hp_ratio": 0,
+                    "can_crit": false
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "Bind",
+                    "duration": 36
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "AddBuff",
+                    "buff_state": {
+                      "name": "emberfeast_theo_sticky",
+                      "duration": {
+                        "Time": {
+                          "tick": 120
+                        }
+                      },
+                      "move_speed_mult": -35
+                    }
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ViewEffect",
+                    "name": "theo_fx_impact"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "TargetSfx",
+                    "name": "theo_q_snare"
+                  }
+                }
+              ],
+              "end_effects": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill2": {
+    "action_name": "skill2",
+    "description": "#asset/base/text/champion?description.emberfeast_theo.skill2",
+    "duration": 25,
+    "cooltime": 540,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 30000,
+    "casting_type": "None",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "theo_w_shield"
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "emberfeast_theo_vo_rest",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "SwitchByBuff",
+            "buff_name": "emberfeast_theo_vo_big",
+            "effect_buff": {
+              "type": "Combine",
+              "effects": []
+            },
+            "effect_none": {
+              "type": "Combine",
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_theo_vo_rest",
+                    "duration": {
+                      "Time": {
+                        "tick": 894
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_theo_vo_talk",
+                    "duration": {
+                      "Time": {
+                        "tick": 72
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_theo_vo_w_b",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_theo_vo_w_b"
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_theo_vo_w2"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_theo_vo_w_b",
+                          "duration": {
+                            "Time": {
+                              "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_theo_vo_w1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "CasterViewEffect",
+          "name": "theo_fx_w_ring"
+        },
+        {
+          "type": "RangeEffect",
+          "shape": {
+            "Circle": {
+              "radius": 1000
+            }
+          },
+          "target": "AllyOnlySelf",
+          "apply_type": "AroundCaster",
+          "effects": [
+            {
+              "type": "Shield",
+              "amount": 145,
+              "attack_ratio": 0,
+              "ap_ratio": 50,
+              "tick": 180
+            }
+          ]
+        },
+        {
+          "type": "RangeEffect",
+          "shape": {
+            "Circle": {
+              "radius": 42000
+            }
+          },
+          "target": "AllyNotSelf",
+          "apply_type": "AroundCaster",
+          "effects": [
+            {
+              "type": "Shield",
+              "amount": 110,
+              "attack_ratio": 0,
+              "ap_ratio": 40,
+              "tick": 180
+            },
+            {
+              "type": "ViewEffect",
+              "name": "theo_fx_ally_shield"
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 7,
+          "effects": [
+            {
+              "type": "RangeEffect",
+              "shape": {
+                "Circle": {
+                  "radius": 30000
+                }
+              },
+              "target": "EnemyWithoutTower",
+              "apply_type": "AroundCaster",
+              "effects": [
+                {
+                  "type": "ApAttack",
+                  "damage": 52,
+                  "attack_ratio": 45,
+                  "hp_ratio": 0,
+                  "can_crit": false
+                },
+                {
+                  "type": "Knockback",
+                  "speed": 1400,
+                  "tick": 8
+                },
+                {
+                  "type": "ViewEffect",
+                  "name": "theo_fx_impact"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ult": {
+    "action_name": "ult",
+    "description": "#asset/base/text/champion?description.emberfeast_theo.ult",
+    "duration": 37,
+    "cooltime": 3100,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 34000,
+    "casting_type": "None",
+    "casting_target": "EnemyChampion",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "theo_r_cast"
+        },
+        {
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "AddCasterBuff",
+              "only_to_enemy": false,
+              "buff_state": {
+                "name": "emberfeast_theo_vo_big",
+                "duration": {
+                  "Time": {
+                    "tick": 230
+                  }
+                }
+              }
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_theo_vo_talk",
+              "effect_buff": {
+                "type": "Delayed",
+                "tick": 72,
+                "effects": [
+                  {
+                    "type": "SwitchByBuff",
+                    "buff_name": "emberfeast_theo_vo_r_b",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "emberfeast_theo_vo_r_b"
+                        },
+                        {
+                          "type": "Sfx",
+                          "name": "emberfeast_theo_vo_r2"
+                        }
+                      ]
+                    },
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "AddCasterBuff",
+                          "only_to_enemy": false,
+                          "buff_state": {
+                            "name": "emberfeast_theo_vo_r_b",
+                            "duration": {
+                              "Time": {
+                                "tick": 18000
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "Sfx",
+                          "name": "emberfeast_theo_vo_r1"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "effect_none": {
+                "type": "SwitchByBuff",
+                "buff_name": "emberfeast_theo_vo_r_b",
+                "effect_buff": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "RemoveCasterBuff",
+                      "name": "emberfeast_theo_vo_r_b"
+                    },
+                    {
+                      "type": "Sfx",
+                      "name": "emberfeast_theo_vo_r2"
+                    }
+                  ]
+                },
+                "effect_none": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "AddCasterBuff",
+                      "only_to_enemy": false,
+                      "buff_state": {
+                        "name": "emberfeast_theo_vo_r_b",
+                        "duration": {
+                          "Time": {
+                            "tick": 18000
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "Sfx",
+                      "name": "emberfeast_theo_vo_r1"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 15,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "theo_r_slam"
+            },
+            {
+              "type": "CasterViewEffect",
+              "name": "theo_fx_r_slam"
+            },
+            {
+              "type": "RangeEffect",
+              "shape": {
+                "Circle": {
+                  "radius": 42000
+                }
+              },
+              "target": "EnemyWithoutTower",
+              "apply_type": "AroundCaster",
+              "effects": [
+                {
+                  "type": "ApAttack",
+                  "damage": 120,
+                  "attack_ratio": 80,
+                  "hp_ratio": 0,
+                  "can_crit": false
+                },
+                {
+                  "type": "Airborne",
+                  "duration": 39
+                },
+                {
+                  "type": "ViewEffect",
+                  "name": "theo_fx_impact"
+                }
+              ]
+            },
+            {
+              "type": "RangeEffect",
+              "shape": {
+                "Circle": {
+                  "radius": 46000
+                }
+              },
+              "target": "AllyChampion",
+              "apply_type": "AroundCaster",
+              "effects": [
+                {
+                  "type": "AddBuff",
+                  "buff_state": {
+                    "name": "emberfeast_theo_r_guard",
+                    "duration": {
+                      "Time": {
+                        "tick": 180
+                      }
+                    },
+                    "damaged_reduce": 20
+                  }
+                },
+                {
+                  "type": "ViewEffect",
+                  "name": "theo_fx_ally_shield"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "view_projectiles": [
+    {
+      "type": "Animated",
+      "name": "theo_q_hook_proj",
+      "anim": "asset/emberfeast/effects/theo_hook",
+      "tag": "q_hook",
+      "repeat": true,
+      "z": 2
+    }
+  ],
+  "view_effects": [
+    {
+      "type": "Animation",
+      "name": "theo_fx_w_ring",
+      "anim": "asset/emberfeast/effects/theo_fx",
+      "tag": "w_ring",
+      "z": 1,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "theo_fx_ally_shield",
+      "anim": "asset/emberfeast/effects/theo_fx",
+      "tag": "ally_shield",
+      "z": 2,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "theo_fx_impact",
+      "anim": "asset/emberfeast/effects/theo_fx",
+      "tag": "impact",
+      "z": 2,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "theo_fx_r_slam",
+      "anim": "asset/emberfeast/effects/theo_r_slam",
+      "tag": "slam",
+      "z": 0,
+      "is_follow": false
+    }
+  ],
+  "view_buffs": [
+    {
+      "type": "Animated",
+      "name": "emberfeast_theo_r_guard",
+      "anim": "asset/emberfeast/effects/theo_fx",
+      "tag": "buff_rim",
+      "repeat": true,
+      "z": 1
+    }
+  ]
+}

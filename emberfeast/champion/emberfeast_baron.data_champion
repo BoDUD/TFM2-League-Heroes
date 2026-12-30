@@ -1,0 +1,852 @@
+{
+  "id": "emberfeast_baron",
+  "category": "Melee",
+  "tags": [
+    "AD",
+    "Melee",
+    "CC",
+    "Dot"
+  ],
+  "sprite": "asset/emberfeast/champions/emberfeast_baron",
+  "anim_prefix": "",
+  "skill_icons": [
+    "asset/emberfeast/icons/emberfeast_baron_q",
+    "asset/emberfeast/icons/emberfeast_baron_w",
+    "asset/emberfeast/icons/emberfeast_baron_r"
+  ],
+  "stat": {
+    "attack": 100,
+    "magic_power": 0,
+    "hp": 1120,
+    "defence": 38,
+    "magic_resistance": 28,
+    "move_speed": 1000,
+    "hp_regen": 10,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "growth": {
+    "attack": 19,
+    "magic_power": 0,
+    "hp": 112,
+    "defence": 9,
+    "magic_resistance": 5,
+    "move_speed": 10,
+    "hp_regen": 2,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "attack": {
+    "action_name": "attack",
+    "description": "#asset/base/text/champion?description.emberfeast_baron.attack",
+    "duration": 24,
+    "cooltime": 66,
+    "start_timing": 10,
+    "cancelable": false,
+    "range": 26000,
+    "casting_type": "Targeting",
+    "casting_target": "Enemy",
+    "attack_type": "BaseAttack",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "baron_attack_cast"
+        },
+        {
+          "type": "Attack",
+          "damage": 0,
+          "attack_ratio": 100,
+          "hp_ratio": 0,
+          "target_hp_ratio": 0,
+          "attack_effect_type": "Target"
+        },
+        {
+          "type": "Delayed",
+          "tick": 2,
+          "effects": [
+            {
+              "type": "TargetSfx",
+              "name": "baron_attack_hit"
+            }
+          ]
+        },
+        {
+          "type": "ViewEffect",
+          "name": "baron_fx_hit"
+        },
+        {
+          "type": "AddCasted",
+          "casted_type": "Bleed",
+          "duration": 180,
+          "period": 60,
+          "effects": [
+            {
+              "type": "Attack",
+              "damage": 12,
+              "attack_ratio": 10,
+              "hp_ratio": 0,
+              "target_hp_ratio": 0,
+              "attack_effect_type": "Target"
+            }
+          ]
+        },
+        {
+          "type": "RandomTarget",
+          "range": 1,
+          "casting_target": "AllyOnlySelf",
+          "from_projectile": false,
+          "effects": [
+            {
+              "type": "ParabolicProjectile",
+              "name": "baron_p_self",
+              "travel_time": 1,
+              "range": 1,
+              "shape": {
+                "Circle": {
+                  "radius": 1
+                }
+              },
+              "applied_target": "AllyOnlySelf",
+              "applied_effects": [],
+              "end_effects": [
+                {
+                  "type": "Heal",
+                  "amount": 16,
+                  "attack_ratio": 10,
+                  "ap_ratio": 0,
+                  "heal_type": "Caster"
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "baron_p_2",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "baron_p_2"
+                      },
+                      {
+                        "type": "RangeEffect",
+                        "shape": {
+                          "DirDot": {
+                            "radius": 28000,
+                            "range": 600
+                          }
+                        },
+                        "target": "EnemyWithoutTower",
+                        "apply_type": {
+                          "Forward": {
+                            "offset": 1000
+                          }
+                        },
+                        "effects": [
+                          {
+                            "type": "FixedAttack",
+                            "damage": 34,
+                            "attack_ratio": 35,
+                            "hp_ratio": 0,
+                            "target_hp_ratio": 0,
+                            "attack_effect_type": "Target"
+                          },
+                          {
+                            "type": "ViewEffect",
+                            "name": "baron_fx_hit"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "baron_blood_boil"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "baron_blood_boil",
+                          "duration": {
+                            "Time": {
+                              "tick": 150
+                            }
+                          },
+                          "attack_mult": 10
+                        }
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "SwitchByBuff",
+                    "buff_name": "baron_p_1",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "baron_p_1"
+                        },
+                        {
+                          "type": "AddCasterBuff",
+                          "only_to_enemy": false,
+                          "buff_state": {
+                            "name": "baron_p_2",
+                            "duration": {
+                              "Time": {
+                                "tick": 300
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "effect_none": {
+                      "type": "AddCasterBuff",
+                      "only_to_enemy": false,
+                      "buff_state": {
+                        "name": "baron_p_1",
+                        "duration": {
+                          "Time": {
+                            "tick": 300
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill": {
+    "action_name": "skill",
+    "description": "#asset/base/text/champion?description.emberfeast_baron.skill",
+    "duration": 24,
+    "cooltime": 340,
+    "start_timing": 9,
+    "cancelable": false,
+    "range": 50000,
+    "casting_type": "Direction",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "baron_q_cast"
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "emberfeast_baron_vo_rest",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "SwitchByBuff",
+            "buff_name": "emberfeast_baron_vo_big",
+            "effect_buff": {
+              "type": "Combine",
+              "effects": []
+            },
+            "effect_none": {
+              "type": "Combine",
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_baron_vo_rest",
+                    "duration": {
+                      "Time": {
+                        "tick": 840
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_baron_vo_q_b",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_baron_vo_q_b"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_baron_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_baron_vo_q2"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_baron_vo_q_b",
+                          "duration": {
+                            "Time": {
+                              "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_baron_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 79
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_baron_vo_q1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "LinearProjectile",
+          "name": "baron_q_cleaver",
+          "speed": 4800,
+          "range": 52000,
+          "shape": {
+            "Circle": {
+              "radius": 13000
+            }
+          },
+          "applied_target": "EnemyWithoutTower",
+          "penetrate": true,
+          "applied_effects": [
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "Attack",
+                "damage": 58,
+                "attack_ratio": 70,
+                "hp_ratio": 0,
+                "target_hp_ratio": 0,
+                "attack_effect_type": "Target"
+              }
+            },
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "AddBuff",
+                "buff_state": {
+                  "name": "baron_q_slow",
+                  "duration": {
+                    "Time": {
+                      "tick": 120
+                    }
+                  },
+                  "move_speed_mult": -25
+                }
+              }
+            },
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "AddCasted",
+                "casted_type": "Bleed",
+                "duration": 180,
+                "period": 60,
+                "effects": [
+                  {
+                    "type": "Attack",
+                    "damage": 12,
+                    "attack_ratio": 10,
+                    "hp_ratio": 0,
+                    "target_hp_ratio": 0,
+                    "attack_effect_type": "Target"
+                  }
+                ]
+              }
+            },
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "ViewEffect",
+                "name": "baron_fx_hit"
+              }
+            },
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "TargetSfx",
+                "name": "baron_q_hit"
+              }
+            }
+          ],
+          "end_effects": [
+            {
+              "type": "BackToCasterLinearProjectile",
+              "name": "baron_q_cleaver",
+              "speed": 5400,
+              "range": 72000,
+              "shape": {
+                "Circle": {
+                  "radius": 14000
+                }
+              },
+              "applied_target": "EnemyWithoutTower",
+              "penetrate": true,
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "Attack",
+                    "damage": 72,
+                    "attack_ratio": 85,
+                    "hp_ratio": 0,
+                    "target_hp_ratio": 0,
+                    "attack_effect_type": "Target"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ViewEffect",
+                    "name": "baron_fx_hit"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "TargetSfx",
+                    "name": "baron_q_hit"
+                  }
+                }
+              ],
+              "end_effects": [
+                {
+                  "type": "RangeEffect",
+                  "shape": {
+                    "Circle": {
+                      "radius": 1000
+                    }
+                  },
+                  "target": "AllyOnlySelf",
+                  "apply_type": "AroundCaster",
+                  "effects": [
+                    {
+                      "type": "Heal",
+                      "amount": 55,
+                      "attack_ratio": 30,
+                      "ap_ratio": 0,
+                      "heal_type": "Caster"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill2": {
+    "action_name": "skill2",
+    "description": "#asset/base/text/champion?description.emberfeast_baron.skill2",
+    "duration": 24,
+    "cooltime": 450,
+    "start_timing": 10,
+    "cancelable": false,
+    "range": 35000,
+    "casting_type": "Targeting",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "baron_w_pull"
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "emberfeast_baron_vo_rest",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "SwitchByBuff",
+            "buff_name": "emberfeast_baron_vo_big",
+            "effect_buff": {
+              "type": "Combine",
+              "effects": []
+            },
+            "effect_none": {
+              "type": "Combine",
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_baron_vo_rest",
+                    "duration": {
+                      "Time": {
+                        "tick": 840
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_baron_vo_w_b",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_baron_vo_w_b"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_baron_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_baron_vo_w2"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_baron_vo_w_b",
+                          "duration": {
+                            "Time": {
+                              "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_baron_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_baron_vo_w1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "RangeEffect",
+          "shape": {
+            "DirDot": {
+              "radius": 38000,
+              "range": 620
+            }
+          },
+          "target": "EnemyWithoutTower",
+          "apply_type": {
+            "Forward": {
+              "offset": 1000
+            }
+          },
+          "effects": [
+            {
+              "type": "Attack",
+              "damage": 55,
+              "attack_ratio": 75,
+              "hp_ratio": 0,
+              "target_hp_ratio": 0,
+              "attack_effect_type": "Target"
+            },
+            {
+              "type": "Grab",
+              "speed": 1800
+            },
+            {
+              "type": "AddBuff",
+              "buff_state": {
+                "name": "baron_w_shred",
+                "duration": {
+                  "Time": {
+                    "tick": 150
+                  }
+                },
+                "defence_mult": -25,
+                "move_speed_mult": -30
+              }
+            },
+            {
+              "type": "ViewEffect",
+              "name": "baron_w_hook"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ult": {
+    "action_name": "ult",
+    "description": "#asset/base/text/champion?description.emberfeast_baron.ult",
+    "duration": 42,
+    "cooltime": 2900,
+    "start_timing": 14,
+    "cancelable": false,
+    "range": 34000,
+    "casting_type": "Targeting",
+    "casting_target": "EnemyChampionRecentlyAttacked",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "baron_r_cast"
+        },
+        {
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "AddCasterBuff",
+              "only_to_enemy": false,
+              "buff_state": {
+                "name": "emberfeast_baron_vo_big",
+                "duration": {
+                  "Time": {
+                    "tick": 230
+                  }
+                }
+              }
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_baron_vo_talk",
+              "effect_buff": {
+                "type": "Delayed",
+                "tick": 79,
+                "effects": [
+                  {
+                    "type": "SwitchByBuff",
+                    "buff_name": "emberfeast_baron_vo_r_b",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "emberfeast_baron_vo_r_b"
+                        },
+                        {
+                          "type": "Sfx",
+                          "name": "emberfeast_baron_vo_r2"
+                        }
+                      ]
+                    },
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "AddCasterBuff",
+                          "only_to_enemy": false,
+                          "buff_state": {
+                            "name": "emberfeast_baron_vo_r_b",
+                            "duration": {
+                              "Time": {
+                                "tick": 18000
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "Sfx",
+                          "name": "emberfeast_baron_vo_r1"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "effect_none": {
+                "type": "SwitchByBuff",
+                "buff_name": "emberfeast_baron_vo_r_b",
+                "effect_buff": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "RemoveCasterBuff",
+                      "name": "emberfeast_baron_vo_r_b"
+                    },
+                    {
+                      "type": "Sfx",
+                      "name": "emberfeast_baron_vo_r2"
+                    }
+                  ]
+                },
+                "effect_none": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "AddCasterBuff",
+                      "only_to_enemy": false,
+                      "buff_state": {
+                        "name": "emberfeast_baron_vo_r_b",
+                        "duration": {
+                          "Time": {
+                            "tick": 18000
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "Sfx",
+                      "name": "emberfeast_baron_vo_r1"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "FixedAttack",
+          "damage": 145,
+          "attack_ratio": 95,
+          "hp_ratio": 0,
+          "target_hp_ratio": 7,
+          "attack_effect_type": "Target"
+        },
+        {
+          "type": "ViewEffect",
+          "name": "baron_r_cleave"
+        },
+        {
+          "type": "TargetSfx",
+          "name": "baron_r_cleave"
+        },
+        {
+          "type": "CasterViewEffect",
+          "name": "baron_r_fear"
+        },
+        {
+          "type": "RangeEffect",
+          "shape": {
+            "Circle": {
+              "radius": 34000
+            }
+          },
+          "target": "EnemyWithoutTower",
+          "apply_type": "AroundCaster",
+          "effects": [
+            {
+              "type": "Fear",
+              "tick": 30
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "view_projectiles": [
+    {
+      "type": "Animated",
+      "name": "baron_q_cleaver",
+      "anim": "asset/emberfeast/effects/baron_q_cleaver",
+      "tag": "fly",
+      "repeat": true,
+      "z": 1
+    }
+  ],
+  "view_effects": [
+    {
+      "type": "Animation",
+      "name": "baron_fx_hit",
+      "anim": "asset/emberfeast/effects/baron_fx_hit",
+      "tag": "hit",
+      "z": 2,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "baron_w_hook",
+      "anim": "asset/emberfeast/effects/baron_w_hook",
+      "tag": "hook",
+      "z": 2,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "baron_r_cleave",
+      "anim": "asset/emberfeast/effects/baron_r_cleave",
+      "tag": "cleave",
+      "z": 3,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "baron_r_fear",
+      "anim": "asset/emberfeast/effects/baron_r_fear",
+      "tag": "fear",
+      "z": -1,
+      "is_follow": false
+    }
+  ],
+  "view_buffs": [
+    {
+      "type": "Animated",
+      "name": "baron_blood_boil",
+      "anim": "asset/emberfeast/effects/baron_buff_ember",
+      "tag": "loop",
+      "z": 2
+    }
+  ]
+}

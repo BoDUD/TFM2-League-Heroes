@@ -1,0 +1,786 @@
+{
+  "id": "emberfeast_ronan",
+  "category": "Melee",
+  "tags": [
+    "AP",
+    "Magic",
+    "Melee",
+    "Tank",
+    "CC"
+  ],
+  "lane_prior": {
+    "Top": 100,
+    "Jungle": 20,
+    "Mid": 0,
+    "Bottom": 0,
+    "Support": 15
+  },
+  "sprite": "asset/emberfeast/champions/emberfeast_ronan",
+  "anim_prefix": "",
+  "skill_icons": [
+    "asset/emberfeast/icons/ronan_skill",
+    "asset/emberfeast/icons/ronan_skill2",
+    "asset/emberfeast/icons/ronan_ult"
+  ],
+  "stat": {
+    "attack": 86,
+    "magic_power": 26,
+    "hp": 1260,
+    "defence": 42,
+    "magic_resistance": 34,
+    "move_speed": 945,
+    "hp_regen": 6,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "growth": {
+    "attack": 12,
+    "magic_power": 10,
+    "hp": 134,
+    "defence": 13,
+    "magic_resistance": 7,
+    "move_speed": 8,
+    "hp_regen": 1,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "attack": {
+    "action_name": "attack",
+    "description": "#asset/base/text/champion?description.emberfeast_ronan.attack",
+    "duration": 26,
+    "cooltime": 68,
+    "start_timing": 1,
+    "cancelable": true,
+    "range": 20000,
+    "casting_type": "Targeting",
+    "casting_target": "Enemy",
+    "attack_type": "BaseAttack",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "ronan_attack_cast"
+        },
+        {
+          "type": "Delayed",
+          "tick": 10,
+          "effects": [
+            {
+              "type": "Attack",
+              "damage": 0,
+              "attack_ratio": 100,
+              "hp_ratio": 0,
+              "target_hp_ratio": 0,
+              "attack_effect_type": "Target"
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_ronan_p2",
+              "effect_buff": {
+                "type": "Combine",
+                "effects": [
+                  {
+                    "type": "RemoveCasterBuff",
+                    "name": "emberfeast_ronan_p2"
+                  },
+                  {
+                    "type": "RemoveCasterBuff",
+                    "name": "emberfeast_ronan_p1"
+                  },
+                  {
+                    "type": "Sfx",
+                    "name": "ronan_q_splash"
+                  },
+                  {
+                    "type": "CasterViewEffect",
+                    "name": "ronan_fx_w_ring"
+                  },
+                  {
+                    "type": "Heal",
+                    "amount": 52,
+                    "attack_ratio": 0,
+                    "ap_ratio": 30,
+                    "heal_type": "Caster"
+                  },
+                  {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_ronan_drunk_guard"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "buff_state": {
+                          "name": "emberfeast_ronan_drunk_guard",
+                          "duration": {
+                            "Time": {
+                              "tick": 150
+                            }
+                          },
+                          "damaged_reduce": 14
+                        },
+                        "only_to_enemy": false
+                      }
+                    ]
+                  }
+                ]
+              },
+              "effect_none": {
+                "type": "SwitchByBuff",
+                "buff_name": "emberfeast_ronan_p1",
+                "effect_buff": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "TargetSfx",
+                      "name": "ronan_attack_hit"
+                    },
+                    {
+                      "type": "RemoveCasterBuff",
+                      "name": "emberfeast_ronan_p1"
+                    },
+                    {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "emberfeast_ronan_p2"
+                        },
+                        {
+                          "type": "AddCasterBuff",
+                          "buff_state": {
+                            "name": "emberfeast_ronan_p2",
+                            "duration": {
+                              "Time": {
+                                "tick": 360
+                              }
+                            }
+                          },
+                          "only_to_enemy": false
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "effect_none": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "TargetSfx",
+                      "name": "ronan_attack_hit"
+                    },
+                    {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "emberfeast_ronan_p1"
+                        },
+                        {
+                          "type": "AddCasterBuff",
+                          "buff_state": {
+                            "name": "emberfeast_ronan_p1",
+                            "duration": {
+                              "Time": {
+                                "tick": 360
+                              }
+                            }
+                          },
+                          "only_to_enemy": false
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill": {
+    "action_name": "skill",
+    "description": "#asset/base/text/champion?description.emberfeast_ronan.skill",
+    "duration": 26,
+    "cooltime": 370,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 38000,
+    "casting_type": "Direction",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "ronan_q_cast"
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "emberfeast_ronan_vo_rest",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "SwitchByBuff",
+            "buff_name": "emberfeast_ronan_vo_big",
+            "effect_buff": {
+              "type": "Combine",
+              "effects": []
+            },
+            "effect_none": {
+              "type": "Combine",
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_ronan_vo_rest",
+                    "duration": {
+                      "Time": {
+                        "tick": 870
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_ronan_vo_talk",
+                    "duration": {
+                      "Time": {
+                        "tick": 72
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_ronan_vo_q_b",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_ronan_vo_q_b"
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_ronan_vo_q2"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_ronan_vo_q_b",
+                          "duration": {
+                            "Time": {
+                              "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_ronan_vo_q1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "Delayed",
+          "tick": 10,
+          "effects": [
+            {
+              "type": "LinearProjectile",
+              "name": "ronan_q_wine_proj",
+              "speed": 5200,
+              "range": 40000,
+              "shape": {
+                "Circle": {
+                  "radius": 14000
+                }
+              },
+              "penetrate": true,
+              "y_offset": -6000,
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ApAttack",
+                    "damage": 68,
+                    "attack_ratio": 75,
+                    "hp_ratio": 0,
+                    "can_crit": false
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "AddBuff",
+                    "buff_state": {
+                      "name": "emberfeast_ronan_tipsy",
+                      "duration": {
+                        "Time": {
+                          "tick": 150
+                        }
+                      },
+                      "move_speed_mult": -30,
+                      "attack_mult": -18
+                    }
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ViewEffect",
+                    "name": "ronan_fx_impact"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "TargetSfx",
+                    "name": "ronan_q_splash"
+                  }
+                }
+              ],
+              "end_effects": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill2": {
+    "action_name": "skill2",
+    "description": "#asset/base/text/champion?description.emberfeast_ronan.skill2",
+    "duration": 29,
+    "cooltime": 540,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 38000,
+    "casting_type": "Targeting",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "ronan_w_charge"
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "emberfeast_ronan_vo_rest",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "SwitchByBuff",
+            "buff_name": "emberfeast_ronan_vo_big",
+            "effect_buff": {
+              "type": "Combine",
+              "effects": []
+            },
+            "effect_none": {
+              "type": "Combine",
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_ronan_vo_rest",
+                    "duration": {
+                      "Time": {
+                        "tick": 870
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_ronan_vo_talk",
+                    "duration": {
+                      "Time": {
+                        "tick": 72
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_ronan_vo_w_b",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_ronan_vo_w_b"
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_ronan_vo_w2"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_ronan_vo_w_b",
+                          "duration": {
+                            "Time": {
+                              "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_ronan_vo_w1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "CasterViewEffect",
+          "name": "ronan_fx_w_ring"
+        },
+        {
+          "type": "RangeEffect",
+          "shape": {
+            "Circle": {
+              "radius": 1000
+            }
+          },
+          "target": "AllyOnlySelf",
+          "apply_type": "AroundCaster",
+          "effects": [
+            {
+              "type": "Shield",
+              "amount": 165,
+              "attack_ratio": 0,
+              "ap_ratio": 55,
+              "tick": 180
+            }
+          ]
+        },
+        {
+          "type": "RushTime",
+          "speed": 3400,
+          "tick": 12,
+          "range": 14000,
+          "penetrate": false,
+          "casting_target": "EnemyWithoutTower",
+          "applied_effects": [
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "ApAttack",
+                "damage": 72,
+                "attack_ratio": 65,
+                "hp_ratio": 0,
+                "can_crit": false
+              }
+            },
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "Stun",
+                "duration": 36
+              }
+            },
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "ViewEffect",
+                "name": "ronan_fx_impact"
+              }
+            },
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "TargetSfx",
+                "name": "ronan_attack_hit"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ult": {
+    "action_name": "ult",
+    "description": "#asset/base/text/champion?description.emberfeast_ronan.ult",
+    "duration": 38,
+    "cooltime": 3100,
+    "start_timing": 1,
+    "cancelable": false,
+    "range": 34000,
+    "casting_type": "None",
+    "casting_target": "EnemyChampion",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "ronan_r_cast"
+        },
+        {
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "AddCasterBuff",
+              "only_to_enemy": false,
+              "buff_state": {
+                "name": "emberfeast_ronan_vo_big",
+                "duration": {
+                  "Time": {
+                    "tick": 230
+                  }
+                }
+              }
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_ronan_vo_talk",
+              "effect_buff": {
+                "type": "Delayed",
+                "tick": 72,
+                "effects": [
+                  {
+                    "type": "SwitchByBuff",
+                    "buff_name": "emberfeast_ronan_vo_r_b",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "emberfeast_ronan_vo_r_b"
+                        },
+                        {
+                          "type": "Sfx",
+                          "name": "emberfeast_ronan_vo_r2"
+                        }
+                      ]
+                    },
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "AddCasterBuff",
+                          "only_to_enemy": false,
+                          "buff_state": {
+                            "name": "emberfeast_ronan_vo_r_b",
+                            "duration": {
+                              "Time": {
+                                "tick": 18000
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "Sfx",
+                          "name": "emberfeast_ronan_vo_r1"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "effect_none": {
+                "type": "SwitchByBuff",
+                "buff_name": "emberfeast_ronan_vo_r_b",
+                "effect_buff": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "RemoveCasterBuff",
+                      "name": "emberfeast_ronan_vo_r_b"
+                    },
+                    {
+                      "type": "Sfx",
+                      "name": "emberfeast_ronan_vo_r2"
+                    }
+                  ]
+                },
+                "effect_none": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "AddCasterBuff",
+                      "only_to_enemy": false,
+                      "buff_state": {
+                        "name": "emberfeast_ronan_vo_r_b",
+                        "duration": {
+                          "Time": {
+                            "tick": 18000
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "Sfx",
+                      "name": "emberfeast_ronan_vo_r1"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "RemoveCasterBuff",
+              "name": "emberfeast_ronan_r_fortify"
+            },
+            {
+              "type": "AddCasterBuff",
+              "buff_state": {
+                "name": "emberfeast_ronan_r_fortify",
+                "duration": {
+                  "Time": {
+                    "tick": 240
+                  }
+                },
+                "defence_mult": 35,
+                "magic_resistance_mult": 35,
+                "damaged_reduce": 18
+              },
+              "only_to_enemy": false
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 16,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "ronan_r_slam"
+            },
+            {
+              "type": "CasterViewEffect",
+              "name": "ronan_fx_r_slam"
+            },
+            {
+              "type": "RangeEffect",
+              "shape": {
+                "Circle": {
+                  "radius": 44000
+                }
+              },
+              "target": "EnemyWithoutTower",
+              "apply_type": "AroundCaster",
+              "effects": [
+                {
+                  "type": "ApAttack",
+                  "damage": 150,
+                  "attack_ratio": 100,
+                  "hp_ratio": 0,
+                  "can_crit": false
+                },
+                {
+                  "type": "Airborne",
+                  "duration": 45
+                },
+                {
+                  "type": "AddBuff",
+                  "buff_state": {
+                    "name": "emberfeast_ronan_r_slow",
+                    "duration": {
+                      "Time": {
+                        "tick": 150
+                      }
+                    },
+                    "move_speed_mult": -45
+                  }
+                },
+                {
+                  "type": "ViewEffect",
+                  "name": "ronan_fx_impact"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "view_projectiles": [
+    {
+      "type": "Animated",
+      "name": "ronan_q_wine_proj",
+      "anim": "asset/emberfeast/effects/ronan_wine",
+      "tag": "q_wave",
+      "repeat": true,
+      "z": 2
+    }
+  ],
+  "view_effects": [
+    {
+      "type": "Animation",
+      "name": "ronan_fx_w_ring",
+      "anim": "asset/emberfeast/effects/ronan_fx",
+      "tag": "w_ring",
+      "z": 1,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "ronan_fx_impact",
+      "anim": "asset/emberfeast/effects/ronan_fx",
+      "tag": "impact",
+      "z": 2,
+      "is_follow": true
+    },
+    {
+      "type": "Animation",
+      "name": "ronan_fx_r_slam",
+      "anim": "asset/emberfeast/effects/ronan_r_slam",
+      "tag": "slam",
+      "z": 0,
+      "is_follow": false
+    }
+  ],
+  "view_buffs": [
+    {
+      "type": "Animated",
+      "name": "emberfeast_ronan_r_fortify",
+      "anim": "asset/emberfeast/effects/ronan_fx",
+      "tag": "buff_seal",
+      "repeat": true,
+      "z": 1
+    }
+  ]
+}

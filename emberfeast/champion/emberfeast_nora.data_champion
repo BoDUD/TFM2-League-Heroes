@@ -1,0 +1,1066 @@
+{
+  "id": "emberfeast_nora",
+  "category": "Range",
+  "tags": [
+    "AD",
+    "AP",
+    "Magic",
+    "Range"
+  ],
+  "sprite": "asset/emberfeast/champions/emberfeast_nora",
+  "anim_prefix": "",
+  "skill_icons": [
+    "asset/emberfeast/icons/nora_q",
+    "asset/emberfeast/icons/nora_w",
+    "asset/emberfeast/icons/nora_r"
+  ],
+  "stat": {
+    "attack": 92,
+    "magic_power": 30,
+    "hp": 900,
+    "defence": 20,
+    "magic_resistance": 18,
+    "move_speed": 930,
+    "hp_regen": 7,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "growth": {
+    "attack": 17,
+    "magic_power": 14,
+    "hp": 88,
+    "defence": 7,
+    "magic_resistance": 4,
+    "move_speed": 10,
+    "hp_regen": 1,
+    "stack": 0,
+    "crit_chance": 0
+  },
+  "attack": {
+    "action_name": "attack",
+    "description": "#asset/base/text/champion?description.emberfeast_nora.attack",
+    "duration": 22,
+    "cooltime": 58,
+    "start_timing": 10,
+    "cancelable": false,
+    "range": 56000,
+    "casting_type": "Targeting",
+    "casting_target": "Enemy",
+    "attack_type": "BaseAttack",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "nora_attack_cast"
+        },
+        {
+          "type": "TargetProjectile",
+          "name": "nora_a_boba",
+          "speed": 5800,
+          "y_offset": 0,
+          "applied_target": "Enemy",
+          "applied_effects": [
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "TargetSfx",
+                "name": "nora_attack_hit"
+              }
+            },
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "Attack",
+                "damage": 0,
+                "attack_ratio": 100,
+                "hp_ratio": 0,
+                "target_hp_ratio": 0,
+                "attack_effect_type": "Target"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill": {
+    "action_name": "skill",
+    "description": "#asset/base/text/champion?description.emberfeast_nora.skill",
+    "duration": 28,
+    "cooltime": 310,
+    "start_timing": 7,
+    "cancelable": false,
+    "range": 56000,
+    "casting_type": "Direction",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "nora_q_burst"
+        },
+        {
+          "type": "Delayed",
+          "tick": 4,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "nora_fx_splash"
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 4,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "nora_fx_splash"
+            }
+          ]
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "emberfeast_nora_vo_rest",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "SwitchByBuff",
+            "buff_name": "emberfeast_nora_vo_big",
+            "effect_buff": {
+              "type": "Combine",
+              "effects": []
+            },
+            "effect_none": {
+              "type": "Combine",
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_nora_vo_rest",
+                    "duration": {
+                      "Time": {
+                        "tick": 768
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_nora_vo_q_b",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_nora_vo_q_b"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_nora_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_nora_vo_q2"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_nora_vo_q_b",
+                          "duration": {
+                            "Time": {
+                              "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_nora_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_nora_vo_q1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "SwitchByLevel3",
+          "effect_start": {
+            "type": "Combine",
+            "effects": [
+              {
+                "type": "RemoveCasterBuff",
+                "name": "nora_p_fizz"
+              },
+              {
+                "type": "AddCasterBuff",
+                "only_to_enemy": false,
+                "buff_state": {
+                  "duration": {
+                    "Time": {
+                      "tick": 210
+                    }
+                  },
+                  "base_attack_enemy_max_hp_damage": 3,
+                  "name": "nora_p_fizz"
+                }
+              }
+            ]
+          },
+          "effect_level3": {
+            "type": "Combine",
+            "effects": [
+              {
+                "type": "RemoveCasterBuff",
+                "name": "nora_p_fizz"
+              },
+              {
+                "type": "AddCasterBuff",
+                "only_to_enemy": false,
+                "buff_state": {
+                  "duration": {
+                    "Time": {
+                      "tick": 210
+                    }
+                  },
+                  "base_attack_enemy_max_hp_damage": 4,
+                  "attack_speed_mult": 20,
+                  "name": "nora_p_fizz"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "LinearProjectile",
+          "name": "nora_a_boba",
+          "speed": 5800,
+          "range": 58000,
+          "y_offset": 0,
+          "shape": {
+            "Circle": {
+              "radius": 10000
+            }
+          },
+          "penetrate": false,
+          "applied_target": "EnemyWithoutTower",
+          "applied_effects": [
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "Attack",
+                "damage": 34,
+                "attack_ratio": 35,
+                "hp_ratio": 0,
+                "target_hp_ratio": 0,
+                "attack_effect_type": "Target"
+              }
+            },
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "ViewEffect",
+                "name": "nora_fx_splash"
+              }
+            }
+          ],
+          "end_effects": []
+        },
+        {
+          "type": "Delayed",
+          "tick": 3,
+          "effects": [
+            {
+              "type": "LinearProjectile",
+              "name": "nora_q_jelly",
+              "speed": 5800,
+              "range": 58000,
+              "y_offset": 0,
+              "shape": {
+                "Circle": {
+                  "radius": 10000
+                }
+              },
+              "penetrate": false,
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ApAttack",
+                    "damage": 26,
+                    "attack_ratio": 28,
+                    "hp_ratio": 0,
+                    "can_crit": false,
+                    "attack_effect_type": "Target"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ViewEffect",
+                    "name": "nora_fx_splash"
+                  }
+                }
+              ],
+              "end_effects": []
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 6,
+          "effects": [
+            {
+              "type": "LinearProjectile",
+              "name": "nora_a_boba",
+              "speed": 5800,
+              "range": 58000,
+              "y_offset": 0,
+              "shape": {
+                "Circle": {
+                  "radius": 10000
+                }
+              },
+              "penetrate": false,
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "Attack",
+                    "damage": 34,
+                    "attack_ratio": 35,
+                    "hp_ratio": 0,
+                    "target_hp_ratio": 0,
+                    "attack_effect_type": "Target"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ViewEffect",
+                    "name": "nora_fx_splash"
+                  }
+                }
+              ],
+              "end_effects": []
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 9,
+          "effects": [
+            {
+              "type": "LinearProjectile",
+              "name": "nora_q_jelly",
+              "speed": 5800,
+              "range": 58000,
+              "y_offset": 0,
+              "shape": {
+                "Circle": {
+                  "radius": 10000
+                }
+              },
+              "penetrate": false,
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ApAttack",
+                    "damage": 26,
+                    "attack_ratio": 28,
+                    "hp_ratio": 0,
+                    "can_crit": false,
+                    "attack_effect_type": "Target"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ViewEffect",
+                    "name": "nora_fx_splash"
+                  }
+                }
+              ],
+              "end_effects": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "skill2": {
+    "action_name": "skill2",
+    "description": "#asset/base/text/champion?description.emberfeast_nora.skill2",
+    "duration": 22,
+    "cooltime": 360,
+    "start_timing": 6,
+    "cancelable": false,
+    "range": 54000,
+    "casting_type": "Direction",
+    "casting_target": "EnemyWithoutTower",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "nora_w_slide"
+        },
+        {
+          "type": "SwitchByBuff",
+          "buff_name": "emberfeast_nora_vo_rest",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "SwitchByBuff",
+            "buff_name": "emberfeast_nora_vo_big",
+            "effect_buff": {
+              "type": "Combine",
+              "effects": []
+            },
+            "effect_none": {
+              "type": "Combine",
+              "effects": [
+                {
+                  "type": "AddCasterBuff",
+                  "only_to_enemy": false,
+                  "buff_state": {
+                    "name": "emberfeast_nora_vo_rest",
+                    "duration": {
+                      "Time": {
+                        "tick": 768
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "SwitchByBuff",
+                  "buff_name": "emberfeast_nora_vo_w_b",
+                  "effect_buff": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "RemoveCasterBuff",
+                        "name": "emberfeast_nora_vo_w_b"
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_nora_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_nora_vo_w2"
+                      }
+                    ]
+                  },
+                  "effect_none": {
+                    "type": "Combine",
+                    "effects": [
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_nora_vo_w_b",
+                          "duration": {
+                            "Time": {
+                              "tick": 18000
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "AddCasterBuff",
+                        "only_to_enemy": false,
+                        "buff_state": {
+                          "name": "emberfeast_nora_vo_talk",
+                          "duration": {
+                            "Time": {
+                              "tick": 72
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "Sfx",
+                        "name": "emberfeast_nora_vo_w1"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "CasterViewEffect",
+          "name": "nora_w_dash"
+        },
+        {
+          "type": "SwitchByLevel3",
+          "effect_start": {
+            "type": "Combine",
+            "effects": [
+              {
+                "type": "RemoveCasterBuff",
+                "name": "nora_p_fizz"
+              },
+              {
+                "type": "AddCasterBuff",
+                "only_to_enemy": false,
+                "buff_state": {
+                  "duration": {
+                    "Time": {
+                      "tick": 210
+                    }
+                  },
+                  "base_attack_enemy_max_hp_damage": 3,
+                  "name": "nora_p_fizz"
+                }
+              }
+            ]
+          },
+          "effect_level3": {
+            "type": "Combine",
+            "effects": [
+              {
+                "type": "RemoveCasterBuff",
+                "name": "nora_p_fizz"
+              },
+              {
+                "type": "AddCasterBuff",
+                "only_to_enemy": false,
+                "buff_state": {
+                  "duration": {
+                    "Time": {
+                      "tick": 210
+                    }
+                  },
+                  "base_attack_enemy_max_hp_damage": 4,
+                  "attack_speed_mult": 20,
+                  "name": "nora_p_fizz"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "MoveTo",
+          "speed": 2600,
+          "range": 18000,
+          "end_effects": []
+        },
+        {
+          "type": "RemoveCasterBuff",
+          "name": "nora_w_haste"
+        },
+        {
+          "type": "AddCasterBuff",
+          "only_to_enemy": false,
+          "buff_state": {
+            "duration": {
+              "Time": {
+                "tick": 150
+              }
+            },
+            "move_speed_mult": 25,
+            "attack_speed_mult": 25,
+            "skill_cooldown_mult": 25,
+            "name": "nora_w_haste"
+          }
+        }
+      ]
+    }
+  },
+  "ult": {
+    "action_name": "ult",
+    "description": "#asset/base/text/champion?description.emberfeast_nora.ult",
+    "duration": 36,
+    "cooltime": 2850,
+    "start_timing": 8,
+    "cancelable": false,
+    "can_use_with_move": true,
+    "range": 62000,
+    "casting_type": "Direction",
+    "casting_target": "EnemyChampion",
+    "attack_type": "Skill",
+    "effect": {
+      "type": "Combine",
+      "effects": [
+        {
+          "type": "Sfx",
+          "name": "nora_r_cast"
+        },
+        {
+          "type": "Combine",
+          "effects": [
+            {
+              "type": "AddCasterBuff",
+              "only_to_enemy": false,
+              "buff_state": {
+                "name": "emberfeast_nora_vo_big",
+                "duration": {
+                  "Time": {
+                    "tick": 230
+                  }
+                }
+              }
+            },
+            {
+              "type": "SwitchByBuff",
+              "buff_name": "emberfeast_nora_vo_talk",
+              "effect_buff": {
+                "type": "Delayed",
+                "tick": 72,
+                "effects": [
+                  {
+                    "type": "SwitchByBuff",
+                    "buff_name": "emberfeast_nora_vo_r_b",
+                    "effect_buff": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "RemoveCasterBuff",
+                          "name": "emberfeast_nora_vo_r_b"
+                        },
+                        {
+                          "type": "Sfx",
+                          "name": "emberfeast_nora_vo_r2"
+                        }
+                      ]
+                    },
+                    "effect_none": {
+                      "type": "Combine",
+                      "effects": [
+                        {
+                          "type": "AddCasterBuff",
+                          "only_to_enemy": false,
+                          "buff_state": {
+                            "name": "emberfeast_nora_vo_r_b",
+                            "duration": {
+                              "Time": {
+                                "tick": 18000
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "Sfx",
+                          "name": "emberfeast_nora_vo_r1"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "effect_none": {
+                "type": "SwitchByBuff",
+                "buff_name": "emberfeast_nora_vo_r_b",
+                "effect_buff": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "RemoveCasterBuff",
+                      "name": "emberfeast_nora_vo_r_b"
+                    },
+                    {
+                      "type": "Sfx",
+                      "name": "emberfeast_nora_vo_r2"
+                    }
+                  ]
+                },
+                "effect_none": {
+                  "type": "Combine",
+                  "effects": [
+                    {
+                      "type": "AddCasterBuff",
+                      "only_to_enemy": false,
+                      "buff_state": {
+                        "name": "emberfeast_nora_vo_r_b",
+                        "duration": {
+                          "Time": {
+                            "tick": 18000
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "Sfx",
+                      "name": "emberfeast_nora_vo_r1"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "SwitchByLevel3",
+          "effect_start": {
+            "type": "Combine",
+            "effects": [
+              {
+                "type": "RemoveCasterBuff",
+                "name": "nora_p_fizz"
+              },
+              {
+                "type": "AddCasterBuff",
+                "only_to_enemy": false,
+                "buff_state": {
+                  "duration": {
+                    "Time": {
+                      "tick": 210
+                    }
+                  },
+                  "base_attack_enemy_max_hp_damage": 3,
+                  "name": "nora_p_fizz"
+                }
+              }
+            ]
+          },
+          "effect_level3": {
+            "type": "Combine",
+            "effects": [
+              {
+                "type": "RemoveCasterBuff",
+                "name": "nora_p_fizz"
+              },
+              {
+                "type": "AddCasterBuff",
+                "only_to_enemy": false,
+                "buff_state": {
+                  "duration": {
+                    "Time": {
+                      "tick": 210
+                    }
+                  },
+                  "base_attack_enemy_max_hp_damage": 4,
+                  "attack_speed_mult": 20,
+                  "name": "nora_p_fizz"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "Sfx",
+          "name": "nora_r_wave"
+        },
+        {
+          "type": "LinearProjectile",
+          "name": "nora_r_torrent",
+          "speed": 5400,
+          "range": 66000,
+          "y_offset": 0,
+          "shape": {
+            "Circle": {
+              "radius": 15000
+            }
+          },
+          "penetrate": true,
+          "applied_target": "EnemyWithoutTower",
+          "applied_effects": [
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "Attack",
+                "damage": 38,
+                "attack_ratio": 28,
+                "hp_ratio": 0,
+                "target_hp_ratio": 1,
+                "attack_effect_type": "Target"
+              }
+            },
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "ApAttack",
+                "damage": 30,
+                "attack_ratio": 22,
+                "hp_ratio": 0,
+                "can_crit": false,
+                "attack_effect_type": "Target"
+              }
+            },
+            {
+              "casting_type": "Targeting",
+              "effect": {
+                "type": "ViewEffect",
+                "name": "nora_fx_splash"
+              }
+            }
+          ],
+          "end_effects": []
+        },
+        {
+          "type": "Delayed",
+          "tick": 8,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "nora_r_wave"
+            },
+            {
+              "type": "LinearProjectile",
+              "name": "nora_r_torrent",
+              "speed": 5400,
+              "range": 66000,
+              "y_offset": 0,
+              "shape": {
+                "Circle": {
+                  "radius": 15000
+                }
+              },
+              "penetrate": true,
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "Attack",
+                    "damage": 38,
+                    "attack_ratio": 28,
+                    "hp_ratio": 0,
+                    "target_hp_ratio": 1,
+                    "attack_effect_type": "Target"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ApAttack",
+                    "damage": 30,
+                    "attack_ratio": 22,
+                    "hp_ratio": 0,
+                    "can_crit": false,
+                    "attack_effect_type": "Target"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ViewEffect",
+                    "name": "nora_fx_splash"
+                  }
+                }
+              ],
+              "end_effects": []
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 16,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "nora_r_wave"
+            },
+            {
+              "type": "LinearProjectile",
+              "name": "nora_r_torrent",
+              "speed": 5400,
+              "range": 66000,
+              "y_offset": 0,
+              "shape": {
+                "Circle": {
+                  "radius": 15000
+                }
+              },
+              "penetrate": true,
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "Attack",
+                    "damage": 38,
+                    "attack_ratio": 28,
+                    "hp_ratio": 0,
+                    "target_hp_ratio": 1,
+                    "attack_effect_type": "Target"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ApAttack",
+                    "damage": 30,
+                    "attack_ratio": 22,
+                    "hp_ratio": 0,
+                    "can_crit": false,
+                    "attack_effect_type": "Target"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ViewEffect",
+                    "name": "nora_fx_splash"
+                  }
+                }
+              ],
+              "end_effects": []
+            }
+          ]
+        },
+        {
+          "type": "Delayed",
+          "tick": 24,
+          "effects": [
+            {
+              "type": "Sfx",
+              "name": "nora_r_wave"
+            },
+            {
+              "type": "LinearProjectile",
+              "name": "nora_r_torrent",
+              "speed": 5400,
+              "range": 66000,
+              "y_offset": 0,
+              "shape": {
+                "Circle": {
+                  "radius": 15000
+                }
+              },
+              "penetrate": true,
+              "applied_target": "EnemyWithoutTower",
+              "applied_effects": [
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "Attack",
+                    "damage": 38,
+                    "attack_ratio": 28,
+                    "hp_ratio": 0,
+                    "target_hp_ratio": 1,
+                    "attack_effect_type": "Target"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ApAttack",
+                    "damage": 30,
+                    "attack_ratio": 22,
+                    "hp_ratio": 0,
+                    "can_crit": false,
+                    "attack_effect_type": "Target"
+                  }
+                },
+                {
+                  "casting_type": "Targeting",
+                  "effect": {
+                    "type": "ViewEffect",
+                    "name": "nora_fx_splash"
+                  }
+                }
+              ],
+              "end_effects": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "view_projectiles": [
+    {
+      "type": "Animated",
+      "name": "nora_a_boba",
+      "anim": "asset/emberfeast/effects/nora_a_boba",
+      "tag": "fly",
+      "repeat": true,
+      "z": 1
+    },
+    {
+      "type": "Animated",
+      "name": "nora_q_jelly",
+      "anim": "asset/emberfeast/effects/nora_q_jelly",
+      "tag": "fly",
+      "repeat": true,
+      "z": 1
+    },
+    {
+      "type": "Animated",
+      "name": "nora_r_torrent",
+      "anim": "asset/emberfeast/effects/nora_r_torrent",
+      "tag": "fly",
+      "repeat": true,
+      "z": 1
+    }
+  ],
+  "view_effects": [
+    {
+      "type": "Animation",
+      "name": "nora_w_dash",
+      "anim": "asset/emberfeast/effects/nora_w_dash",
+      "tag": "dash",
+      "z": -1,
+      "is_follow": false
+    },
+    {
+      "type": "Animation",
+      "name": "nora_fx_splash",
+      "anim": "asset/emberfeast/effects/nora_fx_splash",
+      "tag": "splash",
+      "z": 2,
+      "is_follow": true
+    }
+  ],
+  "view_buffs": [
+    {
+      "type": "Animated",
+      "name": "nora_p_fizz",
+      "anim": "asset/emberfeast/effects/nora_buff_fizz",
+      "tag": "loop",
+      "z": 2
+    }
+  ]
+}
