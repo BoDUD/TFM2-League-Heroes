@@ -66,6 +66,8 @@ pub fn contract_dump() -> String {
         ("UiEventKindV1", UiEventKindV1::VARIANTS),
         ("InputKindV1", InputKindV1::VARIANTS),
         ("DraftPhaseV1", DraftPhaseV1::VARIANTS),
+        ("DraftSourceV1", DraftSourceV1::VARIANTS),
+        ("DraftMatchKindV1", DraftMatchKindV1::VARIANTS),
         ("DifficultyV1", DifficultyV1::VARIANTS),
         ("DraftDecisionKindV1", DraftDecisionKindV1::VARIANTS),
         ("AiDecisionKindV1", AiDecisionKindV1::VARIANTS),
@@ -725,6 +727,11 @@ pub fn contract_dump() -> String {
         enemy_team: usize,
         slot_lanes_ptr: *const u32,
         slot_lanes_len: usize,
+        source: u32,
+        match_kind: u32,
+        match_id: u64,
+        set_index: u64,
+        draft_context_id: u64,
     });
 
     dump_struct!(out, DraftHookVtableV1 {

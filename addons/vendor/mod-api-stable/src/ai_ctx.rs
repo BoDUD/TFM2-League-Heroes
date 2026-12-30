@@ -111,32 +111,44 @@ impl<'a> StableItemBuildContext<'a> {
 
 /// Read-only view of the draft state during a score hook call.
 pub struct StableDraftContext<'a> {
-    raw: &'a DraftCtxV1,
+    raw: *const DraftCtxV1,
+    size: usize,
+    _lifetime: std::marker::PhantomData<&'a ()>,
+}
+
+// Read individual fields without creating a reference to an extended layout.
+macro_rules! draft_field {
+    ($ctx:expr, $field:ident) => {{
+        // Required prefix fields are checked by from_raw, optional tails by their accessors.
+        unsafe { std::ptr::addr_of!((*$ctx.raw).$field).read() }
+    }};
 }
 
 impl<'a> StableDraftContext<'a> {
     /// # Safety
-    /// `raw` must point at a live `DraftCtxV1` for the call duration.
+    /// `raw` must point at an aligned, live draft context prefix through the
+    /// size it advertises. Its borrowed slices must remain valid for the call.
     pub unsafe fn from_raw(raw: *const DraftCtxV1) -> Option<Self> {
         // Require only the level-1 M4 prefix (through `enemy_pick_len`);
         // later fields are size-guarded individually.
         let min = std::mem::offset_of!(DraftCtxV1, enemy_pick_len) + size_of::<usize>();
-        if raw.is_null() || (*raw).size < min {
+        if raw.is_null() {
             return None;
         }
-        Some(Self { raw: &*raw })
+        let size = unsafe { raw.cast::<usize>().read() };
+        (size >= min).then_some(Self { raw, size, _lifetime: std::marker::PhantomData })
     }
 
     pub fn phase(&self) -> Option<DraftPhaseV1> {
-        DraftPhaseV1::from_code(self.raw.phase)
+        DraftPhaseV1::from_code(draft_field!(self, phase))
     }
 
     pub fn difficulty(&self) -> Option<DifficultyV1> {
-        DifficultyV1::from_code(self.raw.difficulty)
+        DifficultyV1::from_code(draft_field!(self, difficulty))
     }
 
     pub fn is_explore(&self) -> bool {
-        self.raw.is_explore
+        draft_field!(self, is_explore)
     }
 
     fn read_slice(&self, ptr: *const usize, len: usize) -> &'a [usize] {
@@ -148,23 +160,23 @@ impl<'a> StableDraftContext<'a> {
     }
 
     pub fn available_champions(&self) -> &'a [usize] {
-        self.read_slice(self.raw.available_ptr, self.raw.available_len)
+        self.read_slice(draft_field!(self, available_ptr), draft_field!(self, available_len))
     }
 
     pub fn ally_bans(&self) -> &'a [usize] {
-        self.read_slice(self.raw.ally_ban_ptr, self.raw.ally_ban_len)
+        self.read_slice(draft_field!(self, ally_ban_ptr), draft_field!(self, ally_ban_len))
     }
 
     pub fn enemy_bans(&self) -> &'a [usize] {
-        self.read_slice(self.raw.enemy_ban_ptr, self.raw.enemy_ban_len)
+        self.read_slice(draft_field!(self, enemy_ban_ptr), draft_field!(self, enemy_ban_len))
     }
 
     pub fn ally_picks(&self) -> &'a [usize] {
-        self.read_slice(self.raw.ally_pick_ptr, self.raw.ally_pick_len)
+        self.read_slice(draft_field!(self, ally_pick_ptr), draft_field!(self, ally_pick_len))
     }
 
     pub fn enemy_picks(&self) -> &'a [usize] {
-        self.read_slice(self.raw.enemy_pick_ptr, self.raw.enemy_pick_len)
+        self.read_slice(draft_field!(self, enemy_pick_ptr), draft_field!(self, enemy_pick_len))
     }
 
     // -- champion identities (the draft usize ids index into these) --
@@ -172,15 +184,15 @@ impl<'a> StableDraftContext<'a> {
     /// All champion identities, or empty on hosts older than this surface.
     pub fn champion_briefs(&self) -> &'a [crate::ChampionBriefV1] {
         let end = std::mem::offset_of!(DraftCtxV1, champion_briefs_len) + size_of::<usize>();
-        if self.raw.size < end
-            || self.raw.champion_briefs_ptr.is_null()
-            || self.raw.champion_briefs_len == 0
-        {
+        if self.size < end {
             return &[];
         }
-        unsafe {
-            std::slice::from_raw_parts(self.raw.champion_briefs_ptr, self.raw.champion_briefs_len)
+        let ptr = draft_field!(self, champion_briefs_ptr);
+        let len = draft_field!(self, champion_briefs_len);
+        if ptr.is_null() || len == 0 {
+            return &[];
         }
+        unsafe { std::slice::from_raw_parts(ptr, len) }
     }
 
     pub fn champion_brief(&self, champion_id: usize) -> Option<&'a crate::ChampionBriefV1> {
@@ -215,7 +227,7 @@ impl<'a> StableDraftContext<'a> {
 
     fn has_level10_fields(&self) -> bool {
         let end = std::mem::offset_of!(DraftCtxV1, slot_lanes_len) + size_of::<usize>();
-        self.raw.size >= end
+        self.size >= end
     }
 
     /// Athlete ids of the deciding team's lineup, in lane-slot order. Empty
@@ -225,7 +237,7 @@ impl<'a> StableDraftContext<'a> {
         if !self.has_level10_fields() {
             return &[];
         }
-        self.read_slice(self.raw.ally_athletes_ptr, self.raw.ally_athletes_len)
+        self.read_slice(draft_field!(self, ally_athletes_ptr), draft_field!(self, ally_athletes_len))
     }
 
     /// Athlete ids of the opposing lineup, same rules as `ally_athletes`.
@@ -233,27 +245,67 @@ impl<'a> StableDraftContext<'a> {
         if !self.has_level10_fields() {
             return &[];
         }
-        self.read_slice(self.raw.enemy_athletes_ptr, self.raw.enemy_athletes_len)
+        self.read_slice(draft_field!(self, enemy_athletes_ptr), draft_field!(self, enemy_athletes_len))
     }
 
     pub fn ally_team(&self) -> Option<usize> {
-        (self.has_level10_fields() && self.raw.ally_team != usize::MAX).then_some(self.raw.ally_team)
+        let id = self.has_level10_fields().then(|| draft_field!(self, ally_team))?;
+        (id != usize::MAX).then_some(id)
     }
 
     pub fn enemy_team(&self) -> Option<usize> {
-        (self.has_level10_fields() && self.raw.enemy_team != usize::MAX).then_some(self.raw.enemy_team)
+        let id = self.has_level10_fields().then(|| draft_field!(self, enemy_team))?;
+        (id != usize::MAX).then_some(id)
     }
 
     /// Lane of each slot `decide_positions` fills, in slot order (phase
     /// `Position` only; empty otherwise).
     pub fn slot_lanes(&self) -> Vec<LaneV1> {
-        if !self.has_level10_fields() || self.raw.slot_lanes_ptr.is_null() {
+        if !self.has_level10_fields() {
             return Vec::new();
         }
-        let codes = unsafe {
-            std::slice::from_raw_parts(self.raw.slot_lanes_ptr, self.raw.slot_lanes_len)
-        };
+        let ptr = draft_field!(self, slot_lanes_ptr);
+        let len = draft_field!(self, slot_lanes_len);
+        if ptr.is_null() {
+            return Vec::new();
+        }
+        let codes = unsafe { std::slice::from_raw_parts(ptr, len) };
         codes.iter().filter_map(|code| LaneV1::from_code(*code)).collect()
+    }
+
+    fn has_level14_fields(&self) -> bool {
+        self.size >= std::mem::offset_of!(DraftCtxV1, draft_context_id) + size_of::<u64>()
+    }
+
+    /// Callback origin. Older hosts and unknown codes read as Unknown.
+    pub fn source(&self) -> crate::DraftSourceV1 {
+        if !self.has_level14_fields() {
+            return crate::DraftSourceV1::Unknown;
+        }
+        crate::DraftSourceV1::from_code(draft_field!(self, source)).unwrap_or(crate::DraftSourceV1::Unknown)
+    }
+
+    /// Match kind. Older hosts and unknown codes read as Unknown.
+    pub fn match_kind(&self) -> crate::DraftMatchKindV1 {
+        if !self.has_level14_fields() {
+            return crate::DraftMatchKindV1::Unknown;
+        }
+        crate::DraftMatchKindV1::from_code(draft_field!(self, match_kind)).unwrap_or(crate::DraftMatchKindV1::Unknown)
+    }
+
+    /// Match id within the current career and match kind, when known.
+    pub fn match_id(&self) -> Option<u64> {
+        self.has_level14_fields().then(|| draft_field!(self, match_id)).filter(|&id| id != u64::MAX)
+    }
+
+    /// Zero-based set number, when known.
+    pub fn set_index(&self) -> Option<u64> {
+        self.has_level14_fields().then(|| draft_field!(self, set_index)).filter(|&index| index != u64::MAX)
+    }
+
+    /// Opaque id shared by callbacks for this draft in the current session.
+    pub fn draft_context_id(&self) -> Option<u64> {
+        self.has_level14_fields().then(|| draft_field!(self, draft_context_id)).filter(|&id| id != 0)
     }
 }
 

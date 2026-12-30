@@ -46,6 +46,17 @@ pub struct DraftCtxV1 {
     /// `Position` phase only (`decide_positions`), empty otherwise.
     pub slot_lanes_ptr: *const u32,
     pub slot_lanes_len: usize,
+    // -- level 14 --
+    /// `DraftSourceV1` code. Independent of the AI's `is_explore` setting.
+    pub source: u32,
+    /// `DraftMatchKindV1` code.
+    pub match_kind: u32,
+    /// Match id in the current career and match kind, or `u64::MAX`.
+    pub match_id: u64,
+    /// Zero-based set number, or `u64::MAX`.
+    pub set_index: u64,
+    /// Opaque session-local draft id shared across sides and turns, or zero.
+    pub draft_context_id: u64,
 }
 
 /// Mod-implemented draft score hook. Score slots return an

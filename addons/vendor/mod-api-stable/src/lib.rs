@@ -115,7 +115,7 @@ pub use traits::{
 pub use values::{
     AiDecisionKindV1, AttackTypeV1, BuffDurationV1, BuffV1, CastingTargetV1, CastingTypeV1,
     CcKindV1, CcV1, ChampionBriefV1, ChampionCategoryV1, ChampionTagV1, ClientSceneKindV1,
-    CommandResultV1, DamageTypeV1, DifficultyV1, DraftDecisionKindV1, DraftPhaseV1,
+    CommandResultV1, DamageTypeV1, DifficultyV1, DraftDecisionKindV1, DraftMatchKindV1, DraftPhaseV1, DraftSourceV1,
     EventTargetKindV1,
     GameModeKindV1, InputEventKindV1, InputKindV1, InputTargetKindV1, InputTargetV1, InputV1,
     ItemCategoryV1, ItemTagV1, KillLogV1, LaneV1, ManagementEventKindV1, ProjectileInfoV1,
@@ -209,4 +209,5 @@ pub use values::{ManagerChangeReasonV1, ManagerChangeV1, ManagerContractDemandV1
 /// (or the championship celebration). Mods must keep skipping unknown codes.
 /// The same level also appends `SceneKindV1::Exhibition` (the title screen's
 /// exhibition setup — pick two teams, play one series outside any save).
-pub const ABI_LEVEL: u32 = 13;
+/// Level 14 appends draft callback origin and match/set identity to `DraftCtxV1`.
+pub const ABI_LEVEL: u32 = 14;

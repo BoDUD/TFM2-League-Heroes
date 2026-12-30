@@ -170,6 +170,9 @@ impl StableClient<'_> {
     }
 
     /// Reads a fragment of the new game's play-option document as JSON.
+    /// Starting with 0.8.1, Exhibition exposes its pool document here:
+    /// `champion_pool` ("All" or "Custom") and `custom_champions` (IDs).
+    /// Both setup screens support these JSON slots inside UI callbacks.
     pub fn new_game_option_get_json(&self, path: &str) -> Option<String> {
         let f = slot!(self.scene_table(), SceneVtableV1, new_game_option_get_json)?;
         read_two_call_string(|buf, cap, out_len| unsafe {
@@ -178,6 +181,8 @@ impl StableClient<'_> {
     }
 
     /// Replaces a fragment of the play-option document (atomic reject).
+    /// In 0.8.1, pool writes refresh an open picker and edit its current
+    /// selection; the existing confirm/cancel behavior applies.
     pub fn new_game_option_set_json(&mut self, path: &str, json: &str) -> bool {
         slot!(self.scene_table(), SceneVtableV1, new_game_option_set_json).map_or(false, |f| unsafe {
             f(self.state(), path.as_ptr(), path.len(), json.as_ptr(), json.len())

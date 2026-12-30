@@ -453,6 +453,17 @@ pub fn prologue_len(code: &[u8]) -> Option<usize> {
     Some(i)
 }
 
+/// 图片节点设置函数（`node_image`：`(node, &String, &uv)`）的开头形态：有可搬走的函数头，且在前 `0x30` 字节里
+/// 从 `[rdx+8]` 与 `[rdx+0x10]` 读入 `&String` 的指针和长度（`48/4c 8b [mod=01 rm=rdx] disp8`），不管编译器分配哪几个
+/// 寄存器（0.8.0 -> 0.8.1 换了 rdi / rsi / rbx，开头 48 字节特征码不再一致）。
+pub(crate) fn is_node_image_head(code: &[u8]) -> bool {
+    let load_rdx = |disp: u8| {
+        code.windows(4)
+            .any(|w| (w[0] == 0x48 || w[0] == 0x4c) && w[1] == 0x8b && (w[2] & 0xc7) == 0x42 && w[3] == disp)
+    };
+    prologue_len(code).is_some() && load_rdx(0x08) && load_rdx(0x10)
+}
+
 /// Finds every place of [`Places`] in `img` by the patterns of [`sigs`] (find_build.py's steps without a disassembler).
 pub fn resolve(img: &Image) -> Result<Places, String> {
     resolve_with(img, None)
@@ -754,6 +765,20 @@ pub fn resolve_with(img: &Image, display: Option<(usize, usize)>) -> Result<Plac
             }
         }
         node_image = by_head("the image node's setter", NODE_IMAGE, &either, &mut notes);
+        if node_image == 0 {
+            // 0.8.0 -> 0.8.1: 13-byte prologue identical, compiler swapped rdi/rsi/rbx when reading &String ([rdx+8] / [rdx+0x10])
+            let mut both: Vec<usize> = after[0]
+                .intersection(&after[1])
+                .copied()
+                .filter(|f| img.read(*f, 0x30).is_some_and(is_node_image_head))
+                .collect();
+            both.sort_unstable();
+            if let [f] = both[..] {
+                node_image = f;
+                notes.retain(|n| !n.starts_with("the image node's setter"));
+                notes.push(format!("the image node's setter: {f:#x}, by its callers and &String reads"));
+            }
+        }
         cmd_uv = by_head("the UV setter", CMD_UV, &either, &mut notes);
         if cmd_uv == 0 {
             let tagged: Vec<HashSet<usize>> = (0..2).map(|k| tagged_calls(img, ui_sheet_ret[k], end_of(k))).collect();
@@ -1047,5 +1072,23 @@ mod prologue_tests {
         assert_eq!(prologue_len(&[0x41, 0x57, 0x48, 0x89, 0x08, 0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x40, 0x48, 0x89, 0xce]), None);
         // 不够长
         assert_eq!(prologue_len(&[0x41, 0x57, 0x41, 0x56, 0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x40]), None);
+    }
+
+    #[test]
+    fn node_image_head_matches_regardless_of_register_swap() {
+        // 0.8.0 (0x33bddf0): mov r14, [rdx+8]; mov rsi, [rdx+0x10]
+        let h080 = [
+            0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x28, 0x4c, 0x89, 0xc7,
+            0x48, 0x89, 0xcb, 0x4c, 0x8b, 0x72, 0x08, 0x48, 0x8b, 0x72, 0x10, 0x48, 0x85, 0xf6,
+        ];
+        // 0.8.1 (0x37b0ea0): mov r14, [rdx+8]; mov rbx, [rdx+0x10]
+        let h081 = [
+            0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x28, 0x4c, 0x89, 0xc6,
+            0x48, 0x89, 0xcf, 0x4c, 0x8b, 0x72, 0x08, 0x48, 0x8b, 0x5a, 0x10, 0x48, 0x85, 0xdb,
+        ];
+        assert!(super::is_node_image_head(&h080));
+        assert!(super::is_node_image_head(&h081));
+        // missing [rdx+0x10] read: rejected
+        assert!(!super::is_node_image_head(&h081[..23]));
     }
 }

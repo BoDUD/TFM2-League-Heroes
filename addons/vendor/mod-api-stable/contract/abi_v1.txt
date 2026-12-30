@@ -1,4 +1,4 @@
-abi_level = 13
+abi_level = 14
 symbol tfm2_mod_required_abi_level
 symbol tfm2_mod_entry_stable
 const LOG_LEVEL_ERROR = 1
@@ -137,6 +137,15 @@ enumcode InputKindV1.Ult = 5
 enumcode DraftPhaseV1.Ban = 0
 enumcode DraftPhaseV1.Pick = 1
 enumcode DraftPhaseV1.Position = 2
+enumcode DraftSourceV1.Unknown = 0
+enumcode DraftSourceV1.MatchDecision = 1
+enumcode DraftSourceV1.CoachAdvice = 2
+enumcode DraftSourceV1.InternalEvaluation = 3
+enumcode DraftMatchKindV1.Unknown = 0
+enumcode DraftMatchKindV1.Tutorial = 1
+enumcode DraftMatchKindV1.Normal = 2
+enumcode DraftMatchKindV1.Practice = 3
+enumcode DraftMatchKindV1.SoloRank = 4
 enumcode DifficultyV1.Easy = 0
 enumcode DifficultyV1.Normal = 1
 enumcode DifficultyV1.Hard = 2
@@ -1064,7 +1073,7 @@ field ChampionBriefV1.tags offset=24 type=[u32;CHAMPION_BRIEF_TAG_CAP]
 field ChampionBriefV1.stat offset=72 type=StatV1
 field ChampionBriefV1.growth offset=144 type=StatV1
 layout DraftCtxV1 align=8
-size DraftCtxV1 = 184
+size DraftCtxV1 = 216
 field DraftCtxV1.size offset=0 type=usize
 field DraftCtxV1.phase offset=8 type=u32
 field DraftCtxV1.difficulty offset=12 type=u32
@@ -1089,6 +1098,11 @@ field DraftCtxV1.ally_team offset=152 type=usize
 field DraftCtxV1.enemy_team offset=160 type=usize
 field DraftCtxV1.slot_lanes_ptr offset=168 type=*constu32
 field DraftCtxV1.slot_lanes_len offset=176 type=usize
+field DraftCtxV1.source offset=184 type=u32
+field DraftCtxV1.match_kind offset=188 type=u32
+field DraftCtxV1.match_id offset=192 type=u64
+field DraftCtxV1.set_index offset=200 type=u64
+field DraftCtxV1.draft_context_id offset=208 type=u64
 layout DraftHookVtableV1 align=8
 size DraftHookVtableV1 = 72
 field DraftHookVtableV1.size offset=0 type=usize

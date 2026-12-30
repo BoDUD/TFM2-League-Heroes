@@ -14,6 +14,8 @@
 //!   （0x3a71dd0）。槽还是 0x158，标记 +0x918、值 +0x920（0.7.x 是 +0x8b8 / +0x8c0）。[`decode_at`] 两种都认。
 //! - 0.8.0 正式版（2026-12-09）：外壳和取玩家的函数一个字节都没变（外壳 0x3c268b0 / 0x3c24f20，取玩家 0x3bbeff0），只是
 //!   玩家身上的两个字段又往后挪了：标记 +0x9d8、值 +0x9e0（读的小函数 0x3bc0260 / 0x3bbff10）。照样从机器码里读出来，不用改。
+//! - 0.8.1（2026-12-30）：又回到 0.7 的单函数写法（0x3e43cd0 / 0x3e41d10），世界虚表槽从 +0x158 移到 +0x160，玩家字段照旧
+//!   +0x9d8 / +0x9e0；[`decode`] 直接认出。
 
 /// 从游戏的两个只读接口的机器码里读出来的布局。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -266,6 +268,7 @@ mod tests {
         assert_eq!(decode(&hex(RESPAWN_TIME_081), &hex(IS_ALIVE_081)), Some(LifeLayout { getp: 0x160, tag: 0x9d8, val: 0x9e0 }));
         // one build's getter with the other's: refused, nothing written
         assert!(decode(&hex(RESPAWN_TIME_065), &hex(IS_ALIVE)).is_none());
+        assert!(decode(&hex(RESPAWN_TIME_081), &hex(IS_ALIVE_071)).is_none());
     }
 
     #[test]
