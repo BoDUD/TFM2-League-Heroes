@@ -38,6 +38,15 @@
 
 ## 最近的改动
 
+2026-12-30（适配游戏 0.8.1 正式版；用户：「Steam的团战经理2更新了0.8.1… 底层地址好像大改了 我们的内置ppu高清帧 还有特殊英雄的逻辑 比如阿克尚的复活 佛耶戈的变身 妮蔻的变身 塞拉斯的偷大招之类的 都要一个一个审核 其他特殊机制的英雄也是 都地址变动的都要兼容匹配」）：
+
+- **高清帧与界面小图集（PPU）**：反汇编核对了 0.8.1 的 Steam EXE（106,362,880 字节，sha256 `a4e81ecf…`），22 处地址除哈希函数 `0x5e840` 外全部移动。界面重排了头像（0x2603600）与全身卡片 / 选人位（0x2608d10）两个绘制点，二者重新改为共调新的图片节点设图函数 `node_image`（`0x37b0ea0`，13 字节可搬函数头，不再内联；`ui_inline` 为空）。已写入 [`addons/hd_engine/src/build.rs`](addons/hd_engine/src/build.rs) 并重生成 [`addons/game_places/src/sigs.rs`](addons/game_places/src/sigs.rs)，同时补了 [`tools/re/find_build.py`](tools/re/find_build.py) 对新 `node_image` 的寄存器无关形态兜底；[`addons/hd_engine`](addons/hd_engine) 对 0.8.1 EXE 的运行时寻址与 SDK 头像槽（`UiVtableV1` `0x4d42460 + 0xb0 -> 0x3e19e60`）实测全过，保留 0.8.0 旧表向后兼容。
+- **技能栏叠层显示（[`addons/league_main/src/stacks.rs`](addons/league_main/src/stacks.rs)，`league.dll` / `tft.dll` 共用）**：0.8.1 编译器重排了模拟 `Entity` 结构体，`entity_stat`（槽 `+0x210`）读 `calc` 在 `+0x208`，`entity_set_base_stat`（槽 `+0x218`）写 `base` 在 `+0x6f8`，不再满足旧的 `base + 0x48 == calc` 相邻校验导致叠层数字失效。改为校验 `set_slot == get_slot + 8` 及两块 8 字节对齐且互不重叠，兼容 0.7 / 0.8.0 / 0.8.1。
+- **冰鸟被动变蛋视图（[`addons/league_anivia/src/view.rs`](addons/league_anivia/src/view.rs)）**：`fields_known` 白名单补充 `(0, 8, 1)`，避免 0.8.1 下主动跳过显示钩子。
+- **SDK 装备构建钩子导出（[`addons/vendor/mod-api-stable/src/wrapper.rs`](addons/vendor/mod-api-stable/src/wrapper.rs)）**：补全 `StableMod::into_export_raw` 漏接的 `item_build_hooks_ptr` / `item_build_hooks_len`（官方 0.8.1 SDK 修复项），让魔蛇之拥禁鞋（`league_cassiopeia::NoBoots`）和奥恩锻炉观察（`league_ornn::forge::Watch`）真正生效；保持 `ABI_LEVEL = 13` 与全部 3 处本地补丁，0.8.0 / 0.8.1 双版本都能加载。
+- **逐项审计确认无破坏的机制**：显示世界与实体布局（佛耶戈、妮蔻、卢锡安、悠米、全部 28 位联盟变身英雄、终末 5 位变身斗士、大小龙皮肤等）与 0.8.0 完全一致（`Layout::V08`，`ELEM = 0x298`，表 `+0x190/+0x198/+0x1a8`，缩放 `+0x274`）；阿克尚复活与卡尔萨斯被动（[`addons/game_places/src/life.rs`](addons/game_places/src/life.rs)）退回内联取值函数（`get_player` 槽 `+0x160`，存活/复活字段仍为 `+0x9d8 / +0x9e0`），现有解码器直接识别并补充了 0.8.1 回归测试；塞拉斯偷大（纯稳定 SDK）、音频预读（`cache.rs`）、大小龙坑倒计时（`pit_timer.rs`）、`DrawVtableV1` 渲染命令布局（大小龙 / 海克斯 / 峡谷小地图）均已逐一反汇编验证通过。
+- 版本更新：主包 0.489.0（`league.dll` 0.9.158）、`tft` 0.81.6（`tft.dll` 0.76.6）、`ragnarok` 0.15.1、`league_dragons` 0.7.1、`league_hextech` 0.5.3、`league_anivia` 0.1.15、`league_cassiopeia` 0.1.6、`league_ornn` 0.4.10。详情见 [`docs/tech-notes.md`](docs/tech-notes.md) 的「游戏 0.8.1」一节。
+
 2026-12-13（召唤师峡谷地图 league_rift 0.2.0：英雄联盟样子的小地图、高地塔和水晶、塔皮镀层；用户：「小地图也可以更新一下 参考一下工坊最热门的小地图的美术 还原出来一个小版本的召唤师峡谷地图 还可以加上高地塔和水晶 还有塔皮镀层」「我要做的是我们的小地图 没搞错吧 我们有个小地图mod」「改 league_rift」，看了两种配色的效果图后「按照你推荐的来」）：
 
 - `league_rift`（游戏自己的 5v5 地图换成召唤师峡谷的样子，以前只在本机）进仓库，跟上现在的 SDK。它是单独的 mod（`assemble.py` 的 `STANDALONE`，连 `aseprite_resources/` 一起拷），CI 跑它的测试。说明见 [`addons/league_rift/README.md`](addons/league_rift/README.md)。
