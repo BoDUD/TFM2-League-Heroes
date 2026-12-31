@@ -62,22 +62,30 @@ def main():
     p = dict(kit.P)
     with open(lp(os.path.join(ROOT, "league", "champion", HERO + ".data_champion")), encoding="utf-8", newline="") as f:
         shipped = f.read()
-    if dumps_main(hide_aim_twins.hide(kit.build(p))) != shipped:
+    if dumps_main(hide_aim_twins.hide(kit.build(p))).replace("\r\n", "\n") != shipped.replace("\r\n", "\n"):
         sys.exit("the main pack's league_syndra differs from build_syndra.P: rebuild it first")
     champion = hide_aim_twins.hide(kit.build(p, native=True))
     if champion.get("passive", {}).get("passive_ref") != MOD_ID + ":grab":
         sys.exit("the copy has no league_syndra:grab passive: update build_syndra.py")
     flat = json.dumps(champion["skill2"])
-    for name in ("league_syndra_w_grab", "league_syndra_w_at", "league_syndra_w_unit"):
+    for name in ("league_syndra_w_grab", "league_syndra_w_at", "league_syndra_w_unit", "league_syndra_rush_e"):
         if name not in flat:
             sys.exit(f"{name} is no longer in the copy's W: update src/lib.rs")
+    flat_q = json.dumps(champion["skill"])
+    if "league_syndra_rush_e" not in flat_q:
+        sys.exit("league_syndra_rush_e is no longer in the copy's Q: update build_syndra.py")
     for slot in ("o1", "o2", "o3", "o4"):
-        if f'"name": "league_syndra_{slot}"' not in json.dumps(champion["skill"]):
+        if f'"name": "league_syndra_{slot}"' not in flat_q:
             sys.exit(f"the sphere count league_syndra_{slot} changed: update src/lib.rs (SLOTS)")
     src = open(lp(os.path.join(ADDON, "src", "lib.rs")), encoding="utf-8").read()
     line = int(re.search(r"pub const R_EXEC: usize = (\d+);", src).group(1))
     if line != p["r_exec"]:
         sys.exit(f"src/lib.rs R_EXEC {line} differs from build_syndra.P's r_exec {p['r_exec']}")
+    csrc = open(lp(os.path.join(ADDON, "src", "counter.rs")), encoding="utf-8").read()
+    for key, const in (("e_len", "E_LEN"), ("q_range", "Q_RANGE")):
+        m = re.search(rf"pub const {const}: usize = ([0-9_]+);", csrc)
+        if not m or int(m.group(1).replace("_", "")) != p[key]:
+            sys.exit(f"src/counter.rs {const} is not P[{key!r}] = {p[key]}: update src/counter.rs")
     ult = json.dumps(champion["ult"])
     if '"effect_ref": "league_syndra:execute"' not in ult or "league_syndra_r_pen" in ult:
         sys.exit("the copy's spheres no longer call league_syndra:execute (or still ignore magic resistance)")

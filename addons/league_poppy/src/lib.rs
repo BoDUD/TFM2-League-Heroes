@@ -37,6 +37,8 @@
 //! 日志：`%APPDATA%\TeamSamoyed\TeamfightManager2\data\league_poppy.log`，每次启动游戏重写，上一次的留在 .prev.log：
 //! `BLOCK`（挡下突进）、`CHARGE`（撞墙 / 没墙）、`WALL`（撞墙眩晕）、`VERDICT`（往哪打飞）、`PICK`（护盾），限了条数。
 
+pub mod counter;
+
 use std::collections::HashMap;
 use std::fs::OpenOptions;
 use std::io::Write;
@@ -59,17 +61,22 @@ const VERSION: &str = match option_env!("ADDON_VERSION_league_poppy") {
     None => env!("CARGO_PKG_VERSION"),
 };
 
-/// 坚定风采：护甲魔抗 %、低血线 %、光环半径、挡下突进的伤害（固定、法强 %）、击飞、缚地、减速 %。
+/// 坚定风采：护甲魔抗 %、低血线 %、冷却、持续、移速 %、光环半径、挡下突进的伤害（固定、法强 %）、击飞、缚地、减速 %。
 /// 这里的距离、速度在大地图版跟着乘 1.3（game_places::skill_scale；副本的被动参数不读，读的是这些数）。
 pub const W_DEF: usize = 16;
 pub const W_LOW: usize = 40;
+pub const W_CD: usize = 900;
+pub const W_T: usize = 120;
+pub const W_MS: usize = 40;
 pub const W_R: usize = 35_000;
 pub const W_DMG: usize = 70;
 pub const W_AP: usize = 70;
 pub const W_UP: usize = 30;
 pub const W_GROUND: usize = 120;
 pub const W_SLOW: usize = 25;
-/// 英勇冲锋：撞墙伤害（固定、攻击力 %）、推的速度和 tick、撞墙眩晕。
+/// 圣锤猛击 / 英勇冲锋施法距离与撞墙伤害（固定、攻击力 %）、推的速度和 tick、撞墙眩晕。
+pub const Q_RANGE: usize = 30_000;
+pub const E_RANGE: usize = 50_000;
 pub const E_DMG: usize = 70;
 pub const E_RATIO: usize = 80;
 pub const E_KB_SPEED: usize = 2_500;
@@ -551,6 +558,8 @@ impl StableEffectType for Step {
 struct Steadfast {
     /// 上一 tick 光环附近的敌方英雄在哪、移速多少（id -> (tick, 位置, 每 tick 走多远)）。
     seen: HashMap<usize, (usize, Pt, f64)>,
+    /// 主动反击威胁雷达：用于反应式精准开启 W（不把 15 秒 W 浪费在普通走路的敌人身上）。
+    radar: counter_rules::ThreatRadar,
 }
 
 impl Steadfast {
@@ -567,6 +576,49 @@ impl Steadfast {
         } else if !low && has {
             sim.entity_remove_buff(me, &name);
         }
+    }
+
+    /// 反应式开启坚定风采（正常 W_CD 冷却、W_MS 移速、W_T 持续、特效与音效），同帧即可挡住光环内的突进。
+    fn activate_w(sim: &mut StableSim<'_>, me: usize, reason: counter::OpenWReason) {
+        sim.add_buff(me, &BuffV1::timed(&n("w_cd"), W_CD));
+        let mut ms = BuffV1::timed(&n("w_ms"), W_T);
+        ms.move_speed_mult = W_MS as i32;
+        sim.entity_remove_buff(me, &n("w_ms"));
+        sim.add_buff(me, &ms);
+        sim.entity_remove_buff(me, &n("w_on"));
+        sim.add_buff(me, &BuffV1::timed(&n("w_on"), W_T));
+        let target = InputTargetV1::target(me);
+        sim.play_view_effect(&n("w_cast"), me, &target, 0, 0, 0);
+        sim.play_sfx(&n("w"), me, &target);
+        let msg = match reason {
+            counter::OpenWReason::DashOnSelf(t) => format!(
+                "{} W REACT on {} dashing {:.0}/t (walk {:.0}, dist {:.0}, {}t)",
+                head(sim, me),
+                counter_rules::who(sim, t.foe_id),
+                t.step,
+                t.walk,
+                t.dist,
+                t.seen_ticks
+            ),
+            counter::OpenWReason::DashOnAlly { threat: t, ally_id } => format!(
+                "{} W REACT on {} dashing at ally {} (step {:.0}/t, dist {:.0})",
+                head(sim, me),
+                counter_rules::who(sim, t.foe_id),
+                counter_rules::who(sim, ally_id),
+                t.step,
+                t.dist
+            ),
+            counter::OpenWReason::LowHpEscape { foe_id, dist: d } => format!(
+                "{} W REACT low-hp escape from {} (dist {:.0})",
+                head(sim, me),
+                counter_rules::who(sim, foe_id),
+                d
+            ),
+        };
+        if let Some(k) = counted("w_react") {
+            wlog(format!("{msg} #{k}"));
+        }
+        counter_rules::log_event("poppy_w_react", &msg);
     }
 
     fn block(sim: &mut StableSim<'_>, me: usize, foe: usize, step: f64, walk: f64) {
@@ -586,10 +638,14 @@ impl Steadfast {
         let left = sim.get_entity(me).and_then(|e| (0..e.buff_count()).filter_map(|i| e.buff_at(i)).find(|b| b.name() == n("w_on")));
         let hold = left.map_or(W_UP + W_GROUND, |b| b.duration_tick);
         sim.add_buff(foe, &BuffV1::timed(&n("w_hit"), hold + 2));
+        let msg = format!(
+            "{} BLOCK #{foe}: {step:.0} in a tick (he walks {walk:.0}) inside her aura - knocked up, grounded",
+            head(sim, me)
+        );
         if let Some(k) = counted("block") {
-            wlog(format!("{} BLOCK #{foe}: {step:.0} in a tick (he walks {walk:.0}) inside her aura - knocked up, grounded #{k}",
-                         head(sim, me)));
+            wlog(format!("{msg} #{k}"));
         }
+        counter_rules::log_event("poppy_w_block", &msg);
     }
 
     /// 被推到墙边的人到了：撞墙伤害 + 眩晕。
@@ -635,6 +691,12 @@ impl StablePassive for Steadfast {
 
     fn on_spawn(&mut self, _sim: &mut StableSim<'_>, _player: usize, _entity: usize) {
         self.seen.clear();
+        self.radar.reset();
+    }
+
+    fn on_dead(&mut self, _sim: &mut StableSim<'_>, _entity: usize) {
+        self.seen.clear();
+        self.radar.reset();
     }
 
     fn on_update(&mut self, sim: &mut StableSim<'_>, _: u64, _player: usize, me: usize) {
@@ -642,8 +704,44 @@ impl StablePassive for Steadfast {
         if t % 6 == 0 {
             Self::low_health(sim, me);
         }
-        let Some((my_team, her)) = sim.get_entity(me).map(|e| (e.team(), (e.pos().0 as f64, e.pos().1 as f64))) else { return };
-        let aura = has_buff(sim, me, &n("w_on"));
+        let Some((my_team, her, alive, hard_cc, her_hp)) = sim.get_entity(me).map(|e| {
+            (
+                e.team(),
+                (e.pos().0 as f64, e.pos().1 as f64),
+                e.is_alive(),
+                counter_rules::is_hard_cc(&e),
+                counter_rules::hp_share(e.hp()),
+            )
+        }) else {
+            return;
+        };
+        if !alive {
+            self.seen.clear();
+            self.radar.reset();
+            return;
+        }
+        // 始终推进威胁雷达（严格遵守视野，不透隐身/迷雾）
+        self.radar.update_from_sim(sim, my_team, true);
+        let mut aura = has_buff(sim, me, &n("w_on"));
+        if !aura && !hard_cc && !has_buff(sim, me, &n("w_cd")) {
+            let allies: Vec<counter::AllyInfo> = (0..sim.champion_count())
+                .map(|i| sim.champion_id_at(i))
+                .filter(|&id| id != me)
+                .filter_map(|id| {
+                    sim.get_entity(id)
+                        .filter(|e| e.team() == my_team && e.is_alive())
+                        .map(|e| counter::AllyInfo {
+                            id,
+                            at: counter_rules::entity_pos(&e),
+                            hp_share: counter_rules::hp_share(e.hp()),
+                        })
+                })
+                .collect();
+            if let Some(reason) = counter::should_open_w(&self.radar, her, her_hp, &allies) {
+                Self::activate_w(sim, me, reason);
+                aura = true;
+            }
+        }
         // his move speed is a step a tick, buffs included (league_yuumi's WATCH: the host's longest step = his move speed)
         let foes: Vec<(usize, Pt, f64, f64)> = (0..sim.champion_count())
             .map(|i| sim.champion_id_at(i))
@@ -691,7 +789,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     let _ = std::fs::rename(&*LOG_PATH, LOG_PATH.with_extension("prev.log"));
     let v = host.game_version();
     wlog(format!(
-        "=== {ID} v{VERSION} (Poppy: Steadfast Presence stops dashes, Heroic Charge stuns on walls, Keeper's Verdict sends home) loaded: game {}.{}.{} abi {} log={} ===",
+        "=== {ID} v{VERSION} (Poppy: reactive Steadfast Presence stops dashes, Heroic Charge stuns on walls & peels, Keeper's Verdict sends home) loaded: game {}.{}.{} abi {} log={} ===",
         v.major,
         v.minor,
         v.patch,
@@ -702,7 +800,8 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     module.add_native_effect(format!("{ID}:verdict"), Step(verdict));
     module.add_native_effect(format!("{ID}:pick"), Step(pick));
     module.add_native_passive(format!("{ID}:steadfast"), Steadfast::default());
-    host.log(LogLevel::Info, "league_poppy loaded (dash interrupt, wall stun, fountain-ward verdict, buckler shield).");
+    module.add_player_input_ai(counter::CounterAi::default());
+    host.log(LogLevel::Info, "league_poppy loaded (reactive W dash interrupt, counter E/Q, wall stun, fountain-ward verdict, buckler shield).");
 }
 
 #[cfg_attr(league_bundle, allow(dead_code))]
@@ -912,7 +1011,7 @@ mod tests {
 
     #[test]
     fn names_fit_a_buff() {
-        for s in ["push", "e_due", "e_go", "e_stun", "e_wall", "w_on", "w_hit", "w_low", "w_slow", "w_block"] {
+        for s in ["push", "e_due", "e_go", "e_stun", "e_wall", "w_cd", "w_ms", "w_on", "w_hit", "w_low", "w_slow", "w_block"] {
             assert!(n(s).len() <= BUFF_NAME_CAP);
         }
     }
@@ -930,7 +1029,8 @@ mod tests {
                        ("r_far", R_FAR), ("r_far_speed", R_FAR_SPEED)] {
             assert!(copy.contains(&format!("\"{k}\": {v}")), "{k} is not {v} in the copy's passive params");
         }
-        assert!(copy.contains("\"name\": \"league_poppy_w_on\""), "the copy never raises the aura flag");
+        assert!(copy.contains("\"name\": \"league_poppy_w_on\""), "the copy never exposes the aura view_buff");
+        assert!(!copy.contains("\"name\": \"league_poppy_w_cd\""), "the copy still auto-pops W in data instead of reactively");
         assert!(!copy.contains("\"type\": \"Knockback\""), "the copy still pushes in data");
     }
 

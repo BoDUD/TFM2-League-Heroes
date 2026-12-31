@@ -20,6 +20,8 @@
 //! 数字都从英雄数据的 `passive.params` 来（`make_override.py` 从参数表 P 写进去）。不用全局变量，服务端预模拟和你看的那场各算各的。
 //! 日志：`%APPDATA%\TeamSamoyed\TeamfightManager2\data\league_syndra.log`，每次启动游戏重写，上一次的留在 .prev.log。
 
+pub mod counter;
+
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
@@ -270,16 +272,40 @@ fn who(sim: &StableSim<'_>, id: usize) -> String {
 
 // ===================== 被动 =====================
 
-/// 每个辛德拉一份：参数、正举着的单位、已处理到哪个 tick 的施放。
+/// 每个辛德拉一份：参数、正举着的单位、已处理到哪个 tick 的施放、主动反击威胁雷达。
 #[derive(Clone, Default)]
 struct Grab {
     p: Params,
     held: Option<Held>,
     done_until: usize,
     grabs: usize,
+    radar: counter_rules::ThreatRadar,
 }
 
 impl Grab {
+    /// 推进威胁雷达并在确认突进/贴脸威胁且 E 就绪时点亮 `league_syndra_rush_e`（无威胁时及时清除，
+    /// 避免平常的 Q/W 误走瞬发 E-Q 分支）。
+    fn update_rush_e(&mut self, sim: &mut StableSim<'_>, me: usize) {
+        let Some((team, here, hard_cc, e_cd, has_rush)) = sim.get_entity(me).map(|e| {
+            (
+                e.team(),
+                counter_rules::entity_pos(&e),
+                counter_rules::is_hard_cc(&e),
+                counter_rules::has_buff(&e, counter::E_CD_BUFF),
+                counter_rules::has_buff(&e, counter::RUSH_E_BUFF),
+            )
+        }) else {
+            return;
+        };
+        self.radar.update_from_sim(sim, team, true);
+        let threat = !hard_cc && !e_cd && counter::rush_target(&self.radar, here).is_some();
+        if threat {
+            timed(sim, me, counter::RUSH_E_BUFF, counter::RUSH_E_TICKS);
+        } else if has_rush {
+            sim.entity_remove_buff(me, counter::RUSH_E_BUFF);
+        }
+    }
+
     /// 举着 / 飞着的那个单位：摆到这一 tick 的位置；落地或它死了就放手。
     fn carry(&mut self, sim: &mut StableSim<'_>, me: usize) {
         let Some(h) = self.held.as_mut() else { return };
@@ -394,6 +420,7 @@ impl StablePassive for Grab {
     fn on_spawn(&mut self, sim: &mut StableSim<'_>, player: usize, me: usize) {
         self.held = None;
         self.done_until = 0;
+        self.radar.reset();
         let team = sim.get_entity(me).map_or(0, |e| e.team());
         wlog(format!("{} SPAWN: the add-on's Syndra (player {player}, team {team}), {:?}", head(sim, me), self.p));
     }
@@ -401,8 +428,10 @@ impl StablePassive for Grab {
     fn on_update(&mut self, sim: &mut StableSim<'_>, _: u64, _: usize, me: usize) {
         if !alive(sim, me) {
             self.held = None;
+            self.radar.reset();
             return;
         }
+        self.update_rush_e(sim, me);
         if self.held.is_some() {
             self.carry(sim, me);
             return;
@@ -414,6 +443,7 @@ impl StablePassive for Grab {
 
     fn on_dead(&mut self, _sim: &mut StableSim<'_>, _: usize) {
         self.held = None;
+        self.radar.reset();
     }
 }
 
@@ -458,7 +488,7 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     let _ = std::fs::rename(&*LOG_PATH, LOG_PATH.with_extension("prev.log"));
     let v = host.game_version();
     wlog(format!(
-        "=== {ID} v{VERSION} (Syndra: Force of Will lifts a minion or monster when no sphere is counted, not the dragons; Unleashed Power executes under {R_EXEC}% health) loaded: game {}.{}.{} abi {} log={} ===",
+        "=== {ID} v{VERSION} (Syndra: Force of Will lifts a minion or monster when no sphere is counted, not the dragons; Unleashed Power executes under {R_EXEC}% health; reactive fast E-Q peel & hold discipline) loaded: game {}.{}.{} abi {} log={} ===",
         v.major,
         v.minor,
         v.patch,
@@ -467,7 +497,8 @@ pub fn register(host: &StableHost, module: &mut StableMod) {
     ));
     module.add_native_passive(format!("{ID}:grab"), Grab::default());
     module.add_native_effect(format!("{ID}:execute"), Execute);
-    host.log(LogLevel::Info, "league_syndra v1 loaded (Syndra's W lifts minions and monsters).");
+    module.add_player_input_ai(counter::CounterAi::default());
+    host.log(LogLevel::Info, "league_syndra loaded (W lifts minions/monsters, R executes, reactive fast E-Q).");
 }
 
 #[cfg_attr(league_bundle, allow(dead_code))]
@@ -564,5 +595,13 @@ mod tests {
         let p = Params::default();
         assert_eq!(lift_ticks(&p, 1_000_000.0), p.w_rel - 2);
         assert_eq!(lift_ticks(&p, 1.0), 1);
+    }
+
+    #[test]
+    fn the_copy_has_reactive_rush_e_branches() {
+        let copy = include_str!("../override/league_syndra.data_champion");
+        assert!(copy.contains("league_syndra_rush_e"), "the copy must expose the fast E-Q rush_e trigger");
+        assert!(copy.contains("league_syndra:grab"));
+        assert!(copy.contains("league_syndra:execute"));
     }
 }

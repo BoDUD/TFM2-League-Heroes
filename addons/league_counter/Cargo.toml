@@ -1,0 +1,18 @@
+[package]
+name = "league_counter"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# 英雄联盟主动反击连招 / 反打断系统（第三层：与第一层 league_dash_cut 并列）。
+# 本包负责初始化统一反击日志 league_counter.log，并作为 Phase 1-4 无独立附加包英雄的
+# 统一反击 AI 钩子注册入口；辛德拉、波比等自带附加包的英雄共用 counter_rules。
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+mod-api-stable = { path = "../vendor/mod-api-stable" }
+counter_rules = { path = "../counter_rules" }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(league_bundle)"] }

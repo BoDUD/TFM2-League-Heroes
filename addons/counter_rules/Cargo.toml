@@ -1,0 +1,12 @@
+[package]
+name = "counter_rules"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# 主动反击连招 / 反打断（第三层）的共享威胁雷达、反应延迟、连按退避与日志工具。
+# 与 push_rules 同级：纯库 crate，供 league_counter、league_syndra、league_poppy 及 league_addons 共用。
+[dependencies]
+mod-api-stable = { path = "../vendor/mod-api-stable" }
+push_rules = { path = "../push_rules" }
+game_places = { path = "../game_places" }
