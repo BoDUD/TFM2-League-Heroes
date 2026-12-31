@@ -338,22 +338,41 @@ def build(p, native=False):
         return combine(refresh("e_cd", p["e_cd"]), anim("skill2_e", p["e_anim"]), delayed(p["e_rel"], e_fire()))
 
     # ------------------------------------------------------------------ Q Dark Sphere
-    def q_fire():
-        land = [view("q_blast"), sfx("q_blast"),
+    def q_land_effects():
+        return [view("q_blast"), sfx("q_blast"),
                 burst("q_burst", p["q_r"], "EnemyWithoutTower", [magic(p["q_dmg"], p["q_ratio"]), view("q_hit")]),
                 sw("s1", burst("q_champ", p["q_r"], "EnemyChampion",
                                [magic(p["q_dmg"] * p["q_champ"] // 100, p["q_ratio"] * p["q_champ"] // 100)])),
                 *sphere()]
-        return combine(sfx("q_cast"), lob("q_fall", p["q_fall"], 1000, "EnemyWithoutTower", [], end=land, mark="q_form"))
+
+    def q_fire():
+        return combine(sfx("q_cast"),
+                       lob("q_fall", p["q_fall"], 1000, "EnemyWithoutTower", [], end=q_land_effects(), mark="q_form"))
 
     q_plain = combine(anim("skill", p["q_anim"]), voice("vo_q", p), delayed(p["q_rel"], q_fire()))
     # the pros' QE: the sphere lands on the champion, a tick later E pushes it into him
     q_e = combine(refresh("q_aim", 1), anim("skill", p["q_anim"]), voice("vo_q", p), delayed(p["q_rel"], q_fire()),
                   refresh("e_cd", p["e_cd"]),
                   delayed(p["q_rel"] + p["q_fall"] + 1, anim("skill2_e", p["e_anim"]), delayed(p["e_rel"], e_fire())))
-    skill = action("skill", p["q_anim"], p["q_cd"], 1, p["q_range"], "Targeting", "EnemyWithoutTower",
-                   combine(*rm("q_aim"), sw("e_cd", NONE, pick(p["q_range"], "EnemyChampion", q_e)),
-                           sw("q_aim", NONE, q_plain)))
+    q_normal = combine(*rm("q_aim"), sw("e_cd", NONE, pick(p["q_range"], "EnemyChampion", q_e)),
+                       sw("q_aim", NONE, q_plain))
+    if native:
+        # 主动反击瞬发 E-Q（addons/league_syndra：敌方突进/贴脸时被动挂 4 tick 的 league_syndra_rush_e）：
+        # 第 1 tick 立即打出 E 击退打断突进，同时在波前 2 tick 瞬落一颗 Q 法球，第 5 tick 挂出 e_go 推动该法球
+        # 接上 1.25 秒眩晕（与正常 E 共享 e_cd、零额外伤害/冷却，平常不触发且不进入默认 AI 伤害估表）。
+        e_cone_only = combine(sfx("e_cast"), ray("e_wave", 1000, p["e_w"], 14, 1, "Ally", []),
+                              sw("s3", cone(p["e_cos_evo"], True), cone(p["e_cos"])))
+        q_snap = combine(sfx("q_cast"),
+                         lob("q_fall", 2, 1000, "EnemyWithoutTower", [], end=q_land_effects(), mark="q_form"))
+        q_counter_eq = combine(refresh("e_rushed", 1), *rm("rush_e"), refresh("e_cd", p["e_cd"]),
+                               anim("skill2_e", p["e_anim"]), voice("vo_e", p),
+                               delayed(1, e_cone_only, q_snap),
+                               delayed(5, sfx("e_push"), refresh("e_go", 2)))
+        q_effect = combine(*rm("e_rushed"), sw("rush_e", sw("e_cd", NONE, q_counter_eq)),
+                           sw("e_rushed", NONE, q_normal))
+    else:
+        q_effect = q_normal
+    skill = action("skill", p["q_anim"], p["q_cd"], 1, p["q_range"], "Targeting", "EnemyWithoutTower", q_effect)
 
     # ------------------------------------------------------------------ skill2: W Force of Will -> E
     def w_fire():
@@ -376,9 +395,17 @@ def build(p, native=False):
                        sw("e_cd", NONE, combine(refresh("e_cd", p["e_cd"]),
                                                 delayed(p["e_gap"], anim("skill2_e", p["e_anim"]),
                                                         delayed(p["e_rel"], e_fire())))))
-    skill2 = action("skill2", p["w_anim"], p["w_cd"], 1, p["e_range"], "Targeting", "EnemyWithoutTower",
-                    combine(*rm("w_aim"), pick(p["w_range"], "EnemyChampion", w_then_e),
-                            sw("w_aim", NONE, sw("e_cd", w_cast, combine(voice("vo_e", p), e_cast())))))
+    w_normal = combine(*rm("w_aim"), pick(p["w_range"], "EnemyChampion", w_then_e),
+                       sw("w_aim", NONE, sw("e_cd", w_cast, combine(voice("vo_e", p), e_cast()))))
+    if native:
+        # Q 在冷却而 E 好了时，W 槽也可凭 rush_e 瞬发 E 反推（仍消耗正常 e_cd 与 w_cd，推动场上已有法球）
+        e_counter = combine(refresh("e_rushed", 1), *rm("rush_e"), refresh("e_cd", p["e_cd"]),
+                            anim("skill2_e", p["e_anim"]), voice("vo_e", p), delayed(1, e_fire()))
+        w_effect = combine(*rm("e_rushed"), sw("rush_e", sw("e_cd", NONE, e_counter)),
+                           sw("e_rushed", NONE, w_normal))
+    else:
+        w_effect = w_normal
+    skill2 = action("skill2", p["w_anim"], p["w_cd"], 1, p["e_range"], "Targeting", "EnemyWithoutTower", w_effect)
 
     # ------------------------------------------------------------------ R Unleashed Power
     def ladder():

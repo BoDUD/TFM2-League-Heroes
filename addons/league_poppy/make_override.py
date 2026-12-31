@@ -79,9 +79,10 @@ TEXT = {
     },
 }
 
-CONSTS = {k: k.upper() for k in ("w_def", "w_low", "w_r", "w_dmg", "w_ap", "w_up", "w_ground", "w_slow", "e_dmg", "e_ratio",
-                                  "e_kb_speed", "e_kb_t", "e_stun", "p_sh_min", "p_sh_max", "p_sh_t", "r_kb_speed",
-                                  "r_kb_t", "r_air", "r_far", "r_far_speed")}
+CONSTS = {k: k.upper() for k in ("w_def", "w_low", "w_cd", "w_t", "w_ms", "w_r", "w_dmg", "w_ap", "w_up", "w_ground",
+                                  "w_slow", "q_range", "e_range", "e_dmg", "e_ratio", "e_kb_speed", "e_kb_t", "e_stun",
+                                  "p_sh_min", "p_sh_max", "p_sh_t", "r_kb_speed", "r_kb_t", "r_air", "r_far",
+                                  "r_far_speed")}
 
 
 def lp(path):
@@ -98,7 +99,7 @@ def main():
     p = dict(kit.P)
     with open(lp(os.path.join(ROOT, "league", "champion", HERO + ".data_champion")), encoding="utf-8", newline="") as f:
         shipped = f.read()
-    if dumps_main(kit.build(p)) != shipped:
+    if dumps_main(kit.build(p)).replace("\r\n", "\n") != shipped.replace("\r\n", "\n"):
         sys.exit("the main pack's league_poppy differs from build_poppy.P: rebuild it first")
     src = open(lp(os.path.join(ADDON, "src", "lib.rs")), encoding="utf-8").read()
     for key, const in CONSTS.items():

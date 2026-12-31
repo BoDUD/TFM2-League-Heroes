@@ -78,152 +78,22 @@
       "type": "Combine",
       "effects": [
         {
-          "type": "Combine",
-          "effects": [
-            {
-              "type": "SwitchByBuff",
-              "buff_name": "league_poppy_w_pas",
-              "effect_buff": {
-                "type": "Combine",
-                "effects": []
-              },
-              "effect_none": {
-                "type": "AddCasterBuff",
-                "buff_state": {
-                  "name": "league_poppy_w_pas",
-                  "duration": "Permanent",
-                  "defence_mult": 16,
-                  "magic_resistance_mult": 16
-                },
-                "only_to_enemy": false
-              }
+          "type": "SwitchByBuff",
+          "buff_name": "league_poppy_w_pas",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "AddCasterBuff",
+            "buff_state": {
+              "name": "league_poppy_w_pas",
+              "duration": "Permanent",
+              "defence_mult": 16,
+              "magic_resistance_mult": 16
             },
-            {
-              "type": "SwitchByBuff",
-              "buff_name": "league_poppy_w_cd",
-              "effect_buff": {
-                "type": "Combine",
-                "effects": []
-              },
-              "effect_none": {
-                "type": "RandomTarget",
-                "range": 40000,
-                "casting_target": "EnemyChampion",
-                "from_projectile": false,
-                "effects": [
-                  {
-                    "type": "RangeEffect",
-                    "shape": {
-                      "Circle": {
-                        "radius": 1000
-                      }
-                    },
-                    "target": "AllyOnlySelf",
-                    "apply_type": "AroundCaster",
-                    "effects": [
-                      {
-                        "type": "Combine",
-                        "effects": [
-                          {
-                            "type": "AddCasterBuff",
-                            "buff_state": {
-                              "name": "league_poppy_w_cd",
-                              "duration": {
-                                "Time": {
-                                  "tick": 900
-                                }
-                              }
-                            },
-                            "only_to_enemy": false
-                          },
-                          {
-                            "type": "Combine",
-                            "effects": [
-                              {
-                                "type": "RemoveCasterBuff",
-                                "name": "league_poppy_w_ms"
-                              },
-                              {
-                                "type": "AddCasterBuff",
-                                "buff_state": {
-                                  "name": "league_poppy_w_ms",
-                                  "duration": {
-                                    "Time": {
-                                      "tick": 120
-                                    }
-                                  },
-                                  "move_speed_mult": 40
-                                },
-                                "only_to_enemy": false
-                              }
-                            ]
-                          },
-                          {
-                            "type": "Combine",
-                            "effects": [
-                              {
-                                "type": "RemoveCasterBuff",
-                                "name": "league_poppy_w_on"
-                              },
-                              {
-                                "type": "AddCasterBuff",
-                                "buff_state": {
-                                  "name": "league_poppy_w_on",
-                                  "duration": {
-                                    "Time": {
-                                      "tick": 120
-                                    }
-                                  }
-                                },
-                                "only_to_enemy": false
-                              }
-                            ]
-                          },
-                          {
-                            "type": "CasterViewEffect",
-                            "name": "league_poppy_w_cast"
-                          },
-                          {
-                            "type": "Sfx",
-                            "name": "league_poppy_w"
-                          },
-                          {
-                            "type": "SwitchByBuff",
-                            "buff_name": "league_poppy_vo_cd",
-                            "effect_buff": {
-                              "type": "Combine",
-                              "effects": []
-                            },
-                            "effect_none": {
-                              "type": "Combine",
-                              "effects": [
-                                {
-                                  "type": "AddCasterBuff",
-                                  "buff_state": {
-                                    "name": "league_poppy_vo_cd",
-                                    "duration": {
-                                      "Time": {
-                                        "tick": 600
-                                      }
-                                    }
-                                  },
-                                  "only_to_enemy": false
-                                },
-                                {
-                                  "type": "Sfx",
-                                  "name": "league_poppy_vo_w"
-                                }
-                              ]
-                            }
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          ]
+            "only_to_enemy": false
+          }
         },
         {
           "type": "SwitchByBuff",
@@ -813,152 +683,22 @@
       "type": "Combine",
       "effects": [
         {
-          "type": "Combine",
-          "effects": [
-            {
-              "type": "SwitchByBuff",
-              "buff_name": "league_poppy_w_pas",
-              "effect_buff": {
-                "type": "Combine",
-                "effects": []
-              },
-              "effect_none": {
-                "type": "AddCasterBuff",
-                "buff_state": {
-                  "name": "league_poppy_w_pas",
-                  "duration": "Permanent",
-                  "defence_mult": 16,
-                  "magic_resistance_mult": 16
-                },
-                "only_to_enemy": false
-              }
+          "type": "SwitchByBuff",
+          "buff_name": "league_poppy_w_pas",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "AddCasterBuff",
+            "buff_state": {
+              "name": "league_poppy_w_pas",
+              "duration": "Permanent",
+              "defence_mult": 16,
+              "magic_resistance_mult": 16
             },
-            {
-              "type": "SwitchByBuff",
-              "buff_name": "league_poppy_w_cd",
-              "effect_buff": {
-                "type": "Combine",
-                "effects": []
-              },
-              "effect_none": {
-                "type": "RandomTarget",
-                "range": 40000,
-                "casting_target": "EnemyChampion",
-                "from_projectile": false,
-                "effects": [
-                  {
-                    "type": "RangeEffect",
-                    "shape": {
-                      "Circle": {
-                        "radius": 1000
-                      }
-                    },
-                    "target": "AllyOnlySelf",
-                    "apply_type": "AroundCaster",
-                    "effects": [
-                      {
-                        "type": "Combine",
-                        "effects": [
-                          {
-                            "type": "AddCasterBuff",
-                            "buff_state": {
-                              "name": "league_poppy_w_cd",
-                              "duration": {
-                                "Time": {
-                                  "tick": 900
-                                }
-                              }
-                            },
-                            "only_to_enemy": false
-                          },
-                          {
-                            "type": "Combine",
-                            "effects": [
-                              {
-                                "type": "RemoveCasterBuff",
-                                "name": "league_poppy_w_ms"
-                              },
-                              {
-                                "type": "AddCasterBuff",
-                                "buff_state": {
-                                  "name": "league_poppy_w_ms",
-                                  "duration": {
-                                    "Time": {
-                                      "tick": 120
-                                    }
-                                  },
-                                  "move_speed_mult": 40
-                                },
-                                "only_to_enemy": false
-                              }
-                            ]
-                          },
-                          {
-                            "type": "Combine",
-                            "effects": [
-                              {
-                                "type": "RemoveCasterBuff",
-                                "name": "league_poppy_w_on"
-                              },
-                              {
-                                "type": "AddCasterBuff",
-                                "buff_state": {
-                                  "name": "league_poppy_w_on",
-                                  "duration": {
-                                    "Time": {
-                                      "tick": 120
-                                    }
-                                  }
-                                },
-                                "only_to_enemy": false
-                              }
-                            ]
-                          },
-                          {
-                            "type": "CasterViewEffect",
-                            "name": "league_poppy_w_cast"
-                          },
-                          {
-                            "type": "Sfx",
-                            "name": "league_poppy_w"
-                          },
-                          {
-                            "type": "SwitchByBuff",
-                            "buff_name": "league_poppy_vo_cd",
-                            "effect_buff": {
-                              "type": "Combine",
-                              "effects": []
-                            },
-                            "effect_none": {
-                              "type": "Combine",
-                              "effects": [
-                                {
-                                  "type": "AddCasterBuff",
-                                  "buff_state": {
-                                    "name": "league_poppy_vo_cd",
-                                    "duration": {
-                                      "Time": {
-                                        "tick": 600
-                                      }
-                                    }
-                                  },
-                                  "only_to_enemy": false
-                                },
-                                {
-                                  "type": "Sfx",
-                                  "name": "league_poppy_vo_w"
-                                }
-                              ]
-                            }
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          ]
+            "only_to_enemy": false
+          }
         },
         {
           "type": "Sfx",
@@ -1495,152 +1235,22 @@
       "type": "Combine",
       "effects": [
         {
-          "type": "Combine",
-          "effects": [
-            {
-              "type": "SwitchByBuff",
-              "buff_name": "league_poppy_w_pas",
-              "effect_buff": {
-                "type": "Combine",
-                "effects": []
-              },
-              "effect_none": {
-                "type": "AddCasterBuff",
-                "buff_state": {
-                  "name": "league_poppy_w_pas",
-                  "duration": "Permanent",
-                  "defence_mult": 16,
-                  "magic_resistance_mult": 16
-                },
-                "only_to_enemy": false
-              }
+          "type": "SwitchByBuff",
+          "buff_name": "league_poppy_w_pas",
+          "effect_buff": {
+            "type": "Combine",
+            "effects": []
+          },
+          "effect_none": {
+            "type": "AddCasterBuff",
+            "buff_state": {
+              "name": "league_poppy_w_pas",
+              "duration": "Permanent",
+              "defence_mult": 16,
+              "magic_resistance_mult": 16
             },
-            {
-              "type": "SwitchByBuff",
-              "buff_name": "league_poppy_w_cd",
-              "effect_buff": {
-                "type": "Combine",
-                "effects": []
-              },
-              "effect_none": {
-                "type": "RandomTarget",
-                "range": 40000,
-                "casting_target": "EnemyChampion",
-                "from_projectile": false,
-                "effects": [
-                  {
-                    "type": "RangeEffect",
-                    "shape": {
-                      "Circle": {
-                        "radius": 1000
-                      }
-                    },
-                    "target": "AllyOnlySelf",
-                    "apply_type": "AroundCaster",
-                    "effects": [
-                      {
-                        "type": "Combine",
-                        "effects": [
-                          {
-                            "type": "AddCasterBuff",
-                            "buff_state": {
-                              "name": "league_poppy_w_cd",
-                              "duration": {
-                                "Time": {
-                                  "tick": 900
-                                }
-                              }
-                            },
-                            "only_to_enemy": false
-                          },
-                          {
-                            "type": "Combine",
-                            "effects": [
-                              {
-                                "type": "RemoveCasterBuff",
-                                "name": "league_poppy_w_ms"
-                              },
-                              {
-                                "type": "AddCasterBuff",
-                                "buff_state": {
-                                  "name": "league_poppy_w_ms",
-                                  "duration": {
-                                    "Time": {
-                                      "tick": 120
-                                    }
-                                  },
-                                  "move_speed_mult": 40
-                                },
-                                "only_to_enemy": false
-                              }
-                            ]
-                          },
-                          {
-                            "type": "Combine",
-                            "effects": [
-                              {
-                                "type": "RemoveCasterBuff",
-                                "name": "league_poppy_w_on"
-                              },
-                              {
-                                "type": "AddCasterBuff",
-                                "buff_state": {
-                                  "name": "league_poppy_w_on",
-                                  "duration": {
-                                    "Time": {
-                                      "tick": 120
-                                    }
-                                  }
-                                },
-                                "only_to_enemy": false
-                              }
-                            ]
-                          },
-                          {
-                            "type": "CasterViewEffect",
-                            "name": "league_poppy_w_cast"
-                          },
-                          {
-                            "type": "Sfx",
-                            "name": "league_poppy_w"
-                          },
-                          {
-                            "type": "SwitchByBuff",
-                            "buff_name": "league_poppy_vo_cd",
-                            "effect_buff": {
-                              "type": "Combine",
-                              "effects": []
-                            },
-                            "effect_none": {
-                              "type": "Combine",
-                              "effects": [
-                                {
-                                  "type": "AddCasterBuff",
-                                  "buff_state": {
-                                    "name": "league_poppy_vo_cd",
-                                    "duration": {
-                                      "Time": {
-                                        "tick": 600
-                                      }
-                                    }
-                                  },
-                                  "only_to_enemy": false
-                                },
-                                {
-                                  "type": "Sfx",
-                                  "name": "league_poppy_vo_w"
-                                }
-                              ]
-                            }
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          ]
+            "only_to_enemy": false
+          }
         },
         {
           "type": "Sfx",

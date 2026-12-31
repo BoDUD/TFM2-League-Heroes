@@ -11,4 +11,5 @@ crate-type = ["cdylib"]
 mod-api-stable = { path = "../vendor/mod-api-stable" }
 game_places = { path = "../game_places" }
 push_rules = { path = "../push_rules" }
+counter_rules = { path = "../counter_rules" }
 save_sync = { path = "../save_sync" }

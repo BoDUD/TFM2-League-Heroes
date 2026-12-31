@@ -255,7 +255,9 @@ def build(p):
     grounds = [] if nat else [pulse, on_me(casted(p["w_t"], p["w_p"], pulse))]
     steadfast = combine(flag("w_cd", p["w_cd"]), refresh("w_ms", p["w_t"], move_speed_mult=p["w_ms"]),
                         refresh("w_on", p["w_t"]), cview("w_cast"), sfx("w"), voice("vo_w", p), *grounds)
-    w_check = combine(w_passive, sw("w_cd", NONE, pick(p["w_go"], "EnemyChampion", on_me(steadfast))))
+    # 扩展包副本（nat=True）：不在普攻/放技能时对普通走路靠近的敌人白交 15 秒 W 冷却，
+    # 由原生被动 league_poppy:steadfast 在检测到敌方突进/贴脸危机时精准反应式开启 W。
+    w_check = w_passive if nat else combine(w_passive, sw("w_cd", NONE, pick(p["w_go"], "EnemyChampion", on_me(steadfast))))
 
     # ------------------------------------------------------------------ passive Iron Ambassador (in the attack)
     give = native("pick") if nat else {"type": "Shield", "amount": p["p_sh"], "attack_ratio": p["p_sh_ad"], "ap_ratio": 0,

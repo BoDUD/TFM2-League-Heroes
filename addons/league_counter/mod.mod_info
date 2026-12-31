@@ -1,0 +1,20 @@
+{
+  "author": "BoDUD",
+  "contains_code": true,
+  "dependencies": [
+    {
+      "mod_id": "base",
+      "version": ">=0.4.11"
+    },
+    {
+      "mod_id": "league",
+      "version": ">=0.43.0"
+    }
+  ],
+  "description": "Reactive counter-combos and active anti-dash intelligence (Layer 3) for League of Legends Heroes: shared ThreatRadar, pro-level reaction delay, unstoppable filtering, hold discipline, and unified league_counter.log telemetry. Phase 0 ships with Syndra fast E-Q peel and Poppy reactive Steadfast Presence.\n\n英雄联盟英雄包主动反击连招系统（第三层）：共享威胁雷达、职业选手级反应延迟、不可阻挡识别、留技能纪律与统一日志 league_counter.log。Phase 0 首批上线辛德拉瞬发 E-Q 反推与波比反应式 W 断突进。",
+  "last_updated": "2026-12-31",
+  "mod_id": "league_counter",
+  "mod_type": "native",
+  "name": "League Heroes: reactive counter-combos / 主动反击连招",
+  "version": "0.1.0"
+}
