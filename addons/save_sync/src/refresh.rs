@@ -291,7 +291,19 @@ pub fn marker_of_value(v: &Value) -> Option<String> {
 /// 存档副本（紧凑 JSON 文本）里的标记：第一个 "rift_skill": 后面的数
 pub fn marker_of_text(js: &[u8]) -> Option<String> {
     const KEY: &[u8] = b"\"rift_skill\":";
-    let at = js.windows(KEY.len()).position(|w| w == KEY)? + KEY.len();
+    // KEY[5] == b'_'，比逐字节滑窗比对 13 字节快得多
+    let mut i = 5;
+    let at = loop {
+        if i + (KEY.len() - 5) > js.len() {
+            return None;
+        }
+        let rel = js[i..js.len() - (KEY.len() - 5) + 1].iter().position(|&c| c == b'_')?;
+        let p = i + rel - 5;
+        if &js[p..p + KEY.len()] == KEY {
+            break p + KEY.len();
+        }
+        i = i + rel + 1;
+    };
     let rest = &js[at..];
     let len = rest.iter().position(|c| !(c.is_ascii_digit() || matches!(c, b'-' | b'+' | b'.' | b'e' | b'E'))).unwrap_or(rest.len());
     let v = std::str::from_utf8(&rest[..len]).ok().and_then(|s| json::parse(s).ok());

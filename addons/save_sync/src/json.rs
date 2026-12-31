@@ -328,14 +328,38 @@ impl<'a> Parser<'a> {
             if self.peek() != Some(b'"') {
                 return Err(self.err("对象的键要是字串"));
             }
-            let key = self.string(true)?;
+            let is_id = if self.s[self.i..].starts_with(b"\"id\"") {
+                self.i += 4;
+                true
+            } else {
+                // 不含转义的普通键直接走 build=false（零分配），有反斜杠时才解出来比（兼容 \u0069\u0064）
+                let mut k = self.i + 1;
+                let mut esc = false;
+                while k < self.s.len() {
+                    let c = self.s[k];
+                    if c == b'"' {
+                        break;
+                    }
+                    if c == b'\\' {
+                        esc = true;
+                        break;
+                    }
+                    k += 1;
+                }
+                if esc {
+                    self.string(true)? == "id"
+                } else {
+                    self.string(false)?;
+                    false
+                }
+            };
             self.ws();
             if self.peek() != Some(b':') {
                 return Err(self.err("键后面要有冒号"));
             }
             self.i += 1;
             self.ws();
-            if key == "id" {
+            if is_id {
                 id = match self.value(true)? {
                     Value::Str(s) => Some(s),
                     _ => None,
@@ -529,13 +553,21 @@ impl<'a> Parser<'a> {
                 self.i = save;
             }
         }
+        if !build {
+            // 只校验语法时不用真转 f64 / i128（38 位以内的整数必不溢出 i128，超过 38 位仍走 parse 报错）
+            if !float && self.i - start > 38 {
+                let lex = unsafe { std::str::from_utf8_unchecked(&self.s[start..self.i]) };
+                let _: i128 = lex.parse().map_err(|_| self.err("整数太大"))?;
+            }
+            return Ok(Value::Null);
+        }
         let lex = unsafe { std::str::from_utf8_unchecked(&self.s[start..self.i]) };
         if float {
             let f: f64 = lex.parse().map_err(|_| self.err("小数读不了"))?;
             Ok(Value::Float(f))
         } else {
             let n: i128 = lex.parse().map_err(|_| self.err("整数太大"))?;
-            Ok(if build { Value::Int(n) } else { Value::Null })
+            Ok(Value::Int(n))
         }
     }
 }

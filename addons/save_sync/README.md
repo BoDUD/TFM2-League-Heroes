@@ -19,8 +19,8 @@
 `league_addons.dll` 初始化时调 `save_sync::start()`：起一个低优先级的后台线程，对 `%APPDATA%\TeamSamoyed\TeamfightManager2\data`
 里每个 `save_*.data`：
 
-1. 解开存档，看我们英雄（`league_` `tft_` `ragnarok_`）每份副本的大地图标记（`"rift_skill": 130`，大地图 mod 往
-   每个带附加包被动的地方加的），和现在装着的定义的标记比。
+1. 流式解开存档（不在内存里拼整份几 GB 的正文，重复表按英雄字节核对去重），看我们英雄（`league_` `tft_` `ragnarok_`）每份副本的大地图标记
+   （`"rift_skill": 130`，大地图 mod 往每个带附加包被动的地方加的），和现在装着的定义的标记比。
 2. 都对得上就不动。没开大地图、存档里也没标记的（从没用过大地图 mod 的玩家），连英雄定义都不读，看一眼就走。
 3. 对不上（开了或关了大地图 mod）：照 refresh_save_heroes.py 的规矩把我们英雄的副本全换成现在的定义——别的英雄、正文别的
    地方一字不动，生涯打过的平衡补丁按比例留着（见 `src/refresh.rs`）。新存档边换边压写进 `data\league_save_sync\<存档>.tmp`，
@@ -28,8 +28,9 @@
 4. 只在玩家读档之前换：`BundleClient::post_update` 每帧报当前画面（`save_sync::note_scene`），到过标题画面以后又换了画面
    （读档、新生涯、数据库编辑、联机……），就不再换文件，下次启动再刷。存档在读的过程中被改了也一样。
 
-`data\league_save_sync.log` 记每次查了什么、换了多少；`data\league_save_sync\cache.txt` 记查过的存档（大小、修改时间）和当时的
-mod 状态（mods.json、加载的 mod 的位置、版本、mod_info / override_info 和各子文件夹的修改时间），都没变就不再解压存档。
+`data\league_save_sync.log` 记每次查了什么、未命中原因和换了多少；`data\league_save_sync\cache.txt` 记查过的存档（大小、修改时间）和当时的
+我们英雄定义签名（大地图开关、加载包里我们英雄的 `.data_champion` 与指向它们的 `override` / `merge` 规则及文件修改时间；游戏改写
+`mods.json` 里的工坊同步状态或别的 mod 在自己目录写文件不影响缓存），都没变就不再解压存档。
 Steam 云只同步 `data` 里的 `save_*.data`（2026-12-12 看 remotecache.vdf），备份和临时文件都不叫这个名字，不会被传上去。
 游戏自己的 `<存档>.bak` 不碰。
 
