@@ -341,6 +341,153 @@ pub fn installed(mods: &Mods, prefixes: &[&str]) -> Result<HashMap<String, Def>,
     Ok(out)
 }
 
+fn meta_stamp(meta: std::io::Result<std::fs::Metadata>) -> Option<(u64, u128)> {
+    let m = meta.ok()?;
+    if !m.is_file() {
+        return None;
+    }
+    let mtime = m.modified().ok()?.duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    Some((m.len(), mtime))
+}
+
+fn path_stamp_text(p: &Path) -> String {
+    match meta_stamp(std::fs::metadata(p)) {
+        Some((size, mtime)) => format!("{size} {mtime}"),
+        None => "-".into(),
+    }
+}
+
+/// 喂给签名的输入：只纳入真会影响 [`installed`] 结果和大地图开关的内容（我们英雄的 `.data_champion`、指向它们的 `override` / `merge`
+/// 规则和目标文件、相关包之间的依赖关系，以及加载包是否有重名歧义）。
+/// `mods.json` 里的工坊同步记录 / 存档校验签名、无关 mod 的开关或任何 mod 在自己子目录写运行文件都不会改变签名。
+pub fn signature_inputs(mods: &Mods, prefixes: &[&str], bigmap: &str, eat: &mut dyn FnMut(&[u8])) {
+    eat(if mods.is_loaded(bigmap) { b"bigmap:1" } else { b"bigmap:0" });
+    for m in mods.loaded_ambiguous() {
+        eat(b"amb:");
+        eat(m.as_bytes());
+    }
+    let mut owners = std::collections::BTreeSet::new();
+    for info in mods.loaded_sorted() {
+        if let Ok(rd) = std::fs::read_dir(info.dir.join("champion")) {
+            let mut champs: Vec<(String, u64, u128)> = Vec::new();
+            for e in rd.flatten() {
+                let raw = e.file_name();
+                let name = raw.to_string_lossy().to_string();
+                let lower = name.to_lowercase();
+                if !lower.ends_with(".data_champion") || lower.starts_with('.') {
+                    continue;
+                }
+                let cid = name.split('.').next().unwrap_or("");
+                if !ours(cid, prefixes) {
+                    continue;
+                }
+                let st = if e.file_type().is_ok_and(|t| t.is_file()) {
+                    meta_stamp(e.metadata())
+                } else {
+                    meta_stamp(std::fs::metadata(e.path()))
+                };
+                if let Some((size, mtime)) = st {
+                    champs.push((name, size, mtime));
+                }
+            }
+            champs.sort();
+            if !champs.is_empty() {
+                owners.insert(info.id.clone());
+                for (name, size, mtime) in champs {
+                    eat(b"champ:");
+                    eat(info.id.as_bytes());
+                    eat(norm(&info.dir).as_bytes());
+                    eat(name.as_bytes());
+                    eat(format!("{size} {mtime}").as_bytes());
+                }
+            }
+        }
+        let oi = info.dir.join("mod.override_info");
+        if !oi.is_file() {
+            continue;
+        }
+        let table = match read_json_file(&oi) {
+            Ok(v) => v,
+            Err(_) => {
+                // 加载的 mod 里坏了的 mod.override_info 会让 installed() 报错停下，修好以后签名要变
+                eat(b"oi_err:");
+                eat(info.id.as_bytes());
+                eat(path_stamp_text(&oi).as_bytes());
+                continue;
+            }
+        };
+        let Some(table) = table.as_obj() else { continue };
+        for (asset, v) in table.iter() {
+            let Some(entry) = v.as_obj() else { continue };
+            let kind = match entry.get("type") {
+                Some(Value::Str(s)) => s.as_str(),
+                _ => continue,
+            };
+            let remap = match entry.get("remapping") {
+                Some(Value::Str(s)) => s.as_str(),
+                _ => "",
+            };
+            if kind == "merge" {
+                let target = mods.present(asset, &[".data_champion"]);
+                if target.is_empty() || !target.iter().any(|(p, _)| champion_id(p).is_some_and(|c| ours(&c, prefixes))) {
+                    continue;
+                }
+                owners.insert(info.id.clone());
+                eat(b"merge:");
+                eat(info.id.as_bytes());
+                eat(asset.as_bytes());
+                eat(remap.as_bytes());
+                eat(&(target.len() as u64).to_le_bytes());
+                for (tp, tid) in &target {
+                    owners.insert(tid.clone());
+                    eat(tid.as_bytes());
+                    eat(norm(tp).as_bytes());
+                    eat(path_stamp_text(tp).as_bytes());
+                }
+                let src = mods.present(remap, &[".json", ".data_champion"]);
+                eat(&(src.len() as u64).to_le_bytes());
+                for (sp, sid) in &src {
+                    owners.insert(sid.clone());
+                    eat(sid.as_bytes());
+                    eat(norm(sp).as_bytes());
+                    eat(path_stamp_text(sp).as_bytes());
+                }
+                continue;
+            }
+            if kind != "override" || !asset.contains("/champion/") {
+                continue;
+            }
+            let cid = asset.rsplit('/').next().unwrap_or("");
+            if !ours(cid, prefixes) {
+                continue;
+            }
+            owners.insert(info.id.clone());
+            eat(b"over:");
+            eat(info.id.as_bytes());
+            eat(asset.as_bytes());
+            eat(remap.as_bytes());
+            match mods.asset_file(remap, ".data_champion") {
+                Some((hp, hid)) => {
+                    owners.insert(hid.clone());
+                    eat(hid.as_bytes());
+                    eat(norm(&hp).as_bytes());
+                    eat(path_stamp_text(&hp).as_bytes());
+                }
+                None => eat(b"missing"),
+            }
+        }
+    }
+    for a in &owners {
+        for b in &owners {
+            if a != b && mods.depends_on(a, b) {
+                eat(b"dep:");
+                eat(a.as_bytes());
+                eat(b.as_bytes());
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;

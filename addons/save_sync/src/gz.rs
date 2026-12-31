@@ -134,6 +134,22 @@ impl<'a> Bits<'a> {
 
     #[inline]
     fn refill(&mut self) {
+        if self.n <= 56 && self.pos + 8 <= self.data.len() {
+            let word = u64::from_le_bytes(self.data[self.pos..self.pos + 8].try_into().unwrap());
+            let take = ((64 - self.n) >> 3) as usize;
+            if take == 8 {
+                self.buf = word;
+                self.pos += 8;
+                self.n = 64;
+            } else {
+                let bits = (take as u32) << 3;
+                let mask = (1u64 << bits) - 1;
+                self.buf |= (word & mask) << self.n;
+                self.pos += take;
+                self.n += bits;
+            }
+            return;
+        }
         while self.n <= 56 && self.pos < self.data.len() {
             self.buf |= (self.data[self.pos] as u64) << self.n;
             self.pos += 1;
@@ -173,12 +189,12 @@ impl<'a> Bits<'a> {
 
 const FAST: u32 = 10;
 
-/// 范式哈夫曼表：短码查表，长码按位走
+/// 范式哈夫曼表：短码查表，长码按位走（定长数组放栈上，大存档几万个动态块也不用反复分配）
 struct Huff {
     /// 下标是倒过来的前 FAST 位；0 = 走慢路，否则 (码长 << 9) | 符号
-    fast: Vec<u16>,
+    fast: [u16; 1 << FAST],
     count: [u16; 16],
-    symbol: Vec<u16>,
+    symbol: [u16; 288],
 }
 
 impl Huff {
@@ -201,14 +217,14 @@ impl Huff {
         for len in 1..15 {
             offs[len + 1] = offs[len] + count[len];
         }
-        let mut symbol = vec![0u16; lengths.len()];
+        let mut symbol = [0u16; 288];
         for (s, &l) in lengths.iter().enumerate() {
             if l != 0 {
                 symbol[offs[l as usize] as usize] = s as u16;
                 offs[l as usize] += 1;
             }
         }
-        let mut fast = vec![0u16; 1 << FAST];
+        let mut fast = [0u16; 1 << FAST];
         let mut next = [0u32; 16];
         let mut code = 0u32;
         for len in 1..16 {
@@ -408,6 +424,9 @@ fn codes(b: &mut Bits, out: &mut Out, lit: &Huff, dist: &Huff) -> Result<(), GzE
         let start = out.buf.len() - d;
         if len <= d {
             out.buf.extend_from_within(start..start + len);
+        } else if d == 1 {
+            let v = out.buf[start];
+            out.buf.resize(out.buf.len() + len, v);
         } else {
             for k in 0..len {
                 let v = out.buf[start + k];

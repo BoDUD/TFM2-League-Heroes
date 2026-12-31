@@ -50,7 +50,17 @@ fn gate_after(cur: u8, code: Option<u32>) -> u8 {
 
 /// league_addons.dll 每帧报一次当前画面（SceneKindV1 的编号：0 Loading、1 Title，别的都是离开了标题）
 pub fn note_scene(code: Option<u32>) {
-    let _ = SCENE.fetch_update(Ordering::SeqCst, Ordering::SeqCst, |cur| Some(gate_after(cur, code)));
+    let mut cur = SCENE.load(Ordering::SeqCst);
+    loop {
+        let next = gate_after(cur, code);
+        if next == cur {
+            break;
+        }
+        match SCENE.compare_exchange_weak(cur, next, Ordering::SeqCst, Ordering::SeqCst) {
+            Ok(_) => break,
+            Err(actual) => cur = actual,
+        }
+    }
 }
 
 pub fn swap_allowed() -> bool {
@@ -218,7 +228,9 @@ impl Cache {
             s += &format!("expect\t{cid}\t{}\n", if m.is_empty() { "-" } else { m });
         }
         for (name, (st, sig)) in &self.saves {
-            s += &format!("save\t{name}\t{}\t{}\t{sig}\n", st.size, st.mtime);
+            if *sig == self.sig {
+                s += &format!("save\t{name}\t{}\t{}\t{sig}\n", st.size, st.mtime);
+            }
         }
         let tmp = p.with_extension("txt.tmp");
         std::fs::write(&tmp, s)?;
@@ -226,8 +238,8 @@ impl Cache {
     }
 }
 
-/// mod 状态的签名：mods.json、加载的每个 mod 的位置、版本、mod_info / override_info 和各子文件夹的大小与修改时间
-/// （装、删、换版本、开关都会变）
+/// mod 状态的签名：只算真会影响我们英雄定义和大地图开关的内容（见 [`mods::signature_inputs`]）；
+/// 游戏改写 `mods.json` 里的工坊同步状态 / 存档签名，或者别的 mod 在自己目录里写运行文件都不会让缓存作废。
 pub fn signature(mods: &Mods) -> String {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
     let mut eat = |b: &[u8]| {
@@ -238,31 +250,9 @@ pub fn signature(mods: &Mods) -> String {
         h ^= 0xff;
         h = h.wrapping_mul(0x0000_0100_0000_01b3);
     };
-    eat(CACHE_HEAD.as_bytes());
+    eat(b"league_save_sync sig 2");
     eat(PREFIXES.join(",").as_bytes());
-    eat(&mods.mods_json);
-    let st = |p: &Path| match stamp(p) {
-        Some(s) => format!("{} {}", s.size, s.mtime),
-        None => "-".into(),
-    };
-    for info in mods.loaded_sorted() {
-        eat(info.id.as_bytes());
-        eat(info.version.as_bytes());
-        eat(info.dir.to_string_lossy().as_bytes());
-        eat(st(&info.dir.join("mod.mod_info")).as_bytes());
-        eat(st(&info.dir.join("mod.override_info")).as_bytes());
-        if let Ok(rd) = std::fs::read_dir(&info.dir) {
-            let mut subs: Vec<PathBuf> = rd.flatten().filter(|e| e.file_type().is_ok_and(|t| t.is_dir())).map(|e| e.path()).collect();
-            subs.sort();
-            for s in subs {
-                eat(s.to_string_lossy().as_bytes());
-                eat(st(&s).as_bytes());
-            }
-        }
-    }
-    for m in mods.loaded_ambiguous() {
-        eat(m.as_bytes());
-    }
+    mods::signature_inputs(mods, &PREFIXES, BIGMAP, &mut eat);
     format!("{h:016x}")
 }
 
@@ -309,9 +299,6 @@ impl<'a> State<'a> {
             self.defs()?.iter().map(|(cid, d)| (cid.clone(), refresh::marker_of_value(&d.json).unwrap_or_default())).collect();
         cache.sig = self.sig.clone();
         cache.expect = ex.clone();
-        // 换了 mod 状态，旧的存档记录都作废
-        let sig = self.sig.clone();
-        cache.saves.retain(|_, (_, s)| *s == sig);
         Ok(ex)
     }
 }
@@ -373,6 +360,17 @@ impl Pass<'_> {
         self.work_dir().join("cache.txt")
     }
 
+    fn miss_reason(&self, state: &State, name: &str, st0: Stamp) -> String {
+        match self.cache.saves.get(name) {
+            None if self.cache.sig.is_empty() && self.cache.saves.is_empty() => "首次检查".into(),
+            None => "新存档".into(),
+            Some((_, old_sig)) if *old_sig != state.sig => format!("mod 签名变了 {old_sig} -> {}", state.sig),
+            Some((old_st, _)) if old_st.size != st0.size => format!("大小变了 {} -> {}", old_st.size, st0.size),
+            Some((old_st, _)) if old_st.mtime != st0.mtime => "修改时间变了".into(),
+            Some(_) => format!("全局签名变了 {} -> {}", self.cache.sig, state.sig),
+        }
+    }
+
     /// 一个存档
     pub fn one(&mut self, state: &mut State, path: &Path) -> Outcome {
         let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
@@ -380,6 +378,7 @@ impl Pass<'_> {
         if self.cache.sig == state.sig && self.cache.saves.get(&name).is_some_and(|(s, sig)| *s == st0 && *sig == state.sig) {
             return Outcome::Unchanged;
         }
+        let why_scan = self.miss_reason(state, &name, st0);
         let t0 = Instant::now();
         let bytes = match std::fs::read(path) {
             Ok(b) => b,
@@ -392,17 +391,21 @@ impl Pass<'_> {
             Ok(o) => o,
             Err(e) => return self.give_up(state, &name, st0, e),
         };
-        let head = bytes[..off].to_vec();
-        let body = match save::body(&bytes, off) {
-            Ok(b) => b,
+        // 先流式扫一遍标记和表结构（不把几 GB 的正文整份解进内存；99% 的情况标记对得上，看完直接收工）
+        let mut marks = Vec::new();
+        let list_count = match save::scan_lists(
+            &bytes,
+            off,
+            |id, js| refresh::ours(id, &PREFIXES).then(|| refresh::marker_of_text(js).unwrap_or_default()),
+            |li, id, mark| {
+                if let Some(m) = mark {
+                    marks.push((id.to_string(), m, li));
+                }
+            },
+        ) {
+            Ok(n) => n,
             Err(e) => return self.give_up(state, &name, st0, e),
         };
-        drop(bytes);
-        let runs = match save::lists(&body) {
-            Ok(r) => r,
-            Err(e) => return self.give_up(state, &name, st0, e),
-        };
-        let marks = save_markers(&body, &runs);
         let t_read = t0.elapsed();
         // 没开大地图、存档里也没有标记：怎么都对得上，不用读 mod 里的定义
         let any_mark = marks.iter().any(|(_, m, _)| !m.is_empty());
@@ -416,10 +419,10 @@ impl Pass<'_> {
             mismatches(&marks, &expect)
         };
         if bad.is_empty() {
+            drop(bytes);
             self.record(state, &name, st0);
             self.log.line(&format!(
-                "{name}: {} 张表、我们英雄的副本 {} 份，大地图标记和现在的 mod 对得上（大地图 mod {}），不动（{:.1} 秒）",
-                runs.len(),
+                "{name}（{why_scan}）: {list_count} 张表、我们英雄的副本 {} 份，大地图标记和现在的 mod 对得上（大地图 mod {}），不动（{:.2} 秒）",
                 marks.len(),
                 if state.mods.is_loaded(BIGMAP) { "开着" } else { "没开" },
                 t_read.as_secs_f64()
@@ -428,19 +431,29 @@ impl Pass<'_> {
         }
         let with_mark = marks.iter().filter(|(_, m, _)| !m.is_empty()).count();
         self.log.line(&format!(
-            "{name}: 大地图标记对不上的英雄 {} 个（如 {}）；存档里带标记的副本 {with_mark} / {}，大地图 mod {}：刷新",
+            "{name}（{why_scan}）: 大地图标记对不上的英雄 {} 个（如 {}）；存档里带标记的副本 {with_mark} / {}，大地图 mod {}：刷新",
             bad.len(),
             bad.iter().take(5).cloned().collect::<Vec<_>>().join(" "),
             marks.len(),
             if state.mods.is_loaded(BIGMAP) { "开着" } else { "没开" }
         ));
-        // 玩家已经进生涯了：刷了也换不上，省下这几秒
+        // 玩家已经进生涯了：刷了也换不上，连整份正文都不用解
         if !(self.allowed)() {
             return Outcome::Deferred("玩家已经离开标题画面：下次启动再刷".into());
         }
         let defs = match state.defs() {
             Ok(d) => d,
             Err(e) => return Outcome::Failed(format!("读不出现在装着的英雄定义：{e}")),
+        };
+        let head = bytes[..off].to_vec();
+        let body = match save::body(&bytes, off) {
+            Ok(b) => b,
+            Err(e) => return self.give_up(state, &name, st0, e),
+        };
+        drop(bytes);
+        let runs = match save::lists(&body) {
+            Ok(r) => r,
+            Err(e) => return self.give_up(state, &name, st0, e),
         };
         let dir = self.work_dir();
         if let Err(e) = std::fs::create_dir_all(&dir) {
@@ -531,8 +544,6 @@ impl Pass<'_> {
         if self.cache.sig != state.sig {
             self.cache.sig = state.sig.clone();
             self.cache.expect.clear();
-            let sig = state.sig.clone();
-            self.cache.saves.retain(|_, (_, s)| *s == sig);
         }
         self.cache.saves.insert(name.to_string(), (st, state.sig.clone()));
     }
@@ -576,11 +587,21 @@ pub fn run(paths: &Paths, log: &mut Log, allowed: &dyn Fn() -> bool) -> Vec<(Str
         out.push((name, r));
     }
     if out.iter().any(|(_, r)| *r != Outcome::Unchanged) || pass.cache.sig != state.sig {
+        let sig = state.sig.clone();
+        pass.cache.sig = sig.clone();
+        pass.cache.saves.retain(|_, (_, s)| *s == sig);
         let _ = std::fs::create_dir_all(&work);
         if let Err(e) = pass.cache.store(&pass.cache_path()) {
             pass.log.line(&format!("记不下 cache.txt：{e}"));
         }
-        pass.log.line(&format!("查完 {} 个存档（{:.1} 秒）", out.len(), t0.elapsed().as_secs_f64()));
+        pass.log.line(&format!("查完 {} 个存档（sig {}，{:.2} 秒）", out.len(), state.sig, t0.elapsed().as_secs_f64()));
+    } else {
+        pass.log.line(&format!(
+            "查完 {} 个存档：都没变，按缓存跳过（sig {}，{:.2} 秒）",
+            out.len(),
+            state.sig,
+            t0.elapsed().as_secs_f64()
+        ));
     }
     out
 }
@@ -710,5 +731,36 @@ mod tests {
         }
         assert_eq!(gate_after(0, Some(4)), 2);
         assert_eq!(gate_after(1, Some(3)), 2);
+    }
+
+    #[test]
+    fn signature_ignores_mods_json_noise_and_unrelated_mods_but_catches_hero_edits() {
+        let t = TempDir::new("sig");
+        sample_game(&t.0, true);
+        let paths = data_with(&t, &sample_save(true));
+        let mut log = Log::open(&paths.data);
+        assert_eq!(run(&paths, &mut log, &|| true), vec![("save_1.data".to_string(), Outcome::Consistent)]);
+        assert_eq!(run(&paths, &mut log, &|| true), vec![("save_1.data".to_string(), Outcome::Unchanged)]);
+
+        // 0.8.1 改写 mods.json 里的工坊记录、存档校验签名和格式空白，再加一个启用了且自己写日志的无关装备 mod、以及我们包里无关目录写文件：
+        // 都不影响我们英雄定义，缓存照样直接命中跳过
+        put(&t.0.join("mods/item_tweak/mod.mod_info"), &crate::mods::tests::info("item_tweak", &["base"]));
+        put(&t.0.join("mods/item_tweak/logs/runtime.log"), "changed every launch");
+        put(&t.0.join("mods/league_addons/logs/debug.txt"), "runtime note");
+        put(&t.0.join("mods/league/ui_sheets/icon.bin"), "png");
+        put(
+            &t.0.join("config/game/mods.json"),
+            "{\n  \"enabled_mods\": [\"league_addons\", \"league_bigmap\", \"item_tweak\"],\n  \
+               \"known_workshop_items\": [3808793258, 3813786493],\n  \
+               \"accepted_save_mod_mismatch_warnings\": [{\"save_name\": \"save_1.data\", \"saved_mod_signature\": \"abc\"}]\n}",
+        );
+        assert_eq!(run(&paths, &mut log, &|| true), vec![("save_1.data".to_string(), Outcome::Unchanged)]);
+
+        // 真改了我们英雄的 merge / 定义文件（原地改内容）：签名立刻变化，触发重查并刷新，日志记下签名变了的原因
+        put(&t.0.join("mods/league_bigmap/merge/league_ahri.json"), "{\"range\":140,\"passive\":{\"params\":{\"rift_skill\":140}}}");
+        assert_eq!(run(&paths, &mut log, &|| true), vec![("save_1.data".to_string(), Outcome::Refreshed(2))]);
+        let log_text = std::fs::read_to_string(paths.data.join("league_save_sync.log")).unwrap();
+        assert!(log_text.contains("按缓存跳过"), "{log_text}");
+        assert!(log_text.contains("mod 签名变了"), "{log_text}");
     }
 }
