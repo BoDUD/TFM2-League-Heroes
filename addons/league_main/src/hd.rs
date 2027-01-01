@@ -334,7 +334,7 @@ pub const HEROES: &[(&str, f32, &str)] = &[
     // Darius (2026-10-18): Codex's design picture (assets/source/darius/PICTURE_PROMPT_PPU.md) read back on its own
     // grid, nothing cut (56 x 61), posed after League's own clips by tools/art/rig_darius_hd.py (the axe hand and the axe
     // turned losslessly, the run on his own legs moved whole), PPU 1.45 at his old 42 rows, so no SIZES row
-    ("league_darius", 1.45, include_str!("../../../league/champions/league_darius#anim.fanim")),
+    ("league_darius", 1.5, include_str!("../../../league/champions/league_darius#anim.fanim")),
     // Riven (2026-10-18): Codex's design picture (assets/source/riven/PICTURE_PROMPT_PPU.md) read back on its own grid
     // (68 x 61), her sword one of Codex's angle drawings in her fist (tools/art/swords_riven_hd.py); idle, run, ult, hit
     // and death posed after League's clips by tools/art/rig_riven_hd.py, her three attacks (taking turns), Broken Wings
@@ -353,7 +353,7 @@ pub const HEROES: &[(&str, f32, &str)] = &[
     // tools/art/design_jinx_hd.py) with Fishbones drawn in behind her braids, every action posed from the design's own
     // squares by tools/art/rig_jinx_hd.py (arms never moved, the run's thighs the design's stocking rows along the bone
     // with its whole boots); PPU 2.2 at her old 37 rows, so no SIZES row
-    ("league_jinx", 2.2, include_str!("../../../league/champions/league_jinx#anim.fanim")),
+    ("league_jinx", 1.5, include_str!("../../../league/champions/league_jinx#anim.fanim")),
     // Lux (2026-10-23): Codex's picture read back at PPU 2.2 (64 x 81, tools/art/design_lux_hd.py, the staff drawn
     // straight); idle, run, hit and death posed from the design's own squares (tools/art/rig_lux_hd.py), the four casts
     // Codex's whole-frame redraw mended onto the design (tools/art/casts_lux_hd.py); 37 rows, so no SIZES row
@@ -751,7 +751,7 @@ pub const HEROES: &[(&str, f32, &str)] = &[
     // Sion (2026-12-16): upgraded from native PPU 1.52 / 0.90 = 1.689 dense frames (tools/art/rig_sion.py) with hd_ + lo_ twins
     ("league_sion", 1.689, include_str!("../../../league/champions/league_sion#anim.fanim")),
     // Amumu (2026-12-16): PPU 2.0 EPX-HD with 1px thinned outlines
-    ("league_amumu", 2.0, include_str!("../../../league/champions/league_amumu#anim.fanim")),
+    ("league_amumu", 1.75, include_str!("../../../league/champions/league_amumu#anim.fanim")),
     // Malphite (2026-12-19): full LoL-accurate HD model & all 9 actions redone at PPU 2.0 (8f squat run, grounded Q/E, horizontal meteor R, rubble death)
     ("league_malphite", 2.0, include_str!("../../../league/champions/league_malphite#anim.fanim")),
 ];
