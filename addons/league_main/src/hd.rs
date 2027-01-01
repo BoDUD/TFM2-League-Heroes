@@ -12,7 +12,7 @@ use hd_engine::Table;
 
 /// Champion id, pixels per 1x square, the sheet's .fanim (as shipped in league/).
 pub const HEROES: &[(&str, f32, &str)] = &[
-    ("league_yasuo", 2.2, include_str!("../../../league/champions/league_yasuo#anim.fanim")),
+    ("league_yasuo", 1.5, include_str!("../../../league/champions/league_yasuo#anim.fanim")),
     ("league_gragas", 1.45, include_str!("../../../league/champions/league_gragas#anim.fanim")),
     // Zeri (2026-11-09, 「最后重做提莫 菲兹 泽丽吧」「佐伊的模型我也不满意」「再补一个吧 米利欧」, picked 「泽丽2.1 佐伊2.64 米利欧2.21 其他都1.8」): redesigned from League's Zeri, Codex's
     // zeri-A read on its own ~11.2-px squares (46 x 77, tools/art/design_zeri_v2.py: 77 rows / 37 = 2.081); every action
