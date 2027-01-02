@@ -12,7 +12,7 @@ use hd_engine::Table;
 
 /// Champion id, pixels per 1x square, the sheet's .fanim (as shipped in league/).
 pub const HEROES: &[(&str, f32, &str)] = &[
-    ("league_yasuo", 2.2, include_str!("../../../league/champions/league_yasuo#anim.fanim")),
+    ("league_yasuo", 1.5, include_str!("../../../league/champions/league_yasuo#anim.fanim")),
     ("league_gragas", 1.45, include_str!("../../../league/champions/league_gragas#anim.fanim")),
     // Zeri (2026-11-09, 「最后重做提莫 菲兹 泽丽吧」「佐伊的模型我也不满意」「再补一个吧 米利欧」, picked 「泽丽2.1 佐伊2.64 米利欧2.21 其他都1.8」): redesigned from League's Zeri, Codex's
     // zeri-A read on its own ~11.2-px squares (46 x 77, tools/art/design_zeri_v2.py: 77 rows / 37 = 2.081); every action
@@ -22,14 +22,14 @@ pub const HEROES: &[(&str, f32, &str)] = &[
     ("league_zeri", 2.081, include_str!("../../../league/champions/league_zeri#anim.fanim")),
     ("league_vladimir", 1.8, include_str!("../../../league/champions/league_vladimir#anim.fanim")),
     ("league_karma", 2.2, include_str!("../../../league/champions/league_karma#anim.fanim")),
-    ("league_ashe", 2.2, include_str!("../../../league/champions/league_ashe#anim.fanim")),
+    ("league_ashe", 1.5, include_str!("../../../league/champions/league_ashe#anim.fanim")),
     ("league_irelia", 2.0, include_str!("../../../league/champions/league_irelia#anim.fanim")),
     ("league_kassadin", 2.42, include_str!("../../../league/champions/league_kassadin#anim.fanim")),
     ("league_corki", 2.2, include_str!("../../../league/champions/league_corki#anim.fanim")),
-    ("league_garen", 1.9, include_str!("../../../league/champions/league_garen#anim.fanim")),
+    ("league_garen", 1.5, include_str!("../../../league/champions/league_garen#anim.fanim")),
     ("league_braum", 1.98, include_str!("../../../league/champions/league_braum#anim.fanim")),
     ("league_mordekaiser", 2.0, include_str!("../../../league/champions/league_mordekaiser#anim.fanim")),
-    ("league_soraka", 2.2, include_str!("../../../league/champions/league_soraka#anim.fanim")),
+    ("league_soraka", 1.5, include_str!("../../../league/champions/league_soraka#anim.fanim")),
     ("league_nidalee", 2.2, include_str!("../../../league/champions/league_nidalee#anim.fanim")),
     ("league_galio", 1.65, include_str!("../../../league/champions/league_galio#anim.fanim")),
     ("league_nilah", 1.98, include_str!("../../../league/champions/league_nilah#anim.fanim")),
@@ -334,7 +334,7 @@ pub const HEROES: &[(&str, f32, &str)] = &[
     // Darius (2026-10-18): Codex's design picture (assets/source/darius/PICTURE_PROMPT_PPU.md) read back on its own
     // grid, nothing cut (56 x 61), posed after League's own clips by tools/art/rig_darius_hd.py (the axe hand and the axe
     // turned losslessly, the run on his own legs moved whole), PPU 1.45 at his old 42 rows, so no SIZES row
-    ("league_darius", 1.45, include_str!("../../../league/champions/league_darius#anim.fanim")),
+    ("league_darius", 1.5, include_str!("../../../league/champions/league_darius#anim.fanim")),
     // Riven (2026-10-18): Codex's design picture (assets/source/riven/PICTURE_PROMPT_PPU.md) read back on its own grid
     // (68 x 61), her sword one of Codex's angle drawings in her fist (tools/art/swords_riven_hd.py); idle, run, ult, hit
     // and death posed after League's clips by tools/art/rig_riven_hd.py, her three attacks (taking turns), Broken Wings
@@ -353,11 +353,11 @@ pub const HEROES: &[(&str, f32, &str)] = &[
     // tools/art/design_jinx_hd.py) with Fishbones drawn in behind her braids, every action posed from the design's own
     // squares by tools/art/rig_jinx_hd.py (arms never moved, the run's thighs the design's stocking rows along the bone
     // with its whole boots); PPU 2.2 at her old 37 rows, so no SIZES row
-    ("league_jinx", 2.2, include_str!("../../../league/champions/league_jinx#anim.fanim")),
+    ("league_jinx", 1.5, include_str!("../../../league/champions/league_jinx#anim.fanim")),
     // Lux (2026-10-23): Codex's picture read back at PPU 2.2 (64 x 81, tools/art/design_lux_hd.py, the staff drawn
     // straight); idle, run, hit and death posed from the design's own squares (tools/art/rig_lux_hd.py), the four casts
     // Codex's whole-frame redraw mended onto the design (tools/art/casts_lux_hd.py); 37 rows, so no SIZES row
-    ("league_lux", 2.2, include_str!("../../../league/champions/league_lux#anim.fanim")),
+    ("league_lux", 1.5, include_str!("../../../league/champions/league_lux#anim.fanim")),
     // Ahri (2026-10-24): Codex's picture read back at PPU 2.2 (78 x 88, tools/art/design_ahri_hd.py, the eyes and face
     // set by hand); every action Codex's whole-frame redraw mended onto the design (tools/art/casts_ahri_hd.py: the
     // design's head, her size, the nine tails joined to her hair); 40 rows, so no SIZES row
@@ -750,7 +750,7 @@ pub const HEROES: &[(&str, f32, &str)] = &[
     ("league_bard", 1.5, include_str!("../../../league/champions/league_bard#anim.fanim")),
     // Sion (2026-12-16): upgraded from native PPU 1.52 / 0.90 = 1.689 dense frames (tools/art/rig_sion.py) with hd_ + lo_ twins
     ("league_sion", 1.689, include_str!("../../../league/champions/league_sion#anim.fanim")),
-    // Amumu (2026-12-16): PPU 2.0 EPX-HD with 1px thinned outlines
+    // Amumu (2026-12-16): PPU 2.0 NB3 true-pixel redo (compact sad mummy proportions, 27.5 game px idle)
     ("league_amumu", 2.0, include_str!("../../../league/champions/league_amumu#anim.fanim")),
     // Malphite (2026-12-19): full LoL-accurate HD model & all 9 actions redone at PPU 2.0 (8f squat run, grounded Q/E, horizontal meteor R, rubble death)
     ("league_malphite", 2.0, include_str!("../../../league/champions/league_malphite#anim.fanim")),
