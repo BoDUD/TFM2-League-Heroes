@@ -166,23 +166,8 @@
     ]
   },
   "league_ashe": {
-    "idle": [
-      [
-        "attack",
-        [
-          0,
-          1,
-          2
-        ]
-      ],
-      [
-        "skill",
-        [
-          0,
-          1
-        ]
-      ]
-    ]
+    "idle": [],
+    "hold": "idle_base"
   },
   "league_bard": {
     "idle": [
@@ -612,29 +597,14 @@
     ]
   },
   "league_garen": {
-    "idle": [
-      [
-        "skill",
-        [
-          3,
-          2,
-          1,
-          0
-        ]
-      ],
-      [
-        "attack",
-        [
-          5
-        ]
-      ]
-    ],
+    "idle": [],
     "bp": [
       "attack",
       "skill",
       "spin",
       "ult"
-    ]
+    ],
+    "hold": "idle_base"
   },
   "league_gnar": {
     "idle": [
@@ -1599,20 +1569,8 @@
     ]
   },
   "league_leesin": {
-    "idle": [
-      [
-        "skill",
-        [
-          0
-        ]
-      ],
-      [
-        "skill",
-        [
-          2
-        ]
-      ]
-    ]
+    "idle": [],
+    "hold": "idle_base"
   },
   "league_leona": {
     "idle": [],
@@ -2608,21 +2566,8 @@
     ]
   },
   "league_soraka": {
-    "idle": [
-      [
-        "ult",
-        [
-          0,
-          1
-        ]
-      ],
-      [
-        "skill2",
-        [
-          6
-        ]
-      ]
-    ]
+    "idle": [],
+    "hold": "idle_base"
   },
   "league_swain": {
     "idle": [
@@ -4484,5 +4429,9 @@
       "skill2",
       "ult"
     ]
+  },
+  "league_lux": {
+    "idle": [],
+    "hold": "idle_base"
   }
 }

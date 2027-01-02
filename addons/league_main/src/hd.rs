@@ -22,14 +22,14 @@ pub const HEROES: &[(&str, f32, &str)] = &[
     ("league_zeri", 2.081, include_str!("../../../league/champions/league_zeri#anim.fanim")),
     ("league_vladimir", 1.8, include_str!("../../../league/champions/league_vladimir#anim.fanim")),
     ("league_karma", 2.2, include_str!("../../../league/champions/league_karma#anim.fanim")),
-    ("league_ashe", 2.2, include_str!("../../../league/champions/league_ashe#anim.fanim")),
+    ("league_ashe", 1.5, include_str!("../../../league/champions/league_ashe#anim.fanim")),
     ("league_irelia", 2.0, include_str!("../../../league/champions/league_irelia#anim.fanim")),
     ("league_kassadin", 2.42, include_str!("../../../league/champions/league_kassadin#anim.fanim")),
     ("league_corki", 2.2, include_str!("../../../league/champions/league_corki#anim.fanim")),
-    ("league_garen", 1.9, include_str!("../../../league/champions/league_garen#anim.fanim")),
+    ("league_garen", 1.5, include_str!("../../../league/champions/league_garen#anim.fanim")),
     ("league_braum", 1.98, include_str!("../../../league/champions/league_braum#anim.fanim")),
     ("league_mordekaiser", 2.0, include_str!("../../../league/champions/league_mordekaiser#anim.fanim")),
-    ("league_soraka", 2.2, include_str!("../../../league/champions/league_soraka#anim.fanim")),
+    ("league_soraka", 1.5, include_str!("../../../league/champions/league_soraka#anim.fanim")),
     ("league_nidalee", 2.2, include_str!("../../../league/champions/league_nidalee#anim.fanim")),
     ("league_galio", 1.65, include_str!("../../../league/champions/league_galio#anim.fanim")),
     ("league_nilah", 1.98, include_str!("../../../league/champions/league_nilah#anim.fanim")),
@@ -357,7 +357,7 @@ pub const HEROES: &[(&str, f32, &str)] = &[
     // Lux (2026-10-23): Codex's picture read back at PPU 2.2 (64 x 81, tools/art/design_lux_hd.py, the staff drawn
     // straight); idle, run, hit and death posed from the design's own squares (tools/art/rig_lux_hd.py), the four casts
     // Codex's whole-frame redraw mended onto the design (tools/art/casts_lux_hd.py); 37 rows, so no SIZES row
-    ("league_lux", 2.2, include_str!("../../../league/champions/league_lux#anim.fanim")),
+    ("league_lux", 1.5, include_str!("../../../league/champions/league_lux#anim.fanim")),
     // Ahri (2026-10-24): Codex's picture read back at PPU 2.2 (78 x 88, tools/art/design_ahri_hd.py, the eyes and face
     // set by hand); every action Codex's whole-frame redraw mended onto the design (tools/art/casts_ahri_hd.py: the
     // design's head, her size, the nine tails joined to her hair); 40 rows, so no SIZES row

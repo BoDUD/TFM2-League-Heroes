@@ -944,32 +944,6 @@
       "keep": 2
     }
   },
-  "league_leesin": {
-    "outline": [
-      [
-        5,
-        2,
-        3
-      ]
-    ],
-    "grow": [
-      5,
-      2,
-      3
-    ],
-    "hd": {
-      "band": 2,
-      "deep": 3,
-      "median": 1.0,
-      "keep": 2
-    },
-    "lo": {
-      "band": 2,
-      "deep": 3,
-      "median": 1.0,
-      "keep": 2
-    }
-  },
   "league_lillia": {
     "outline": [
       [
@@ -1102,32 +1076,6 @@
       "band": 5,
       "deep": 6,
       "median": 4.0,
-      "keep": 2
-    }
-  },
-  "league_lux": {
-    "outline": [
-      [
-        13,
-        3,
-        20
-      ]
-    ],
-    "grow": [
-      13,
-      3,
-      20
-    ],
-    "hd": {
-      "band": 2,
-      "deep": 3,
-      "median": 1.0,
-      "keep": 2
-    },
-    "lo": {
-      "band": 2,
-      "deep": 3,
-      "median": 1.0,
       "keep": 2
     }
   },
